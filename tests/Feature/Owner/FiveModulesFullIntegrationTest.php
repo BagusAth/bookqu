@@ -39,6 +39,10 @@ class FiveModulesFullIntegrationTest extends TestCase
     {
         parent::setUp();
 
+        // Freeze the clock at noon so today's 10:00 session has started: completing a booking needs a started
+        // session (BookingRules::sessionHasStarted), and a real clock before 10:00 made this file fail.
+        $this->travelTo(Carbon::today()->setTime(12, 0));
+
         $plan = Plan::firstOrCreate(
             ['namapaket' => 'pro'],
             [
