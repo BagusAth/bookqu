@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureSubscriptionCanCreate;
 use App\Http\Middleware\EnsureTenantPermission;
 use App\Http\Middleware\PreventPageCaching;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TenantMiddleware;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\Authorize;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
+        $middleware->append(SecurityHeaders::class);
         $middleware->web(prepend: [CustomerAccessHeaders::class]);
         $middleware->alias([
             'customer.access' => CustomerAccessMiddleware::class,
