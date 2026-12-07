@@ -18,7 +18,8 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory, Notifiable;
 
     /**
-     * The attributes that are mass assignable.
+     * The attributes that are mass assignable. `role` is deliberately absent: it decides admin
+     * access, so code sets it explicitly with `forceFill` and request input can never reach it.
      *
      * @var array<int, string>
      */
@@ -27,7 +28,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'password',
         'nomorhp',
-        'role',
     ];
 
     /**
