@@ -356,7 +356,7 @@ class TenantPayoutAccountTest extends TestCase
             'requested_at' => now(),
         ]);
 
-        $response = $this->actingAs($this->admin)->get('/admin/payouts');
+        $response = $this->actingAsAdmin($this->admin)->get('/admin/payouts');
         $response->assertOk();
         $response->assertSee('Rekening baru (&lt; 24 jam)', false);
     }

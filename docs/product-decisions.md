@@ -27,7 +27,7 @@ Halaman admin saat ini hanya menampilkan ringkasan dan memproses permintaan penc
 
 ### D-031 · Verifikasi dua langkah untuk admin platform
 
-*Status:* Menunggu · *Diajukan:* 7 Des 2026 · *Menahan rilis:* tidak
+*Status:* Disetujui · *Diajukan:* 7 Des 2026 · *Diputuskan:* 7 Des 2026 · *Menahan rilis:* tidak
 
 *Masalah*
 Admin platform masuk hanya dengan email dan password. Dari halaman admin, admin bisa melihat data semua bisnis dan pendaftar early access, melihat rekening tujuan refund, serta menyetujui dan menyelesaikan pencairan saldo owner. Kalau password admin bocor, semua itu terbuka. Temuan SEC-3 audit 7 Des 2026.
@@ -40,7 +40,7 @@ Admin platform masuk hanya dengan email dan password. Dari halaman admin, admin 
 5. Admin mendapat email setiap kali verifikasi dua langkah diaktifkan, direset, atau kode cadangannya diganti.
 6. Owner dan anggota tim tidak berubah. Verifikasi dua langkah untuk owner bisa diajukan terpisah nanti.
 
-*Jawaban Product Lead:* —
+*Jawaban Product Lead:* Disetujui sesuai usulan; Tech Lead juga menyetujui BQ-177 (dikonfirmasi melalui developer, 7 Des 2026).
 
 ### D-028 · Template tampilan siap pakai di menu Tampilan
 

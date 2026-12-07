@@ -58,7 +58,7 @@ class AdminDashboardTest extends TestCase
             'order_id' => 'ORD-SUB-TEST-1',
         ]);
 
-        $response = $this->actingAs($this->admin)->get('/admin/dashboard');
+        $response = $this->actingAsAdmin($this->admin)->get('/admin/dashboard');
         $response->assertStatus(200);
         $response->assertSee('Dashboard Superadmin');
         $response->assertSee($tenant->namabisnis);
@@ -71,7 +71,7 @@ class AdminDashboardTest extends TestCase
             Refund::create(['payment_id' => $payment->id, 'jumlah' => 50000, 'status' => $status, 'cause' => 'customer_request']);
         }
 
-        $this->actingAs($this->admin)->get('/admin/dashboard')
+        $this->actingAsAdmin($this->admin)->get('/admin/dashboard')
             ->assertOk()
             ->assertSee('2 refund menunggu transfer')
             ->assertSee(route('admin.refunds'), false);

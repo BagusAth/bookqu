@@ -2,11 +2,11 @@
 id: BQ-177
 title: Require two-factor authentication for platform admins
 type: improvement
-status: proposed
+status: in-progress
 priority: P1
 phase: 5
 domain: auth
-requirements: [FR-AUTH-005, FR-AUTH-008, NFR-SEC-006]
+requirements: [FR-AUTH-010, FR-AUTH-005, FR-AUTH-008, NFR-SEC-006]
 invariants: []
 lane: heavy
 approval: tech-lead
@@ -21,7 +21,7 @@ depends-on: []
 
 A platform admin signs in with email and password only, through the same form as owners (`AuthenticatedSessionController::store` → `FinishesSignIn`). The admin area (`routes/web.php`, prefix `admin`, `auth` + `role:admin`) shows every tenant's figures and early access sign-ups, reveals refund transfer details and approves, completes, rejects and fails owner payouts. One leaked or reused password gives that access. Google sign-in already refuses admins (FR-AUTH-009), so the password is the only factor. Finding SEC-3 of the main-branch audit of 7 Dec 2026.
 
-No requirement covers a second factor, so the Product Lead decides the user-facing part (D-031) and the Tech Lead the design below before coding.
+No requirement covered a second factor, so the Product Lead decided the user-facing part (D-031) and the Tech Lead the design below before coding. Both approved on 7 Dec 2026, confirmed through the developer; the Tech Lead did not choose between the TOTP options, so option A (no new dependency) was built and can still be swapped in review.
 
 ## Plan
 
@@ -68,3 +68,9 @@ Manual: enrol with a real authenticator app on the sandbox.
 - `docs/operations.md`: `admin:two-factor-reset`, and enrolling the production admin right after deploy
 
 ## Evidence (fill when done)
+
+- Built: option A (`App\Domain\Auth\Totp`, `RecoveryCodes`), `AdminTwoFactorSession`, `EnsureAdminTwoFactor`, challenge/setup controllers, admin "Keamanan" page, `admin:two-factor-reset`, `AdminTwoFactorChangedNotification`, migration `add_two_factor_columns_to_users_table`.
+- Existing admin-route tests sign in through `TestCase::actingAsAdmin()`, a session that already passed the second factor; the tests of the factor itself use `actingAs` and go through the challenge.
+- `php artisan test --compact tests/Feature/Auth/AdminTwoFactorTest.php tests/Unit/Domain/TotpTest.php`: 19 passed (RFC 6238 vectors included).
+- Recovery codes shown after setup or regeneration travel once through the flashed session; with `SESSION_ENCRYPT=false` they sit in the `sessions` table until the next request (audit SEC-8 proposes session encryption).
+- Manual: not yet enrolled with a real authenticator app.
