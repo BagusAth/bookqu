@@ -66,11 +66,7 @@ class ProcessPaymentWebhook
         if (! $payment) {
             Log::warning('ProcessPaymentWebhook: Payment not found', ['order_id' => $orderId]);
 
-            return [
-                'success' => false,
-                'code' => 404,
-                'message' => 'Payment not found',
-            ];
+            return WebhookResponse::forUnverified();
         }
 
         // Do not let a Midtrans callback operate on a record explicitly owned by
@@ -83,11 +79,7 @@ class ProcessPaymentWebhook
                 'provider' => $payment->provider,
             ]);
 
-            return [
-                'success' => false,
-                'code' => 404,
-                'message' => 'Payment not found',
-            ];
+            return WebhookResponse::forUnverified();
         }
 
         // Validate webhook signature
@@ -96,11 +88,7 @@ class ProcessPaymentWebhook
                 'order_id' => $orderId,
             ]);
 
-            return [
-                'success' => false,
-                'code' => 403,
-                'message' => 'Invalid signature',
-            ];
+            return WebhookResponse::forUnverified();
         }
 
         // The signature proves the origin; the intake checks amount, currency and

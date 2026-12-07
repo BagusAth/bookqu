@@ -301,13 +301,15 @@ Route::prefix('owner')
         });
     });
 
-// ── Midtrans Webhook (tanpa auth & CSRF, dipanggil oleh Midtrans) ──
-Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handle'])
-    ->name('midtrans.webhook');
+// ── Payment webhooks (tanpa auth & CSRF, dipanggil oleh provider) ──
+// Throttle longgar per IP (SEC-6): provider mengirim ulang notifikasi yang dijawab 429.
+Route::middleware('throttle:120,1,payment-webhook')->group(function (): void {
+    Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handle'])
+        ->name('midtrans.webhook');
 
-// ── SingaPay Webhook (tanpa auth & CSRF, dipanggil oleh SingaPay) ──
-Route::post('/api/webhooks/singapay/transaction', [SingaPayWebhookController::class, 'handle'])
-    ->name('singapay.webhook.transaction');
+    Route::post('/api/webhooks/singapay/transaction', [SingaPayWebhookController::class, 'handle'])
+        ->name('singapay.webhook.transaction');
+});
 
 Route::get('/access', [CustomerAccessController::class, 'show'])
     ->middleware('throttle:30,1,customer-status:')->name('customer.access.show');
