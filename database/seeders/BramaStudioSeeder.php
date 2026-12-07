@@ -1014,6 +1014,11 @@ class BramaStudioSeeder extends Seeder
                 $randTimestamp = rand($monthStart->timestamp, $monthEnd->timestamp);
                 $randDate = Carbon::createFromTimestamp($randTimestamp);
 
+                // The past closed date (section 9) can fall in an earlier month; a closed date never holds bookings (T-40).
+                if ($randDate->toDateString() === Carbon::today()->subDays(10)->toDateString()) {
+                    $randDate->subDay();
+                }
+
                 $service = $allServiceList[array_rand($allServiceList)];
                 $durHours = max(1, (int) ceil($service->durasi / 60));
                 $hourInt = rand(8, 20);
