@@ -43,7 +43,7 @@ class RegisterRequest extends FormRequest
             'nama_bisnis' => ['required', 'string', 'max:150'],
             'jenis_bisnis' => ['required', 'string', 'max:150'],
             'alamat' => ['required', 'string', 'max:255'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', Password::defaults()],
             'terms' => ['accepted'],
         ];
     }
