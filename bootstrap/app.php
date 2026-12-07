@@ -4,6 +4,7 @@ use App\Console\Commands\CheckExpiredSubscriptions;
 use App\Http\Middleware\CheckSubscription;
 use App\Http\Middleware\CustomerAccessHeaders;
 use App\Http\Middleware\CustomerAccessMiddleware;
+use App\Http\Middleware\EnsureAdminTwoFactor;
 use App\Http\Middleware\EnsureModuleReleased;
 use App\Http\Middleware\EnsureOwnerProfileComplete;
 use App\Http\Middleware\EnsureSubscriptionCanCreate;
@@ -54,6 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.permission' => EnsureTenantPermission::class,
             'subscription.create' => EnsureSubscriptionCanCreate::class,
             'role' => RoleMiddleware::class,
+            'admin.two-factor' => EnsureAdminTwoFactor::class,
             'owner.profile' => EnsureOwnerProfileComplete::class,
             'subscription' => CheckSubscription::class,
             'module' => EnsureModuleReleased::class,
@@ -68,6 +70,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ThrottleRequests::class,
             ThrottleRequestsWithRedis::class,
             Authenticate::class,
+            EnsureAdminTwoFactor::class,
             CustomerAccessMiddleware::class,
             TenantMiddleware::class,
             SubstituteBindings::class,

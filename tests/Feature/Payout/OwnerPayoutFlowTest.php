@@ -203,8 +203,8 @@ class OwnerPayoutFlowTest extends TestCase
         Storage::fake('local');
         $payout = $this->payout(100000);
 
-        $this->actingAs($this->admin)->post(route('admin.payouts.approve', $payout->id))->assertSessionHasNoErrors();
-        $this->actingAs($this->admin)->post(route('admin.payouts.complete', $payout->id), [
+        $this->actingAsAdmin($this->admin)->post(route('admin.payouts.approve', $payout->id))->assertSessionHasNoErrors();
+        $this->actingAsAdmin($this->admin)->post(route('admin.payouts.complete', $payout->id), [
             'transfer_reference' => 'TRF-001', 'proof' => UploadedFile::fake()->create('bukti.pdf', 20, 'application/pdf'),
         ])->assertSessionHasNoErrors();
 
@@ -224,9 +224,9 @@ class OwnerPayoutFlowTest extends TestCase
         $rejected = $this->payout(100000);
         $failed = $this->payout(50000);
 
-        $this->actingAs($this->admin)->post(route('admin.payouts.reject', $rejected->id), ['rejection_reason' => 'Rekening tidak valid']);
-        $this->actingAs($this->admin)->post(route('admin.payouts.approve', $failed->id));
-        $this->actingAs($this->admin)->post(route('admin.payouts.fail', $failed->id), ['rejection_reason' => 'Transfer ditolak bank']);
+        $this->actingAsAdmin($this->admin)->post(route('admin.payouts.reject', $rejected->id), ['rejection_reason' => 'Rekening tidak valid']);
+        $this->actingAsAdmin($this->admin)->post(route('admin.payouts.approve', $failed->id));
+        $this->actingAsAdmin($this->admin)->post(route('admin.payouts.fail', $failed->id), ['rejection_reason' => 'Transfer ditolak bank']);
 
         $this->assertEquals(150000, (float) $this->tenant->fresh()->saldo_platform);
         $this->assertDatabaseHas('owner_payouts', ['id' => $rejected->id, 'status' => 'rejected', 'rejection_reason' => 'Rekening tidak valid']);
@@ -236,10 +236,10 @@ class OwnerPayoutFlowTest extends TestCase
     public function test_a_finished_payout_cannot_change_again_and_funds_return_only_once(): void
     {
         $payout = $this->payout(100000);
-        $this->actingAs($this->admin)->post(route('admin.payouts.reject', $payout->id), ['rejection_reason' => 'Duplikat']);
+        $this->actingAsAdmin($this->admin)->post(route('admin.payouts.reject', $payout->id), ['rejection_reason' => 'Duplikat']);
 
-        $this->actingAs($this->admin)->post(route('admin.payouts.reject', $payout->id), ['rejection_reason' => 'Lagi'])->assertSessionHasErrors('payout');
-        $this->actingAs($this->admin)->post(route('admin.payouts.approve', $payout->id))->assertSessionHasErrors('payout');
+        $this->actingAsAdmin($this->admin)->post(route('admin.payouts.reject', $payout->id), ['rejection_reason' => 'Lagi'])->assertSessionHasErrors('payout');
+        $this->actingAsAdmin($this->admin)->post(route('admin.payouts.approve', $payout->id))->assertSessionHasErrors('payout');
 
         $this->assertEquals(100000, (float) $this->tenant->fresh()->saldo_platform);
     }
@@ -251,7 +251,7 @@ class OwnerPayoutFlowTest extends TestCase
         $this->actingAs($this->owner)->get(route('admin.payouts'))->assertForbidden();
         $this->actingAs($this->owner)->post(route('admin.payouts.approve', $payout->id))->assertForbidden();
         $this->assertSame('pending', OwnerPayout::withoutGlobalScopes()->findOrFail($payout->id)->status);
-        $this->actingAs($this->admin)->get(route('admin.payouts'))->assertOk()->assertSee('1234567890');
+        $this->actingAsAdmin($this->admin)->get(route('admin.payouts'))->assertOk()->assertSee('1234567890');
     }
 
     public function test_an_owner_cannot_download_another_tenants_proof(): void

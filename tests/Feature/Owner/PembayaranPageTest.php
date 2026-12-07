@@ -129,7 +129,7 @@ class PembayaranPageTest extends TestCase
             'request_key' => (string) Str::uuid(), 'jumlah' => 60000, 'payout_account_id' => $this->account->id,
         ])->assertSessionHasNoErrors();
         $rejected = OwnerPayout::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->latest('id')->firstOrFail();
-        $this->actingAs($this->admin)->post(route('admin.payouts.reject', $rejected->id), ['rejection_reason' => 'Rekening tidak valid']);
+        $this->actingAsAdmin($this->admin)->post(route('admin.payouts.reject', $rejected->id), ['rejection_reason' => 'Rekening tidak valid']);
 
         $this->actingAs($this->owner)->post(route('owner.payouts.request'), [
             'request_key' => (string) Str::uuid(), 'jumlah' => 50000, 'payout_account_id' => $this->account->id,

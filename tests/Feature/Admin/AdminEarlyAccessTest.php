@@ -26,7 +26,7 @@ class AdminEarlyAccessTest extends TestCase
         EarlyAccessSignup::factory()->create(['business_name' => 'Salon Lama', 'created_at' => now()->subDays(3)]);
         EarlyAccessSignup::factory()->create(['business_name' => 'Barber Baru', 'whatsapp_number' => '081234567890']);
 
-        $this->actingAs($this->admin())->get('/admin/early-access')
+        $this->actingAsAdmin($this->admin())->get('/admin/early-access')
             ->assertOk()
             ->assertSeeInOrder(['Barber Baru', 'Salon Lama'])
             ->assertSee('https://wa.me/6281234567890', false)
@@ -40,11 +40,11 @@ class AdminEarlyAccessTest extends TestCase
 
         $admin = $this->admin();
         foreach (['Bowo', 'barbershop', 'bowo@example'] as $term) {
-            $this->actingAs($admin)->get('/admin/early-access?q='.urlencode($term))
+            $this->actingAsAdmin($admin)->get('/admin/early-access?q='.urlencode($term))
                 ->assertOk()->assertSee('bowo@example.com')->assertDontSee('sari@example.com');
         }
 
-        $this->actingAs($admin)->get('/admin/early-access?q='.urlencode('%'))
+        $this->actingAsAdmin($admin)->get('/admin/early-access?q='.urlencode('%'))
             ->assertOk()->assertSee('Tidak ada pendaftar yang cocok');
     }
 
@@ -53,7 +53,7 @@ class AdminEarlyAccessTest extends TestCase
         EarlyAccessSignup::factory()->count(2)->create();
         EarlyAccessSignup::factory()->create(['created_at' => now()->subDays(10)]);
 
-        $this->actingAs($this->admin())->get('/admin/dashboard')
+        $this->actingAsAdmin($this->admin())->get('/admin/dashboard')
             ->assertOk()
             ->assertSee('Pendaftar early access')
             ->assertSee('2 dalam 7 hari terakhir')
