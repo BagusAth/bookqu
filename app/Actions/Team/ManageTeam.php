@@ -85,7 +85,9 @@ final class ManageTeam
                     throw ValidationException::withMessages(['email' => 'Masuk dengan akun yang diundang untuk melanjutkan.']);
                 }
                 abort_unless(isset($data['name'], $data['password'], $data['nomorhp']), 422);
-                $user = User::create(['namalengkap' => $data['name'], 'nomorhp' => $data['nomorhp'], 'email' => $email, 'password' => $data['password'], 'role' => 'owner']);
+                $user = (new User(['namalengkap' => $data['name'], 'nomorhp' => $data['nomorhp'], 'email' => $email, 'password' => $data['password']]))
+                    ->forceFill(['role' => 'owner']);
+                $user->save();
             } else {
                 $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
                 abort_if($user->isAdmin() || strcasecmp($user->email, $email) !== 0, 403);
