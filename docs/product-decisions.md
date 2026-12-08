@@ -40,6 +40,78 @@ Owner sudah bisa memilih bentuk tombol (pil, membulat, kotak), gaya kartu (teran
 
 *Jawaban Product Lead:* Disetujui sesuai usulan (dikonfirmasi lewat Tech Lead, 21 Nov 2026).
 
+### D-032 · Paket langganan baru: Basic gratis, Basic+, dan Premium
+
+*Status:* Menunggu · *Diajukan:* 8 Des 2026 · *Menahan rilis:* ya (harga dan isi paket tampil di halaman utama, pendaftaran, dan checkout)
+
+*Masalah*
+Paket sekarang mengikuti D-017: Small Rp149.000, Medium Rp299.000, dan Pro Rp499.000 per bulan, semuanya berbayar setelah trial 7 hari. Saat langganan habis, bisnis tidak menerima booking baru (D-002). Product Lead menyusun struktur freemium baru di RAB BookQu (tab "Paket & Fitur", 7 Des 2026). Struktur ini menggantikan D-017, mengubah sebagian D-002, dan memuat beberapa fitur yang belum ada di BookQu. Dasar: temuan SUB-1 sampai SUB-7 audit 7 Des 2026.
+
+*Usulan keputusan*
+1. Ada tiga paket: **Basic** gratis, **Basic+** Rp149.000 per bulan, dan **Premium** Rp349.000 per bulan. Paket ini menggantikan Small, Medium, Pro, dan D-017.
+2. Batas per paket:
+
+   | Batas | Basic | Basic+ | Premium |
+   |---|---|---|---|
+   | Booking per bulan | 50 | tanpa batas | tanpa batas |
+   | Layanan | 5 | tanpa batas | tanpa batas |
+   | Staf | 1 | sampai 3 | sampai 10 |
+   | Lokasi | 1 | 1 | multi-cabang |
+
+3. Semua paket mendapat: sistem booking dengan kalender dan slot otomatis, halaman booking pelanggan, notifikasi email, dan tombol "Kirim pengingat" yang membuka WhatsApp milik owner sendiri (wa.me, dikirim manual).
+4. Basic: halaman booking menampilkan badge "Dibuat dengan BookQu", dashboard dasar (booking hari ini), bantuan lewat panduan dan FAQ.
+5. Basic+ mendapat semua isi Basic, ditambah:
+   - halaman booking tanpa badge
+   - pelanggan bisa memilih barber
+   - dashboard lengkap
+   - laporan jam ramai dan pelanggan setia
+   - ekspor Excel/CSV
+   - CRM (riwayat dan catatan pelanggan)
+   - promo dan voucher
+   - peran admin dan staf
+   - invoice otomatis
+   - bantuan lewat WhatsApp
+6. Premium mendapat semua isi Basic+, ditambah:
+   - domain sendiri
+   - multi-cabang
+   - dashboard lanjutan
+   - laporan per staf dan per cabang
+   - peran admin, staf, dan manager
+   - DP / pembayaran online
+   - landing page builder, white-label, dan automation
+   - bantuan WhatsApp prioritas
+   - pesan promo WhatsApp sebagai add-on berbayar terpisah (sekitar Rp650 per pesan, sudah termasuk PPN)
+7. Reminder WhatsApp otomatis (Basic+ 100 pesan per bulan, Premium 300 pesan per bulan, top-up Rp50.000 per 100 pesan) ditampilkan sebagai "Segera hadir". Fitur ini tidak dipasarkan sebagai fitur aktif sampai integrasinya ada. D-021 tetap berlaku untuk integrasi WhatsApp.
+
+*Yang perlu dijawab Product Lead sebelum dikerjakan* (perbedaan dengan sistem sekarang)
+
+a. **Harga.** Pada 7 Des 2026 Product Lead menyebut Basic gratis, Medium Rp49.000, dan Pro Rp99.000. Tabel RAB menyebut Basic+ Rp149.000 dan Premium Rp349.000. Apakah yang berlaku tabel RAB?
+b. **Pembayaran online hanya di Premium.** Sekarang semua booking pelanggan di semua paket dibayar online lewat BookQu (D-016, saldo dan pencairan).
+   - Kalau Basic dan Basic+ tidak menerima pembayaran online, bagaimana pelanggan mereka membayar? Apakah bayar di tempat, dengan booking langsung terkonfirmasi tanpa pembayaran?
+   - Apakah refund (D-001), saldo, dan pencairan hanya untuk Premium?
+   - Apakah "DP" berarti uang muka sebagian (ditunda di D-021) atau pembayaran penuh?
+c. **Invoice otomatis di Basic+.** Basic+ tidak menerima pembayaran online. Invoice itu untuk apa?
+d. **Arti "staf / barber".** Sekarang staf adalah akun tim yang login (D-011), bukan penyedia layanan. Fitur "pelanggan memilih barber" butuh penyedia layanan yang bisa dipilih pelanggan, dan fitur itu belum ada (yang paling dekat adalah Unit, D-012, Pro).
+   - Apakah batas 1, 3, dan 10 menghitung akun tim, penyedia layanan, atau keduanya?
+   - Apakah owner ikut dihitung?
+e. **Peran.** Sekarang peran yang ada adalah Pemilik, Manajer, dan Kasir (D-011).
+   - Apakah "admin dan staf" di Basic+ berarti Basic+ tanpa Manajer?
+   - Apakah Basic (1 staf) berarti tanpa akun tim tambahan?
+f. **Fitur baru.** Multi-cabang, badge "Dibuat dengan BookQu", white-label, dan automation belum ada di BookQu.
+   - Apakah fitur ini ikut rilis pertama (D-018), atau ditampilkan "Segera hadir"?
+   - Apa isi "automation"? Selesai otomatis, slot otomatis, dan ringkasan mingguan (D-026) sekarang tersedia di semua paket.
+g. **Fitur yang ada tetapi tidak disebut di tabel.** Masuk paket mana: Unit (sekarang Pro), API dan webhook (Pro), add-on (Medium ke atas), kapasitas per slot, Google Calendar, Google Analytics, Meta Pixel, ulasan, dan walk-in?
+h. **Akun baru dan trial.** Apakah akun baru langsung Basic? Atau trial dulu (7 hari, atau 30 hari bagi pendaftar early access sesuai janji D-030), lalu turun ke Basic?
+i. **Saat Basic+ atau Premium habis.**
+   - Apakah bisnis turun ke Basic dan tetap menerima booking dalam batas Basic, menggantikan aturan D-002 "tidak bisa membuat booking baru"?
+   - Kalau data melebihi batas Basic (misalnya 12 layanan atau 3 akun tim), apa yang terjadi? Apakah semuanya tetap ada tetapi tidak bisa ditambah, atau owner memilih mana yang tetap aktif?
+j. **Pelanggan dengan harga lama.** Owner yang sudah berlangganan Small, Medium, atau Pro pindah ke paket mana, dan dengan harga berapa sampai masa aktifnya habis?
+k. **Batas 50 booking per bulan.** Kalau batas tercapai, apakah halaman booking berhenti menerima booking sampai bulan berikutnya, seperti batas sekarang? Apakah walk-in ikut dihitung?
+
+*Setelah disetujui:* Tech Lead membuat work item heavy lane (tabel `plans`, aturan langganan dan EntitlementRules, aktivasi Basic tanpa pembayaran, halaman harga), lalu memperbarui tabel paket di `docs/product.md` §7.
+
+*Jawaban Product Lead:* —
+
 ---
 
 ## Untuk diketahui (tidak perlu keputusan)
