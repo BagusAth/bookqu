@@ -85,7 +85,7 @@ Paket sekarang mengikuti D-017: Small Rp149.000, Medium Rp299.000, dan Pro Rp499
 
 *Yang perlu dijawab Product Lead sebelum dikerjakan* (perbedaan dengan sistem sekarang)
 
-a. **Harga.** Pada 7 Des 2026 Product Lead menyebut Basic gratis, Medium Rp49.000, dan Pro Rp99.000. Tabel RAB menyebut Basic+ Rp149.000 dan Premium Rp349.000. Apakah yang berlaku tabel RAB?
+a. ~~**Harga.** Pada 7 Des 2026 Product Lead menyebut Basic gratis, Medium Rp49.000, dan Pro Rp99.000. Tabel RAB menyebut Basic+ Rp149.000 dan Premium Rp349.000. Apakah yang berlaku tabel RAB?~~ Dijawab 8 Des 2026: harga RAB.
 b. **Pembayaran online hanya di Premium.** Sekarang semua booking pelanggan di semua paket dibayar online lewat BookQu (D-016, saldo dan pencairan).
    - Kalau Basic dan Basic+ tidak menerima pembayaran online, bagaimana pelanggan mereka membayar? Apakah bayar di tempat, dengan booking langsung terkonfirmasi tanpa pembayaran?
    - Apakah refund (D-001), saldo, dan pencairan hanya untuk Premium?
@@ -110,7 +110,7 @@ k. **Batas 50 booking per bulan.** Kalau batas tercapai, apakah halaman booking 
 
 *Setelah disetujui:* Tech Lead membuat work item heavy lane (tabel `plans`, aturan langganan dan EntitlementRules, aktivasi Basic tanpa pembayaran, halaman harga), lalu memperbarui tabel paket di `docs/product.md` §7.
 
-*Jawaban Product Lead:* —
+*Jawaban Product Lead:* sebagian (8 Des 2026, melalui developer): a. harga mengikuti tabel RAB, yaitu Basic gratis, Basic+ Rp149.000, dan Premium Rp349.000 per bulan. Harga Rp49.000 dan Rp99.000 tidak dipakai. Poin b sampai k belum dijawab.
 
 ---
 
