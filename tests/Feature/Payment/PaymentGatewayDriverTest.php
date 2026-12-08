@@ -228,6 +228,7 @@ class PaymentGatewayDriverTest extends TestCase
         $this->assertSame('singapay', $payment->provider);
         $this->assertSame('https://payment-b2b.singapay.id/checkout/sng-sub-77889', $payment->payment_url);
         $this->assertSame('sng-sub-77889', $payment->external_id);
+        $this->assertMatchesRegularExpression('/^BQ-\d{8}-[0-9A-HJKMNP-TV-Z]{10}$/', $payment->order_id);
         $this->assertNull($payment->snap_token);
 
         $response->assertRedirect(route('owner.checkout.payment', $payment));
