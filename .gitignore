@@ -28,3 +28,5 @@ Thumbs.db
 /graphify-out/
 .graphify*
 !.graphifyignore
+# Local prototype screenshots; the design archive is the Git tag archive/docs-2026-12
+/docs/design/
