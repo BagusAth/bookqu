@@ -2,6 +2,7 @@
 
 namespace App\Actions\Booking;
 
+use App\Actions\Customer\GetCustomerPanel;
 use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
@@ -20,6 +21,7 @@ use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Models\User;
+use App\Support\PaymentFeeLines;
 use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
 use App\Support\StatusBadge;
@@ -27,7 +29,7 @@ use Carbon\Carbon;
 
 final class GetOwnerBookingPanel
 {
-    public function __construct(private GetBookingTimeRanges $ranges, private TenantHasFeature $hasFeature) {}
+    public function __construct(private GetBookingTimeRanges $ranges, private TenantHasFeature $hasFeature, private GetBookingReminderUrl $reminderUrl) {}
 
     /** @return array<string, mixed> */
     public function execute(Tenant $tenant, int $id, TenantMember $member): array
@@ -41,10 +43,6 @@ final class GetOwnerBookingPanel
         $request = $payment ? RefundRequest::where('idtenant', $tenant->id)->where('idpayment', $payment->id)->latest('id')->first() : null;
         $refund = $payment ? Refund::where('payment_id', $payment->id)->first() : null;
         $walkIn = $payment && str_starts_with((string) $payment->order_id, 'WLK-');
-        $phone = preg_replace('/\D/', '', (string) $booking->nomorhp) ?? '';
-        if (str_starts_with($phone, '0')) {
-            $phone = '62'.substr($phone, 1);
-        }
         $service = $booking->layanan;
         $breakdown = $payment?->price_breakdown;
         $amount = $payment?->status === PaymentState::STATUS_SUKSES ? self::rupiah((float) $payment->jumlah) : '—';
@@ -62,7 +60,8 @@ final class GetOwnerBookingPanel
             'unit' => $service instanceof Service ? $service->units->pluck('name')->implode(', ') : null,
             'customer' => [
                 'name' => $booking->namapelanggan, 'phone' => $booking->nomorhp, 'email' => $booking->email,
-                'whatsapp_url' => $phone === '' ? null : 'https://wa.me/'.$phone,
+                'whatsapp_url' => GetCustomerPanel::whatsAppUrl((string) $booking->nomorhp),
+                'reminder_url' => $this->reminderUrl->execute($tenant, $booking, $payment, $family->map(fn (Booking $row): BookingTimeRange => $timeRanges[$row->id])->values()->all()),
                 'panel_url' => $this->hasFeature->execute($tenant, 'customers') ? route('owner.customers.panel', CustomerIdentity::forBooking($booking)) : null,
             ],
             'payment' => [
@@ -71,6 +70,8 @@ final class GetOwnerBookingPanel
                 'breakdown' => isset($breakdown['base_subtotal']) ? [
                     ['label' => 'Subtotal sesi', 'amount' => self::rupiah((float) $breakdown['base_subtotal'])],
                 ] : [],
+                // Only for the role that sees the balance; the panel shows the other roles the amount paid, as before.
+                'balance' => $payment && TenantPermission::allowsRole($member->role, 'payouts.manage') ? PaymentFeeLines::for($payment) : [],
                 'paid_at' => $payment?->balance_credited_at ? Carbon::parse($payment->balance_credited_at)->format('d/m/Y H:i') : null,
                 'deadline' => $payment?->status === PaymentState::STATUS_PENDING && $payment->expired_at ? Carbon::parse($payment->expired_at)->format('d/m/Y H:i') : null,
                 'refund' => $refund ? ['status' => self::badge('refund', $refund->status), 'amount' => Rupiah::format($refund->jumlah)]
@@ -86,6 +87,10 @@ final class GetOwnerBookingPanel
                 $family->count() > 1 && $booking->status === BookingState::STATUS_PAID
                     && $timeRanges[$booking->id]->start->isFuture()
                     && TenantPermission::allowsRole($member->role, 'bookings.reschedule') => 'Booking beberapa slot tidak dapat dipindah jadwal.',
+                // The online order is closed and its link may still be paid, so it is never marked "Lunas" (ADR-0023).
+                $payment !== null && PaymentRules::hasProviderLink($payment) && $payment->status !== PaymentState::STATUS_SUKSES
+                    && $refund === null && $timeRanges[$booking->id]->start->isFuture()
+                    && TenantPermission::allowsRole($member->role, 'bookings.walkin') => 'Pembayaran online sudah berakhir. Pelanggan membayar di tempat? Catat lewat tombol + Booking.',
                 default => null,
             },
         ];
@@ -122,6 +127,17 @@ final class GetOwnerBookingPanel
                 ],
             ];
         }
+        if ($allowed('bookings.settle') && $payment !== null && PaymentRules::canSettleAtBusiness($payment)
+            && collect($family)->every(fn (Booking $row): bool => $row->status === BookingState::STATUS_PENDING)) {
+            $money = $allowed('revenue.view') ? 'uang '.self::rupiah((float) $payment->jumlah) : 'uangnya';
+            foreach (PaymentState::SETTLEMENT_METHODS as $method) {
+                $actions[] = [
+                    'label' => 'Lunas, '.mb_strtolower((string) PaymentMethodLabel::for($method)), 'url' => $statusUrl, 'method' => 'PATCH',
+                    'fields' => ['status' => BookingState::STATUS_PAID, 'metode' => $method],
+                    'confirm' => ['title' => 'Tandai lunas?', 'message' => 'Pastikan '.$money.' sudah Anda terima. Uang ini tidak masuk saldo BookQu.'],
+                ];
+            }
+        }
         if ($allowed('bookings.complete') && $booking->status === BookingState::STATUS_PAID && BookingRules::sessionHasStarted($range)
             && BookingState::canTransition($booking->status, BookingState::STATUS_COMPLETED)) {
             $actions[] = [
@@ -149,7 +165,7 @@ final class GetOwnerBookingPanel
                     'label' => 'Batalkan booking', 'url' => $statusUrl, 'method' => 'PATCH', 'tone' => 'danger',
                     'fields' => ['status' => 'cancelled'], 'reason' => $reason,
                     'confirm' => ['title' => 'Batalkan booking?', 'message' => $fullRefund
-                        ? 'Pelanggan mendapat refund penuh '.self::rupiah((float) $payment->jumlah).'.'
+                        ? 'Pelanggan mendapat refund penuh '.self::rupiah((float) $payment->jumlah).'.'.self::feeNote($payment)
                         : 'Booking akan dibatalkan.'],
                 ];
             } elseif ($allowed('bookings.request-cancel')) {
@@ -166,7 +182,7 @@ final class GetOwnerBookingPanel
                     'reason' => $decision === 'rejected' ? ['name' => 'reason', 'label' => 'Alasan penolakan'] : null,
                     'confirm' => ['title' => $label.'?', 'message' => $refundAmount === null
                         ? 'Booking tetap berlaku.'
-                        : 'Booking dibatalkan. Admin akan memproses refund '.self::rupiah($refundAmount).'.'],
+                        : 'Booking dibatalkan. Admin akan memproses refund '.self::rupiah($refundAmount).'.'.self::feeNote($payment)],
                 ];
             }
         }
@@ -227,6 +243,13 @@ final class GetOwnerBookingPanel
         [$label, $tone] = StatusBadge::for($type, $status);
 
         return compact('label', 'tone');
+    }
+
+    /** Says before the decision that the fees of the payment stay with the business (D-032 point 18). */
+    private static function feeNote(?Payment $payment): string
+    {
+        return $payment !== null && (int) $payment->provider_fee + (int) $payment->platform_fee > 0
+            ? ' Biaya pembayaran online tidak kembali ke saldo.' : '';
     }
 
     private static function rupiah(float $amount): string

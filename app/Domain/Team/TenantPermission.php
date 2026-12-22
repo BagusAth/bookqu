@@ -14,11 +14,11 @@ use App\Notifications\TrialExpiringNotification;
 
 final class TenantPermission
 {
-    private const COUNTER = ['dashboard.view', 'calendar.view', 'bookings.view', 'bookings.walkin', 'bookings.complete', 'bookings.no_show', 'bookings.reschedule', 'customers.view', 'customers.manage', 'account.manage', 'notifications.view', 'help.view'];
+    private const COUNTER = ['dashboard.view', 'calendar.view', 'bookings.view', 'bookings.walkin', 'bookings.settle', 'bookings.complete', 'bookings.no_show', 'bookings.reschedule', 'customers.view', 'customers.manage', 'account.manage', 'notifications.view', 'help.view'];
 
     private const MANAGEMENT = ['bookings.cancel', 'refunds.decide', 'services.manage', 'schedule.manage', 'booking-page.manage', 'promos.manage', 'reviews.manage', 'reports.view', 'settings.manage', 'integrations.manage', 'revenue.view', 'units.manage'];
 
-    private const OWNER = ['payouts.manage', 'subscription.manage', 'team.manage', 'business.delete', 'bookings.settle'];
+    private const OWNER = ['payouts.manage', 'subscription.manage', 'team.manage', 'business.delete'];
 
     public static function isOwnerRole(string $role): bool
     {

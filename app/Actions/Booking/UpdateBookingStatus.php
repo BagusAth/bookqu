@@ -36,9 +36,10 @@ class UpdateBookingStatus
      * @param  string  $newStatus  'paid'|'completed'|'cancelled'|'no_show'
      * @param  string  $actor  'owner'
      * @param  bool  $notify  false for bulk and automatic completion (FR-BOOKING-024/025), which report one result instead of one mail per booking
+     * @param  string  $settlementMethod  how the customer paid at the business, one of PaymentState::SETTLEMENT_METHODS
      * @return array{success: bool, error?: string, booking?: Booking}
      */
-    public function execute(Booking $booking, string $newStatus, string $actor = 'owner', ?string $reason = null, bool $notify = true): array
+    public function execute(Booking $booking, string $newStatus, string $actor = 'owner', ?string $reason = null, bool $notify = true, string $settlementMethod = PaymentState::METODE_CASH): array
     {
         if ($newStatus === BookingState::STATUS_CANCELLED) {
             return $this->cancelBooking->execute($booking, $actor, $reason);
@@ -47,16 +48,16 @@ class UpdateBookingStatus
             return $this->markBookingNoShow->execute($booking);
         }
 
-        return app(TenantContext::class)->run((int) $booking->idtenant, fn (): array => DB::transaction(function () use ($booking, $newStatus, $actor, $notify): array {
+        return app(TenantContext::class)->run((int) $booking->idtenant, fn (): array => DB::transaction(function () use ($booking, $newStatus, $actor, $notify, $settlementMethod): array {
             ClaimSlots::lockTenant((int) $booking->idtenant);
             $booking->refresh();
 
-            return $this->updateLocked($booking, $newStatus, $actor, $notify);
+            return $this->updateLocked($booking, $newStatus, $actor, $notify, $settlementMethod);
         }));
     }
 
     /** @return array{success: bool, error?: string, booking?: Booking} */
-    private function updateLocked(Booking $booking, string $newStatus, string $actor, bool $notify = true): array
+    private function updateLocked(Booking $booking, string $newStatus, string $actor, bool $notify, string $settlementMethod): array
     {
         if (! BookingState::canTransition($booking->status, $newStatus)) {
             return ['success' => false, 'error' => "Status tidak dapat diubah dari '{$booking->status}' ke '{$newStatus}'."];
@@ -91,7 +92,7 @@ class UpdateBookingStatus
             $settlement = $this->paymentLifecycle->transition(
                 $payment,
                 PaymentTransition::SettledByOwner,
-                PaymentState::METODE_CASH
+                $settlementMethod
             );
 
             if ($settlement->status() !== PaymentState::STATUS_SUKSES) {
