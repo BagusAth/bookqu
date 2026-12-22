@@ -2,7 +2,7 @@
 id: BQ-181
 title: Replace the plans with Basic, Basic+ and Premium
 type: product-change
-status: proposed
+status: approved
 priority: P1
 phase: 5
 domain: subscription
@@ -25,26 +25,33 @@ D-032 replaces D-017 and changes D-002, D-011, D-019, D-021 and D-026. It touche
 
 ## Plan
 
-Each part becomes its own work item and PR, in this order:
+Each part becomes its own work item and PR into one branch, `agathan-paket-baru`. That branch enters `integration` once, when parts 1 to 10 are complete, so no half-built plan is ever deployed.
 
 1. **Requirements first.** Update `docs/product/requirements.md`, `docs/product/product.md` §7 and an ADR for fees and downgrade.
 2. **Plans and entitlement.** `plans` table, `config/plans.php`, `EntitlementRules`: limits, feature mapping (points 2 to 6 and 10), free Basic without payment.
 3. **Downgrade to Basic** when a trial or paid plan ends, with reminders at 7, 3 and 1 days (point 12).
 4. **Booking quota** of 50 online bookings on Basic (point 16) and the "Dibuat dengan BookQu" badge.
-5. **Bookable staff** the customer can choose (points 9 and 13).
-6. **Fees:** SingaPay fee and platform fee deducted from the owner's balance, and who pays on a refund (points 8 and 18).
-7. **Early access trial** of 30 days and promo codes for trials (points 11 and 19).
-8. **Existing subscribers** move to the new plans after a 30-day notice (point 15).
-9. **Prices** on the landing page, registration and checkout, with "Segera hadir" labels (points 7 and 14).
+5. **Bookable staff** the customer can choose, and roles per plan (points 9 and 13).
+6. **Reports per staff member** on Premium (points 6 and 14). Needs part 5.
+7. **Payment at the business and reminders** on every plan: mark a booking "Lunas" for cash or direct transfer, never while an online payment is waiting, and "Kirim pengingat", which opens the owner's own WhatsApp (point 3).
+8. **Fees:** SingaPay fee and platform fee deducted from the owner's balance with a breakdown for the owner, and who pays on a refund (points 8 and 18).
+9. **Early access trial** of 30 days and promo codes for trials, managed in the admin panel (points 11 and 19).
+10. **Existing subscribers** move to the new plans after a 30-day notice (point 15), and **prices** on the landing page, registration and checkout, with "Segera hadir" labels (points 7 and 14).
+
+Done apart from this branch: early access closes by itself on 31 January 2027 (point 19, BQ-185).
 
 Second release: deposit payments (point 17). Later: branches, white-label, automation, automatic WhatsApp reminders.
 
-## To settle before coding
+## Decided details
 
-- Point 15 says nobody pays more than today, but Medium goes from Rp299.000 to Rp349.000 after 12 months.
-- Point 19 closes early access on 31 January 2027 at 23.59 WIB; part 7 must be live before the first invitations are sent.
-- Booking payments are credited at a 0% fee today (D-004). Existing owners must be told before part 6 goes live.
-- The plan mapping marks three features as "ragu" (reviews, automatic completion with weekly summary, units).
+- **Prices follow the tables of D-032, written by the Product Lead.** Existing Medium subscribers pay Rp299.000 for 12 months, then Rp349.000 (point 15).
+- The three features marked "ragu" (reviews, automatic completion with weekly summary, units) go to Basic+, by the rule "kalau ragu, masuk Basic+" (point 10).
+- Existing subscribers keep every staff member they already have; the limit applies to new ones (point 15).
+
+## Before release
+
+- Part 9 must be live in production before the first invitations are sent, because an invited person has 14 days to create the account.
+- Booking payments are credited at a 0% fee today (D-004). Existing owners must be told before part 8 goes live.
 
 ## Invariants at risk
 
