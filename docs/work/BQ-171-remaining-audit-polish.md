@@ -17,7 +17,7 @@ depends-on: []
 
 ## Problem
 
-The re-triage of [BQ-082](done/BQ-082-post-launch-audit-polish.md) on 22 Nov 2026 closed 69 of its 85 audit items as fixed, obsolete or not a defect. These 16 items are still present in the current code or cannot be confirmed from code alone. IDs keep their audit names (`BUG-Tn-NN`, details in the closed audit files `done/BQ-061` … `done/BQ-066`).
+The re-triage of [BQ-082](done.md) on 22 Nov 2026 closed 69 of its 85 audit items as fixed, obsolete or not a defect. These 16 items are still present in the current code or cannot be confirmed from code alone. IDs keep their audit names (`BUG-Tn-NN`, details in the closed audit files `done/BQ-061` … `done/BQ-066`).
 
 | Item | Area | Current evidence |
 |---|---|---|
@@ -55,7 +55,7 @@ Regression tests for T5-15, T5-16, T3-16 and T4-11; render assertions for the vi
 
 ## Docs to update
 
-`docs/domains/booking.md` for T5-15 and T5-16.
+`docs/technical/domains/booking.md` for T5-15 and T5-16.
 
 ## Evidence (fill when done)
 

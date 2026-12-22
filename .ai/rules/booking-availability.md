@@ -14,7 +14,7 @@ paths:
 
 # Booking and availability
 
-Context: `docs/domains/booking.md`, `docs/domains/schedule.md`.
+Context: `docs/technical/domains/booking.md`, `docs/technical/domains/schedule.md`.
 
 ## Use the single occupancy rule
 Decide "slot occupied" only through `BookingRules::isSlotOccupied()` / `applyOccupiesSlotCondition()` or `Booking::scopeOccupiesSlot()`. Capacity ("slot full", `BookingRules::hasRoomFor` / `hasRoomSql`) and unit conflicts (`BookingRules::unitConflict` / `slotHitsBusyUnit`) belong to the same rule (ADR-0017). Never write `subMinutes(15)` or status lists such as `['pending','paid','completed']` for occupancy (INV-BOOK-03).

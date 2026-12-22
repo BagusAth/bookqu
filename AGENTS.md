@@ -6,27 +6,29 @@ This section is the BookQu part of this file. Everything after it is the Laravel
 
 ## Before you change anything
 
-1. Classify the task (bug fix, feature, refactor, product change, docs, ops) and pick its lane — **light** or **heavy** — see `docs/workflow.md` §2–§3.
-2. Read the domain file for the area in `docs/domains/` (start at `docs/domains/README.md`). Read only the domains you touch.
+1. Classify the task (bug fix, feature, refactor, product change, docs, ops) and pick its lane — **light** or **heavy** — see `docs/operations/workflow.md` §2–§3.
+2. Read the domain file for the area in `docs/technical/domains/` (start at `docs/technical/domains/README.md`). Read only the domains you touch.
 3. Read `.ai/rules/index.md` and every rule file whose globs match the paths you will touch.
-4. Find the requirement ID by searching `docs/requirements.md` (grep the `FR-`/`BR-` ID or keyword; do not read the whole file). No requirement ⇒ it is a product change: add an entry to `docs/product-decisions.md` for the Product Lead (through the developer) and stop.
+4. Find the requirement ID by searching `docs/product/requirements.md` (grep the `FR-`/`BR-` ID or keyword; do not read the whole file). No requirement ⇒ it is a product change: add an entry to `docs/product/product-decisions.md` for the Product Lead (through the developer) and stop.
 5. Optional: if the `graphify` tool is installed and `graphify-out/graph.json` exists, query it before broad searches (`graphify query "…"`). It is a personal tool, not a requirement. Verify string-based references (routes, views, middleware aliases) with grep.
 
 ## Where things are
 
 | Question | Source |
 |---|---|
-| What is BookQu, which features are released (Tier 1/2/3)? | `docs/product.md` |
-| Which owner pages exist, what each contains, who may use them, where a feature belongs? (approved, D-007) | `docs/owner-portal.md` |
-| What must the system do? (`FR-*`, `BR-*`, `NFR-*`) | `docs/requirements.md` |
-| How must code be structured? | `docs/architecture.md` |
-| How does a domain work today, which invariants (`INV-*`), which tests prove it? | `docs/domains/*.md` |
-| What does `namalayanan`, `idtenant`, `sukses` mean? | `docs/glossary.md` |
-| How do we plan, approve, implement, review? | `docs/workflow.md` |
-| How is it deployed and operated? | `docs/operations.md` |
-| Why was a decision made? | `docs/adr/` |
+| What is BookQu, which features are released (Tier 1/2/3)? | `docs/product/product.md` |
+| Which owner pages exist, what each contains, who may use them, where a feature belongs? (approved, D-007) | `docs/product/owner-portal.md` |
+| What must the system do? (`FR-*`, `BR-*`, `NFR-*`) | `docs/product/requirements.md` |
+| What is each code folder for, and which files belong to a feature? | `docs/technical/peta-kode.md` |
+| How must code be structured? | `docs/technical/architecture.md` |
+| How does a domain work today, which invariants (`INV-*`), which tests prove it? | `docs/technical/domains/*.md` |
+| What does `namalayanan`, `idtenant`, `sukses` mean? | `docs/product/glossary.md` |
+| How do we plan, approve, implement, review? | `docs/operations/workflow.md` |
+| How is it deployed and operated? | `docs/operations/operations.md` |
+| Why was a decision made? | `docs/technical/adr/` |
 | What is planned or in progress? | `docs/work/ROADMAP.md`, `docs/work/BQ-*.md` |
-| Which product decisions are waiting or already taken? | `docs/product-decisions.md` |
+| What does a finished `BQ-NNN` mean? | `docs/work/done.md` |
+| Which product decisions are waiting or already taken? | `docs/product/product-decisions.md` |
 
 ## Non-negotiable rules
 
@@ -45,7 +47,7 @@ This section is the BookQu part of this file. Everything after it is the Laravel
 13. **Module registry.** Every module is released (ADR-0024); `config/modules.php` stays an emergency switch per environment (ADR-0011). Plan limits are decided by `EntitlementRules`, roles by `TenantPermission`. Hiding a module again or adding a new hidden one needs Product Lead and Tech Lead approval. Production is released only through BQ-158 with the Product Lead's go (D-018).
 14. **A failing test is evidence.** Never edit a test just to make it pass.
 15. **Smallest coherent change; no scope creep.** Record unrelated findings as a new work item. Security and data integrity beat a small diff.
-16. **Existing code is evidence, not the standard.** Follow `docs/architecture.md`; do not copy known anti-patterns (see each domain's "Known gaps").
+16. **Existing code is evidence, not the standard.** Follow `docs/technical/architecture.md`; do not copy known anti-patterns (see each domain's "Known gaps").
 
 Trade-off order: security → data integrity → tenant isolation → business correctness → maintainability → testability → performance → convenience.
 
@@ -53,12 +55,12 @@ Trade-off order: security → data integrity → tenant isolation → business c
 
 | Role | Person | Decides |
 |---|---|---|
-| Product Lead | Brammy | What BookQu offers: features outside `docs/product.md` / `docs/requirements.md`, pricing, priorities, whether to release |
+| Product Lead | Brammy | What BookQu offers: features outside `docs/product/product.md` / `docs/product/requirements.md`, pricing, priorities, whether to release |
 | Tech Lead | agathan | Architecture and technical rules, task assignment, audits and merges the other developer's heavy-lane PRs into `integration`, executes releases and production operations |
 | Developer | Bagus, agathan | How a task is implemented, inside their own branch; merges their own light-lane PRs |
 | Agent | Claude Code, Codex, Antigravity, Cursor, … | Nothing on its own: executes for the developer who runs the session |
 
-People change; roles do not. Documents name roles. Names in older documents (`docs/work/done/`, ADRs) are history.
+People change; roles do not. Documents name roles. Names in older documents (ADRs, Git history) are history.
 
 ## Who decides
 
@@ -67,18 +69,18 @@ The agent asks **the developer running the session**. When the decision belongs 
 | Change | Decided by |
 |---|---|
 | Implementation inside an assigned task: UI, copy, tests, internal structure, docs typos | Developer — agent may proceed |
-| Domain rules (booking, availability, payment, subscription), DB schema, security, auth, `AGENTS.md`, `docs/*.md` authority docs, `.ai/rules`, ADRs, new dependencies, releasing a Tier 2/3 module | Tech Lead, **before** coding |
-| Anything not in `docs/product.md` / `docs/requirements.md`, plan pricing, release to production | Product Lead, through a `D-NNN` entry in `docs/product-decisions.md`; no work item until approved |
+| Domain rules (booking, availability, payment, subscription), DB schema, security, auth, `AGENTS.md`, authority docs (`docs/product/`, `docs/technical/`, `docs/operations/`), `.ai/rules`, ADRs, new dependencies, releasing a Tier 2/3 module | Tech Lead, **before** coding |
+| Anything not in `docs/product/product.md` / `docs/product/requirements.md`, plan pricing, release to production | Product Lead, through a `D-NNN` entry in `docs/product/product-decisions.md`; no work item until approved |
 
 ## How work flows
 
 1. Work happens on your own branch (`agathan`, `bagus`, or `<name>/<topic>`), synced from `integration` before you start.
 2. **Light lane** (UI, copy, tests, non-authority docs, behaviour-preserving refactors): implement, run related tests, then the full suite once.
-3. **Heavy lane** (domain rules, schema, security/auth, payment, tenancy, product changes): write a work item `docs/work/BQ-NNN-slug.md` from `docs/work/_TEMPLATE.md`, get the decision from the table above, then implement with full verification. A product change starts as a `D-NNN` entry in `docs/product-decisions.md`; its work item is written only after the Product Lead approves.
+3. **Heavy lane** (domain rules, schema, security/auth, payment, tenancy, product changes): write a work item `docs/work/BQ-NNN-slug.md` from `docs/work/_TEMPLATE.md`, get the decision from the table above, then implement with full verification. A product change starts as a `D-NNN` entry in `docs/product/product-decisions.md`; its work item is written only after the Product Lead approves.
 4. Update the domain file, requirement or ADR only where their content changed.
 5. Sync from `integration` again, then open a PR into `integration` using `.github/pull_request_template.md`. Every merge needs the four green CI jobs. The author merges a light-lane PR. The Tech Lead audits and merges a heavy-lane PR of another developer, and merges their own heavy-lane PR. When unsure whether a PR is light or heavy, treat it as heavy. Never push to `integration` or `main` directly.
 
-Full process, lanes, branches and definition of done: `docs/workflow.md`.
+Full process, lanes, branches and definition of done: `docs/operations/workflow.md`.
 
 ## Precedence
 

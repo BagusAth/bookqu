@@ -37,31 +37,33 @@ class DocumentationIntegrityTest extends TestCase
 
     public function test_requirement_ids_are_defined_once_and_references_exist(): void
     {
-        preg_match_all('/^###\s+((?:FR|BR|NFR)-[A-Z]+-\d+)\b/m', $this->read('docs/requirements.md'), $definitions);
+        preg_match_all('/^###\s+((?:FR|BR|NFR)-[A-Z]+-\d+)\b/m', $this->read('docs/product/requirements.md'), $definitions);
 
         $this->assertDefinedOnceAndReferenced('requirement', $definitions[1], '/\b(?:FR|BR|NFR)-[A-Z]+-\d+\b/');
     }
 
     public function test_invariant_ids_are_defined_once_and_references_exist(): void
     {
-        preg_match_all('/^\|\s*(INV-[A-Z]+-\d+)\s*\|/m', $this->read('docs/domains/README.md'), $definitions);
+        preg_match_all('/^\|\s*(INV-[A-Z]+-\d+)\s*\|/m', $this->read('docs/technical/domains/README.md'), $definitions);
 
         $this->assertDefinedOnceAndReferenced('invariant', $definitions[1], '/\bINV-[A-Z]+-\d+\b/');
     }
 
     public function test_product_decision_ids_are_defined_once_and_references_exist(): void
     {
-        preg_match_all('/^(?:###\s+|-\s+)(D-\d{3})\b/m', $this->read('docs/product-decisions.md'), $definitions);
+        preg_match_all('/^(?:###\s+|-\s+)(D-\d{3})\b/m', $this->read('docs/product/product-decisions.md'), $definitions);
 
         $this->assertDefinedOnceAndReferenced('product decision', $definitions[1], '/\bD-\d{3}\b/');
     }
 
     public function test_work_items_have_unique_numbers_matching_their_front_matter(): void
     {
-        $numbers = [];
+        // Finished items are rows of the index; open items are files.
+        preg_match_all('/^\|\s*(BQ-\d{3})\s*\|/m', $this->read('docs/work/done.md'), $finished);
+        $numbers = $finished[1];
         $mismatched = [];
 
-        foreach (glob($this->absolute('docs/work/{,done/}BQ-*.md'), GLOB_BRACE) ?: [] as $file) {
+        foreach (glob($this->absolute('docs/work/BQ-*.md')) ?: [] as $file) {
             preg_match('/^(BQ-\d+)-/', basename($file), $fromName);
             preg_match('/^id:\s*(BQ-\d+)\s*$/m', (string) file_get_contents($file), $fromFrontMatter);
 

@@ -5,12 +5,12 @@ type: bug-fix            # bug-fix | feature | refactor | improvement | product-
 status: proposed         # proposed | approved | in-progress | done | rejected
 priority: P1             # P0 | P1 | P2
 phase: 4                 # roadmap phase, see docs/work/ROADMAP.md
-domain: booking          # file name in docs/domains/
+domain: booking          # file name in docs/technical/domains/
 requirements: []         # e.g. [FR-BOOKING-017, NFR-SEC-008]
 invariants: []           # e.g. [INV-BOOK-04]
-lane: heavy              # heavy (work items are for the heavy lane, docs/workflow.md §3)
+lane: heavy              # heavy (work items are for the heavy lane, docs/operations/workflow.md §3)
 approval: tech-lead      # none | tech-lead | product-lead
-decision:                # D-NNN from docs/product-decisions.md when this implements an approved product decision
+decision:                # D-NNN from docs/product/product-decisions.md when this implements an approved product decision
 launch-blocker: false
 depends-on: []           # e.g. [BQ-028]
 ---
@@ -33,7 +33,7 @@ Tests to add or update; manual checks needed.
 
 ## Docs to update
 
-Only the sources whose content changes (see `docs/workflow.md` §9).
+Only the sources whose content changes (see `docs/operations/workflow.md` §9).
 
 ## Evidence (fill when done)
 

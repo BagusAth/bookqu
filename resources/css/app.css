@@ -413,7 +413,7 @@
         @apply inline-flex min-w-5 items-center justify-center rounded-full bg-bq-accent px-1.5 text-xs leading-5 font-bold text-bq-ink;
     }
 
-    /* ── Papan Jadwal blocks (BQ-162): ported from docs/design/papan-jadwal/prototype/css/components.css ── */
+    /* ── Papan Jadwal blocks (BQ-162): from the Papan Jadwal prototype, tag archive/docs-2026-12 ── */
     /* Headline figure with supporting figures (prototype .angka) */
     /* Flex, not a two-column grid: when the supporting figures do not fit beside the headline (long
        rupiah amounts in a narrow panel), they wrap below it instead of overflowing (T-17b). */
@@ -577,7 +577,7 @@
     border-radius: 9999px;
 }
 
-/* ── Customer pages, design A "Sampul Imersif" (BQ-165, docs/design/booking-pelanggan/desain-a-sampul-imersif.md).
+/* ── Customer pages, design A "Sampul Imersif" (BQ-165, docs/technical/design/desain-a-sampul-imersif.md).
    Colours come from the business colour plus neutrals; BookQu ink and marigold are not used here (§1, §2).
    The booking shell writes the business values (`--sf-*`) on `.customer-shell`; `:root` holds fallbacks only.
    Utilities: bg-sf-*, text-sf-*, rounded-sf-*, shadow-sf-*, font-sf. ── */

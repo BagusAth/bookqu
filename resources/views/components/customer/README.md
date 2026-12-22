@@ -1,6 +1,6 @@
 # Customer components
 
-Customer pages follow design A "Sampul Imersif" ([spec](../../../../docs/design/booking-pelanggan/desain-a-sampul-imersif.md), BQ-165). The booking shell writes the business's appearance as `--sf-*` variables on `.customer-shell`; components read them through the `sf-*` classes and utilities in `resources/css/app.css`. Views pass display data prepared by the server; components never decide availability, prices or access.
+Customer pages follow design A "Sampul Imersif" ([spec](../../../../docs/technical/design/desain-a-sampul-imersif.md), BQ-165). The booking shell writes the business's appearance as `--sf-*` variables on `.customer-shell`; components read them through the `sf-*` classes and utilities in `resources/css/app.css`. Views pass display data prepared by the server; components never decide availability, prices or access.
 
 ## Tokens
 

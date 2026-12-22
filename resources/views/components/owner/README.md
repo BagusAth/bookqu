@@ -1,6 +1,6 @@
 # Owner shared building blocks
 
-Built in BQ-129 for `docs/owner-portal.md` §9. Every owner page uses these instead of its own copy.
+Built in BQ-129 for `docs/product/owner-portal.md` §9. Every owner page uses these instead of its own copy.
 
 | Block | Component | Notes |
 |---|---|---|
