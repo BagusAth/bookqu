@@ -29,7 +29,7 @@ After the first production deploy of the redesign (2026-11-23):
 1. In `deploy-production.yml`, copy the static `public/` entries (except `index.php`, `.htaccess`, `.user.ini`, `build`, `storage`, `hot`) to both `public_html/` and `laravel/public/`.
 2. Before the backup, create or repair `public_html/storage` → `laravel/storage/app/public`; stop the deploy if a real directory sits there (it may hold uploads that must be merged by hand).
 3. After the swap, verify every `public/js/*.js` exists in both places and the symlink resolves to the public disk.
-4. Document it in `docs/operations.md` §3.
+4. Document it in `docs/operations/operations.md` §3.
 
 ## Invariants at risk
 
@@ -42,6 +42,6 @@ None in the domain. Deploy safety: the storage check runs before maintenance and
 
 ## Docs to update
 
-- `docs/operations.md` §3
+- `docs/operations/operations.md` §3
 
 ## Evidence (fill when done)

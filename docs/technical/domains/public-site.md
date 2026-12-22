@@ -9,7 +9,8 @@ BookQu's own marketing pages, separate from tenant storefronts.
 | `/` | closure → `welcome.blade.php` (components in `resources/views/components/landing/`: hero, features, pricing, cta, navbar, footer) |
 | `privacy-policy` `/kebijakan-privasi` (redirect from `/privacy-policy`) | closure → `privacy-policy.blade.php` |
 | `terms-conditions` `/syarat-ketentuan` (redirect from `/terms-conditions`) | closure → `terms-conditions.blade.php` |
-| `early-access` `/early-access` (GET), `early-access.store` (POST, `throttle:5,1`) | `EarlyAccessController` → `early-access.blade.php`, cards in `resources/views/components/early-access/`; `StoreEarlyAccessSignupRequest` → `CreateEarlyAccessSignup` (BQ-175, FR-PUBLIC-009) |
+| `early-access` `/early-access` (GET), `early-access.store` (POST, `throttle:5,1`) | `EarlyAccessController` → `early-access.blade.php`, cards in `resources/views/components/early-access/`; `StoreEarlyAccessSignupRequest` → `CreateEarlyAccessSignup` (BQ-175, FR-PUBLIC-009). `EarlyAccessWindow` alone decides whether sign-ups are open; the closing time is in `platform_settings`, default 31 January 2027 at 23.59 WIB (BQ-185) |
+| `admin.early-access` `/admin/early-access` (GET), `admin.early-access.closing` (PATCH) | `AdminEarlyAccessController`: sign-up list and the closing time |
 | `sitemap` `/sitemap.xml` | `SitemapController` |
 | `/up` | Laravel health route |
 

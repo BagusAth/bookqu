@@ -79,6 +79,8 @@ BookQu landing page with plan pricing, privacy policy, terms and conditions, sit
 
 Plan (`small`, `medium`, `pro`) → subscription (trial / active / expired / cancelled) → entitlement (features and limits). New tenants get a 7-day trial with Pro-level access, once per owner account. Entitlement is decided only by `EntitlementRules` (INV-SUB-01).
 
+**This section describes what the application sells today.** D-032 replaces it with Basic, Basic+ and Premium; until BQ-181 is released, the new contents and prices live in `product-decisions.md` (D-032).
+
 This table is the home of the plan contents (D-017). Prices stay Small Rp149.000, Medium Rp299.000, Pro Rp499.000 per month.
 
 | Capability | Small | Medium | Pro |
