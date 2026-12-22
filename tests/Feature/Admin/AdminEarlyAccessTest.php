@@ -71,4 +71,18 @@ class AdminEarlyAccessTest extends TestCase
     {
         $this->get('/admin/early-access')->assertRedirect('/login');
     }
+
+    public function test_only_an_admin_changes_the_closing_time(): void
+    {
+        $url = '/admin/early-access/closing';
+        $this->actingAs(User::factory()->create(['role' => 'owner']))->patch($url, ['closes_at' => '2027-01-10T12:00'])->assertForbidden();
+        $this->assertDatabaseCount('platform_settings', 0);
+
+        $admin = $this->admin();
+        $this->actingAsAdmin($admin)->patch($url, ['closes_at' => 'besok'])->assertSessionHasErrors('closes_at');
+        $this->actingAsAdmin($admin)->patch($url, ['closes_at' => '2027-01-10T12:00'])->assertRedirect(route('admin.early-access'));
+        $this->actingAsAdmin($admin)->get('/admin/early-access')->assertOk()
+            ->assertSee('10 Januari 2027 pukul 12.00 WIB')->assertSee('value="2027-01-10T12:00"', false);
+        $this->get('/early-access')->assertSee('10 Januari 2027 pukul 12.00 WIB');
+    }
 }

@@ -50,8 +50,8 @@ class OwnerScheduleController extends Controller
     {
         $tenant = $this->resolveTenant() ?? abort(404);
         $tabs = ['hours' => 'Jam buka', 'prices' => 'Harga', 'closed' => 'Libur & tutup', 'slots' => 'Slot'];
-        $requestedTab = $request->string('tab')->toString();
-        $tab = isset($tabs[$requestedTab]) ? $requestedTab : 'hours';
+        $requestedTab = $request->query('tab');
+        $tab = is_string($requestedTab) && isset($tabs[$requestedTab]) ? $requestedTab : 'hours';
         if ($request->session()->has('blocked_date_conflicts')) {
             $tab = 'closed';
         }
@@ -230,6 +230,7 @@ class OwnerScheduleController extends Controller
         $data = $request->validate([
             'idlayanan' => [
                 'required',
+                'integer',
                 Rule::exists('services', 'id')->where('idtenant', $tenant->id),
             ],
             'harga' => 'required|numeric|min:0',

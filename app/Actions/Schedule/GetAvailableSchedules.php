@@ -380,6 +380,9 @@ class GetAvailableSchedules
         $prices = app(QuoteReschedule::class)->execute($booking, $tenant, $service, $from, $schedules, $through);
         $unitBusy = BookingRules::unitBusyRanges($tenantId, $serviceId, $from, $through, $bookingId);
         $now = Carbon::now('Asia/Jakarta');
+        $hasPolicy = BookingRules::hasSlotPolicy($tenant);
+        $occupied = $hasPolicy && $tenant->booking_buffer_minutes > 0
+            ? BookingRules::occupiedRanges($tenant, $serviceId, $from, $through, $bookingId) : [];
         $days = [];
 
         foreach ($schedules as $schedule) {
@@ -390,6 +393,10 @@ class GetAvailableSchedules
             $schedule->setRelation('layanan', $service);
             $refusal = AvailabilityRules::refusal($schedule, $now, $bookingId, participants: $participants,
                 seatsTaken: (int) $schedule->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: false);
+            if ($refusal === null && $hasPolicy
+                && ! BookingRules::slotAllowedByPolicy($tenant, $date, (string) $schedule->jam_mulai, (string) $schedule->jam_selesai, $now, $occupied, newBooking: false)) {
+                $refusal = SlotRefusal::BookingPolicy;
+            }
             if (($prices[$schedule->id]['price_difference'] ?? 0) > 0) {
                 $days[$date]['hasHigherPrice'] = true;
 

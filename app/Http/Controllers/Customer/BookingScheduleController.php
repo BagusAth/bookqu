@@ -238,15 +238,15 @@ final class BookingScheduleController extends StorefrontBookingController
 
         // Validate arrays for multi-select
         $rules = [
-            'jam' => ['required', 'array', 'min:1'],
+            'jam' => ['required', 'array', 'list', 'min:1'],
             'jam.*' => ['required', 'date_format:H:i', 'distinct'],
         ];
 
         if ($simulate) {
-            $rules['schedule_ids'] = ['nullable', 'array'];
+            $rules['schedule_ids'] = ['nullable', 'array', 'list'];
             $rules['schedule_ids.*'] = ['nullable', 'integer'];
         } else {
-            $rules['schedule_ids'] = ['required', 'array', 'min:1'];
+            $rules['schedule_ids'] = ['required', 'array', 'list', 'min:1'];
             $rules['schedule_ids.*'] = ['required', 'integer', 'distinct'];
         }
 

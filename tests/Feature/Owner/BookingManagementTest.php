@@ -3,6 +3,7 @@
 namespace Tests\Feature\Owner;
 
 use App\Actions\Booking\ListOwnerBookings;
+use App\Actions\Booking\RescheduleBooking;
 use App\Actions\Owner\ListWalkInSlots;
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Booking;
@@ -17,10 +18,14 @@ use App\Models\TenantMember;
 use App\Models\User;
 use App\Notifications\BookingStatusChangedOwnerNotification;
 use App\Notifications\NewBookingOwnerNotification;
+use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
+use Illuminate\Cache\Events\KeyForgotten;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class BookingManagementTest extends TestCase
@@ -466,6 +471,30 @@ class BookingManagementTest extends TestCase
         $this->actingAs($this->user)->postJson('/owner/bookings/'.$booking->id.'/reschedule', ['tanggal' => '2026-11-05', 'schedule_id' => $target->id])->assertOk()->assertJsonPath('success', true);
         $this->assertSame($target->id, $booking->fresh()->idschedule);
         $this->assertSame('2026-11-05', $booking->fresh()->tanggalbooking->toDateString());
+    }
+
+    public function test_reschedule_clears_the_cached_slots_of_both_dates_after_the_commit(): void
+    {
+        $booking = Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $this->schedule->id, 'tanggalbooking' => '2026-11-04', 'status' => 'paid']);
+        $target = Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => '2026-11-05', 'jam_mulai' => '10:00:00', 'jam_selesai' => '11:00:00']);
+        $cache = app(ScheduleAvailabilityCache::class);
+        $keys = array_map(fn (string $date): string => $cache->getSchedulesCacheKey($this->tenant->id, $this->service->id, $date), ['2026-11-04', '2026-11-05']);
+        foreach ($keys as $key) {
+            Cache::put($key, []);
+        }
+        $outside = DB::transactionLevel();
+        $levels = [];
+        Event::listen(KeyForgotten::class, function (KeyForgotten $event) use (&$levels, $keys): void {
+            if (in_array($event->key, $keys, true)) {
+                $levels[$event->key] = DB::transactionLevel();
+            }
+        });
+
+        app(TenantContext::class)->setTenantId($this->tenant->id);
+        $result = app(RescheduleBooking::class)->execute($booking, $target->id, 'owner');
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(array_fill_keys($keys, $outside), $levels);
     }
 
     public function test_closed_date_slots_are_unselectable_and_reopening_restores_bookability(): void

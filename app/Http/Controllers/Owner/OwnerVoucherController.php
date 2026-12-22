@@ -30,7 +30,11 @@ class OwnerVoucherController extends Controller
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
 
-        return view('owner.vouchers', $getVouchersPage->execute($tenant, $request->input('search', ''), $request->string('tab')->toString()));
+        return view('owner.vouchers', $getVouchersPage->execute(
+            $tenant,
+            is_string($request->query('search')) ? $request->query('search') : '',
+            is_string($request->query('tab')) ? $request->query('tab') : '',
+        ));
     }
 
     public function store(StoreVoucherRequest $request, CreateVoucher $createVoucher): RedirectResponse

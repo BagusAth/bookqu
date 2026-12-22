@@ -30,10 +30,10 @@ class OwnerCustomerController extends Controller
 
         $page = $listCustomers->execute(
             $tenant,
-            (string) $request->query('search', ''),
+            is_string($request->query('search')) ? $request->query('search') : '',
             is_string($request->query('filter')) ? $request->query('filter') : null,
             $canViewRevenue,
-            $request->string('sort')->toString(),
+            is_string($request->query('sort')) ? $request->query('sort') : '',
         );
 
         return view('owner.customers', $page + ['tenant' => $tenant, 'canViewRevenue' => $canViewRevenue]);

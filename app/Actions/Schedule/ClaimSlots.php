@@ -37,6 +37,7 @@ class ClaimSlots
 
     /**
      * @param  list<int>  $scheduleIds
+     * @param  bool  $customerReschedule  the customer moves the excluded booking, so the booking window applies (FR-BOOKING-022)
      * @return Collection<int, Schedule> the locked schedules, in the requested order
      *
      * @throws SlotClaimRefused
@@ -48,16 +49,17 @@ class ClaimSlots
         ?string $date = null,
         ?int $excludeBookingId = null,
         int $participants = 1,
+        bool $customerReschedule = false,
     ): Collection {
         return app(TenantContext::class)->run((int) $tenant->id,
-            fn (): Collection => $this->claim($tenant, $serviceId, $scheduleIds, $date, $excludeBookingId, $participants));
+            fn (): Collection => $this->claim($tenant, $serviceId, $scheduleIds, $date, $excludeBookingId, $participants, $customerReschedule));
     }
 
     /**
      * @param  list<int|string>  $scheduleIds
      * @return Collection<int, Schedule>
      */
-    private function claim(Tenant $tenant, int $serviceId, array $scheduleIds, ?string $date, ?int $excludeBookingId, int $participants): Collection
+    private function claim(Tenant $tenant, int $serviceId, array $scheduleIds, ?string $date, ?int $excludeBookingId, int $participants, bool $customerReschedule): Collection
     {
         if (DB::transactionLevel() === 0) {
             throw new LogicException('ClaimSlots must run inside the booking operation\'s transaction.');
@@ -90,11 +92,11 @@ class ClaimSlots
 
         $ordered = collect($scheduleIds)->map(fn (int $id) => $schedules->get($id));
 
-        $applyPolicy = $excludeBookingId === null && BookingRules::hasSlotPolicy($tenant);
+        $applyPolicy = ($excludeBookingId === null || $customerReschedule) && BookingRules::hasSlotPolicy($tenant);
         $now = Carbon::now('Asia/Jakarta');
         $dates = $ordered->map(fn (Schedule $slot) => Carbon::parse($slot->tanggal)->toDateString());
         $occupied = $applyPolicy && $tenant->booking_buffer_minutes > 0
-            ? BookingRules::occupiedRanges($tenant, $serviceId, $dates->min(), $dates->max()) : [];
+            ? BookingRules::occupiedRanges($tenant, $serviceId, $dates->min(), $dates->max(), $excludeBookingId) : [];
 
         foreach ($ordered as $schedule) {
             $refusal = AvailabilityRules::refusal(
@@ -107,7 +109,7 @@ class ClaimSlots
             );
 
             if ($refusal === null && $applyPolicy
-                && ! BookingRules::slotAllowedByPolicy($tenant, Carbon::parse($schedule->tanggal)->toDateString(), $schedule->jam_mulai, $schedule->jam_selesai, $now, $occupied)) {
+                && ! BookingRules::slotAllowedByPolicy($tenant, Carbon::parse($schedule->tanggal)->toDateString(), $schedule->jam_mulai, $schedule->jam_selesai, $now, $occupied, newBooking: ! $customerReschedule)) {
                 $refusal = SlotRefusal::BookingPolicy;
             }
 
