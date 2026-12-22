@@ -1,175 +1,69 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Owner;
 
-use App\Actions\Booking\BookingPricingReservations;
-use App\Actions\Booking\GetAddOnSales;
-use App\Actions\Schedule\ClaimSlots;
-use App\Actions\Service\GetLayananTabCounts;
+use App\Actions\AdditionalItem\CreateAdditionalItem;
+use App\Actions\AdditionalItem\DeleteAdditionalItem;
+use App\Actions\AdditionalItem\GetAdditionalItemsPage;
+use App\Actions\AdditionalItem\ToggleAdditionalItemStatus;
+use App\Actions\AdditionalItem\UpdateAdditionalItem;
 use App\Http\Controllers\Controller;
-use App\Models\AdditionalItem;
-use App\Models\Service;
-use App\Support\TenantActor;
+use App\Http\Requests\AdditionalItem\StoreAdditionalItemRequest;
+use App\Http\Requests\AdditionalItem\UpdateAdditionalItemRequest;
 use App\Traits\ResolvesOwnerTenant;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class OwnerAdditionalItemController extends Controller
 {
     use ResolvesOwnerTenant;
 
-    public function index(Request $request)
+    /** Rendered by OwnerProgramController for the add-ons tab of Layanan. */
+    public function index(Request $request): View
     {
-        $tenant = $this->resolveTenant();
-        if (! $tenant) {
-            abort(404, 'Tenant tidak ditemukan.');
-        }
+        $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
 
-        $search = $request->input('search', '');
-
-        $items = AdditionalItem::where('idtenant', $tenant->id)
-            ->with('services')
-            ->when($search, function ($q) use ($search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('name', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
-                });
-            })
-            ->orderBy('name')
-            ->get();
-
-        $services = Service::where('idtenant', $tenant->id)
-            ->orderBy('namalayanan')
-            ->get();
-
-        $sales = app(GetAddOnSales::class)->execute($tenant);
-        $itemRoute = 'owner.services.add-ons';
-
-        $tabCounts = app(GetLayananTabCounts::class)->execute($tenant);
-
-        return view('owner.additional-items', compact('items', 'services', 'sales', 'search', 'itemRoute', 'tabCounts'));
+        return view('owner.additional-items', app(GetAdditionalItemsPage::class)->execute($tenant, $request->input('search', '')));
     }
 
-    public function store(Request $request)
+    public function store(StoreAdditionalItemRequest $request, CreateAdditionalItem $createAdditionalItem): RedirectResponse
     {
-        $tenant = $this->resolveTenant();
-        if (! $tenant) {
-            abort(404, 'Tenant tidak ditemukan.');
-        }
+        $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
+        $item = $createAdditionalItem->execute($tenant, $request->validated());
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:150',
-            'description' => 'nullable|string|max:500',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'nullable|integer|min:0',
-            'is_active' => 'nullable|boolean',
-            'service_ids' => 'nullable|array',
-            'service_ids.*' => ['integer', Rule::exists('services', 'id')->where('idtenant', $tenant->id)],
-        ]);
-
-        $item = AdditionalItem::create([
-            'idtenant' => $tenant->id,
-            'name' => $validated['name'],
-            'description' => $validated['description'] ?? null,
-            'price' => $validated['price'],
-            'stock' => $validated['stock'] ?? null,
-            'is_unlimited' => ! isset($validated['stock']),
-            'is_active' => $request->has('is_active') ? (bool) $request->input('is_active') : true,
-        ]);
-
-        if (! empty($validated['service_ids'])) {
-            $item->services()->sync($validated['service_ids']);
-        }
-
-        return redirect()->to(route('owner.services', ['tab' => 'add-ons']))
-            ->with('sukses', 'Tambahan "'.$item->name.'" berhasil ditambahkan!');
+        return $this->backToAddOns('Tambahan "'.$item->name.'" berhasil ditambahkan!');
     }
 
-    public function update(Request $request, int $id)
+    public function update(UpdateAdditionalItemRequest $request, int $id, UpdateAdditionalItem $updateAdditionalItem): RedirectResponse
     {
-        $tenant = $this->resolveTenant();
-        if (! $tenant) {
-            abort(404, 'Tenant tidak ditemukan.');
-        }
+        $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
+        $item = $updateAdditionalItem->execute($tenant, $id, $request->validated());
 
-        $item = AdditionalItem::where('idtenant', $tenant->id)->findOrFail($id);
-
-        $validated = $request->validate([
-            'name' => 'required|string|max:150',
-            'description' => 'nullable|string|max:500',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'nullable|integer|min:0',
-            'is_active' => 'required|boolean',
-            'service_ids' => 'nullable|array',
-            'service_ids.*' => ['integer', Rule::exists('services', 'id')->where('idtenant', $tenant->id)],
-        ]);
-
-        DB::transaction(function () use ($tenant, $item, $validated): void {
-            ClaimSlots::lockTenant((int) $tenant->id);
-            $held = app(BookingPricingReservations::class)->held('additional_item_id', $item->id);
-            if ($held > 0 && (int) ($validated['stock'] ?? 0) < $held) {
-                throw ValidationException::withMessages(['stock' => 'Stok masih dipesan oleh pembayaran aktif.']);
-            }
-            $item->update([
-                'name' => $validated['name'],
-                'description' => $validated['description'] ?? null,
-                'price' => $validated['price'],
-                'stock' => $validated['stock'] ?? null,
-                'is_unlimited' => ! isset($validated['stock']),
-                'is_active' => (bool) $validated['is_active'],
-            ]);
-
-            $changes = $item->services()->sync($validated['service_ids'] ?? []);
-            if (array_filter($changes)) {
-                app(TenantActor::class)->record($item, 'assignments_updated');
-            }
-
-        });
-
-        return redirect()->to(route('owner.services', ['tab' => 'add-ons']))
-            ->with('sukses', 'Tambahan "'.$item->name.'" berhasil diperbarui!');
+        return $this->backToAddOns('Tambahan "'.$item->name.'" berhasil diperbarui!');
     }
 
-    public function destroy(int $id)
+    public function destroy(int $id, DeleteAdditionalItem $deleteAdditionalItem): RedirectResponse
     {
-        $tenant = $this->resolveTenant();
-        if (! $tenant) {
-            abort(404, 'Tenant tidak ditemukan.');
-        }
+        $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
+        $name = $deleteAdditionalItem->execute($tenant, $id);
 
-        $item = AdditionalItem::where('idtenant', $tenant->id)->findOrFail($id);
-        $name = $item->name;
-        DB::transaction(function () use ($tenant, $item): void {
-            ClaimSlots::lockTenant((int) $tenant->id);
-            if (app(BookingPricingReservations::class)->held('additional_item_id', $item->id) > 0) {
-                throw ValidationException::withMessages(['stock' => 'Tambahan masih dipesan oleh pembayaran aktif.']);
-            }
-            $item->delete();
-        });
-
-        return redirect()->to(route('owner.services', ['tab' => 'add-ons']))
-            ->with('sukses', 'Tambahan "'.$name.'" berhasil dihapus!');
+        return $this->backToAddOns('Tambahan "'.$name.'" berhasil dihapus!');
     }
 
-    public function toggleStatus(int $id)
+    public function toggleStatus(int $id, ToggleAdditionalItemStatus $toggleAdditionalItemStatus): RedirectResponse
     {
-        $tenant = $this->resolveTenant();
-        if (! $tenant) {
-            abort(404, 'Tenant tidak ditemukan.');
-        }
-
-        $item = AdditionalItem::where('idtenant', $tenant->id)->findOrFail($id);
-        DB::transaction(function () use ($tenant, $item): void {
-            ClaimSlots::lockTenant((int) $tenant->id);
-            $item->refresh();
-            $item->update(['is_active' => ! $item->is_active]);
-        });
-
+        $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
+        $item = $toggleAdditionalItemStatus->execute($tenant, $id);
         $statusText = $item->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
-        return redirect()->to(route('owner.services', ['tab' => 'add-ons']))
-            ->with('sukses', 'Tambahan "'.$item->name.'" berhasil '.$statusText.'!');
+        return $this->backToAddOns('Tambahan "'.$item->name.'" berhasil '.$statusText.'!');
+    }
+
+    private function backToAddOns(string $message): RedirectResponse
+    {
+        return redirect()->to(route('owner.services', ['tab' => 'add-ons']))->with('sukses', $message);
     }
 }
