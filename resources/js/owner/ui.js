@@ -98,6 +98,19 @@
         };
     }
 
+    // A form that leaves the page is sent once: a second click while it is on its way does nothing.
+    window.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (event.defaultPrevented || form.method !== 'post' || form.target === '_blank') return;
+        if (form.dataset.sent) {
+            event.preventDefault();
+            return;
+        }
+        form.dataset.sent = '1';
+        setTimeout(() => delete form.dataset.sent, 8000);
+    });
+    window.addEventListener('pageshow', () => document.querySelectorAll('form[data-sent]').forEach((form) => delete form.dataset.sent));
+
     // Shared with components that extend the dialog behaviour in their own x-data (confirm dialog).
     window.ownerDialogBehaviour = dialogBehaviour;
 
@@ -174,7 +187,16 @@
 
             show(last = false) {
                 this.open = true;
-                this.$nextTick(() => this.focusItem(last));
+                this.$nextTick(() => {
+                    // Open upwards when the space below, minus the phone navigation, is too small.
+                    const menu = this.$refs.items;
+                    menu.classList.remove('bq-menu-up');
+                    const nav = document.getElementById('owner-bottom-nav')?.getBoundingClientRect();
+                    const floor = nav && nav.height > 0 ? nav.top - 24 : window.innerHeight;
+                    const box = menu.getBoundingClientRect();
+                    menu.classList.toggle('bq-menu-up', box.bottom > floor && this.$refs.trigger.getBoundingClientRect().top > box.height + 72);
+                    this.focusItem(last);
+                });
             },
 
             close(restoreFocus = false) {
@@ -215,6 +237,48 @@
                     const field = this.$refs.panel.querySelector('input:not([type=hidden]):not([disabled]), select, textarea');
                     (field || this.$refs.panel.querySelector('button'))?.focus({ preventScroll: true });
                 });
+            },
+        }));
+
+        // Add or change a service: the card customers see follows the fields.
+        window.Alpine.data('ownerServiceForm', (initial) => ({
+            ...initial,
+            upload: null,
+            picked: initial.image !== '' ? initial.image : (initial.saved && !initial.removed ? 'saved' : 'default'),
+
+            get scene() {
+                const words = this.name.toLowerCase() + ' ';
+                const match = Object.entries(this.scenes).find(([, stems]) => stems.some((stem) => words.includes(stem)));
+                return this.scenePath + (match ? match[0] : 'ruang') + '.svg';
+            },
+            get picture() {
+                if (this.picked === 'upload') return this.upload;
+                if (this.picked === 'saved') return this.saved;
+                return this.images[this.picked] ?? this.scene;
+            },
+            get priceLabel() {
+                return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(this.price) || 0);
+            },
+            get summary() {
+                const people = Number(this.capacity) > 1 ? ', sampai ' + this.capacity + ' orang' : '';
+                return (this.duration || 0) + ' ' + (this.durationUnit.trim() || 'menit') + people;
+            },
+            choose(image, picked) {
+                this.image = image;
+                this.picked = picked;
+                this.$refs.file.value = '';
+                if (this.upload) URL.revokeObjectURL(this.upload);
+                this.upload = null;
+            },
+            useDefault() { this.choose('', 'default'); },
+            useSaved() { this.choose('', 'saved'); },
+            useImage(id) { this.choose(id, id); },
+            useUpload(file) {
+                if (!file) return;
+                if (this.upload) URL.revokeObjectURL(this.upload);
+                this.upload = URL.createObjectURL(file);
+                this.image = '';
+                this.picked = 'upload';
             },
         }));
 

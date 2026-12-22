@@ -9,6 +9,9 @@ use App\Actions\Category\DeleteCategory;
 use App\Actions\Category\ToggleCategoryStatus;
 use App\Actions\Category\UpdateCategory;
 use App\Actions\Service\GetLayananPage;
+use App\Actions\Service\GetLayananTabCounts;
+use App\Domain\Modules\ModuleRelease;
+use App\Domain\Subscription\EntitlementRules;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Category\StoreCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
@@ -25,14 +28,18 @@ class OwnerCategoryController extends Controller
     /**
      * The Layanan page opened on its Kategori tab (owner-portal.md §8.6).
      */
-    public function index(Request $request, GetLayananPage $getLayananPage): View
+    public function index(Request $request, GetLayananPage $getLayananPage, GetLayananTabCounts $tabCounts): View
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $tab = $request->query('tab') === GetLayananPage::TAB_SERVICES ? GetLayananPage::TAB_SERVICES : GetLayananPage::TAB_CATEGORIES;
 
         return view('owner.services', array_merge(
             $getLayananPage->execute($tenant, $request->only(['katakunci', 'category', 'search', 'status', 'sort'])),
-            ['tenant' => $tenant, 'activeTab' => $tab],
+            [
+                'tenant' => $tenant, 'activeTab' => $tab, 'tabCounts' => $tabCounts->execute($tenant),
+                'showAddOns' => ModuleRelease::state('add-ons') === 'released'
+                    && EntitlementRules::canAccessFeature($tenant->subscription()->with('plan')->first(), 'add-ons')['allowed'],
+            ],
         ));
     }
 
