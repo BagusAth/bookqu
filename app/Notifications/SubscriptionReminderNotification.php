@@ -29,7 +29,7 @@ class SubscriptionReminderNotification extends Notification implements ShouldQue
 
         return (new MailMessage)->subject('Paket BookQu berakhir '.$when)
             ->greeting('Halo '.$notifiable->namalengkap.',')->line('Paket bisnis Anda berakhir '.$when.' ('.$this->endsAt.' WIB).')
-            ->line('Booking yang sudah ada tetap dapat dikelola. Perpanjang paket untuk menerima booking dan menambahkan data baru.')
+            ->line('Setelah itu bisnis Anda memakai paket Basic: 50 booking online per bulan dan 1 staf. Semua data dan pengaturan tetap tersimpan, dan kembali aktif saat Anda memperpanjang.')
             ->action('Kelola Paket & Tagihan', route('owner.subscription'));
     }
 

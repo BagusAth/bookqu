@@ -2,12 +2,17 @@
 
 namespace App\Actions\Team;
 
+use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Team\TenantPermission;
+use App\Models\Subscription;
 use App\Models\TenantMember;
 use App\Models\User;
+use App\Support\TenantContext;
 
 final class ResolveTenantMembership
 {
+    public function __construct(private TenantContext $tenantContext) {}
+
     public function execute(User $user): ?TenantMember
     {
         // scope-bypass: authentication resolves tenancy from the trusted signed-in user, before tenant context exists.
@@ -20,7 +25,29 @@ final class ResolveTenantMembership
             return null;
         }
 
-        return $member;
+        return $member && $this->isIncludedInPlan($member) ? $member : null;
+    }
+
+    /**
+     * FR-TEAM-001: an account outside the plan keeps its membership but is paused. When a role is above its limit,
+     * the accounts that joined first stay active. Retired plans never pause anyone (D-032 point 15).
+     */
+    public function isIncludedInPlan(TenantMember $member): bool
+    {
+        if (TenantPermission::isOwnerRole((string) $member->role)) {
+            return true;
+        }
+
+        return $this->tenantContext->run((int) $member->idtenant, function () use ($member): bool {
+            $subscription = Subscription::with('plan')->latest('id')->first();
+            $limit = EntitlementRules::roleLimit($subscription, (string) $member->role);
+            if ($limit === null || EntitlementRules::hasSharedTeamLimit($subscription)) {
+                return true;
+            }
+
+            return TenantMember::query()->where('role', $member->role)
+                ->whereNotNull('accepted_at')->whereNull('revoked_at')->where('id', '<', $member->id)->count() < $limit;
+        });
     }
 
     public function hasMembership(User $user): bool

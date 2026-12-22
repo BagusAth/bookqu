@@ -2,6 +2,7 @@
 
 namespace App\Domain\Team;
 
+use App\Notifications\BookingQuotaNotification;
 use App\Notifications\BookingStatusChangedOwnerNotification;
 use App\Notifications\NewBookingOwnerNotification;
 use App\Notifications\OwnerPayoutStatusChangedNotification;
@@ -22,6 +23,17 @@ final class TenantPermission
     public static function isOwnerRole(string $role): bool
     {
         return $role === 'pemilik';
+    }
+
+    /** @return list<string> roles a Pemilik can give to a team account */
+    public static function teamRoles(): array
+    {
+        return ['kasir', 'manajer'];
+    }
+
+    public static function label(string $role): string
+    {
+        return ucfirst($role);
     }
 
     public static function allowsRole(string $role, string $ability): bool
@@ -105,6 +117,7 @@ final class TenantPermission
             PaymentRefundOwedOwnerNotification::class => 'payouts.manage',
             TrialExpiringNotification::class => 'subscription.manage',
             SubscriptionReminderNotification::class => 'subscription.manage',
+            BookingQuotaNotification::class => 'subscription.manage',
         ];
     }
 

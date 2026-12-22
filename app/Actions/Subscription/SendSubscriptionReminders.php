@@ -25,7 +25,7 @@ final class SendSubscriptionReminders
                     continue;
                 }
                 $days = (int) now()->startOfDay()->diffInDays($end->copy()->startOfDay(), false);
-                if (! in_array($days, [3, 1, 0], true)) {
+                if (! in_array($days, [7, 3, 1], true)) {
                     continue;
                 }
                 $queued = app(TenantContext::class)->run((int) $subscription->idtenant, fn (): bool => DB::transaction(function () use ($subscription, $days): bool {

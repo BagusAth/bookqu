@@ -161,7 +161,7 @@ class OwnerPortalFunctionalIntegrationTest extends TestCase
         $responseNonPro->assertSessionHas('error');
 
         // BQ-147: Laporan shows a preview with the upgrade prompt below Medium; its export redirects (AC-LAP-03)
-        $this->get('/owner/analytics')->assertOk()->assertSee('Laporan tersedia di paket Medium');
+        $this->get('/owner/analytics')->assertOk()->assertSee('Laporan tersedia di paket Basic+');
         $responseAnalyticsNonPro = $this->get('/owner/analytics/export');
         $responseAnalyticsNonPro->assertRedirect(route('owner.subscription'));
         $responseAnalyticsNonPro->assertSessionHas('error');
@@ -174,7 +174,7 @@ class OwnerPortalFunctionalIntegrationTest extends TestCase
         $responsePro->assertStatus(200);
 
         $responseAnalyticsPro = $this->get('/owner/analytics');
-        $responseAnalyticsPro->assertStatus(200)->assertDontSee('Laporan tersedia di paket Medium');
+        $responseAnalyticsPro->assertStatus(200)->assertDontSee('Laporan tersedia di paket Basic+');
     }
 
     /**

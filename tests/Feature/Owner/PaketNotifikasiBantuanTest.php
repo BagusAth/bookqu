@@ -89,13 +89,13 @@ class PaketNotifikasiBantuanTest extends TestCase
             ->assertSee('Aktif')
             ->assertSee('10 Des')
             ->assertSee('2 dari 10 layanan')
-            ->assertSee('data-plan-features="small"', false)
+            ->assertSee('data-plan-features="basic"', false)
             ->assertSee(route('owner.checkout.invoice', 'SUB-PAID-1'))
             ->assertSee(route('owner.checkout.payment', 'SUB-OPEN-1'))
             ->assertSee('Bayar sekarang');
 
         // Team accounts are counted in addition to the owner (product.md §7).
-        $this->assertSame(['used' => 1, 'limit' => (int) config('plans.medium.team_limit')], $response->viewData('usage')['team']);
+        $this->assertSame(['used' => 1, 'limit' => (int) config('plans.medium.team_total')], $response->viewData('usage')['team']);
     }
 
     public function test_ac_pkt_03_manajer_and_kasir_are_refused(): void
@@ -134,7 +134,7 @@ class PaketNotifikasiBantuanTest extends TestCase
         $this->assertStringNotContainsString("snap.pay('{{", $payment);
         $this->assertStringContainsString('snap.pay(@js($snapToken)', $payment);
 
-        $this->actingAs($this->owner)->get(route('owner.checkout', $this->plan->id))
+        $this->actingAs($this->owner)->get(route('owner.checkout', Plan::where('namapaket', 'premium')->value('id')))
             ->assertOk()
             ->assertSee('data-checkout-summary class="order-1', false)
             ->assertSee('data-checkout-form class="order-2', false);

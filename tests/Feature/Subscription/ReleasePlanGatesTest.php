@@ -32,9 +32,7 @@ class ReleasePlanGatesTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
         $tenant = Tenant::factory()->create();
-        Plan::create(['namapaket' => 'small', 'hargabulanan' => 169000, 'maxlayanan' => 5, 'maxbooking' => 300]);
-        Plan::create(['namapaket' => 'medium', 'hargabulanan' => 299000, 'maxlayanan' => 0, 'maxbooking' => 500]);
-        Plan::create(['namapaket' => 'pro', 'hargabulanan' => 499000, 'maxlayanan' => 0, 'maxbooking' => 0, 'isunlimited' => true]);
+        Plan::where('namapaket', 'basic-plus')->update(['hargabulanan' => 169000]);
         $landing = $this->get('/')->assertOk()->assertSee('169.000')->assertDontSee('Rp149.000');
         $owner = $this->actingAs($tenant->user)->get('/owner/subscription')->assertOk();
         foreach ([$landing, $owner] as $response) {

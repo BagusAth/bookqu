@@ -123,7 +123,7 @@
         @if ($searchUrl)
             <p class="mt-1 text-bq-small text-bq-text-muted">Ketik nama atau nomor HP untuk mencari pelanggan lama.</p>
             <ul x-show="customers.length" x-cloak aria-label="Pelanggan lama" class="mt-2 rounded-bq-panel border border-bq-border p-1">
-                <template x-for="customer in customers" :key="customer.panel_url">
+                <template x-for="customer in customers" :key="[customer.name, customer.phone, customer.email].join('|')">
                     <li><button type="button" x-on:click="prefill(customer)" class="w-full rounded-bq-control px-3 py-2 text-left hover:bg-bq-background">
                         <span class="block font-semibold" x-text="customer.name"></span>
                         <span class="block text-bq-small text-bq-text-muted" x-text="customer.phone"></span>

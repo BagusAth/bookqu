@@ -5,7 +5,6 @@ namespace Tests\Feature\Subscription;
 use App\Actions\Subscription\ActivateSubscription;
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Actions\Subscription\SendSubscriptionReminders;
-use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Subscription\SubscriptionState;
 use App\Models\Booking;
 use App\Models\Payment;
@@ -37,25 +36,31 @@ class EndedSubscriptionTest extends TestCase
         $this->assertSame($subscription->id, app(ActivateSubscription::class)->execute($payment)->id);
     }
 
-    public function test_ac_end_01_expired_owner_can_manage_existing_but_cannot_open_new_slots(): void
-    {
-        $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
-        $tenant = Tenant::factory()->create();
-        $subscription = app(CreateTrialSubscription::class)->execute($tenant);
-        $subscription->update(['trial_berakhir' => now()->subDay()]);
-        foreach (['/owner/dashboard', '/owner/bookings', '/owner/calendar', '/owner/customers', '/owner/reviews', '/owner/payments', '/owner/subscription'] as $path) {
-            $this->actingAs($tenant->user)->get($path)->assertOk();
-        }
-        $this->postJson('/owner/schedule/bulk-slots', [])->assertForbidden()->assertJsonPath('code', 'subscription-ended');
-        $this->assertDatabaseCount('schedules', 0);
-    }
-
-    public function test_ac_end_02_expired_storefront_shows_neutral_copy_without_a_booking_form(): void
+    public function test_ac_end_01_after_a_trial_the_business_works_on_basic(): void
     {
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
         $tenant = Tenant::factory()->create();
         app(CreateTrialSubscription::class)->execute($tenant)->update(['trial_berakhir' => now()->subDay()]);
-        $this->get('/'.$tenant->slug)->assertOk()->assertSee('Reservasi online sedang ditutup')->assertDontSee('id="booking-program-form"', false); // Design A §7.1 closed state.
+        $this->actingAs($tenant->user);
+        foreach (['/owner/dashboard', '/owner/bookings', '/owner/calendar', '/owner/payments', '/owner/subscription'] as $path) {
+            $this->get($path)->assertOk();
+        }
+        foreach (['/owner/customers', '/owner/reviews'] as $path) {
+            $this->get($path)->assertRedirect(route('owner.subscription'));
+        }
+        // Creating is refused only for a missing capability, never because a plan ended.
+        foreach (['/owner/services', '/owner/schedule/bulk-slots', '/owner/bookings/walkin'] as $path) {
+            $this->postJson($path, [])->assertUnprocessable();
+        }
+    }
+
+    public function test_ac_end_02_the_storefront_keeps_receiving_bookings_after_a_trial(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
+        $tenant = Tenant::factory()->create();
+        Service::factory()->create(['idtenant' => $tenant->id]);
+        app(CreateTrialSubscription::class)->execute($tenant)->update(['trial_berakhir' => now()->subDay()]);
+        $this->get('/'.$tenant->slug)->assertOk()->assertDontSee('Reservasi online sedang ditutup')->assertSee('id="booking-program-form"', false);
     }
 
     public function test_an_owner_receives_only_one_trial_even_after_recreating_the_business(): void
@@ -72,36 +77,22 @@ class EndedSubscriptionTest extends TestCase
         $this->assertNotNull($owner->fresh()->trial_used_at);
     }
 
-    public function test_reminders_are_queued_once_at_three_days_one_day_and_the_end_day(): void
+    public function test_reminders_are_queued_once_at_seven_three_and_one_day(): void
     {
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
         $tenant = Tenant::factory()->create();
         $subscription = app(CreateTrialSubscription::class)->execute($tenant);
-        $subscription->update(['trial_berakhir' => now()->addDays(3)]);
+        $subscription->update(['trial_berakhir' => now()->addDays(7)]);
         Notification::fake([SubscriptionReminderNotification::class]);
         $action = app(SendSubscriptionReminders::class);
         $this->assertSame(1, $action->execute());
         $this->assertSame(0, $action->execute());
-        $this->travelTo(Carbon::parse('2026-11-06 10:00:00', 'Asia/Jakarta'));
+        $this->travelTo(Carbon::parse('2026-11-08 10:00:00', 'Asia/Jakarta'));
         $this->assertSame(1, $action->execute());
-        $this->travelTo(Carbon::parse('2026-11-07 10:00:00', 'Asia/Jakarta'));
+        $this->travelTo(Carbon::parse('2026-11-10 10:00:00', 'Asia/Jakarta'));
         $this->assertSame(1, $action->execute());
         Notification::assertSentToTimes($tenant->user, SubscriptionReminderNotification::class, 3);
         $this->assertDatabaseCount('subscription_reminders', 3);
-    }
-
-    public function test_all_registered_create_routes_refuse_expired_entitlement_before_form_validation(): void
-    {
-        $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
-        $tenant = Tenant::factory()->create();
-        app(CreateTrialSubscription::class)->execute($tenant)->update(['trial_berakhir' => now()->subSecond()]);
-        $this->actingAs($tenant->user);
-        foreach (['/owner/services', '/owner/categories', '/owner/schedule/bulk-slots', '/owner/bookings/walkin', '/owner/promos', '/owner/services/add-ons', '/owner/booking-page/media'] as $path) {
-            $this->postJson($path, [])->assertForbidden()->assertJsonPath('code', 'subscription-ended');
-        }
-        foreach (['owner.units.store', 'owner.promos.store', 'owner.team.invite'] as $route) {
-            $this->assertTrue(EntitlementRules::requiresActiveCreation($route));
-        }
     }
 
     public function test_plan_change_and_trial_purchase_start_on_payment_day(): void

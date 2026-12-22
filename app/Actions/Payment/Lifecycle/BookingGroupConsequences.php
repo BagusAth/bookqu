@@ -7,6 +7,7 @@ namespace App\Actions\Payment\Lifecycle;
 use App\Actions\Booking\BookingPricingReservations;
 use App\Actions\CustomerAccess\RequestManagementDelivery;
 use App\Actions\Owner\TenantBalanceLedger;
+use App\Actions\Subscription\NotifyBookingQuota;
 use App\Domain\Booking\BookingState;
 use App\Domain\Payment\PaymentTransition;
 use App\Models\Booking;
@@ -139,6 +140,9 @@ class BookingGroupConsequences implements PaymentConsequences
 
         $tenant = $firstBooking->tenant;
         $owner = $tenant instanceof Tenant ? $tenant->user : null;
+        if ($tenant instanceof Tenant) {
+            app(NotifyBookingQuota::class)->execute($tenant);
+        }
         if ($owner instanceof User && $owner->email) {
             try {
                 $owner->notify(new NewBookingOwnerNotification($firstBooking));

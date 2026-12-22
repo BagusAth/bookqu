@@ -21,8 +21,14 @@ final class GetBerandaFigures
     /**
      * @return list<array<string, string>>
      */
-    public function execute(Tenant $tenant, int $bookingsToday, bool $canViewRevenue): array
+    public function execute(Tenant $tenant, int $bookingsToday, bool $canViewRevenue, bool $fullDashboard = true): array
     {
+        // Basic shows only the bookings of today (D-032 point 4).
+        $figures = [['key' => 'bookings', 'label' => 'Booking hari ini', 'value' => (string) $bookingsToday, 'hint' => 'Online dan dicatat kasir']];
+        if (! $fullDashboard) {
+            return $figures;
+        }
+
         $waiting = BookingRules::applyOccupiesSlotCondition(
             Booking::where('idtenant', $tenant->id)->where('status', BookingState::STATUS_PENDING),
         )->count();
@@ -34,10 +40,7 @@ final class GetBerandaFigures
             BookingRules::applyOccupiesSlotCondition($bookings);
         })->count();
 
-        $figures = [
-            ['key' => 'bookings', 'label' => 'Booking hari ini', 'value' => (string) $bookingsToday, 'hint' => 'Online dan dicatat kasir'],
-            ['key' => 'waiting', 'label' => 'Menunggu pembayaran', 'value' => (string) $waiting, 'hint' => 'Booking yang slotnya masih ditahan'],
-        ];
+        $figures[] = ['key' => 'waiting', 'label' => 'Menunggu pembayaran', 'value' => (string) $waiting, 'hint' => 'Booking yang slotnya masih ditahan'];
 
         if ($canViewRevenue) {
             // AC-BRD-02: successful booking payments created today.

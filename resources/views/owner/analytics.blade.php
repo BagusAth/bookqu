@@ -5,7 +5,7 @@
 {{--
     Laporan (BQ-147, owner-portal.md §8.13, FR-ANALYTICS-007): one period filter shared by the tabs
     Ringkasan, Pendapatan, Okupansi, Layanan and Pelanggan, and a CSV export per tab. Figures come
-    from App\Actions\Report\GetReport; below Medium the page is a preview without data (AC-LAP-03).
+    from App\Actions\Report\GetReport; below Basic+ the page is a preview without data (AC-LAP-03).
     BQ-162: laid out as the Papan Jadwal prototype (#/laporan): period segments, a conclusion line,
     figure panels with the change against the previous period.
 --}}
@@ -33,8 +33,8 @@
 
     @if ($report['locked'])
         <x-owner.tabs :tabs="$report['tabs']" :active="$tab" label="Bagian laporan" />
-        <x-owner.upgrade-prompt feature="Laporan" plan="Medium" description="Lihat pendapatan, jam ramai dan layanan terlaris, dibanding bulan lalu." />
-        {{-- A sample only: no figure of the business is read below Medium. --}}
+        <x-owner.upgrade-prompt feature="Laporan" plan="Basic+" description="Lihat pendapatan, jam ramai dan layanan terlaris, dibanding bulan lalu." />
+        {{-- A sample only: no figure of the business is read below Basic+. --}}
         <div class="pointer-events-none select-none blur-sm" aria-hidden="true">
             <x-ui.panel><x-ui.figures value="Rp0.000.000" label="pendapatan bersih" :more="[['value' => '00', 'label' => 'booking'], ['value' => '00%', 'label' => 'slot terisi']]" /></x-ui.panel>
         </div>

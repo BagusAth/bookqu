@@ -6,6 +6,7 @@ use App\Actions\Booking\ListOwnerBookings;
 use App\Actions\Booking\RescheduleBooking;
 use App\Actions\Owner\ListWalkInSlots;
 use App\Actions\Subscription\CreateTrialSubscription;
+use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
 use App\Models\Payment;
@@ -26,11 +27,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 class BookingManagementTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     protected User $user;
 
@@ -348,51 +350,27 @@ class BookingManagementTest extends TestCase
         $this->assertDatabaseHas('customer_access_deliveries', ['payment_id' => $booking->idpayment]);
     }
 
-    public function test_walk_in_rejects_a_full_small_plan_in_both_response_formats_and_allows_pro(): void
+    public function test_walk_in_is_never_refused_by_the_online_booking_quota(): void
     {
-        $small = Plan::updateOrCreate(['namapaket' => 'small'], [
-            'hargabulanan' => 50000, 'maxlayanan' => 5, 'maxbooking' => 1, 'isunlimited' => false,
-        ]);
-        $subscription = Subscription::create([
-            'idtenant' => $this->tenant->id,
-            'idplan' => $small->id,
-            'status' => 'active',
-            'langganan_mulai' => now()->subDay(),
-            'langganan_berakhir' => now()->addMonth(),
-        ]);
-        $date = now()->addDays(3)->toDateString();
-        $usedSchedule = Schedule::factory()->create([
-            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id,
-            'tanggal' => $date, 'jam_mulai' => '10:00:00', 'jam_selesai' => '11:00:00',
-        ]);
+        // D-032 point 4: only bookings made online count, so the counter keeps working when the quota is full.
+        config(['plans.basic.limits.bookings' => 1]);
+        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'order_id' => 'BKQ-ONLINE-1', 'status' => 'sukses']);
         Booking::factory()->create([
-            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id,
-            'idschedule' => $usedSchedule->id, 'tanggalbooking' => $date, 'status' => 'paid',
+            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $this->schedule->id,
+            'idpayment' => $payment->id, 'status' => 'paid',
         ]);
+        $this->assertSame(1, SubscriptionUsage::countOnlineBookings((int) $this->tenant->id));
         $openSchedule = Schedule::factory()->create([
             'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id,
-            'tanggal' => $date, 'jam_mulai' => '16:00:00', 'jam_selesai' => '17:00:00', 'status' => 'tersedia',
+            'tanggal' => now()->addDays(3)->toDateString(), 'jam_mulai' => '16:00:00', 'jam_selesai' => '17:00:00', 'status' => 'tersedia',
         ]);
-        $input = [
-            'idschedule' => $openSchedule->id, 'namapelanggan' => 'Pelanggan Walk-in',
-            'nomorhp' => '089988776600', 'metode' => 'cash',
-        ];
-        $message = 'Kuota booking bulan ini habis. Booking yang ada tetap bisa diurus.';
 
-        $this->actingAs($this->user)->postJson(route('owner.bookings.walkin'), $input)
-            ->assertUnprocessable()->assertJsonPath('errors.quota.0', $message);
-        $this->from(route('owner.bookings'))->post(route('owner.bookings.walkin'), $input)
-            ->assertRedirect(route('owner.bookings'))->assertSessionHasErrors(['quota' => $message]);
-        $this->assertDatabaseCount('bookings', 1);
-        $this->assertDatabaseCount('payments', 0);
+        $this->actingAs($this->user)->postJson(route('owner.bookings.walkin'), [
+            'idschedule' => $openSchedule->id, 'namapelanggan' => 'Pelanggan Walk-in', 'nomorhp' => '089988776600', 'metode' => 'cash',
+        ])->assertCreated();
 
-        $pro = Plan::updateOrCreate(['namapaket' => 'pro'], [
-            'hargabulanan' => 200000, 'maxlayanan' => 0, 'maxbooking' => 1, 'isunlimited' => true,
-        ]);
-        $subscription->update(['idplan' => $pro->id]);
-        $this->postJson(route('owner.bookings.walkin'), $input)->assertCreated();
         $this->assertDatabaseHas('bookings', ['idschedule' => $openSchedule->id, 'status' => 'paid']);
-        $this->assertDatabaseCount('payments', 1);
+        $this->assertSame(1, SubscriptionUsage::countOnlineBookings((int) $this->tenant->id), 'A walk-in uses no quota.');
     }
 
     public function test_owner_bookings_page_does_not_expose_customer_credentials(): void
@@ -418,7 +396,7 @@ class BookingManagementTest extends TestCase
         $response->assertDontSee('my-secret-reschedule-token');
     }
 
-    public function test_owner_walk_in_booking_blocked_when_subscription_expired(): void
+    public function test_owner_walk_in_booking_continues_on_basic_after_the_plan_ends(): void
     {
         $plan = Plan::firstOrCreate(
             ['namapaket' => 'small'],
@@ -443,15 +421,15 @@ class BookingManagementTest extends TestCase
 
         $response = $this->actingAs($this->user)->post('/owner/bookings/walkin', [
             'idschedule' => $walkinSchedule->id,
-            'namapelanggan' => 'Walkin Blocked Guest',
+            'namapelanggan' => 'Walkin Basic Guest',
             'nomorhp' => '089988776611',
-            'email' => 'blocked@example.com',
+            'email' => 'basic@example.com',
             'metode' => 'cash',
         ]);
 
-        $response->assertForbidden()->assertSee('Paket berakhir');
-        $this->assertDatabaseMissing('bookings', [
-            'namapelanggan' => 'Walkin Blocked Guest',
+        $response->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('bookings', [
+            'namapelanggan' => 'Walkin Basic Guest',
         ]);
     }
 
@@ -582,6 +560,7 @@ class BookingManagementTest extends TestCase
 
     public function test_bulk_completion_needs_ids_or_all_ended_and_reports_an_empty_result(): void
     {
+        $this->givePlan($this->tenant);
         $this->actingAs($this->user)->postJson(route('owner.bookings.complete-many'), [])->assertUnprocessable()->assertJsonValidationErrors('ids');
         $this->post(route('owner.bookings.complete-many'), ['all_ended' => 1])->assertSessionHas('sukses', 'Tidak ada sesi lewat yang perlu ditutup.');
     }

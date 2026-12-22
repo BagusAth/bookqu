@@ -343,7 +343,7 @@
     {{-- ── Halaman depan (Pro, FR-PUBLIC-007, AC-HBK-03) ── --}}
     @if ($activeSection === 'landing')
         @if (! $isPro)
-            <x-owner.upgrade-prompt feature="Halaman depan" plan="Pro" description="Buka halaman booking dengan judul, banner dan bagian pilihan Anda, dari tiga template siap pakai." />
+            <x-owner.upgrade-prompt feature="Halaman depan" plan="Premium" description="Buka halaman booking dengan judul, banner dan bagian pilihan Anda, dari tiga template siap pakai." />
         @else
             <form method="POST" action="{{ route('owner.booking-page.landing') }}" class="{{ $card }} space-y-5 p-4" x-data="{ sending: false }" x-on:submit="if ($event.submitter?.formTarget !== '_blank') sending = true">
                 @csrf
@@ -410,7 +410,7 @@
     {{-- ── Domain sendiri (Pro, D-005, AC-HBK-03/04) ── --}}
     @if ($activeSection === 'domain')
         @if (! $isPro)
-            <x-owner.upgrade-prompt feature="Domain sendiri" plan="Pro" description="Pakai alamat web bisnis Anda sendiri, misalnya booking.namabisnis.com, untuk halaman booking." />
+            <x-owner.upgrade-prompt feature="Domain sendiri" plan="Premium" description="Pakai alamat web bisnis Anda sendiri, misalnya booking.namabisnis.com, untuk halaman booking." />
         @else
             <div class="grid gap-6 lg:grid-cols-3">
                 <section aria-labelledby="domain-title" class="{{ $card }} space-y-4 p-4 lg:col-span-2">

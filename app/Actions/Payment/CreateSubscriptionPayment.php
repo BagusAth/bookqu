@@ -7,6 +7,7 @@ namespace App\Actions\Payment;
 use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentState;
 use App\Domain\Payment\PaymentTransition;
+use App\Domain\Subscription\PlanPricing;
 use App\Infrastructure\Payments\Midtrans\MidtransPaymentGateway;
 use App\Infrastructure\Payments\PaymentGatewayManager;
 use App\Models\Payment;
@@ -38,10 +39,11 @@ class CreateSubscriptionPayment
     public function execute(
         Tenant $tenant,
         Plan $plan,
-        array $payerData,
-        float $biayaPlatform = 0.0
+        array $payerData
     ): Payment {
-        $totalBayar = (float) $plan->hargabulanan + $biayaPlatform;
+        $price = PlanPricing::monthly($tenant, $plan, $tenant->subscription()->with('plan')->first());
+        $biayaPlatform = (float) PaymentRules::providerFee($price);
+        $totalBayar = $price + $biayaPlatform;
         $orderId = PaymentRules::generateSubscriptionOrderId();
         $activeDriver = $this->gatewayManager->driver();
         $providerName = $activeDriver->getDriverName();

@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 /**
@@ -31,7 +32,7 @@ use Tests\TestCase;
  */
 class PembayaranPageTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     private User $owner;
 
@@ -55,6 +56,7 @@ class PembayaranPageTest extends TestCase
             'idtenant' => $this->tenant->id, 'bank_kode' => 'BCA', 'bank_nama' => 'BCA', 'nomor_rekening' => '1234567890',
             'nama_pemilik_rekening' => 'Pemilik', 'is_default' => true, 'changed_at' => now()->subDays(3),
         ]);
+        $this->givePlan($this->tenant);
     }
 
     private function paidBooking(int $amount, string $customer = 'Rani', string $code = 'BKQ-PAY1'): Payment

@@ -122,9 +122,9 @@ class BerandaPageTest extends TestCase
         $this->subscribe('pro', 'trial', now()->addDays(2));
         $this->assertBanner('trial-ending');
 
-        // 1. subscription ended
+        // 1. plan ended
         $this->subscribe('pro', 'trial', now()->subDay());
-        $this->assertBanner('subscription-ended')->assertSee('Langganan telah berakhir');
+        $this->assertBanner('plan-ended')->assertSee('memakai paket Basic');
     }
 
     private function assertBanner(string $kind): TestResponse

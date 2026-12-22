@@ -46,7 +46,7 @@ class AssignServiceUnits
 
         $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
         if ($unitIds !== [] && ! EntitlementRules::canAccessFeature($subscription, 'units')['allowed']) {
-            throw ValidationException::withMessages(['unit_ids' => 'Unit bersama tersedia di paket Pro.']);
+            throw ValidationException::withMessages(['unit_ids' => 'Unit bersama tersedia mulai paket Basic+.']);
         }
 
         $units = Unit::query()->where('idtenant', $tenant->id)->whereIn('id', $unitIds)->with('services:id')->get();

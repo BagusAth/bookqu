@@ -163,6 +163,13 @@ class PaymentRules
         return 'BQ-'.now()->format('Ymd').'-'.$suffix;
     }
 
+    /** Fee of the payment provider in whole rupiah, rounded up (ADR-0025 decision 6). */
+    public static function providerFee(float $amount): int
+    {
+        // Rounded first, so 0.7% of 100.000 is 700 and not 701 through a floating-point remainder.
+        return $amount <= 0 ? 0 : (int) ceil(round($amount * (float) config('payment.provider_fee_percent') / 100, 4));
+    }
+
     /**
      * Calculate subscription total amount including platform fee.
      *

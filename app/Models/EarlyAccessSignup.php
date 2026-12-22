@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\EarlyAccessSignupFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * A business that signed up on the public early access page (BQ-175, FR-PUBLIC-009).
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $business_type
  * @property string $email
  * @property string $whatsapp_number
+ * @property Carbon|null $invited_at
  */
 class EarlyAccessSignup extends Model
 {
@@ -29,6 +31,11 @@ class EarlyAccessSignup extends Model
         'email',
         'whatsapp_number',
     ];
+
+    protected function casts(): array
+    {
+        return ['invited_at' => 'datetime'];
+    }
 
     /**
      * WhatsApp chat link in international format (`08…` → `628…`).

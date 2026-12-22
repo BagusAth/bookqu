@@ -15,8 +15,6 @@ return [
     'blade-queries' => [],
     // Removed by BQ-012 (Slot bookability).
     'slot-occupancy' => [
-        'app/Actions/Booking/CreateBooking.php' => 1,
-        'app/Domain/Subscription/SubscriptionUsage.php' => 1,
     ],
     // Removed by BQ-033.
     'plan-name-checks' => [],

@@ -100,7 +100,7 @@ class GetBeranda
 
         return [
             'empty_slots' => $emptySlots,
-            'figures' => $this->figures->execute($tenant, $todayBookings->count(), $canViewRevenue),
+            'figures' => $this->figures->execute($tenant, $todayBookings->count(), $canViewRevenue, EntitlementRules::canAccessFeature($tenant->subscription()->with('plan')->first(), 'full-dashboard')['allowed']),
             'actions' => $this->actions->execute($tenant, $user, $role, $todayBookings, $ranges, $now),
             'today' => $this->agenda->todayRows($todayBookings, $ranges, $paymentGroups, $role, $now),
             'tomorrow' => $this->agenda->tomorrow($tenant),
@@ -132,7 +132,7 @@ class GetBeranda
     private function quickActions(Collection $navigation, string $role, ?Subscription $subscription): array
     {
         $actions = [];
-        if (TenantPermission::allowsRole($role, 'bookings.walkin') && EntitlementRules::hasEffectivePlan($subscription)) {
+        if (TenantPermission::allowsRole($role, 'bookings.walkin')) {
             $actions[] = ['key' => 'walkin', 'label' => 'Catat booking', 'event' => 'owner-walkin-dialog', 'url' => ''];
         }
         if (TenantPermission::allowsRole($role, 'services.manage')) {
@@ -142,7 +142,7 @@ class GetBeranda
         if ($promos !== null && ! $promos['locked']) {
             $actions[] = ['key' => 'promo', 'label' => 'Promo', 'event' => '', 'url' => route('owner.promos', ['buat' => 1])];
         }
-        if (TenantPermission::allowsRole($role, 'team.manage') && EntitlementRules::teamLimit($subscription) > 0 && Route::has('owner.team.index')) {
+        if (TenantPermission::allowsRole($role, 'team.manage') && EntitlementRules::teamLimit($subscription) !== 0 && Route::has('owner.team.index')) {
             $actions[] = ['key' => 'team', 'label' => 'Anggota tim', 'event' => '', 'url' => route('owner.settings', ['tab' => 'tim'])];
         }
 

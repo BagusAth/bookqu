@@ -31,14 +31,11 @@ final class ValidateBookingDate
             return $selected->toDateString();
         }
         $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
-        if (! EntitlementRules::hasEffectivePlan($subscription)) {
-            throw ValidationException::withMessages(['tanggal' => 'Bisnis ini belum menerima booking online saat ini.']);
-        }
         if (! EntitlementRules::isUnlimitedBooking($subscription)) {
-            $count = SubscriptionUsage::countMonthlyBookings((int) $tenant->id, $selected);
+            $count = SubscriptionUsage::countOnlineBookings((int) $tenant->id, withHolds: true);
             $quota = EntitlementRules::canCreateBooking($subscription, $count, 1);
             if (! $quota['allowed']) {
-                throw ValidationException::withMessages(['tanggal' => 'Kapasitas kuota booking bulanan bisnis ini telah penuh (maksimal '.$quota['maxBooking'].' booking/bulan). Silakan hubungi pemilik bisnis.']);
+                throw ValidationException::withMessages(['tanggal' => (string) $quota['message']]);
             }
         }
         $iso = $selected->toDateString();

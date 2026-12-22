@@ -31,14 +31,14 @@ class LandingPagePricingTest extends TestCase
         $response->assertStatus(200);
 
         // Assert register URLs with plan parameters
-        $response->assertSee(route('register', ['plan' => 'small']), false);
-        $response->assertSee(route('register', ['plan' => 'medium']), false);
-        $response->assertSee(route('register', ['plan' => 'pro']), false);
+        $response->assertSee(route('register', ['plan' => 'basic']), false);
+        $response->assertSee(route('register', ['plan' => 'basic-plus']), false);
+        $response->assertSee(route('register', ['plan' => 'premium']), false);
 
         // Assert button labels
-        $response->assertSee('Mulai Sekarang');
-        $response->assertSee('Pilih Medium');
-        $response->assertSee('Pilih Pro');
+        $response->assertSee('Mulai Gratis');
+        $response->assertSee('Pilih Basic+');
+        $response->assertSee('Pilih Premium');
 
         // Assert secondary login links
         $response->assertSee('Sudah punya akun? Masuk');
@@ -47,12 +47,12 @@ class LandingPagePricingTest extends TestCase
 
     public function test_registration_page_shows_selected_plan_banner_when_plan_parameter_present(): void
     {
-        $response = $this->get(route('register', ['plan' => 'medium']));
+        $response = $this->get(route('register', ['plan' => 'basic-plus']));
 
         $response->assertStatus(200);
         $response->assertSee('Paket Terpilih:');
-        $response->assertSee('Medium');
-        $response->assertSee('Nikmati uji coba gratis 7 hari');
+        $response->assertSee('Basic+');
+        $response->assertSee('Akun Anda mulai di paket Basic yang gratis');
     }
 
     public function test_registration_page_does_not_show_banner_when_plan_parameter_absent(): void
@@ -75,7 +75,7 @@ class LandingPagePricingTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee(route('admin.dashboard'));
         $response->assertSee('Buka Dashboard Admin');
-        $response->assertDontSee('route(\'register\', [\'plan\' => \'pro\'])');
+        $response->assertDontSee('route(\'register\', [\'plan\' => \'premium\'])');
     }
 
     public function test_unverified_owner_sees_verification_link_in_pricing_cards(): void
@@ -103,12 +103,12 @@ class LandingPagePricingTest extends TestCase
             'iduser' => $owner->id,
         ]);
 
-        $mediumPlan = Plan::where('namapaket', 'medium')->firstOrFail();
-        $proPlan = Plan::where('namapaket', 'pro')->firstOrFail();
+        $basicPlusPlan = Plan::where('namapaket', 'basic-plus')->firstOrFail();
+        $proPlan = Plan::where('namapaket', 'premium')->firstOrFail();
 
         Subscription::create([
             'idtenant' => $tenant->id,
-            'idplan' => $mediumPlan->id,
+            'idplan' => $basicPlusPlan->id,
             'status' => SubscriptionState::STATUS_ACTIVE,
             'langganan_mulai' => now()->subDay(),
             'langganan_berakhir' => now()->addMonth(),
@@ -118,12 +118,12 @@ class LandingPagePricingTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Medium is the active plan
+        // Basic+ is the active plan
         $response->assertSee('✓ Paket Aktif Anda');
         $response->assertSee(route('owner.subscription'));
 
-        // Pro is available for upgrade
-        $response->assertSee('Upgrade ke Pro');
+        // Premium is available for upgrade
+        $response->assertSee('Upgrade ke Premium');
         $response->assertSee(route('owner.checkout', $proPlan->id));
     }
 
@@ -138,9 +138,8 @@ class LandingPagePricingTest extends TestCase
             'iduser' => $owner->id,
         ]);
 
-        $proPlan = Plan::where('namapaket', 'pro')->firstOrFail();
-        $smallPlan = Plan::where('namapaket', 'small')->firstOrFail();
-        $mediumPlan = Plan::where('namapaket', 'medium')->firstOrFail();
+        $proPlan = Plan::where('namapaket', 'premium')->firstOrFail();
+        $basicPlusPlan = Plan::where('namapaket', 'basic-plus')->firstOrFail();
 
         Subscription::create([
             'idtenant' => $tenant->id,
@@ -154,8 +153,7 @@ class LandingPagePricingTest extends TestCase
         $response->assertStatus(200);
 
         // On trial, owner should be offered checkout options
-        $response->assertSee(route('owner.checkout', $smallPlan->id));
-        $response->assertSee(route('owner.checkout', $mediumPlan->id));
+        $response->assertSee(route('owner.checkout', $basicPlusPlan->id));
         $response->assertSee(route('owner.checkout', $proPlan->id));
     }
 
@@ -167,7 +165,7 @@ class LandingPagePricingTest extends TestCase
             'email_verified_at' => now(),
         ]);
 
-        $proPlan = Plan::where('namapaket', 'pro')->firstOrFail();
+        $proPlan = Plan::where('namapaket', 'premium')->firstOrFail();
         $intendedUrl = route('owner.checkout', $proPlan->id);
 
         $response = $this->withSession(['url.intended' => $intendedUrl])
@@ -180,7 +178,7 @@ class LandingPagePricingTest extends TestCase
         $response->assertRedirect($intendedUrl);
     }
 
-    public function test_owner_on_pro_active_plan_sees_pilih_labels_for_lower_tiers(): void
+    public function test_owner_on_premium_active_plan_sees_pilih_labels_for_lower_tiers(): void
     {
         $owner = User::factory()->create([
             'role' => 'owner',
@@ -191,9 +189,8 @@ class LandingPagePricingTest extends TestCase
             'iduser' => $owner->id,
         ]);
 
-        $smallPlan = Plan::where('namapaket', 'small')->firstOrFail();
-        $mediumPlan = Plan::where('namapaket', 'medium')->firstOrFail();
-        $proPlan = Plan::where('namapaket', 'pro')->firstOrFail();
+        $basicPlusPlan = Plan::where('namapaket', 'basic-plus')->firstOrFail();
+        $proPlan = Plan::where('namapaket', 'premium')->firstOrFail();
 
         Subscription::create([
             'idtenant' => $tenant->id,
@@ -210,13 +207,10 @@ class LandingPagePricingTest extends TestCase
         // Pro is the active plan
         $response->assertSee('✓ Paket Aktif Anda');
 
-        // Lower tiers should NOT say "Upgrade ke Small"
+        // Lower tiers should NOT say "Upgrade ke Basic"
         $response->assertDontSee('Upgrade ke Small');
-        $response->assertDontSee('Upgrade ke Medium');
-        $response->assertSee('Pilih Small');
-        $response->assertSee('Pilih Medium');
-        $response->assertSee(route('owner.checkout', $smallPlan->id));
-        $response->assertSee(route('owner.checkout', $mediumPlan->id));
+        $response->assertSee('Pilih Basic+');
+        $response->assertSee(route('owner.checkout', $basicPlusPlan->id));
     }
 
     public function test_ambiguous_memberships_cannot_select_a_tenant_through_the_pricing_session(): void
@@ -229,8 +223,8 @@ class LandingPagePricingTest extends TestCase
         $tenant1 = Tenant::factory()->create(['iduser' => $owner->id, 'slug' => 'tenant-one']);
         $tenant2 = Tenant::factory()->create(['iduser' => $owner->id, 'slug' => 'tenant-two']);
 
-        $smallPlan = Plan::where('namapaket', 'small')->firstOrFail();
-        $proPlan = Plan::where('namapaket', 'pro')->firstOrFail();
+        $smallPlan = Plan::where('namapaket', 'basic-plus')->firstOrFail();
+        $proPlan = Plan::where('namapaket', 'premium')->firstOrFail();
 
         // Tenant 1 has Small plan active
         Subscription::create([
@@ -290,7 +284,7 @@ class LandingPagePricingTest extends TestCase
             'iduser' => $owner->id,
         ]);
 
-        $proPlan = Plan::where('namapaket', 'pro')->firstOrFail();
+        $proPlan = Plan::where('namapaket', 'premium')->firstOrFail();
 
         Subscription::create([
             'idtenant' => $tenant->id,
@@ -304,8 +298,7 @@ class LandingPagePricingTest extends TestCase
 
         $response->assertStatus(200);
 
-        // Expired subscription should NOT show "✓ Paket Aktif Anda"
-        $response->assertDontSee('✓ Paket Aktif Anda');
+        // After the plan ends the business is on Basic, and Premium can be bought again.
         $response->assertSee(route('owner.checkout', $proPlan->id));
     }
 

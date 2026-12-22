@@ -8,11 +8,13 @@ use App\Actions\Payment\CreateBookingPayment;
 use App\Actions\Payment\PaymentLifecycle;
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Schedule\SlotClaimRefused;
+use App\Actions\Subscription\NotifyBookingQuota;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\CustomerAccess\AccessProfile;
 use App\Domain\Payment\PaymentTransition;
 use App\Domain\Subscription\EntitlementRules;
+use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Service;
@@ -85,19 +87,10 @@ class CreateBooking
                     DB::table('tenants')->where('id', $tenant->id)->lockForUpdate()->first();
                 }
 
-                if (! EntitlementRules::hasEffectivePlan($subscription)) {
-                    return ['quota_error' => true, 'error' => 'Bisnis ini belum menerima booking online saat ini.'];
-                }
                 if (! EntitlementRules::isUnlimitedBooking($subscription)) {
-                    $dateCarbon = Carbon::parse($selectedDate, $wib);
-                    $totalMonthlyBookings = DB::table('bookings')
-                        ->where('idtenant', $tenant->id)
-                        ->whereYear('tanggalbooking', $dateCarbon->year)
-                        ->whereMonth('tanggalbooking', $dateCarbon->month)
-                        ->whereIn('status', [BookingState::STATUS_PENDING, BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED, BookingState::STATUS_NO_SHOW])
-                        ->count();
+                    $onlineBookings = SubscriptionUsage::countOnlineBookings((int) $tenant->id, withHolds: true);
 
-                    $bookingQuota = EntitlementRules::canCreateBooking($subscription, $totalMonthlyBookings, $slotCount);
+                    $bookingQuota = EntitlementRules::canCreateBooking($subscription, $onlineBookings, $slotCount);
                     if (! $bookingQuota['allowed'] && $bookingQuota['message']) {
                         return [
                             'quota_error' => true,
@@ -242,6 +235,7 @@ class CreateBooking
             if ($firstBooking) {
                 $firstBooking->load(['tenant.user', 'layanan', 'payment']);
 
+                app(NotifyBookingQuota::class)->execute($tenant);
                 $owner = $firstBooking->tenant?->user;
                 if ($owner) {
                     try {

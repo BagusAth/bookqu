@@ -77,7 +77,9 @@ Artisan::command('bookings:complete-ended', function (CompleteBookings $complete
                 // Same pattern as bookings:expire-payments: tenant-scoped relations resolve inside this tenant only.
                 $context->setTenantId((int) $tenant->id);
                 try {
-                    $completeBookings->completeEnded($tenant, 'system', $cutoff, $tenant->auto_completion_started_at);
+                    if (EntitlementRules::canAccessFeature($tenant->subscription()->with('plan')->first(), 'automation-basic')['allowed']) {
+                        $completeBookings->completeEnded($tenant, 'system', $cutoff, $tenant->auto_completion_started_at);
+                    }
                 } catch (Throwable $exception) {
                     report($exception);
                 } finally {
@@ -125,7 +127,7 @@ Artisan::command('owners:weekly-summary', function (SendWeeklySummary $sendWeekl
             $context->setTenantId((int) $tenant->id);
             try {
                 $tenant->load('subscription.plan');
-                if (EntitlementRules::hasEffectivePlan($tenant->subscription)) {
+                if (EntitlementRules::canAccessFeature($tenant->subscription, 'automation-basic')['allowed']) {
                     $sendWeeklySummary->execute($tenant);
                 }
             } catch (Throwable $exception) {

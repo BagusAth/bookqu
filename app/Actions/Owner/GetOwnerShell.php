@@ -7,7 +7,6 @@ namespace App\Actions\Owner;
 use App\Actions\Schedule\GetSlotRunway;
 use App\Actions\Team\GetVisibleNotifications;
 use App\Actions\Team\ResolveTenantMembership;
-use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Subscription\SubscriptionState;
 use App\Domain\Team\TenantPermission;
 use App\Models\RefundRequest;
@@ -78,7 +77,7 @@ final class GetOwnerShell
             $sections[$key]['items'][] = $menu;
         }
 
-        $canWalkIn = TenantPermission::allowsRole($role, 'bookings.walkin') && EntitlementRules::hasEffectivePlan($subscription);
+        $canWalkIn = TenantPermission::allowsRole($role, 'bookings.walkin');
 
         return [
             'ready' => true,
@@ -165,7 +164,7 @@ final class GetOwnerShell
         }
 
         if (in_array('subscription', $visible, true) && $subscription !== null
-            && $subscription->status === SubscriptionState::STATUS_TRIAL && EntitlementRules::hasEffectivePlan($subscription)) {
+            && $subscription->status === SubscriptionState::STATUS_TRIAL && SubscriptionState::isActive($subscription)) {
             $end = SubscriptionState::periodEnd($subscription);
             if ($end !== null) {
                 $days = max(0, (int) ceil(Carbon::now()->diffInDays($end, false)));

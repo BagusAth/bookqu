@@ -23,7 +23,7 @@ final class ManageTeam
         DB::transaction(function () use ($tenant, $actor, $email, $role): void {
             ClaimSlots::lockTenant($tenant->id);
             $this->assertOwner($tenant, $actor);
-            $this->assertSeats($tenant);
+            $this->assertSeats($tenant, $role);
             $email = strtolower($email);
             if ($this->pending()->where('idtenant', $tenant->id)->where('email', $email)->exists()
                 || strcasecmp($actor->email, $email) === 0
@@ -78,7 +78,7 @@ final class ManageTeam
             abort_unless($invite instanceof stdClass, 404);
             $tenant = Tenant::findOrFail($tenantId);
             $email = (string) $invite->email;
-            $this->assertSeats($tenant, $id);
+            $this->assertSeats($tenant, (string) $invite->role, $id);
 
             if ($user === null) {
                 if (User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
@@ -119,6 +119,9 @@ final class ManageTeam
             $this->assertOwner($tenant, $actor);
             $member = TenantMember::where('idtenant', $tenant->id)->whereNotNull('accepted_at')->whereNull('revoked_at')->findOrFail($id);
             abort_if(TenantPermission::isOwnerRole((string) $member->role), 403);
+            if ($role !== null && $role !== $member->role) {
+                $this->assertSeats($tenant, $role, changingRole: true);
+            }
             $member->update($role === null ? ['revoked_at' => now()] : ['role' => $role]);
             $this->record($tenant->id, $actor->id, 'pemilik', $role === null ? 'team.revoked' : 'team.role_changed', $id);
         });
@@ -148,22 +151,37 @@ final class ManageTeam
     }
 
     /** Seats in use: accepted members other than the owner, plus open invitations (BQ-146). */
-    public function seatsUsed(Tenant $tenant, ?int $excludingInvitation = null): int
+    public function seatsUsed(Tenant $tenant, ?int $excludingInvitation = null, ?string $role = null): int
     {
         // The public accept route has no tenant context, so both counts explicitly use the given tenant.
         $members = DB::table('tenant_members')->where('idtenant', $tenant->id)->where('iduser', '!=', $tenant->iduser)
-            ->whereNotNull('accepted_at')->whereNull('revoked_at')->count();
+            ->whereNotNull('accepted_at')->whereNull('revoked_at')->when($role !== null, fn (Builder $query) => $query->where('role', $role))->count();
 
         return $members + $this->pending()->where('idtenant', $tenant->id)
+            ->when($role !== null, fn (Builder $query) => $query->where('role', $role))
             ->when($excludingInvitation !== null, fn (Builder $query) => $query->where('id', '!=', $excludingInvitation))->count();
     }
 
-    private function assertSeats(Tenant $tenant, ?int $excludingInvitation = null): void
+    private function assertSeats(Tenant $tenant, string $role, ?int $excludingInvitation = null, bool $changingRole = false): void
     {
         $subscription = app(TenantContext::class)->run((int) $tenant->id,
             fn (): ?Subscription => Subscription::with('plan')->latest('id')->first());
-        if ($this->seatsUsed($tenant, $excludingInvitation) >= EntitlementRules::teamLimit($subscription)) {
-            throw ValidationException::withMessages(['email' => 'Kursi tim pada paket ini sudah penuh.']);
+
+        if (EntitlementRules::hasSharedTeamLimit($subscription)) {
+            if (! $changingRole && $this->seatsUsed($tenant, $excludingInvitation) >= EntitlementRules::teamLimit($subscription)) {
+                throw ValidationException::withMessages(['email' => 'Kursi tim pada paket ini sudah penuh.']);
+            }
+
+            return;
+        }
+
+        $limit = EntitlementRules::roleLimit($subscription, $role);
+        $label = TenantPermission::label($role);
+        if ($limit === 0) {
+            throw ValidationException::withMessages(['email' => 'Akun '.$label.' tidak termasuk paket '.EntitlementRules::planLabel($subscription).'.']);
+        }
+        if ($limit !== null && $this->seatsUsed($tenant, $excludingInvitation, $role) >= $limit) {
+            throw ValidationException::withMessages(['email' => 'Paket '.EntitlementRules::planLabel($subscription).' mencakup paling banyak '.$limit.' akun '.$label.'.']);
         }
     }
 }

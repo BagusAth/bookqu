@@ -15,11 +15,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 class TenantPermissionTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     public function test_role_matrix_fails_closed_and_separates_money_configuration_and_counter_work(): void
     {
@@ -47,6 +48,7 @@ class TenantPermissionTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
         $tenant = Tenant::factory()->create();
+        $this->givePlan($tenant);
         $user = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
         $member = TenantMember::create(['idtenant' => $tenant->id, 'iduser' => $user->id, 'role' => 'kasir', 'accepted_at' => now()]);
         $this->actingAs($user)->get('/owner/bookings')->assertOk();
@@ -70,6 +72,7 @@ class TenantPermissionTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
         $tenant = Tenant::factory()->create();
+        $this->givePlan($tenant);
         $user = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
         TenantMember::create(['idtenant' => $tenant->id, 'iduser' => $user->id, 'role' => 'kasir', 'accepted_at' => now()]);
         $this->actingAs($user)->get('/owner/dashboard')->assertOk()->assertViewMissing('totalrevenue')->assertViewMissing('datarevenueperbulan');
@@ -96,6 +99,7 @@ class TenantPermissionTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
         $tenant = Tenant::factory()->create();
+        $this->givePlan($tenant);
         $user = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
         TenantMember::create(['idtenant' => $tenant->id, 'iduser' => $user->id, 'role' => 'kasir', 'accepted_at' => now()]);
         $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => NewBookingOwnerNotification::class, 'data' => ['title' => 'Booking boleh dibaca', 'event_type' => 'new_booking']]);
@@ -121,6 +125,7 @@ class TenantPermissionTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
         $tenant = Tenant::factory()->create();
+        $this->givePlan($tenant);
         $ownerEmail = $tenant->user->email;
         $user = User::factory()->create(['role' => 'owner', 'email_verified_at' => now(), 'email' => 'cashier@example.test']);
         TenantMember::create(['idtenant' => $tenant->id, 'iduser' => $user->id, 'role' => 'kasir', 'accepted_at' => now()]);

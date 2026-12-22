@@ -27,12 +27,12 @@
                         </a>
                     @else
                         <a href="{{ route('register') }}" class="w-full sm:w-auto text-center inline-flex items-center justify-center rounded-xl bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#4F46E5]/20 transition hover:bg-[#4338CA]">
-                            Mulai Gratis 7 Hari
+                            Mulai Gratis
                         </a>
                     @endif
                 @else
                     <a href="{{ route('register') }}" class="w-full sm:w-auto text-center inline-flex items-center justify-center rounded-xl bg-[#4F46E5] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#4F46E5]/20 transition hover:bg-[#4338CA]">
-                        Mulai Gratis 7 Hari
+                        Mulai Gratis
                     </a>
                 @endauth
                 <a href="#features" class="w-full sm:w-auto text-center inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300">

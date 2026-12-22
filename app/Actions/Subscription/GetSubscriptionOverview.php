@@ -8,6 +8,7 @@ use App\Actions\Team\ManageTeam;
 use App\Domain\Payment\PaymentState;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Subscription\PlanCapability;
+use App\Domain\Subscription\PlanPricing;
 use App\Domain\Subscription\SubscriptionState;
 use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Payment;
@@ -26,8 +27,8 @@ class GetSubscriptionOverview
      *
      * @return array{
      *     langgananaktif: ?Subscription,
-     *     recommendedPlanId: mixed,
-     *     semuapaket: Collection<int, Plan>,
+     *     comparison: list<array<string, mixed>>,
+     *     planLabel: string,
      *     jumlahlayanan: int,
      *     jumlahbookingbulanini: int,
      *     maxlayanan: int,
@@ -45,8 +46,8 @@ class GetSubscriptionOverview
         if ($tenant === null) {
             return [
                 'langgananaktif' => null,
-                'recommendedPlanId' => Plan::where('namapaket', PlanCapability::PLAN_MEDIUM)->value('id'),
-                'semuapaket' => Plan::orderBy('hargabulanan')->get(),
+                'comparison' => $this->comparison(null, null),
+                'planLabel' => PlanCapability::label(PlanCapability::BASIC),
                 'jumlahlayanan' => 0,
                 'jumlahbookingbulanini' => 0,
                 'maxlayanan' => 0,
@@ -57,7 +58,8 @@ class GetSubscriptionOverview
                 'statustrial' => false,
                 'sisahari' => 0,
                 'riwayatpembayaran' => collect(),
-                'statusLabel' => 'Berakhir',
+                'canRedeemCode' => false,
+                'statusLabel' => 'Gratis',
                 'endDate' => null,
                 'daysRemaining' => 0,
                 'usage' => ['services' => ['used' => 0, 'limit' => 0], 'bookings' => ['used' => 0, 'limit' => 0], 'team' => ['used' => 0, 'limit' => 0]],
@@ -80,10 +82,8 @@ class GetSubscriptionOverview
             ->latest('id')
             ->first();
 
-        $semuapaket = Plan::orderBy('hargabulanan')->get();
-
         $jumlahlayanan = SubscriptionUsage::countServices($idtenant);
-        $jumlahbookingbulanini = SubscriptionUsage::countMonthlyBookings($idtenant);
+        $jumlahbookingbulanini = SubscriptionUsage::countOnlineBookings($idtenant);
 
         $isTrial = $langgananaktif !== null
             && $langgananaktif->status === SubscriptionState::STATUS_TRIAL
@@ -116,7 +116,7 @@ class GetSubscriptionOverview
             'langgananaktif' => $langgananaktif,
             'statusLabel' => $this->statusLabel($langgananaktif),
             'endDate' => $periodEnd?->locale('id')->translatedFormat($periodEnd->isCurrentYear() ? 'j M' : 'j M Y'),
-            'daysRemaining' => $periodEnd !== null && EntitlementRules::hasEffectivePlan($langgananaktif)
+            'daysRemaining' => $periodEnd !== null && EntitlementRules::hasPaidPlan($langgananaktif)
                 ? (int) max(0, ceil(now()->diffInDays($periodEnd, false)))
                 : 0,
             'usage' => [
@@ -125,8 +125,9 @@ class GetSubscriptionOverview
                 'team' => ['used' => $teamUsed, 'limit' => EntitlementRules::teamLimit($langgananaktif)],
             ],
             'history' => $riwayatpembayaran->map(fn (Payment $payment): array => $this->historyRow($payment))->values()->all(),
-            'recommendedPlanId' => $semuapaket->firstWhere('namapaket', PlanCapability::PLAN_MEDIUM)?->id,
-            'semuapaket' => $semuapaket,
+            'comparison' => $this->comparison($tenant, $langgananaktif),
+            'planLabel' => EntitlementRules::planLabel($langgananaktif),
+            'canRedeemCode' => ! EntitlementRules::hasPaidPlan($langgananaktif) && $tenant->user?->trial_used_at === null,
             'jumlahlayanan' => $jumlahlayanan,
             'jumlahbookingbulanini' => $jumlahbookingbulanini,
             'maxlayanan' => $maxlayanan,
@@ -140,13 +141,48 @@ class GetSubscriptionOverview
         ];
     }
 
+    /**
+     * The plans on offer, cheapest first, with the price this business pays.
+     *
+     * @return list<array{key: string, label: string, planId: int|null, price: float, listPrice: float, isCurrent: bool, action: string|null, isUpgrade: bool}>
+     */
+    private function comparison(?Tenant $tenant, ?Subscription $current): array
+    {
+        $plans = Plan::query()->whereIn('namapaket', PlanCapability::sold())->get()->keyBy('namapaket');
+        $currentKey = EntitlementRules::planKey($current);
+        $successor = config('plans.'.$currentKey.'.moves_to');
+
+        return array_map(function (string $key) use ($plans, $tenant, $current, $currentKey, $successor): array {
+            $plan = $plans->get($key);
+            $isTrial = $current?->status === SubscriptionState::STATUS_TRIAL;
+            $isUpgrade = PlanCapability::getPlanLevel($key) > PlanCapability::getPlanLevel($currentKey);
+
+            return [
+                'key' => $key,
+                'label' => PlanCapability::label($key),
+                'planId' => $plan?->id,
+                'price' => $plan && $tenant ? PlanPricing::monthly($tenant, $plan, $current) : (float) ($plan->hargabulanan ?? 0),
+                'listPrice' => (float) ($plan->hargabulanan ?? 0),
+                'isCurrent' => $key === $currentKey,
+                'isUpgrade' => $isUpgrade,
+                'action' => match (true) {
+                    $plan === null => null,
+                    $key === $currentKey && $isTrial => 'Lanjutkan dengan '.PlanCapability::label($key),
+                    $key === $currentKey, $key === $successor => 'Perpanjang',
+                    $isUpgrade => 'Upgrade ke '.PlanCapability::label($key),
+                    default => 'Pindah ke '.PlanCapability::label($key),
+                },
+            ];
+        }, PlanCapability::sold());
+    }
+
     private function statusLabel(?Subscription $subscription): string
     {
-        if ($subscription === null || ! EntitlementRules::hasEffectivePlan($subscription)) {
-            return 'Berakhir';
+        if (! EntitlementRules::hasPaidPlan($subscription)) {
+            return 'Gratis';
         }
 
-        return $subscription->status === SubscriptionState::STATUS_TRIAL ? 'Uji coba' : 'Aktif';
+        return $subscription?->status === SubscriptionState::STATUS_TRIAL ? 'Uji coba' : 'Aktif';
     }
 
     /**

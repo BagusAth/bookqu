@@ -138,15 +138,15 @@ class OwnerAppShellTest extends TestCase
         $this->assertStringContainsString(str_replace('/', '\/', route('owner.bookings.walkin-slots')), $html);
     }
 
-    public function test_new_booking_is_hidden_when_the_subscription_has_ended(): void
+    public function test_new_booking_stays_available_after_the_plan_ends(): void
     {
         Subscription::query()->delete();
         $this->subscribe($this->tenant, 'pro', 'active', now()->subDay());
 
         $html = (string) $this->actingAs($this->owner)->get(route('owner.subscription'))->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('id="owner-new-booking"', $html);
-        $this->assertStringNotContainsString('id="owner-walkin-dialog"', $html);
+        $this->assertStringContainsString('id="owner-new-booking"', $html);
+        $this->assertStringContainsString('id="owner-walkin-dialog"', $html);
     }
 
     public function test_phones_get_a_bottom_bar_and_a_more_sheet(): void

@@ -5,17 +5,14 @@ declare(strict_types=1);
 namespace App\Actions\Schedule;
 
 use App\Domain\Schedule\ScheduleConflictRules;
-use App\Domain\Subscription\EntitlementRules;
 use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
 use App\Models\Service;
-use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class BulkCreateSchedules
 {
@@ -58,10 +55,6 @@ class BulkCreateSchedules
 
         $createdCount = DB::transaction(function () use ($plan, $tenant) {
             ClaimSlots::lockTenant((int) $tenant->id);
-            $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
-            if (! EntitlementRules::hasEffectivePlan($subscription)) {
-                throw ValidationException::withMessages(['error' => 'Paket berakhir. Perpanjang paket untuk membuka slot baru.']);
-            }
 
             $count = 0;
             $timestamp = now();

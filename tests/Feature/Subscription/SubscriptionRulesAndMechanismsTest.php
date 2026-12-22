@@ -278,7 +278,7 @@ class SubscriptionRulesAndMechanismsTest extends TestCase
         session(['current_tenant_id' => $tenant->id]);
 
         // BQ-147: Small sees a preview without data; the export is refused (AC-LAP-03).
-        $this->get('/owner/analytics')->assertOk()->assertSee('Laporan tersedia di paket Medium');
+        $this->get('/owner/analytics')->assertOk()->assertSee('Laporan tersedia di paket Basic+');
         $response = $this->get('/owner/analytics/export');
         $response->assertRedirect(route('owner.subscription'));
         $response->assertSessionHas('error');

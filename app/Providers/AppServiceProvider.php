@@ -6,6 +6,7 @@ use App\Actions\Customer\GetCustomerPanel;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Owner\GetOwnerShell;
 use App\Actions\Subscription\GetPublicPlanCards;
+use App\Actions\Subscription\TenantHasFeature;
 use App\Actions\Team\TeamNotificationAccess;
 use App\Actions\Tenant\GetStorefrontTenant;
 use App\Contracts\Payments\PaymentGatewayInterface;
@@ -156,6 +157,12 @@ class AppServiceProvider extends ServiceProvider
                     ),
                 ]);
             }
+        });
+
+        // D-032 point 4: the badge disappears from Basic+ on; pages without a business keep it.
+        View::composer('customer.layouts.booking-shell', function (\Illuminate\View\View $view): void {
+            $tenant = $view->getData()['tenant'] ?? null;
+            $view->with('showBadge', ! $tenant instanceof Tenant || ! app(TenantHasFeature::class)->execute($tenant, 'no-badge'));
         });
 
         View::composer('errors.customer', function (\Illuminate\View\View $view): void {

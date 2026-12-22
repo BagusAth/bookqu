@@ -7,7 +7,6 @@ use App\Http\Middleware\CustomerAccessMiddleware;
 use App\Http\Middleware\EnsureAdminTwoFactor;
 use App\Http\Middleware\EnsureModuleReleased;
 use App\Http\Middleware\EnsureOwnerProfileComplete;
-use App\Http\Middleware\EnsureSubscriptionCanCreate;
 use App\Http\Middleware\EnsureTenantPermission;
 use App\Http\Middleware\PreventPageCaching;
 use App\Http\Middleware\RoleMiddleware;
@@ -53,7 +52,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'customer.access' => CustomerAccessMiddleware::class,
             'tenant' => TenantMiddleware::class,
             'tenant.permission' => EnsureTenantPermission::class,
-            'subscription.create' => EnsureSubscriptionCanCreate::class,
             'role' => RoleMiddleware::class,
             'admin.two-factor' => EnsureAdminTwoFactor::class,
             'owner.profile' => EnsureOwnerProfileComplete::class,
@@ -75,7 +73,6 @@ return Application::configure(basePath: dirname(__DIR__))
             TenantMiddleware::class,
             SubstituteBindings::class,
             EnsureModuleReleased::class,
-            EnsureSubscriptionCanCreate::class,
             CheckSubscription::class,
             EnsureTenantPermission::class,
             Authorize::class,

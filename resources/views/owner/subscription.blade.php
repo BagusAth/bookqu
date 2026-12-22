@@ -4,7 +4,7 @@
 
 {{--
     Paket & Tagihan (BQ-145, owner-portal.md §8.15): current plan, status and end date, usage,
-    the plan comparison generated from the plan list (D-017) and billing history with invoices.
+    the plan comparison generated from the plan list (D-032) and billing history with invoices.
     Pemilik only (AC-PKT-03). Data from App\Actions\Subscription\GetSubscriptionOverview.
 --}}
 
@@ -19,16 +19,13 @@
     $statusTone = match ($statusLabel) {
         'Aktif' => 'success',
         'Uji coba' => 'warning',
-        default => 'danger',
+        default => 'info',
     };
     $usageRows = [
         ['Layanan', 'layanan', $usage['services']],
-        ['Booking bulan ini', 'booking', $usage['bookings']],
+        ['Booking online bulan ini', 'booking', $usage['bookings']],
         ['Akun tim', 'akun', $usage['team']],
     ];
-    $currentPlanId = $langgananaktif?->plan?->id;
-    $currentLevel = $currentPlanId ? \App\Domain\Subscription\PlanCapability::getPlanLevel($langgananaktif->plan->namapaket) : null;
-    $comparisonPlans = $semuapaket->sortBy(fn ($plan) => \App\Domain\Subscription\PlanCapability::getPlanLevel($plan->namapaket))->values();
 @endphp
 
 @section('content')
@@ -36,11 +33,13 @@
     <x-owner.page-header title="Paket & Tagihan" purpose="Paket Anda, apa yang didapat, dan riwayat pembayaran." />
 
     <div class="grid gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
-        <x-ui.panel :title="$langgananaktif?->plan ? 'Paket '.ucfirst($langgananaktif->plan->namapaket) : 'Belum ada paket'">
-            <x-ui.figures :value="$daysRemaining.' hari'"
-                :label="$endDate ? ($statusLabel === 'Berakhir' ? 'Berakhir '.$endDate : 'tersisa, sampai '.$endDate) : 'Pilih paket untuk mulai menerima booking online.'"
-                :context="$endDate && $statusLabel !== 'Berakhir' ? 'Perpanjangan menambah masa aktif dari tanggal berakhir.' : null"
-                class="!grid-cols-1" />
+        <x-ui.panel :title="'Paket '.$planLabel">
+            @if ($statusLabel === 'Gratis')
+                <p class="text-sm text-bq-text-muted">Gratis tanpa batas waktu.{{ $endDate ? ' Paket sebelumnya berakhir '.$endDate.'; semua data dan pengaturan tetap tersimpan.' : '' }}</p>
+            @else
+                <x-ui.figures :value="$daysRemaining.' hari'" :label="'tersisa, sampai '.$endDate"
+                    context="Perpanjangan menambah masa aktif dari tanggal berakhir." class="!grid-cols-1" />
+            @endif
             <x-ui.status-dot :tone="$statusTone" class="mt-3">{{ $statusLabel }}</x-ui.status-dot>
         </x-ui.panel>
         <x-ui.panel title="Pemakaian">
@@ -72,37 +71,50 @@
         </x-ui.panel>
     </div>
 
-    {{-- Comparison generated from the plan list (§6, D-017) --}}
+    @if ($canRedeemCode)
+        <x-ui.panel title="Punya kode uji coba?" description="Kode dari tim BookQu membuka Premium gratis untuk sementara.">
+            <form method="POST" action="{{ route('owner.subscription.trial-code') }}" class="flex flex-wrap items-end gap-3">
+                @csrf
+                <label class="grid gap-1 text-sm">Kode <x-ui.input name="kode" :value="old('kode')" required maxlength="40" autocomplete="off" /></label>
+                <x-ui.button type="submit">Pakai kode</x-ui.button>
+            </form>
+            <x-owner.field-error name="kode" />
+        </x-ui.panel>
+    @endif
+
+    {{-- Comparison generated from the plan list (§6, D-032) --}}
     <x-ui.panel title="Bandingkan paket" description="Harga per bulan. Ganti paket berlaku sejak tanggal bayar.">
-        <div class="grid gap-3" x-data="{ plan: @js($currentPlanId ?? $comparisonPlans->first()?->id) }">
+        <div class="grid gap-3" x-data="{ plan: @js(collect($comparison)->firstWhere('isCurrent', true)['key'] ?? $comparison[0]['key']) }">
             <div class="inline-flex flex-wrap gap-1 rounded-bq-control bg-bq-surface-2 p-1 md:hidden" role="group" aria-label="Pilih paket untuk dibandingkan">
-                @foreach ($comparisonPlans as $paket)
+                @foreach ($comparison as $paket)
                     <button type="button" class="rounded-bq-control px-3 py-1.5 text-bq-label"
-                        :class="plan === @js($paket->id) && 'bg-bq-surface text-bq-primary'"
-                        :aria-pressed="plan === @js($paket->id)" @click="plan = @js($paket->id)">{{ ucfirst($paket->namapaket) }}</button>
+                        :class="plan === @js($paket['key']) && 'bg-bq-surface text-bq-primary'"
+                        :aria-pressed="plan === @js($paket['key'])" @click="plan = @js($paket['key'])">{{ $paket['label'] }}</button>
                 @endforeach
             </div>
             <ul class="grid gap-4 md:grid-cols-3">
-                @foreach ($comparisonPlans as $paket)
-                    @php
-                        $isCurrent = $currentPlanId === $paket->id;
-                        $previous = $loop->first ? null : $comparisonPlans[$loop->index - 1];
-                        $level = \App\Domain\Subscription\PlanCapability::getPlanLevel($paket->namapaket);
-                    @endphp
-                    <li class="{{ $card }} flex-col p-4 {{ $isCurrent ? 'ring-2 ring-bq-primary' : '' }}"
-                        :class="plan === @js($paket->id) ? 'flex' : 'hidden md:flex'">
+                @foreach ($comparison as $paket)
+                    <li class="{{ $card }} flex-col p-4 {{ $paket['isCurrent'] ? 'ring-2 ring-bq-primary' : '' }}"
+                        :class="plan === @js($paket['key']) ? 'flex' : 'hidden md:flex'">
                         <div class="flex items-center justify-between gap-2">
-                            <h3 class="text-base font-semibold text-bq-text">{{ ucfirst($paket->namapaket) }}</h3>
-                            @if ($isCurrent)
+                            <h3 class="text-base font-semibold text-bq-text">{{ $paket['label'] }}</h3>
+                            @if ($paket['isCurrent'])
                                 <span class="rounded-full bg-bq-primary-light px-2 py-0.5 text-xs font-medium text-bq-primary">Paket Anda</span>
                             @endif
                         </div>
-                        <p class="mt-1 text-xl font-semibold bq-num text-bq-text">{{ \App\Support\Rupiah::format($paket->hargabulanan) }}<span class="text-sm font-normal text-bq-text-muted">/bulan</span></p>
-                        <p class="mt-3 text-bq-small text-bq-text-muted">{{ $previous ? 'Semua di '.ucfirst($previous->namapaket).', ditambah:' : 'Termasuk:' }}</p>
-                        <x-plan-features :plan="$paket" :previous="$previous" class="mt-2 flex-1 text-bq-text-muted" />
-                        <a href="{{ route('owner.checkout', $paket->id) }}" class="mt-4 bq-btn {{ $isCurrent ? 'bq-btn-secondary' : 'bq-btn-primary' }}">
-                            {{ $isCurrent ? 'Perpanjang' : ($currentLevel !== null && $level < $currentLevel ? 'Turun ke '.ucfirst($paket->namapaket) : 'Pilih paket') }}
-                        </a>
+                        @if ($paket['planId'] === null)
+                            <p class="mt-1 text-xl font-semibold text-bq-text">Gratis</p>
+                        @else
+                            <p class="mt-1 text-xl font-semibold bq-num text-bq-text">{{ \App\Support\Rupiah::format($paket['price']) }}<span class="text-sm font-normal text-bq-text-muted">/bulan</span></p>
+                            @if ($paket['price'] < $paket['listPrice'])
+                                <p class="text-bq-small text-bq-text-muted">Harga khusus pelanggan lama selama 12 bulan, lalu {{ \App\Support\Rupiah::format($paket['listPrice']) }}.</p>
+                            @endif
+                        @endif
+                        <p class="mt-3 text-bq-small text-bq-text-muted">{{ $loop->first ? 'Termasuk:' : 'Semua di '.$comparison[$loop->index - 1]['label'].', ditambah:' }}</p>
+                        <x-plan-features :plan-key="$paket['key']" class="mt-2 flex-1 text-bq-text-muted" />
+                        @if ($paket['action'] !== null)
+                            <a href="{{ route('owner.checkout', $paket['planId']) }}" class="mt-4 bq-btn {{ $paket['isUpgrade'] ? 'bq-btn-primary' : 'bq-btn-secondary' }}">{{ $paket['action'] }}</a>
+                        @endif
                     </li>
                 @endforeach
             </ul>

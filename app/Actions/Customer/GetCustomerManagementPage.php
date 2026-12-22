@@ -5,6 +5,7 @@ namespace App\Actions\Customer;
 use App\Actions\Booking\GetBookingTimeRanges;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Payment\GetCustomerRefundForm;
+use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\CustomerAccess\AccessContext;
@@ -28,6 +29,7 @@ final class GetCustomerManagementPage
         private GetBookingTimeRanges $ranges,
         private GetCustomerRefundForm $refundForm,
         private CustomerAccessLinks $links,
+        private TenantHasFeature $hasFeature,
     ) {}
 
     /**
@@ -118,7 +120,7 @@ final class GetCustomerManagementPage
             'continuePaymentUrl' => $continuePaymentUrl,
             'mapsUrl' => $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($address) : null,
             'history' => $this->history($bookings->flatMap(fn (Booking $row) => $row->logs)->whereInstanceOf(BookingLog::class)->values()->all()),
-            'reviewBooking' => $this->reviewBooking($bookings),
+            'reviewBooking' => $this->hasFeature->execute($tenant, 'reviews') ? $this->reviewBooking($bookings) : null,
             'calendarUrl' => 'https://calendar.google.com/calendar/render?'.http_build_query([
                 'action' => 'TEMPLATE', 'text' => 'Reservasi '.$tenant->namabisnis, 'location' => $address, 'ctz' => 'Asia/Jakarta',
             ]).'&dates='.$ranges['timeRange']->googleCalendarDates(),

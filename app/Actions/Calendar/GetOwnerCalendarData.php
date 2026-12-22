@@ -54,7 +54,7 @@ final class GetOwnerCalendarData
         $member = $request->attributes->get('tenant_member');
         $can = fn (string $ability): bool => $member instanceof TenantMember && TenantPermission::allowsRole($member->role, $ability);
         $canEdit = $can('schedule.manage');
-        $canWalkIn = $can('bookings.walkin') && EntitlementRules::hasEffectivePlan($subscription);
+        $canWalkIn = $can('bookings.walkin');
 
         $services = Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->get();
         $canViewUnits = ModuleRelease::state('units') === 'released' && EntitlementRules::canAccessFeature($subscription, 'units')['allowed'];

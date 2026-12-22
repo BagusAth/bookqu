@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Owner;
 
-use App\Actions\Subscription\CreateTrialSubscription;
+use App\Actions\Subscription\StartAccountPlan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\ReservedTenantSlugs;
@@ -15,11 +15,11 @@ use Illuminate\Support\Str;
 class RegisterOwner
 {
     public function __construct(
-        protected CreateTrialSubscription $createTrial
+        protected StartAccountPlan $startPlan
     ) {}
 
     /**
-     * Create the owner, their tenant and the 7-day trial in one transaction (BQ-112), so a
+     * Create the owner, their tenant and the starting plan in one transaction (BQ-112), so a
      * failure at any step leaves no user without a tenant.
      *
      * Registration through Google (D-029) passes `google_id` instead of `password`: the account
@@ -61,8 +61,7 @@ class RegisterOwner
                 'slug' => $slug,
             ]);
 
-            // FS-018: 7-day trial equal to the Pro plan
-            $this->createTrial->execute($tenant);
+            $this->startPlan->execute($tenant);
 
             return ['user' => $user, 'tenant' => $tenant];
         });

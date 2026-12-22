@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Subscription;
 
+use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Models\Booking;
 use App\Models\Service;
 use App\Support\TenantContext;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 final class SubscriptionUsage
 {
@@ -33,16 +35,21 @@ final class SubscriptionUsage
     }
 
     /**
-     * Count non-cancelled bookings for tenant within the specified month/year.
+     * Online bookings created in the current calendar month that count toward the quota (ADR-0025 decision 5):
+     * paid, completed and no-show. Walk-ins and cancelled bookings never count.
+     *
+     * @param  bool  $withHolds  also count unpaid bookings that still hold their slot, used when a customer books
      */
-    public static function countMonthlyBookings(int $tenantId, ?Carbon $date = null): int
+    public static function countOnlineBookings(int $tenantId, bool $withHolds = false): int
     {
-        $date = $date ?? Carbon::now();
+        $month = Carbon::now('Asia/Jakarta')->startOfMonth()->setTimezone((string) config('app.timezone'));
 
         return app(TenantContext::class)->run($tenantId, fn (): int => Booking::query()
-            ->whereYear('tanggalbooking', $date->year)
-            ->whereMonth('tanggalbooking', $date->month)
-            ->whereIn('status', [BookingState::STATUS_PENDING, BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED, BookingState::STATUS_NO_SHOW])
+            ->where('created_at', '>=', $month)
+            ->whereDoesntHave('payment', fn (Builder $payment) => $payment->where('order_id', 'like', 'WLK-%'))
+            ->where(fn (Builder $query) => $query
+                ->whereIn('status', [BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED, BookingState::STATUS_NO_SHOW])
+                ->when($withHolds, fn (Builder $open) => $open->orWhere(fn (Builder $hold) => BookingRules::applyOccupiesSlotCondition($hold->where('status', BookingState::STATUS_PENDING)))))
             ->count());
     }
 }

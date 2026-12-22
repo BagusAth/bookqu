@@ -2,6 +2,7 @@
 
 namespace App\Actions\Booking;
 
+use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
@@ -26,7 +27,7 @@ use Carbon\Carbon;
 
 final class GetOwnerBookingPanel
 {
-    public function __construct(private GetBookingTimeRanges $ranges) {}
+    public function __construct(private GetBookingTimeRanges $ranges, private TenantHasFeature $hasFeature) {}
 
     /** @return array<string, mixed> */
     public function execute(Tenant $tenant, int $id, TenantMember $member): array
@@ -62,7 +63,7 @@ final class GetOwnerBookingPanel
             'customer' => [
                 'name' => $booking->namapelanggan, 'phone' => $booking->nomorhp, 'email' => $booking->email,
                 'whatsapp_url' => $phone === '' ? null : 'https://wa.me/'.$phone,
-                'panel_url' => route('owner.customers.panel', CustomerIdentity::forBooking($booking)),
+                'panel_url' => $this->hasFeature->execute($tenant, 'customers') ? route('owner.customers.panel', CustomerIdentity::forBooking($booking)) : null,
             ],
             'payment' => [
                 'status' => self::badge('payment', $payment->status ?? 'Belum tercatat'),

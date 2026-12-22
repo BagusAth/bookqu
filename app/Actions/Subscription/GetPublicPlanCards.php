@@ -4,6 +4,8 @@ namespace App\Actions\Subscription;
 
 use App\Actions\Team\ResolveTenantMembership;
 use App\Domain\Subscription\EntitlementRules;
+use App\Domain\Subscription\PlanCapability;
+use App\Domain\Subscription\SubscriptionState;
 use App\Domain\Team\TenantPermission;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -31,12 +33,13 @@ final class GetPublicPlanCards
                 $context->setTenantId($previous);
             }
         }
-        $activePlanName = EntitlementRules::activePaidPlanName($currentSubscription);
+        $currentKey = $currentTenant ? EntitlementRules::planKey($currentSubscription) : null;
 
-        $activePlan = $activePlanName ? $plans->get($activePlanName) : null;
+        $isTrial = $currentKey === PlanCapability::PREMIUM && $currentSubscription?->status === SubscriptionState::STATUS_TRIAL;
 
-        $resolvePlanAction = function (string $planKey, string $defaultLabel, string $focusRingColor = 'focus:ring-[#4F46E5]') use ($user, $plans, $activePlanName, $activePlan, $member) {
-            $targetPlan = $plans->get(strtolower($planKey));
+        $resolvePlanAction = function (string $planKey, string $defaultLabel) use ($user, $plans, $currentKey, $member, $isTrial) {
+            $targetPlan = $plans->get($planKey);
+            $focusRingColor = 'focus:ring-[#4F46E5]';
 
             // 1. Guest (unauthenticated)
             if (! $user) {
@@ -77,7 +80,7 @@ final class GetPublicPlanCards
             }
 
             // 4. Owner dengan paket ini sedang aktif
-            if ($activePlanName !== null && $activePlanName === strtolower($planKey)) {
+            if ($currentKey === $planKey && ! $isTrial) {
                 return [
                     'url' => route('owner.subscription'),
                     'label' => '✓ Paket Aktif Anda',
@@ -90,16 +93,9 @@ final class GetPublicPlanCards
             // 5. Owner on trial / upgrade / memilih paket lain
             if ($user->isOwner()) {
                 $checkoutUrl = $targetPlan ? route('owner.checkout', $targetPlan->id) : route('owner.subscription');
-                $label = $defaultLabel;
-                if ($activePlan && $targetPlan) {
-                    if ($targetPlan->hargabulanan > $activePlan->hargabulanan) {
-                        $label = 'Upgrade ke '.ucfirst($planKey);
-                    } else {
-                        $label = 'Pilih '.ucfirst($planKey);
-                    }
-                } elseif ($activePlanName !== null) {
-                    $label = 'Upgrade ke '.ucfirst($planKey);
-                }
+                $label = $isTrial && $currentKey === $planKey ? 'Lanjutkan dengan '.PlanCapability::label($planKey) : ($currentKey !== null && PlanCapability::getPlanLevel($planKey) > PlanCapability::getPlanLevel($currentKey)
+                    ? 'Upgrade ke '.PlanCapability::label($planKey)
+                    : 'Pilih '.PlanCapability::label($planKey));
 
                 return [
                     'url' => $checkoutUrl,
@@ -120,10 +116,14 @@ final class GetPublicPlanCards
             ];
         };
 
-        $smallAction = $resolvePlanAction('small', 'Mulai Sekarang', 'focus:ring-[#4F46E5]');
-        $mediumAction = $resolvePlanAction('medium', 'Pilih Medium', 'focus:ring-[#4F46E5]');
-        $proAction = $resolvePlanAction('pro', 'Pilih Pro', 'focus:ring-purple-600');
+        $cards = array_map(fn (string $key): array => [
+            'key' => $key,
+            'label' => PlanCapability::label($key),
+            'price' => $key === PlanCapability::BASIC ? 0 : (int) ($plans->get($key)->hargabulanan ?? 0),
+            'recommended' => (bool) config('plans.'.$key.'.recommended', false),
+            'action' => $resolvePlanAction($key, $key === PlanCapability::BASIC ? 'Mulai Gratis' : 'Pilih '.PlanCapability::label($key)),
+        ], PlanCapability::sold());
 
-        return compact('plans', 'smallAction', 'mediumAction', 'proAction');
+        return ['planCards' => $cards];
     }
 }

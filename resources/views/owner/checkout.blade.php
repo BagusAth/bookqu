@@ -181,23 +181,23 @@
             @php
                 $tierName = strtolower($plan->namapaket);
                 $tierBadge = match($tierName) {
-                    'pro' => [
+                    'premium' => [
                         'badgeClass' => 'bg-bq-primary-light text-bq-primary border-bq-border',
                         'iconBg' => 'bg-bq-primary/10 text-bq-primary',
                         'cardBorder' => 'border-bq-border/90 shadow-bq-primary/5',
-                        'label' => 'Pro',
+                        'label' => 'Premium',
                     ],
-                    'medium' => [
+                    'basic-plus' => [
                         'badgeClass' => 'bg-bq-warning-bg text-bq-warning border-bq-warning',
                         'iconBg' => 'bg-bq-warning/10 text-bq-warning',
                         'cardBorder' => 'border-bq-warning/90 shadow-bq-warning/5',
-                        'label' => 'Populer',
+                        'label' => 'Disarankan',
                     ],
                     default => [
                         'badgeClass' => 'bg-bq-primary-light text-bq-primary border-bq-border',
                         'iconBg' => 'bg-bq-primary-light text-bq-primary',
                         'cardBorder' => 'border-bq-border/90 ',
-                        'label' => 'Small',
+                        'label' => \App\Domain\Subscription\PlanCapability::label($tierName),
                     ],
                 };
             @endphp
@@ -212,9 +212,9 @@
                         <p class="text-xs text-bq-text-muted">Paket yang dipilih</p>
                     </div>
                     <span class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold {{ $tierBadge['badgeClass'] }}">
-                        @if ($tierName === 'pro')
+                        @if ($tierName === 'premium')
                             <svg class="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
-                        @elseif ($tierName === 'medium')
+                        @elseif ($tierName === 'basic-plus')
                             <svg class="h-3 w-3" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
                         @else
                             <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
@@ -232,8 +232,8 @@
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="text-xs font-semibold uppercase tracking-wider text-bq-text-subtle">Paket Terpilih</p>
-                        <h3 class="text-base font-bold text-bq-text capitalize">Paket {{ ucfirst($plan->namapaket) }}</h3>
-                        <p class="text-xs text-bq-text-muted">Rp {{ number_format($plan->hargabulanan, 0, ',', '.') }} / bulan</p>
+                        <h3 class="text-base font-bold text-bq-text capitalize">Paket {{ \App\Domain\Subscription\PlanCapability::label($plan->namapaket) }}</h3>
+                        <p class="text-xs text-bq-text-muted">Rp {{ number_format($price, 0, ',', '.') }} / bulan</p>
                     </div>
                 </div>
 
@@ -267,10 +267,10 @@
                 <div class="border-t border-bq-border pt-4 space-y-2.5">
                     <div class="flex justify-between text-xs text-bq-text-muted">
                         <span>Harga Paket (1 Bulan)</span>
-                        <span class="font-medium text-bq-text">Rp {{ number_format($plan->hargabulanan, 0, ',', '.') }}</span>
+                        <span class="font-medium text-bq-text">Rp {{ number_format($price, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex justify-between text-xs text-bq-text-muted">
-                        <span>Biaya Layanan</span>
+                        <span>Biaya pembayaran</span>
                         @if (($biayaPlatform ?? 0) > 0)
                             <span class="font-medium text-bq-text">Rp {{ number_format($biayaPlatform, 0, ',', '.') }}</span>
                         @else
@@ -283,7 +283,7 @@
                             <p class="text-[11px] text-bq-text-subtle">Sudah termasuk pajak &amp; biaya sistem</p>
                         </div>
                         <span class="text-xl font-extrabold text-bq-primary whitespace-nowrap">
-                            Rp {{ number_format($plan->hargabulanan + ($biayaPlatform ?? 0), 0, ',', '.') }}
+                            Rp {{ number_format($price + ($biayaPlatform ?? 0), 0, ',', '.') }}
                         </span>
                     </div>
                 </div>

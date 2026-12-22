@@ -17,7 +17,7 @@ D-032 replaces Small, Medium and Pro with a free Basic plan, Basic+ and Premium.
 ## Decision
 
 1. **Every business has a plan.** `EntitlementRules::planKey()` answers `premium` during a trial, the paid plan while it runs, and `basic` in every other case, including a business without a subscription row. Basic has no row in `plans`, so it cannot be bought or expire.
-2. **`config/plans.php` holds features, limits and labels** of every plan. Paid plans keep their price in `plans`. This replaces ADR-0021 decision 4 for limits.
+2. **`config/plans.php` holds features, limits and labels** of every plan. Paid plans keep their price in `plans`, and the retired plans also their service and booking limits. This replaces ADR-0021 decision 4 for limits.
 3. **Small, Medium and Pro stay in the configuration as retired plans**: they cannot be bought, and existing subscribers keep their contents until they are moved (D-032 point 15).
 4. **A downgrade changes no data.** A feature outside the plan is refused where it is used, and its content is kept. Records above a limit stay; only adding is refused. For staff and team accounts the plan decides which ones are active on each read.
 5. **The booking quota counts online bookings created in the current calendar month (WIB)** that are paid, completed or no-show. Walk-ins never count and are never refused. When a customer books, bookings that are still waiting for payment and hold their slot count too, so two customers paying at once cannot exceed the limit.

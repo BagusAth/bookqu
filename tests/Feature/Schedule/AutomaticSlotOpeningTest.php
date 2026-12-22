@@ -81,7 +81,7 @@ class AutomaticSlotOpeningTest extends TestCase
         $this->assertSame(1, Schedule::withoutGlobalScopes()->whereDate('tanggal', '2026-11-30')->where('jam_mulai', '09:00:00')->count());
     }
 
-    public function test_it_respects_the_days_ahead_limit_switched_off_services_and_ended_plans(): void
+    public function test_it_respects_the_days_ahead_limit_switched_off_services_and_continues_on_basic(): void
     {
         $this->tenant->update(['slot_open_days_ahead' => 7]);
         Service::factory()->create(['idtenant' => $this->tenant->id, 'durasi' => 60, 'is_active' => true, 'auto_open_slots' => false]);
@@ -90,7 +90,7 @@ class AutomaticSlotOpeningTest extends TestCase
 
         Schedule::withoutGlobalScopes()->delete();
         $this->activePlan(now()->subDay());
-        $this->assertSame(0, app(OpenAutomaticSlots::class)->execute($this->tenant->fresh()));
+        $this->assertSame(5, app(OpenAutomaticSlots::class)->execute($this->tenant->fresh()), 'Basic keeps opening slots.');
     }
 
     public function test_the_nightly_command_opens_slots_only_for_tenants_that_switched_it_on(): void

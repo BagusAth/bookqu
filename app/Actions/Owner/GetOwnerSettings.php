@@ -71,15 +71,16 @@ final class GetOwnerSettings
             'refund_request' => 'Pengajuan refund', 'new_review' => 'Ulasan baru',
             'payout_status' => 'Status pencairan', 'plan_status' => 'Status paket', 'weekly_summary' => 'Ringkasan mingguan (Senin pagi)',
         ];
+        $hasAutomation = EntitlementRules::canAccessFeature($subscription, 'automation-basic')['allowed'];
         // Only the business owner account receives the weekly summary (FR-NOTIFICATION-008).
-        if ($user === null || (int) $tenant->iduser !== (int) $user->id) {
+        if ($user === null || (int) $tenant->iduser !== (int) $user->id || ! $hasAutomation) {
             unset($notificationEvents['weekly_summary']);
         }
         $notificationPreferences = $user?->getAttribute('notification_preferences') ?? [];
 
         $data = compact(
             'tenant', 'accountUser', 'canDeleteBusiness', 'canManageTeam', 'tabs', 'tab',
-            'storefrontUrl', 'bookingPolicy', 'notificationEvents', 'notificationPreferences',
+            'storefrontUrl', 'bookingPolicy', 'notificationEvents', 'notificationPreferences', 'hasAutomation',
         );
 
         if ($tab === 'tim') {

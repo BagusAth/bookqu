@@ -10,6 +10,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 /**
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class OwnerDashboardPollingTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     protected $user;
 
@@ -53,6 +54,7 @@ class OwnerDashboardPollingTest extends TestCase
             'harga' => 100000,
             'durasi' => 60,
         ]);
+        $this->givePlan($this->tenant);
     }
 
     private function todayBooking(array $attributes = [], ?Tenant $tenant = null, ?Service $service = null): Booking

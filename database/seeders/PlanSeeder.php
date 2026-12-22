@@ -7,42 +7,15 @@ namespace Database\Seeders;
 use App\Models\Plan;
 use Illuminate\Database\Seeder;
 
+/** The paid plans on offer (D-032). Basic is free and has no row; the retired plans live only in older databases. */
 class PlanSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        $plans = [
-            [
-                'namapaket' => 'small',
-                'hargabulanan' => 149000,
-                'maxlayanan' => 5,
-                'maxbooking' => 300,
-                'isunlimited' => false,
-            ],
-            [
-                'namapaket' => 'medium',
-                'hargabulanan' => 299000,
-                'maxlayanan' => 0,
-                'maxbooking' => 500,
-                'isunlimited' => false,
-            ],
-            [
-                'namapaket' => 'pro',
-                'hargabulanan' => 499000,
-                'maxlayanan' => 0,
-                'maxbooking' => 0,
-                'isunlimited' => true,
-            ],
-        ];
-
-        foreach ($plans as $plan) {
-            Plan::updateOrCreate(
-                ['namapaket' => $plan['namapaket']],
-                $plan
-            );
+        foreach (['basic-plus' => 149000, 'premium' => 349000] as $key => $price) {
+            Plan::updateOrCreate(['namapaket' => $key], [
+                'hargabulanan' => $price, 'maxlayanan' => 0, 'maxbooking' => 0, 'isunlimited' => true,
+            ]);
         }
     }
 }
