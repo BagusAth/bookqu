@@ -6,9 +6,9 @@ namespace App\Actions\Schedule;
 
 use App\Domain\Booking\BookingRules;
 use App\Models\Booking;
-use App\Models\OwnerBlockedDate;
 use App\Models\Tenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Libur & tutup tab of Jam Buka & Harga (owner-portal §8.8): closed dates ahead, closed dates that have passed,
@@ -21,17 +21,17 @@ class GetClosedDates
     {
         $today = CarbonImmutable::today('Asia/Jakarta')->toDateString();
         [$upcoming, $past] = $tenant->blockedDates()->orderBy('tanggal')->get()
-            ->map(function (OwnerBlockedDate $blocked): array {
-                $date = CarbonImmutable::parse($blocked->tanggal)->locale('id');
+            ->map(function (Model $blocked): array {
+                $date = CarbonImmutable::parse($blocked->getAttribute('tanggal'))->locale('id');
 
                 return [
-                    'id' => (int) $blocked->id,
+                    'id' => (int) $blocked->getKey(),
                     'date' => $date->toDateString(),
                     'day' => $date->format('j'),
                     'month' => $date->translatedFormat('M'),
                     'weekday' => $date->translatedFormat('l'),
                     'full' => $date->translatedFormat('l, j F Y'),
-                    'reason' => (string) $blocked->alasan,
+                    'reason' => (string) $blocked->getAttribute('alasan'),
                 ];
             })->partition(fn (array $row): bool => $row['date'] >= $today);
 

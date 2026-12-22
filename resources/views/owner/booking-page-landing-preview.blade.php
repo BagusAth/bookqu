@@ -8,14 +8,14 @@
 --}}
 
 @section('content')
-    <div class="mx-auto mb-6 w-full max-w-5xl rounded-bq-panel border border-bq-warning/30 bg-bq-warning-bg p-4 text-sm text-bq-warning" role="status">
-        Pratinjau. Pelanggan hanya melihat halaman depan setelah Anda menerbitkannya.
-        <a href="{{ route('owner.booking-page', ['section' => 'landing']) }}" class="font-semibold underline">Kembali ke pengaturan</a>
+    <div class="mx-auto mb-6 w-full max-w-5xl flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-sf-card-small bg-sf-text px-5 py-3 text-sm text-sf-surface" role="status">
+        <span><strong>Pratinjau.</strong> Pelanggan baru melihatnya setelah Anda menerbitkan.</span>
+        <a href="{{ route('owner.booking-page', ['section' => 'landing']) }}" class="inline-flex min-h-11 items-center font-semibold underline">Kembali ke pengaturan</a>
     </div>
 
     @if ($landing)
         @include('customer.booking.partials.landing', ['landing' => $landing])
     @else
-        <p class="mx-auto w-full max-w-5xl text-sm text-bq-text-muted">Simpan halaman depan terlebih dahulu untuk melihat pratinjaunya.</p>
+        <p class="mx-auto w-full max-w-5xl text-sm text-sf-muted">Simpan halaman depan terlebih dahulu untuk melihat pratinjaunya.</p>
     @endif
 @endsection

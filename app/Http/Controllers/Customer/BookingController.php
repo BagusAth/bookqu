@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Customer;
 
+use App\Actions\Booking\GetNextOpenDays;
 use App\Actions\Booking\StorefrontCheckoutState;
 use App\Actions\Integrations\GetOwnerIntegrations;
 use App\Actions\Tenant\GetLandingPage;
@@ -56,7 +57,7 @@ final class BookingController extends StorefrontBookingController
             ];
         })->values();
 
-        $serviceImages = $services->mapWithKeys(fn (Service $service) => [$service->id => $service->cover_image_url])->all();
+        $serviceImages = $services->mapWithKeys(fn (Service $service) => [$service->id => $service->picture_url])->all();
         $servicePrices = $servicesPayload->pluck('price_label', 'id')->all();
 
         // FR-CATEGORY-006: the public page follows the owner's display order.
@@ -67,12 +68,15 @@ final class BookingController extends StorefrontBookingController
         $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
         $acceptsOnlineBookings = EntitlementRules::isUnlimitedBooking($subscription)
             || EntitlementRules::canCreateBooking($subscription, SubscriptionUsage::countOnlineBookings((int) $tenant->id, withHolds: true))['allowed'];
+        $nextOpenDays = $acceptsOnlineBookings
+            ? app(GetNextOpenDays::class)->execute($tenant, array_values(array_map('intval', $services->modelKeys())))
+            : [];
         // BQ-154: a published landing page of a Pro business opens the storefront home.
         $landing = app(GetLandingPage::class)->published($tenant, $subscription);
 
         $tracking = app(GetOwnerIntegrations::class)->storefront($tenant);
 
-        return view('customer.booking.program-selection', compact('tenant', 'services', 'servicesPayload', 'serviceImages', 'servicePrices', 'categories', 'pendingCheckout', 'acceptsOnlineBookings', 'landing', 'tracking'));
+        return view('customer.booking.program-selection', compact('tenant', 'services', 'servicesPayload', 'serviceImages', 'servicePrices', 'categories', 'pendingCheckout', 'acceptsOnlineBookings', 'nextOpenDays', 'landing', 'tracking'));
     }
 
     public function selectProgram(Request $request, string $slug_usaha)

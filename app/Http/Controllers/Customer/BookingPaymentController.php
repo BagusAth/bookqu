@@ -162,7 +162,7 @@ final class BookingPaymentController extends StorefrontBookingController
         // Section 10: Invoice hanya boleh diakses jika payment sukses
         if ($payment->status === 'pending') {
             return CustomerBookingRoutes::route('customer.booking.payment', [$slug_usaha, $payment->order_id])
-                ->with('error', 'Silakan selesaikan pembayaran terlebih dahulu untuk melihat invoice.');
+                ->with('info', 'Pembayaran Anda belum kami terima. Jika baru saja membayar, tunggu sebentar: halaman ini membuka bukti reservasi sendiri.');
         }
 
         if ($payment->status !== 'sukses') {

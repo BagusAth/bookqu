@@ -153,7 +153,7 @@ class GetLayananPage
             'imageUrl' => $category->image_src,
             'sortOrder' => (int) $category->sort_order,
             'serviceCount' => (int) $category->services_count,
-            'pictures' => $category->services->take(3)->map(fn (Service $service): string => $service->picture_url)->values()->all(),
+            'pictures' => $category->services->take(3)->pluck('picture_url')->values()->all(),
             'serviceNames' => $category->services->pluck('namalayanan')->join(', '),
             'isActive' => (bool) $category->is_active,
             'canDelete' => (int) $category->services_count === 0,

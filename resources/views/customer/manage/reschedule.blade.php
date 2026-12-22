@@ -38,15 +38,15 @@
             <input type="hidden" name="schedule_id" :value="selectedSlot?.id">
 
             {{-- Phone: current and new schedule, price rule, date strip. --}}
-            <div class="-mt-9 min-w-0 space-y-4 md:hidden">
-                <div class="sf-card-raised divide-y divide-sf-divider">
+            <div class="-mt-[46px] min-w-0 space-y-4 md:hidden">
+                <div class="sf-card divide-y divide-sf-divider">
                     <div class="flex items-center justify-between gap-3 px-4 py-3">
-                        <span class="text-[13px] text-sf-muted">Saat ini</span>
-                        <span class="sf-num text-right text-sm font-bold">{{ $currentLabel }} · Pukul {{ $timeRange->displayLabel() }} WIB</span>
+                        <span class="shrink-0 text-[13px] text-sf-muted">Saat ini</span>
+                        <span class="sf-num text-right text-sm font-bold">{{ $currentLabel }} · {{ $timeRange->displayLabel() }}</span>
                     </div>
                     <div class="flex items-center justify-between gap-3 px-4 py-3">
                         <span class="text-[13px] text-sf-muted">Baru</span>
-                        <span class="sf-num text-right text-sm font-bold text-sf-primary-text" x-text="selectedSlot ? selectedDayLabel + ' · ' + selectedSlot.display_time + ' WIB' : 'Belum dipilih'">Belum dipilih</span>
+                        <span class="sf-num text-right text-sm font-bold text-sf-primary-text" x-text="selectedSlot ? selectedDayLabel + ' · ' + selectedSlot.display_time : 'Belum dipilih'">Belum dipilih</span>
                     </div>
                 </div>
                 <details class="sf-card-small px-4 py-3 text-sm">
@@ -55,8 +55,8 @@
                 </details>
                 <div>
                     <div class="flex items-center justify-between gap-3 pb-2.5">
-                        <h2 class="text-[17px] font-bold" x-text="stripMonthLabel">Pilih tanggal</h2>
-                        <button type="button" class="sf-btn-secondary px-3 text-[13px]" x-on:click="$dispatch('open-dialog', { id: 'kalender-ubah', trigger: $el })">
+                        <h2 class="text-lg font-bold" x-text="stripMonthLabel">Pilih tanggal</h2>
+                        <button type="button" class="-mr-1.5 inline-flex min-h-11 items-center gap-2 px-1.5 text-sm font-bold text-sf-primary-text" x-on:click="$dispatch('open-dialog', { id: 'kalender-ubah', trigger: $el })">
                             <x-customer.icon name="calendar" :size="16" :stroke="2" />Kalender
                         </button>
                     </div>
@@ -64,11 +64,11 @@
                 </div>
             </div>
 
-            <x-customer.month-calendar class="relative -mt-9 hidden md:block lg:-mt-12" heading-id="kalender-ubah-panel" />
+            <x-customer.month-calendar class="relative -mt-[46px] hidden md:block lg:-mt-12" heading-id="kalender-ubah-panel" />
 
-            <section aria-labelledby="judul-jam-baru" class="sf-card relative min-w-0 p-[18px] md:-mt-9 lg:-mt-12" x-bind:aria-busy="loadingSlots.toString()">
+            <section aria-labelledby="judul-jam-baru" class="sf-card relative min-w-0 p-[18px] md:-mt-[46px] lg:-mt-12" x-bind:aria-busy="loadingSlots.toString()">
                 <div class="flex flex-wrap items-baseline justify-between gap-1">
-                    <h2 id="judul-jam-baru" class="text-[17px] font-bold" x-text="selectedDayLabel || 'Pilih waktu'">Pilih waktu</h2>
+                    <h2 id="judul-jam-baru" class="text-lg font-bold" x-text="selectedDayLabel || 'Pilih waktu'">Pilih waktu</h2>
                     <span class="text-[13px] text-sf-muted">Waktu WIB</span>
                 </div>
                 <p class="mt-1 hidden text-[13px] text-sf-muted md:block">Jadwal saat ini: <span class="sf-num">{{ $currentLabel }} · Pukul {{ $timeRange->displayLabel() }} WIB</span></p>
@@ -79,7 +79,7 @@
 
                 <p class="mt-4 text-sm text-sf-muted" x-show="!selectedDate" x-cloak>Pilih tanggal untuk melihat jam yang tersedia.</p>
                 <div x-show="loadingSlots" x-cloak class="mt-4">
-                    <div class="grid grid-cols-3 gap-2 lg:grid-cols-4" aria-hidden="true">
+                    <div class="grid grid-cols-3 gap-2 xl:grid-cols-4" aria-hidden="true">
                         @foreach (range(1, 6) as $placeholder)
                             <span class="sf-skeleton h-14"></span>
                         @endforeach
@@ -99,7 +99,7 @@
             </section>
 
             {{-- Desktop: From → To summary. --}}
-            <x-customer.summary-panel class="relative hidden lg:-mt-12 lg:block" eyebrow="Perubahan jadwal" :title="$booking->layanan?->namalayanan ?? 'Reservasi'"
+            <x-customer.summary-panel class="relative hidden lg:-mt-12 lg:block" eyebrow="Perubahan jadwal" :title="$booking->layanan?->namalayanan ?? 'Reservasi'" :image="$booking->layanan?->picture_url"
                 :rows="$booking->staff ? ['Staf' => $booking->staff->name] : []">
                 <div class="flex justify-between gap-4">
                     <dt class="text-sf-muted">Dari</dt>

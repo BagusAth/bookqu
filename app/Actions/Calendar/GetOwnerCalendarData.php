@@ -25,6 +25,7 @@ use App\Support\Rupiah;
 use App\Support\ServiceArtwork;
 use App\Support\StatusBadge;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -198,7 +199,7 @@ final class GetOwnerCalendarData
         $columnOptions = ($serviceId === null ? $services : $services->where('id', $serviceId))
             ->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan, 'picture' => $service->picture_url, 'note' => ($service->durasi ?: 60).' '.($service->satuan_durasi ?: 'menit')])->values()->all();
         if ($unitMode) {
-            $unitPictures = $services->flatMap(fn (Service $service) => $service->units->map(fn (Unit $unit): array => ['id' => $unit->id, 'picture' => $service->picture_url]))->pluck('picture', 'id');
+            $unitPictures = $services->flatMap(fn (Service $service) => $service->units->map(fn (Model $unit): array => ['id' => (int) $unit->getKey(), 'picture' => $service->picture_url]))->pluck('picture', 'id');
             $columnOptions = $units->where('is_active', true)
                 ->when($unitId !== null, fn ($options) => $options->where('id', $unitId))
                 ->map(fn (Unit $unit): array => ['id' => $unit->id, 'name' => $unit->name, 'picture' => $unitPictures[$unit->id] ?? ServiceArtwork::urlFor($unit->name), 'note' => (string) $unit->lokasi])->values()->all();
@@ -255,7 +256,7 @@ final class GetOwnerCalendarData
     /**
      * One sentence about the shown days: the busiest and, when it differs, the quietest.
      *
-     * @param  Collection<string, array<string, mixed>>  $days
+     * @param  Collection<covariant array-key, covariant array<string, mixed>>  $days
      */
     private function summary(Collection $days): string
     {

@@ -18,23 +18,27 @@ Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the her
 
 | Component | Props | Notes |
 |---|---|---|
-| `x-customer.hero` | `name`, `title` (default "Reservasi di {name}"), `description`, `logo`, `initials`, `banner`, `eyebrow`, `badges` (list), `area`, `address`, `mapsUrl`, `phoneLabel`, `phoneUrl`, `waUrl` | Storefront hero. Phone `h1` is the name; tablet/desktop show `title` and a location card. A banner replaces the brand colour under a scrim |
+| `x-customer.hero` | `name`, `title` (default "Reservasi di {name}"), `description`, `logo`, `initials`, `banner`, `address`, `mapsUrl`, `waUrl`, `homeUrl`, `overlap` | Storefront hero. Phone `h1` is the name; tablet/desktop show `title`. `overlap` leaves room for the search bar or landing card that sits half over it. A banner replaces the brand colour under a scrim |
 | `x-customer.hero-ornament` | attributes for size and position | Three rings and a disc; hidden with a banner |
-| `x-customer.step-header` | `title`, `step` (1–3), `backUrl`, `backLabel`, `service`, `serviceMeta`, `serviceIcon`, `changeUrl`, `overlap`; slot `aside` | Booking step header with progress; `aside` replaces the service card from tablet up |
+| `x-customer.step-header` | `title`, `step` (1–3), `backUrl`, `backLabel`, `service`, `serviceMeta`, `serviceImage`, `changeUrl`, `overlap`; slot `aside` | Booking step header with progress; `aside` replaces the service card from tablet up |
 | `x-customer.bottom-bar` | `label`, `total`, `always`, `ariaLabel`; slots default (action), `summary`, `note` | Phone and tablet; hidden from 1024 px unless `always` |
-| `x-customer.service-card` | `href`, `name`, `price`, `duration`, `category`, `description`, `image`, `icon`, `favorite`, `tone` | Favourite card: carousel on phone (give it `w-[290px] shrink-0`), three columns from tablet |
-| `x-customer.service-row` | `href`, `name`, `price`, `duration`, `category`, `description`, `image`, `icon`, `tone` | List row on phone, two-column card from tablet |
+| `x-customer.service-card` | `href`, `name`, `price`, `duration`, `category`, `description`, `image`, `favorite`, `showOpenDay`, `openDay` | Picture card: favourites carousel on phone, card grid from tablet. `openDay` (`GetNextOpenDays`) is the first day with a free session |
+| `x-customer.service-row` | `href`, `name`, `price`, `duration`, `image`, `showOpenDay`, `openDay` | List row with picture, phone only |
+| `x-customer.service-picture` | `src`, `name` | The owner's photo, or the illustration that fits the service name. Use it wherever a service is mentioned |
+| `x-customer.next-open` | `day` | "Kosong hari ini" or "Belum ada jadwal kosong" |
+| `x-customer.chosen-service` | see the file header | Chosen service at the top of the schedule step |
+| `x-customer.date-block` | `month`, `day`, `weekday` | Date tile on the ticket and the manage page |
 | `x-customer.category-chips` | `categories` (`key`, `label`, `short`, `count`), `active`, `model` (Alpine property), `variant` (`chips` / `nav`), `label` | Chips scroll on phone and wrap from tablet; `nav` is the desktop side list |
-| `x-customer.date-strip` | `dates` (`date`, `label`, `is_available`), `currentDate`, `label`, `heading`, `calendarSheet` | Snap strip; Alpine `selectedDate` / `selectDate()` |
+| `x-customer.date-strip` | `dates` (`date`, `label`, `is_available`, `filled_percent`), `currentDate`, `label`, `heading`, `calendarSheet` | Snap strip; the thin line (`sf-fill`) under a date shows how full it is; Alpine `selectedDate` / `selectDate()` |
 | `x-customer.month-calendar` | `panel`, `headingId` | Alpine contract in the file header (`calendarDays`, `monthLabel`, …) |
 | `x-customer.time-grid` | `items` (Alpine collection), `label` | 3 columns, 4 on desktop; `isSlotSelected()` / `selectSlot()` |
 | `x-customer.sheet` | `id`, `title`, `description`; slot `footer` | Bottom sheet; needs `resources/js/owner/ui.js` (`ownerDialog`) on the page |
 | `x-customer.summary-panel` | `title`, `eyebrow`, `rows`, `total`, `totalLabel`, `sticky`; slots default, `action`, `note` | Desktop side summary |
-| `x-customer.ticket` | `month`, `day`, `weekday`, `service`, `time`, `location`, `code` | Success page ticket with copy |
+| `x-customer.ticket` | `month`, `day`, `weekday`, `service`, `time`, `location`, `code`, `image` | Success page ticket with picture and copy |
 | `x-customer.status-note` | `tone` (`info`, `success`, `warning`, `danger`, `brand`), `title`, `icon` | Status colours never follow the brand |
-| `x-customer.empty-state` | `title`, `description`, `icon`, `tone` (`brand`, `warning`, `danger`), `code`, `headingLevel`; slot `actions` | Empty search, bookings closed, error pages |
+| `x-customer.empty-state` | `title`, `description`, `icon`, `tone` (`brand`, `warning`, `danger`), `code`, `headingLevel`; slot `actions` | Empty search and bookings closed. Error pages have their own layout in `errors/customer.blade.php` |
 | `x-customer.icon` | `name`, `size`, `stroke` | Line icons, `aria-hidden` |
 
-Other customer components: `x-customer.stepper` (−/+ quantity, 44 px), `x-customer.help-link` (WhatsApp help in the plain header of the access and error pages). `x-customer.booking-policy` is shared with the owner policy settings and keeps the owner tokens.
+Other customer components: `x-customer.stepper` (−/+ quantity, 44 px; with `addLabel` it is one button while the quantity is zero), `x-customer.help-link` (WhatsApp help in the plain header). `x-customer.booking-policy` is shared with the owner policy settings and keeps the owner tokens.
 
-The shell's `@section('immersive')` is for design A pages that draw their own hero or step header; `@section('bottom_bar')` keeps room for a bottom bar (`'always'` when it also shows on desktop). The Pro landing section (BQ-154) is the only customer markup left on `bq-*` classes; inside `[data-landing-template]` they take the business colour.
+The shell's `@section('immersive')` is for design A pages that draw their own hero or step header; `@section('bottom_bar')` keeps room for a bottom bar (`'always'` when it also shows on desktop). The payment countdown is `sf-ring` (`[data-countdown-ring]`), and the reservation history is `sf-steps` with `data-state` `done`, `ended`, `due` or `next`.

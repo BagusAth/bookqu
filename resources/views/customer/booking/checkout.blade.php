@@ -34,22 +34,8 @@
 @endphp
 
 @section('content')
-    <x-customer.step-header title="Data & pembayaran" :step="3" :back-url="$scheduleUrl" back-label="Kembali ke jadwal" overlap>
-        <dl class="mt-[18px] hidden grid-cols-3 gap-2.5 md:grid lg:hidden">
-            <div class="rounded-sf-card-small bg-sf-hero-faint px-3.5 py-3">
-                <dt class="text-xs text-sf-hero-soft">Layanan</dt>
-                <dd class="truncate text-sm font-bold" title="{{ $service->namalayanan }}">{{ $service->namalayanan }}</dd>
-            </div>
-            <div class="rounded-sf-card-small bg-sf-hero-faint px-3.5 py-3">
-                <dt class="text-xs text-sf-hero-soft">Jadwal</dt>
-                <dd class="sf-num text-sm font-bold">{{ $checkoutSummary['date'] }} · {{ $timeLabel }}</dd>
-            </div>
-            <div class="rounded-sf-card-small bg-sf-hero-faint px-3.5 py-3">
-                <dt class="text-xs text-sf-hero-soft">Ubah jadwal</dt>
-                <dd class="text-sm font-bold">Sampai {{ $bookingPolicy['reschedule_before_hours'] ?? 24 }} jam sebelum</dd>
-            </div>
-        </dl>
-    </x-customer.step-header>
+    <x-customer.step-header title="Data & pembayaran" :step="3" :back-url="$scheduleUrl" back-label="Kembali ke jadwal" :service="$service->namalayanan"
+        :service-meta="$checkoutSummary['date'].' · '.$timeLabel" :service-image="$service->picture_url" :change-url="$scheduleUrl" overlap />
 
     <div id="booking-checkout-root" data-tenant-slug="{{ $tenant->slug }}" x-data="customerCheckout(@js($checkoutConfig))"
         @booking-reset-submitting.window="submitting = false">
@@ -59,19 +45,18 @@
             <input type="hidden" name="_token" value="{{ csrf_token() }}" x-ref="checkoutToken">
             <input type="hidden" name="checkout_fingerprint" value="{{ $checkoutFingerprint }}" x-ref="checkoutFingerprint">
 
-            <div class="-mt-9 min-w-0 space-y-3.5 lg:-mt-12">
+            <div class="-mt-[46px] min-w-0 space-y-3.5 lg:-mt-12">
                 {{-- Phone: collapsible order summary on the header. --}}
-                <section aria-label="Ringkasan pesanan" class="sf-card-raised overflow-hidden md:hidden" x-data="{ summaryOpen: false }">
-                    <button type="button" class="flex min-h-14 w-full items-center gap-3 px-4 py-3.5 text-left" x-on:click="summaryOpen = !summaryOpen"
+                <section aria-label="Ringkasan pesanan" class="sf-card overflow-hidden md:hidden" x-data="{ summaryOpen: false }">
+                    <button type="button" class="flex w-full items-center gap-3.5 p-3 text-left" x-on:click="summaryOpen = !summaryOpen"
                         x-bind:aria-expanded="summaryOpen.toString()" aria-controls="ringkasan-ponsel">
-                        <span class="grid size-10 shrink-0 place-items-center rounded-sf-card-small bg-sf-tint-strong text-sf-primary-text">
-                            <x-customer.icon name="calendar" :stroke="1.6" />
-                        </span>
+                        <x-customer.service-picture :src="$service->picture_url" :name="$service->namalayanan" class="size-16 rounded-sf-card-small" />
                         <span class="min-w-0 grow">
-                            <span class="block truncate text-sm font-bold">{{ $service->namalayanan }}</span>
-                            <span class="sf-num block text-xs text-sf-muted">{{ $timeLabel }} · <span x-text="summaryOpen ? 'Tutup rincian' : 'Lihat rincian'">Lihat rincian</span></span>
+                            <span class="line-clamp-2 text-base font-bold leading-[21px]" title="{{ $service->namalayanan }}">{{ $service->namalayanan }}</span>
+                            <span class="sf-num mt-0.5 block text-[13px] text-sf-muted">{{ $checkoutSummary['date'] }}, {{ $timeLabel }}</span>
+                            <span class="block text-[13px] font-bold text-sf-primary-text" x-text="summaryOpen ? 'Tutup rincian' : 'Lihat rincian'">Lihat rincian</span>
                         </span>
-                        <span class="sf-num text-[15px] font-bold" x-text="totalLabel">{{ $checkoutSummary['total'] }}</span>
+                        <x-customer.icon name="chevron-down" :stroke="2" class="text-sf-muted" />
                     </button>
                     <div id="ringkasan-ponsel" x-show="summaryOpen" x-cloak class="border-t border-sf-divider px-4 pb-4 pt-3">
                         <dl class="space-y-2.5 text-sm">
@@ -81,6 +66,7 @@
                                 <dd class="sf-num" x-text="totalLabel">{{ $checkoutSummary['total'] }}</dd>
                             </div>
                         </dl>
+                        <a href="{{ $scheduleUrl }}" class="sf-btn-secondary mt-3 w-full">Ubah jadwal</a>
                     </div>
                 </section>
 
@@ -100,7 +86,7 @@
             </div>
 
             {{-- Desktop: sticky summary with the pay button. --}}
-            <x-customer.summary-panel class="relative hidden lg:-mt-12 lg:block" eyebrow="Ringkasan reservasi" :title="$service->namalayanan">
+            <x-customer.summary-panel class="relative hidden lg:-mt-12 lg:block" eyebrow="Ringkasan reservasi" :title="$service->namalayanan" :image="$service->picture_url">
                 @include('customer.partials.booking.checkout-summary-desktop')
                 <x-slot:total><span x-text="totalLabel">{{ $checkoutSummary['total'] }}</span></x-slot:total>
                 <x-slot:action>

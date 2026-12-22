@@ -195,8 +195,16 @@ class AppServiceProvider extends ServiceProvider
                 'storefrontUrl' => ($brandedTenant !== null ? $storefrontUrl : null) ?? app(CustomerAccessLinks::class)->canonical('/'),
             ]);
 
+            $isOwnerPage = request()->is('owner', 'owner/*') || (($data['owner'] ?? false) && auth()->check());
+
+            $view->with('recoveryLabel', match (true) {
+                $isOwnerPage => 'Kembali ke Beranda',
+                $storefrontUrl !== null || $slug !== null => 'Lihat halaman booking',
+                default => 'Kembali ke halaman utama',
+            });
+
             $view->with('recoveryUrl', match (true) {
-                ($data['owner'] ?? false) && auth()->check() => url('/owner/dashboard'),
+                $isOwnerPage => url('/owner/dashboard'),
                 $storefrontUrl !== null => $storefrontUrl,
                 $slug !== null => CustomerBookingRoutes::canonical('customer.booking.program', ['slug_usaha' => $slug]),
                 default => url('/'),

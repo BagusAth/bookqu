@@ -8,13 +8,12 @@
 
 @if ($variant === 'nav')
     <nav aria-label="{{ $label }}" {{ $attributes }}>
-        <p class="px-3 pb-2.5 text-xs font-bold text-sf-muted">{{ $label }}</p>
         @foreach ($categories as $category)
             <button type="button" class="sf-nav-item"
                 aria-pressed="{{ $category['key'] === $active ? 'true' : 'false' }}"
                 @if ($model) x-on:click="{{ $model }} = @js($category['key'])" x-bind:aria-pressed="({{ $model }} === @js($category['key'])).toString()" @endif>
-                <span class="min-w-0 truncate" title="{{ $category['label'] }}">{{ $category['label'] }}</span>
-                <span class="sf-num text-[13px] font-medium text-sf-muted">{{ $category['count'] }}</span>
+                <span class="min-w-0 py-2">{{ $category['label'] }}</span>
+                <span class="sf-num">{{ $category['count'] }}</span>
             </button>
         @endforeach
         {{ $slot }}

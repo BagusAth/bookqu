@@ -60,7 +60,7 @@
 
     <div class="mx-auto max-w-[1180px] px-4 pb-10 md:px-8 lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-14">
         <div class="no-print relative -mt-10 grid gap-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-start lg:grid-cols-1">
-            <x-customer.ticket :month="$month" :day="$day" :weekday="$weekday" :service="$sessions->first()['service']"
+            <x-customer.ticket :month="$month" :day="$day" :weekday="$weekday" :service="$sessions->first()['service']" :image="$sessions->first()['picture']"
                 :time="$ticketTime" :location="$tenant->alamat" :code="$sessions->first()['code']" />
 
             <div class="grid gap-3">

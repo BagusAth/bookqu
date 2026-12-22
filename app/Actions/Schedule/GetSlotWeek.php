@@ -6,13 +6,13 @@ namespace App\Actions\Schedule;
 
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingTimeRange;
-use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\Rupiah;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
 /**
@@ -44,7 +44,7 @@ class GetSlotWeek
         $prices = $this->prices->explain($tenant, $slots);
         $closed = $tenant->blockedDates()
             ->whereDate('tanggal', '>=', $from->toDateString())->whereDate('tanggal', '<=', $to->toDateString())->get()
-            ->mapWithKeys(fn ($blocked): array => [CarbonImmutable::parse($blocked->tanggal)->toDateString() => (string) ($blocked->alasan ?: 'Tanpa alasan')])->all();
+            ->mapWithKeys(fn (Model $blocked): array => [CarbonImmutable::parse($blocked->getAttribute('tanggal'))->toDateString() => (string) ($blocked->getAttribute('alasan') ?: 'Tanpa alasan')])->all();
 
         $view = [];
         $byDate = [];
@@ -52,7 +52,7 @@ class GetSlotWeek
             $date = CarbonImmutable::parse($slot->tanggal)->toDateString();
             $day = CarbonImmutable::parse($date);
             $time = str_replace(':', '.', BookingTimeRange::forSlot($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)->label());
-            $bookings = $slot->bookings->map(fn (Booking $booking): array => ['customer' => (string) $booking->namapelanggan, 'url' => route('owner.bookings.panel', $booking->id), 'statusLabel' => ''])->values()->all();
+            $bookings = $slot->bookings->map(fn (Model $booking): array => ['customer' => (string) $booking->getAttribute('namapelanggan'), 'url' => route('owner.bookings.panel', $booking->getKey()), 'statusLabel' => ''])->values()->all();
             $state = match (true) {
                 (bool) $slot->getAttribute('occupied') => 'booked',
                 CarbonImmutable::parse($date.' '.$slot->jam_selesai, 'Asia/Jakarta')->lt($now) => 'past',

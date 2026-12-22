@@ -4,8 +4,8 @@
 @endphp
 
 <div class="min-w-0 space-y-3.5">
-    <section aria-labelledby="judul-data" class="sf-card p-[18px] md:p-6">
-        <h2 id="judul-data" class="text-[17px] font-bold">Data pemesan</h2>
+    <section aria-labelledby="judul-data" class="sf-card p-4 md:p-6">
+        <h2 id="judul-data" class="text-lg font-bold">Data pemesan</h2>
         <p class="mt-1 text-[13px] text-sf-muted">Bukti reservasi dan tautan kelola dikirim ke email ini.</p>
         <div class="mt-4 grid gap-3.5 md:grid-cols-2">
             @foreach ([
@@ -14,7 +14,7 @@
                 ['id' => 'nomorhp', 'label' => 'Nomor WhatsApp', 'type' => 'tel', 'model' => 'phone', 'auto' => 'tel', 'attrs' => 'minlength=10 maxlength=20'],
             ] as $field)
                 <div>
-                    <label for="{{ $field['id'] }}" class="text-[13px] font-semibold">{{ $field['label'] }}</label>
+                    <label for="{{ $field['id'] }}" class="text-sm font-semibold">{{ $field['label'] }}</label>
                     <input id="{{ $field['id'] }}" name="{{ $field['id'] }}" type="{{ $field['type'] }}" x-model.trim="{{ $field['model'] }}"
                         value="{{ old($field['id']) }}" autocomplete="{{ $field['auto'] }}" {!! $field['attrs'] !!} required
                         @if ($field['id'] === 'nomorhp') @input="$el.setCustomValidity('')" @endif
@@ -26,7 +26,7 @@
                 </div>
             @endforeach
             <div>
-                <label for="catatan" class="text-[13px] font-semibold">Catatan (opsional)</label>
+                <label for="catatan" class="text-sm font-semibold">Catatan (opsional)</label>
                 <textarea id="catatan" name="catatan" rows="2" maxlength="500" class="sf-area mt-1.5 min-h-12"
                     @if ($fieldError('catatan')) aria-invalid="true" aria-describedby="catatan-error" @endif>{{ old('catatan') }}</textarea>
                 @if ($fieldError('catatan'))
@@ -44,7 +44,7 @@
     @if ($service->kapasitas > 1)
         <section aria-labelledby="judul-peserta" class="sf-card flex flex-wrap items-center gap-3 p-[18px] md:p-6">
             <div class="grow">
-                <h2 id="judul-peserta" class="text-[17px] font-bold"><label for="checkout-participants">Jumlah peserta</label></h2>
+                <h2 id="judul-peserta" class="text-lg font-bold"><label for="checkout-participants">Jumlah peserta</label></h2>
                 <p class="mt-0.5 text-[13px] text-sf-muted">Paling banyak {{ $service->kapasitas }} orang per sesi</p>
             </div>
             <x-customer.stepper id="checkout-participants" model="participants" label="jumlah peserta"
@@ -53,20 +53,20 @@
     @endif
 
     @if ($addOnOptions !== [])
-        <fieldset class="sf-card p-[18px] md:p-6">
+        <fieldset class="sf-card p-4 md:p-6">
             <div class="flex items-baseline justify-between gap-3">
-                <legend class="float-left text-[17px] font-bold">Tambahan</legend>
+                <legend class="float-left text-lg font-bold">Tambahan</legend>
                 <span class="text-[13px] text-sf-muted">Opsional</span>
             </div>
-            <div class="clear-both mt-3 grid gap-2 md:grid-cols-2 lg:grid-cols-1">
+            <div class="clear-both mt-2 grid">
                 @foreach ($addOnOptions as $item)
-                    <div class="flex items-center gap-2.5 rounded-sf-card-small bg-sf-page p-3">
+                    <div class="flex items-center gap-2.5 border-t border-sf-divider py-3 last:pb-0">
                         <div class="min-w-0 grow">
-                            <label for="checkout-addon-{{ $item['id'] }}" class="block text-sm font-semibold leading-[19px]">{{ $item['name'] }}</label>
+                            <label for="checkout-addon-{{ $item['id'] }}" class="block text-[15px] font-semibold leading-5">{{ $item['name'] }}</label>
                             <p class="sf-num mt-0.5 text-[13px] text-sf-muted">{{ $item['price_label'] }} per item</p>
                         </div>
                         <x-customer.stepper :id="'checkout-addon-'.$item['id']" :model="'quantities['.$item['id'].']'"
-                            :label="$item['name']" :value="$oldAddOnQuantities[$item['id']] ?? 0" />
+                            :label="$item['name']" add-label="Tambah" :value="$oldAddOnQuantities[$item['id']] ?? 0" />
                     </div>
                 @endforeach
             </div>
@@ -82,14 +82,19 @@
     @endif
 
     @if ($showPromo)
-        <section aria-labelledby="judul-promo" class="sf-card p-[18px] md:p-6">
-            <h2 id="judul-promo" class="text-[17px] font-bold"><label for="checkout-promo">Kode promo</label></h2>
+        <section aria-labelledby="judul-promo" class="sf-card p-4 md:p-6">
+            <h2 id="judul-promo" class="text-lg font-bold"><label for="checkout-promo">Kode promo</label></h2>
             <p class="mt-1 text-[13px] text-sf-muted">Opsional. Total dihitung ulang setelah kode diisi.</p>
             <input id="checkout-promo" name="voucher_code" maxlength="50" value="{{ $oldPromoCode }}" x-model.trim="voucherCode"
                 autocomplete="off" class="sf-field mt-3 font-semibold tracking-[1px] uppercase"
+                x-bind:aria-invalid="promoError ? 'true' : null" x-bind:aria-describedby="promoError ? 'promo-live-error' : null"
                 @if ($fieldError('voucher_code')) aria-invalid="true" aria-describedby="voucher-error" @endif>
+            <div id="promo-live-error" role="alert" x-show="promoError" x-cloak class="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-sm text-sf-error">
+                <span x-text="promoError"></span>
+                <button type="button" class="min-h-11 font-bold underline" x-on:click="voucherCode = ''">Lanjut tanpa kode</button>
+            </div>
             @if ($fieldError('voucher_code'))
-                <p id="voucher-error" class="sf-field-error">{{ $fieldError('voucher_code') }}</p>
+                <p id="voucher-error" x-show="!promoError" class="sf-field-error">{{ $fieldError('voucher_code') }}</p>
             @endif
         </section>
     @endif
@@ -101,7 +106,7 @@
 
     {{-- Tablet: price breakdown above the bottom bar. --}}
     <section aria-labelledby="judul-rincian-harga" class="sf-card hidden p-6 md:block lg:hidden">
-        <h2 id="judul-rincian-harga" class="text-[17px] font-bold">Rincian harga</h2>
+        <h2 id="judul-rincian-harga" class="text-lg font-bold">Rincian harga</h2>
         <dl class="mt-3 space-y-2.5 text-sm">
             @include('customer.partials.booking.checkout-summary-desktop')
             <div class="flex justify-between gap-4 border-t border-sf-divider pt-3 text-base font-bold">

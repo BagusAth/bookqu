@@ -99,6 +99,7 @@ document.addEventListener('alpine:init', () => {
                     isSelected: date === this.selectedDate,
                     isDisabled: !entry,
                     hasSessions: Boolean(entry?.is_available),
+                    filled: entry?.filled_percent ?? null,
                     ariaLabel: (entry?.label || date) + (entry?.is_available ? '' : ', tidak ada sesi'),
                 });
             }

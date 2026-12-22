@@ -869,15 +869,15 @@
    The booking shell writes the business values (`--sf-*`) on `.customer-shell`; `:root` holds fallbacks only.
    Utilities: bg-sf-*, text-sf-*, rounded-sf-*, shadow-sf-*, font-sf. ── */
 :root {
-    --sf-primary: #4F46E5;
-    --sf-primary-hover: #443CC5;
+    --sf-primary: #382186;
+    --sf-primary-hover: #2A1869;
     --sf-on-primary: #FFFFFF;
     --sf-on-primary-soft: rgba(255, 255, 255, 0.86);
     --sf-on-primary-faint: rgba(255, 255, 255, 0.14);
     --sf-on-primary-line: rgba(255, 255, 255, 0.24);
-    --sf-primary-text: #4F46E5;
-    --sf-tint: #F0F0FD;
-    --sf-tint-strong: #E4E3FB;
+    --sf-primary-text: #382186;
+    --sf-tint: #F3F0FC;
+    --sf-tint-strong: #E1DAF7;
     --sf-radius-control: 12px;
     --sf-radius-tile: 14px;
     --sf-radius-area: 12px;
@@ -958,15 +958,6 @@
     color: var(--sf-text);
 }
 
-/* The Pro landing section (BQ-154) keeps its bq-* classes; inside it they take the business colour. */
-.customer-shell[data-branded] [data-landing-template] {
-    --color-bq-primary: var(--bq-primary);
-    --color-bq-primary-hover: var(--bq-primary-hover);
-    --color-bq-primary-light: var(--bq-primary-light);
-    --color-bq-primary-border: var(--bq-primary-border);
-    --color-bq-on-primary: var(--bq-on-primary);
-}
-
 .customer-shell :focus-visible {
     outline: 2px solid var(--sf-text);
     outline-offset: 2px;
@@ -976,6 +967,7 @@
     /* Controls follow the button style (§3.1); the 44 px touch size never changes (§3.3). */
     .sf-btn,
     .sf-btn-secondary,
+    .sf-btn-tint,
     .sf-btn-on-primary {
         display: inline-flex;
         align-items: center;
@@ -1012,6 +1004,16 @@
         background: var(--sf-page);
         color: var(--sf-text);
     }
+    /* Quiet action inside a card: the light brand tint. */
+    .sf-btn-tint {
+        background: var(--sf-tint-strong);
+        color: var(--sf-primary-text);
+    }
+    .sf-btn-tint:hover {
+        background: var(--sf-tint);
+        color: var(--sf-primary-text);
+    }
+
     /* A button on the brand colour or a banner (hero, success header). */
     .sf-btn-on-primary {
         background: var(--sf-hero-faint, var(--sf-on-primary-faint));
@@ -1093,12 +1095,13 @@
         gap: 8px;
         padding: 0 12px;
         border: 0;
-        border-radius: var(--sf-radius-card-small);
+        border-radius: var(--sf-radius-control);
         background: transparent;
         color: var(--sf-text);
         font: inherit;
-        font-size: 14px;
-        font-weight: 500;
+        font-size: 15px;
+        line-height: 20px;
+        font-weight: 600;
         text-align: left;
         cursor: pointer;
     }
@@ -1107,9 +1110,12 @@
     }
     .sf-nav-item[aria-pressed='true'],
     .sf-nav-item[aria-current='true'] {
-        background: var(--sf-tint-strong);
-        color: var(--sf-primary-text);
+        background: var(--sf-primary);
+        color: var(--sf-on-primary);
         font-weight: 700;
+    }
+    .sf-nav-item > :last-child {
+        color: inherit;
     }
 
     .sf-field,
@@ -1214,6 +1220,28 @@
         background: var(--sf-page);
         color: var(--sf-disabled-text);
         box-shadow: inset 0 0 0 1px var(--sf-divider);
+    }
+
+    /* Thin line under a date: how full the day is. */
+    .sf-fill {
+        display: block;
+        width: 24px;
+        height: 4px;
+        overflow: hidden;
+        border-radius: 9999px;
+        background: var(--sf-tint-strong);
+    }
+    .sf-fill > span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--sf-primary-text);
+    }
+    .sf-tile[aria-pressed='true'] .sf-fill {
+        background: var(--sf-on-primary-line);
+    }
+    .sf-tile[aria-pressed='true'] .sf-fill > span {
+        background: var(--sf-on-primary);
     }
 
     /* Calendar cell for today: a ring in the brand text colour. */
@@ -1461,25 +1489,69 @@
         color: var(--sf-disabled-text);
     }
 
-    /* Payment countdown: value and progress turn red in the last three minutes. */
-    .sf-meter {
-        height: 6px;
-        overflow: hidden;
-        border-radius: 9999px;
-        background: var(--sf-disabled);
+    /* Payment countdown: a ring around the time left; both turn red in the last three minutes. */
+    .sf-ring {
+        position: relative;
+        display: grid;
+        place-items: center;
     }
-    .sf-meter > span {
-        display: block;
-        height: 100%;
-        border-radius: 9999px;
-        background: var(--sf-primary);
-        transition: width 1s linear;
+    .sf-ring-track {
+        stroke: var(--sf-tint-strong);
     }
-    [data-urgent] .sf-meter > span {
-        background: var(--sf-error);
+    .sf-ring-value {
+        stroke: var(--sf-primary);
+        transition: stroke-dashoffset 1s linear;
+    }
+    [data-urgent] .sf-ring-value {
+        stroke: var(--sf-error);
     }
     [data-urgent] .sf-countdown-value {
         color: var(--sf-error);
+    }
+
+    /* Steps of a reservation: done, the next deadline, and what is still to come. */
+    .sf-steps > li {
+        position: relative;
+        display: flex;
+        gap: 14px;
+        padding-bottom: 20px;
+    }
+    .sf-steps > li:last-child {
+        padding-bottom: 0;
+    }
+    .sf-steps > li:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        top: 24px;
+        bottom: 0;
+        left: 12px;
+        width: 2px;
+        background: var(--sf-tint-strong);
+    }
+    .sf-steps > li[data-state='done']:not(:last-child)::before {
+        background: var(--sf-success);
+    }
+    .sf-steps-dot {
+        display: grid;
+        width: 26px;
+        height: 26px;
+        flex-shrink: 0;
+        place-items: center;
+        border-radius: 9999px;
+        background: var(--sf-tint-strong);
+        color: var(--sf-primary-text);
+    }
+    [data-state='done'] > .sf-steps-dot {
+        background: var(--sf-success);
+        color: var(--sf-surface);
+    }
+    [data-state='due'] > .sf-steps-dot {
+        background: var(--sf-warning-bg);
+        color: var(--sf-warning);
+    }
+    [data-state='ended'] > .sf-steps-dot {
+        background: var(--sf-danger-bg);
+        color: var(--sf-danger);
     }
 
     /* Kelola reservasi (spec §7.6): one column on phone, schedule and review full width on tablet,
@@ -1488,12 +1560,12 @@
         display: grid;
         gap: 14px;
         align-items: start;
-        grid-template-areas: 'jadwal' 'ulasan' 'bayar' 'pemesan' 'lokasi' 'bantuan' 'riwayat';
+        grid-template-areas: 'jadwal' 'ulasan' 'riwayat' 'bayar' 'pemesan' 'lokasi' 'bantuan';
     }
     @media (min-width: 768px) {
         .sf-manage-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-areas: 'jadwal jadwal' 'ulasan ulasan' 'bayar pemesan' 'lokasi bantuan' 'riwayat riwayat';
+            grid-template-areas: 'jadwal jadwal' 'ulasan ulasan' 'riwayat riwayat' 'bayar pemesan' 'lokasi bantuan';
         }
     }
     /* Column wrappers vanish below desktop so their cards take the grid areas above. */

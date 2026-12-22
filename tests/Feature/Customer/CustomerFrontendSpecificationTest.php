@@ -202,7 +202,7 @@ class CustomerFrontendSpecificationTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Bayar sekarang');
         $response->assertSee('id="state-pending-card" class="block relative space-y-4"', false);
-        $response->assertSee('Bayar sebelum');
+        $response->assertSee('Jadwal Anda ditahan sampai');
         $response->assertSee('Rp300.000');
         // Auto-click script must NOT exist
         $response->assertDontSee('payButton.click()');

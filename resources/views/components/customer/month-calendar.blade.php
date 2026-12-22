@@ -3,7 +3,7 @@
     A panel on tablet and desktop (`panel`), the body of the calendar sheet on phone.
     Alpine contract, provided by the page script from server data:
       monthLabel, canGoPrev, canGoNext, prevMonth(), nextMonth(), a select method (`select`, default selectDate) and
-      calendarDays: [{ key, date, label, ariaLabel, inMonth, isToday, isSelected, isDisabled, hasSessions }].
+      calendarDays: [{ key, date, label, ariaLabel, inMonth, isToday, isSelected, isDisabled, hasSessions, filled (0–100 or null) }].
 --}}
 @props(['panel' => true, 'headingId' => 'kalender-bulan', 'select' => 'selectDate'])
 
@@ -36,6 +36,7 @@
                     x-bind:data-empty="day.inMonth && !day.isDisabled && !day.hasSessions ? '' : null"
                     x-on:click="{{ $select }}(day.date)">
                     <span class="sf-num" x-text="day.label"></span>
+                    <span class="sf-fill mt-0.5" aria-hidden="true" x-show="day.filled !== null"><span x-bind:style="'width: ' + (day.filled ?? 0) + '%'"></span></span>
                 </button>
             </span>
         </template>

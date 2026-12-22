@@ -1,7 +1,7 @@
 {{-- Brand header of the payment, status and invoice pages (design A §7.4, §7.5, §7.8): logo, business name, title, help. --}}
 @php($headerTitle = $title ?? 'Selesaikan pembayaran')
 <header class="sf-hero no-print">
-    <x-customer.hero-ornament class="-right-[120px] -top-[150px] size-[300px]" />
+    <x-customer.hero-ornament class="-right-[126px] -top-[144px] size-[328px] md:-right-[80px] md:-top-[200px] md:size-[440px]" />
     <div class="mx-auto flex max-w-[1120px] items-center gap-3 px-4 pt-3 md:px-8 md:pt-[18px] lg:px-14 lg:pt-5">
         @isset($backUrl)
             <a href="{{ $backUrl }}" aria-label="{{ $backLabel ?? 'Kembali' }}" class="sf-btn-on-primary sf-btn-icon">
@@ -16,8 +16,8 @@
             @endif
         </a>
         <div class="min-w-0 grow">
-            <p class="truncate text-xs font-semibold text-sf-hero-soft">{{ $tenant->namabisnis }}</p>
-            <h1 id="page-title" class="text-lg font-bold md:text-2xl">{{ $headerTitle }}</h1>
+            <p class="truncate text-[13px] font-semibold leading-4 text-sf-hero-soft">{{ $tenant->namabisnis }}</p>
+            <h1 id="page-title" class="text-[21px] font-bold leading-7 tracking-[-0.3px] md:text-[28px] md:leading-9">{{ $headerTitle }}</h1>
         </div>
         {{ $headerActions ?? '' }}
         @if ($merchantWaUrl ?? null)
@@ -26,5 +26,5 @@
             </a>
         @endif
     </div>
-    <div class="h-10 md:h-16"></div>
+    <div class="h-[72px] md:h-24"></div>
 </header>

@@ -88,8 +88,8 @@ class ListCustomers
             $customer->last_booking = $customer->last_visit_date ? self::shortDate((string) $customer->last_visit_date) : '—';
             $customer->upcoming_booking = $upcoming[$identifier] ?? null;
             $customer->days_away = $customer->last_visit_date ? (int) Carbon::parse((string) $customer->last_visit_date)->startOfDay()->diffInDays(Carbon::today()) : null;
-            $customer->usual_service = ($usual[$identifier] ?? null)?->namalayanan ?? null;
-            $customer->picture = ($usual[$identifier] ?? null)?->picture_url ?? ServiceArtwork::urlFor(null, $tenant->jenisbisnis);
+            $customer->usual_service = $usual[$identifier]->namalayanan ?? null;
+            $customer->picture = $usual[$identifier]->picture_url ?? ServiceArtwork::urlFor(null, $tenant->jenisbisnis);
             $customer->panel_url = route('owner.customers.panel', ['identifier' => $identifier]);
             $customer->whatsapp_url = GetCustomerPanel::whatsAppUrl((string) $customer->phone);
             $customer->segment = match (true) {

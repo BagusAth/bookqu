@@ -7,7 +7,7 @@
 @endif
 
 @php
-    // Display data only: counts per category for the chips, favourites from `is_popular` (design A §7.1).
+    // Display data only: counts per category for the chips, favourites from `is_popular`.
     $categoryChips = collect([['key' => 'all', 'label' => 'Semua layanan', 'short' => 'Semua', 'count' => $services->count()]])
         ->concat($categories->map(fn ($category) => [
             'key' => $category->id,
@@ -15,16 +15,18 @@
             'count' => $services->where('idcategory', $category->id)->count(),
         ]))->all();
     $favorites = $services->filter(fn ($service) => (bool) $service->is_popular)->take(3);
-    $durationLabel = fn ($service) => ($service->durasi ?? 60).' '.($service->satuan_durasi ?: 'menit');
+    $durationLabel = fn ($service) => ($service->durasi ?? 60).' '.($service->satuan_durasi ?: 'menit')
+        .((int) $service->kapasitas > 1 ? ', sampai '.$service->kapasitas.' orang' : '');
+    $canChoose = $acceptsOnlineBookings && $services->isNotEmpty();
 @endphp
 
 @section('content')
     <x-customer.hero :name="$tenant->namabisnis" :description="$tenant->deskripsi" :logo="$businessLogo ?? null" :initials="$businessInitials ?? null"
-        :banner="$businessBanner ?? null" :badges="['Bayar online', 'Invoice otomatis']" :address="$tenant->alamat" :maps-url="$tenant->map_url"
-        :phone-label="$tenant->nomorhp" :phone-url="$merchantWaUrl ?? null" :wa-url="$merchantWaUrl ?? null" :home-url="$storefrontUrl ?? null" />
+        :banner="$businessBanner ?? null" :address="$tenant->alamat" :maps-url="$tenant->map_url"
+        :wa-url="$merchantWaUrl ?? null" :home-url="$storefrontUrl ?? null" :overlap="$canChoose || $landing" />
 
     @if ($landing)
-        <div class="px-4 pt-6 md:px-8">
+        <div class="relative mx-auto -mt-7 max-w-[1240px] px-4 pb-2 md:px-8 lg:px-14">
             @include('customer.booking.partials.landing')
         </div>
     @endif
@@ -56,73 +58,69 @@
         @else
             <form id="booking-program-form" x-ref="confirmForm" method="POST"
                 action="{{ \App\Support\CustomerBookingRoutes::url('customer.booking.select-program', $tenant->slug) }}"
-                @submit="guardSubmit($event)" class="lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-9 lg:pt-8">
+                @submit="guardSubmit($event)">
                 @csrf
                 <input type="hidden" name="service_id" :value="selectedServiceId">
 
+                <div @class(['relative px-4 md:px-0', '-mt-7' => ! $landing && ! $errors->any(), 'mt-4' => $landing || $errors->any()])>
+                    <label class="sf-card flex min-h-14 cursor-text items-center gap-3 px-4 text-sf-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sf-text">
+                        <x-customer.icon name="search" :size="22" />
+                        <span class="sr-only">Cari layanan</span>
+                        <input id="service-search" type="search" x-model="searchQuery" @keydown.enter="keepSearchEnterLocal($event)" placeholder="Cari layanan"
+                            class="min-h-14 min-w-0 grow border-0 bg-transparent p-0 text-base text-sf-text outline-none">
+                        <span class="sf-num whitespace-nowrap text-[13px]" aria-live="polite" x-show="isFiltering()" x-cloak x-text="visibleCount() + ' layanan'"></span>
+                    </label>
+                </div>
+
                 @if ($categories->isNotEmpty())
-                    <div class="hidden lg:sticky lg:top-6 lg:block">
-                        <x-customer.category-chips variant="nav" model="activeCategory" active="all" label="Kategori" :categories="$categoryChips" />
-                        @if ($merchantWaUrl ?? null)
-                            <p class="sf-card-small mt-5 p-4 text-[13px] leading-[19px] text-sf-muted">
-                                Ragu memilih? <a href="{{ $merchantWaUrl }}" target="_blank" rel="noopener noreferrer" class="font-bold text-sf-primary-text underline">Tanya lewat WhatsApp</a>
-                            </p>
-                        @endif
+                    <div class="sticky top-0 z-20 bg-sf-page pt-1.5 lg:hidden">
+                        <x-customer.category-chips model="activeCategory" active="all" label="Kategori" :categories="$categoryChips" />
                     </div>
                 @endif
 
-                <div class="min-w-0 lg:col-start-2">
-                    {{-- Search and chips: sticky on phone, in flow from tablet up. --}}
-                    <div class="sticky top-0 z-20 bg-sf-page pb-1 pt-3 shadow-[0_1px_0_var(--sf-divider)] md:static md:pt-5 md:shadow-none lg:pt-0">
-                        <div class="flex items-center gap-4 px-4 md:px-0">
-                            <label class="sf-field sf-field-group grow md:min-h-[52px]">
-                                <x-customer.icon name="search" />
-                                <span class="sr-only">Cari layanan</span>
-                                <input id="service-search" type="search" x-model="searchQuery" @keydown.enter="keepSearchEnterLocal($event)" placeholder="Cari layanan">
-                            </label>
-                            <span class="sf-num hidden whitespace-nowrap text-sm text-sf-muted lg:inline" aria-live="polite"
-                                x-text="visibleCount() + (isFiltering() ? ' hasil' : ' layanan')">{{ $services->count() }} layanan</span>
-                        </div>
-                        @if ($categories->isNotEmpty())
-                            <x-customer.category-chips class="mt-1 md:mt-3 lg:hidden" model="activeCategory" active="all" label="Kategori" :categories="$categoryChips" />
-                        @endif
-                    </div>
+                <div @class(['lg:grid lg:items-start lg:gap-7 lg:pt-7', 'lg:grid-cols-[230px_minmax(0,1fr)]' => $categories->isNotEmpty()])>
+                    @if ($categories->isNotEmpty())
+                        <x-customer.category-chips class="hidden lg:sticky lg:top-6 lg:block" variant="nav" model="activeCategory" active="all" label="Kategori" :categories="$categoryChips" />
+                    @endif
 
-                    <div x-show="visibleCount() > 0">
-                        @if ($favorites->isNotEmpty())
-                            <section x-show="!isFiltering()" aria-labelledby="judul-favorit">
-                                <div class="flex items-baseline justify-between gap-3 px-4 pb-2.5 pt-[18px] md:px-0 md:pt-[26px] lg:pt-7">
-                                    <h2 id="judul-favorit" class="text-lg font-bold md:text-xl lg:text-[22px]">Favorit</h2>
-                                    @if ($favorites->count() > 1)
-                                        <span class="text-[13px] text-sf-muted md:hidden">Geser untuk lihat {{ $favorites->count() }} layanan</span>
-                                    @endif
-                                </div>
-                                <div class="sf-scroll-row gap-3 px-4 pb-1.5 md:grid md:grid-cols-3 md:gap-3.5 md:overflow-visible md:px-0 lg:gap-4">
-                                    @foreach ($favorites as $service)
-                                        <x-customer.service-card class="w-[290px] shrink-0 md:w-auto" :value="$service->id" :name="$service->namalayanan"
-                                            :price="$servicePrices[$service->id]" :duration="$durationLabel($service)" :category="$service->category?->name"
-                                            :description="$service->deskripsi" :image="$serviceImages[$service->id] ?? null" :tone="$loop->index" x-on:click.prevent="selectServiceById({{ Js::from($service->id) }})" />
+                    <div class="min-w-0">
+                        {{-- Phone: favourites as large cards, everything else as rows with the same picture. --}}
+                        <div x-show="visibleCount() > 0" class="md:hidden">
+                            @if ($favorites->isNotEmpty())
+                                <section x-show="!isFiltering()" aria-labelledby="judul-favorit">
+                                    <h2 id="judul-favorit" class="px-4 pb-3 pt-3 text-lg font-bold">Favorit</h2>
+                                    <div class="sf-scroll-row gap-3 px-4 pb-1.5">
+                                        @foreach ($favorites as $service)
+                                            <x-customer.service-card @class(['shrink-0', $favorites->count() > 1 ? 'w-[296px]' : 'w-full']) :value="$service->id" :name="$service->namalayanan"
+                                                :price="$servicePrices[$service->id]" :duration="$durationLabel($service)" :image="$serviceImages[$service->id]" :favorite="false"
+                                                show-open-day :open-day="$nextOpenDays[$service->id] ?? null" x-on:click.prevent="selectServiceById({{ Js::from($service->id) }})" />
+                                        @endforeach
+                                    </div>
+                                </section>
+                            @endif
+                            <section aria-labelledby="judul-semua" @if ($favorites->count() === $services->count()) x-show="isFiltering()" x-cloak @endif>
+                                <h2 id="judul-semua" class="px-4 pb-3 pt-5 text-lg font-bold" x-text="isFiltering() ? 'Hasil' : '{{ $favorites->isEmpty() ? 'Semua layanan' : 'Layanan lain' }}'">{{ $favorites->isEmpty() ? 'Semua layanan' : 'Layanan lain' }}</h2>
+                                <div class="grid grid-cols-[minmax(0,1fr)] gap-3 px-4">
+                                    @foreach ($services as $service)
+                                        <x-customer.service-row x-show="{{ $favorites->contains($service) ? 'isFiltering() && ' : '' }}isCardVisible({{ Js::from($service->category?->id ?? '') }}, {{ Js::from($service->namalayanan) }})"
+                                            :value="$service->id" :name="$service->namalayanan" :price="$servicePrices[$service->id]"
+                                            :duration="$durationLabel($service)" :image="$serviceImages[$service->id]"
+                                            show-open-day :open-day="$nextOpenDays[$service->id] ?? null"
+                                            x-on:click.prevent="selectServiceById({{ Js::from($service->id) }})" />
                                     @endforeach
                                 </div>
                             </section>
-                        @endif
+                        </div>
 
-                        <section aria-labelledby="judul-semua">
-                            <div class="flex items-baseline justify-between gap-3 px-4 pb-2.5 pt-6 md:px-0 md:pt-7 lg:pt-[34px]">
-                                <h2 id="judul-semua" class="text-lg font-bold md:text-xl lg:text-[22px]">Semua layanan</h2>
-                                <span class="sf-num text-[13px] text-sf-muted lg:hidden" x-text="visibleCount() + ' layanan'">{{ $services->count() }} layanan</span>
-                            </div>
-                            <div class="grid gap-2.5 px-4 md:grid-cols-2 md:gap-3 md:px-0">
-                                @foreach ($services as $service)
-                                    <x-customer.service-row x-show="isCardVisible({{ Js::from($service->category?->id ?? '') }}, {{ Js::from($service->namalayanan) }})"
-                                        :value="$service->id" :name="$service->namalayanan" :price="$servicePrices[$service->id]"
-                                        :duration="$durationLabel($service)" :category="$service->category?->name" :description="$service->deskripsi"
-                                        :image="$serviceImages[$service->id] ?? null" :tone="$loop->index"
-                                        x-on:click.prevent="selectServiceById({{ Js::from($service->id) }})" />
-                                @endforeach
-                            </div>
+                        {{-- Tablet and desktop: one grid, favourites first. --}}
+                        <section x-show="visibleCount() > 0" aria-label="Daftar layanan" class="hidden gap-[18px] pt-3 md:grid md:grid-cols-2 lg:grid-cols-3 lg:pt-0">
+                            @foreach ($services as $service)
+                                <x-customer.service-card x-show="isCardVisible({{ Js::from($service->category?->id ?? '') }}, {{ Js::from($service->namalayanan) }})"
+                                    :value="$service->id" :name="$service->namalayanan" :price="$servicePrices[$service->id]" :duration="$durationLabel($service)"
+                                    :description="$service->deskripsi" :image="$serviceImages[$service->id]" :favorite="(bool) $service->is_popular"
+                                    show-open-day :open-day="$nextOpenDays[$service->id] ?? null" x-on:click.prevent="selectServiceById({{ Js::from($service->id) }})" />
+                            @endforeach
                         </section>
-                    </div>
 
                     <div x-show="visibleCount() === 0" x-cloak class="px-4 pt-6 md:px-0">
                         <section role="status" class="sf-card px-6 py-8 text-center">
@@ -141,6 +139,7 @@
                                 @endif
                             </div>
                         </section>
+                    </div>
                     </div>
                 </div>
             </form>

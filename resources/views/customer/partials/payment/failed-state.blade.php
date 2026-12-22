@@ -1,8 +1,8 @@
 {{-- Payment failed (design A §7.8). The id and the exact block/hidden class are read by partials/payment/scripts. --}}
 @php($restartUrl = $storefrontUrl ?? \App\Support\CustomerBookingRoutes::url('customer.booking.program', $tenant->slug))
 <section id="state-failed-card" class="{{ $currentState === 'failed' ? 'block' : 'hidden' }}">
-    <div class="sf-card-raised relative mx-auto -mt-10 max-w-[560px] px-6 py-8 text-center">
-        <span class="mx-auto grid size-14 place-items-center rounded-sf-card-small bg-sf-danger-bg text-sf-danger">
+    <div class="sf-card relative mx-auto -mt-14 md:-mt-16 max-w-[560px] px-6 py-8 text-center">
+        <span class="mx-auto grid size-16 place-items-center rounded-full bg-sf-danger-bg text-sf-danger">
             <x-customer.icon name="alert" :size="26" />
         </span>
         <h2 class="mt-3.5 text-xl font-bold">Pembayaran gagal</h2>

@@ -35,12 +35,6 @@
                 --sf-shadow-card: {{ $branding['surface']['card'] }};
                 --sf-shadow-raised: {{ $branding['surface']['raised'] }};
                 --sf-font: '{{ $branding['font'] }}';
-                {{-- The Pro landing section (BQ-154, out of BQ-165 scope) still uses bq-* classes in the business colour. --}}
-                --bq-primary: {{ $branding['color'] }};
-                --bq-primary-hover: {{ $branding['hover'] }};
-                --bq-primary-light: {{ $branding['light'] }};
-                --bq-primary-border: {{ $branding['border'] }};
-                --bq-on-primary: {{ $branding['onPrimary'] }};
             }
         </style>
     @endisset
@@ -84,7 +78,8 @@
     ])>
         @unless (View::hasSection('minimal'))
             @if (session('info') || session('success') || session('error'))
-                <div @class(['space-y-2', 'mx-auto max-w-[1240px] px-4 pt-4 md:px-8 lg:px-14' => $immersive]) role="status">
+                <div @class(['bg-sf-primary' => $immersive])>
+                <div @class(['space-y-2', 'mx-auto max-w-[1240px] px-4 pt-3 md:px-8 lg:px-14' => $immersive]) role="status">
                     @if (session('info'))
                         <x-customer.status-note>{{ session('info') }}</x-customer.status-note>
                     @endif
@@ -95,16 +90,17 @@
                         <x-customer.status-note tone="danger">{{ session('error') }}</x-customer.status-note>
                     @endif
                 </div>
+                </div>
             @endif
         @endunless
         @yield('content')
     </main>
 
-    <footer @class(['no-print mt-auto border-t border-sf-divider text-[13px] text-sf-muted', 'px-4 py-5 text-center' => ! $immersive, 'mx-auto mt-9 w-full max-w-[1240px] px-4 pb-7 pt-5 md:px-8 lg:px-14' => $immersive, 'sf-footer-bar' => $immersive && View::hasSection('bottom_bar'), 'sf-footer-bar-always' => $immersive && trim(View::yieldContent('bottom_bar')) === 'always'])>
+    <footer @class(['no-print border-t border-sf-divider text-[13px] text-sf-muted', 'mt-auto px-4 py-5 text-center' => ! $immersive, 'mx-auto mt-10 w-full max-w-[1240px] px-4 pb-7 pt-5 md:px-8 lg:px-14' => $immersive, 'sf-footer-bar' => $immersive && View::hasSection('bottom_bar'), 'sf-footer-bar-always' => $immersive && trim(View::yieldContent('bottom_bar')) === 'always'])>
         @if ($immersive)
             <div class="flex flex-wrap justify-between gap-x-6 gap-y-2">
                 <span><a href="{{ $storefrontUrl ?? url('/') }}" class="font-semibold text-sf-text hover:underline">{{ $tenant->namabisnis ?? 'BookQu' }}</a>@if (filled($tenant->alamat ?? null)) · {{ $tenant->alamat }}@endif</span>
-                @if ($showBadge)
+                @if ($showBadge && isset($tenant))
                     <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>
                 @endif
             </div>

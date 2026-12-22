@@ -29,7 +29,7 @@ class GetPromoForm
             'code' => (string) $promo->code,
             'discount_type' => (string) $promo->discount_type,
             'discount_value' => self::number($promo->discount_value),
-            'min_order_amount' => self::number($promo->min_spending ?? $promo->min_order_amount),
+            'min_order_amount' => self::number($promo->min_spending),
             'max_discount_amount' => self::number($promo->max_discount),
             'usage_limit' => $promo->usage_limit > 0 ? (string) $promo->usage_limit : '',
             'start_date' => $promo->start_date ? Carbon::parse($promo->start_date)->toDateString() : '',

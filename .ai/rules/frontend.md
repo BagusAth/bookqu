@@ -44,7 +44,8 @@ User-facing copy is Indonesian; keep status labels consistent with `BookingState
 The look is design A "Sampul Imersif" ([spec](../../docs/technical/design/desain-a-sampul-imersif.md), BQ-165); the components and tokens are listed in `resources/views/components/customer/README.md`.
 
 - Inherit the customer booking shell. Design A pages set `@section('immersive')` and draw their own `x-customer.hero` or `x-customer.step-header`; use the `x-customer.*` components and the customer Vite entry for Alpine.
-- Colours only from the `sf-*` tokens: the business colour derived by `StorefrontBranding` plus fixed neutrals and status colours. No `bq-*` owner tokens, BookQu ink or marigold, raw hex values, Tailwind palette colours or `!important` in customer views (the Pro landing section is the one exception).
+- Colours only from the `sf-*` tokens: the business colour derived by `StorefrontBranding` plus fixed neutrals and status colours. No `bq-*` owner tokens, BookQu ink or marigold, raw hex values, Tailwind palette colours or `!important` in customer views.
+- Show the service picture (`x-customer.service-picture`) wherever a service is mentioned. A thin line under a date always means how full it is.
 - Shapes and surfaces follow the owner's settings: `button_style` sets every control and card corner (`rounded-sf-*`), `card_style` sets every surface (`sf-card`, `sf-card-raised`, `sf-card-small`). Touch size (44 px), status colours, spacing and type sizes do not change with them.
 - Text on the brand colour uses `text-sf-on-primary`/`text-sf-hero-soft`, brand text on light surfaces uses `text-sf-primary-text`; `StorefrontBranding` keeps every such pair at 4.5:1 or more.
 - Build phone (< 768 px), tablet (768–1023 px) and desktop (≥ 1024 px) on purpose; the primary action sits in `x-customer.bottom-bar` on phone and tablet, and content above it keeps room for it. A grid or flex item that holds a `sf-scroll-row` needs `min-w-0`.

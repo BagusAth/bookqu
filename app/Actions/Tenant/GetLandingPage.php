@@ -85,7 +85,7 @@ class GetLandingPage
     }
 
     /**
-     * @return list<array{name: string, price: string}>
+     * @return list<array{name: string, price: string, picture: string}>
      */
     private function services(Tenant $tenant): array
     {
@@ -95,10 +95,11 @@ class GetLandingPage
             ->orderByDesc('is_popular')
             ->orderBy('namalayanan')
             ->limit(self::HIGHLIGHTED_SERVICES)
-            ->get(['namalayanan', 'harga'])
+            ->get(['namalayanan', 'harga', 'image_url'])
             ->map(fn (Service $service): array => [
                 'name' => (string) $service->namalayanan,
                 'price' => Rupiah::format($service->harga),
+                'picture' => $service->picture_url,
             ])
             ->values()
             ->all();
