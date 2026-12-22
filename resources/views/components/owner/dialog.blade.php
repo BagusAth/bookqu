@@ -1,7 +1,7 @@
 {{--
     Accessible dialog (BQ-129, owner-portal.md §9). Open with
     $dispatch('open-dialog', { id: '…', trigger: $el }); close with $dispatch('close-dialog', { id: '…' }).
-    Focus moves in, Tab stays inside, Escape closes, focus returns to the trigger (public/js/owner-ui.js).
+    Focus moves in, Tab stays inside, Escape closes, focus returns to the trigger (resources/js/owner/ui.js).
 --}}
 @props([
     'id',

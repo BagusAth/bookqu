@@ -296,7 +296,7 @@ class BerandaPageTest extends TestCase
         $this->assertStringNotContainsString('innerHTML', $html);
         $this->assertStringNotContainsString('x-html', $html);
 
-        $script = (string) file_get_contents(public_path('js/owner-ui.js'));
+        $script = (string) file_get_contents(resource_path('js/owner/ui.js'));
         $this->assertStringContainsString('visibilitychange', $script);
         $this->assertStringContainsString("Alpine.data('ownerBeranda'", $script);
     }

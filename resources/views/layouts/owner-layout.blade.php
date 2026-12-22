@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     {{-- Shared owner blocks register their Alpine behaviour before Alpine starts (BQ-129) --}}
-    <script defer src="{{ asset('js/owner-ui.js') }}"></script>
+    @vite('resources/js/owner/ui.js')
 
     {{-- Page-specific assets, e.g. Chart.js on the pages that draw charts (BQ-090) --}}
     @stack('head')

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\StatusBadge;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Vite;
 use Tests\TestCase;
 
 /**
@@ -154,7 +155,13 @@ class SharedBuildingBlocksTest extends TestCase
         $this->assertSame(1, substr_count($html, 'id="owner-customer-panel"'));
         $this->assertStringContainsString('x-on:open-booking-panel.window', $html);
         $this->assertStringContainsString('x-on:open-customer-panel.window', $html);
-        $this->assertStringContainsString('js/owner-ui.js', $html);
+
+        // The shared behaviour registers on alpine:init, so it loads before app.js starts Alpine.
+        $behaviour = strpos($html, 'src="'.Vite::asset('resources/js/owner/ui.js').'"');
+        $alpineStart = strpos($html, 'src="'.Vite::asset('resources/js/app.js').'"');
+        $this->assertIsInt($behaviour);
+        $this->assertIsInt($alpineStart);
+        $this->assertLessThan($alpineStart, $behaviour);
     }
 
     public function test_flash_messages_show_once_as_a_toast(): void

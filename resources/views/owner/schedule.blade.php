@@ -3,7 +3,7 @@
 @section('title', 'Jam Buka & Harga')
 
 @push('head')
-    <script defer src="{{ asset('js/owner-schedule.js') }}"></script>
+    @vite('resources/js/owner/schedule.js')
 @endpush
 
 @section('content')
