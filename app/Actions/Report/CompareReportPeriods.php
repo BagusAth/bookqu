@@ -50,9 +50,19 @@ final class CompareReportPeriods
                 : $summary['topService'].' menerima booking terbanyak pada periode ini.',
             'pelanggan' => number_format($report['customers']['new'], 0, ',', '.').' pelanggan baru dan '
                 .number_format($report['customers']['returning'], 0, ',', '.').' pelanggan kembali lagi.',
+            'staf' => $this->staffConclusion($report['staff']),
             default => 'Pendapatan '.$this->trend($current['net'] ?? $summary['revenue'], $previous['net']).' dan jumlah booking '
                 .$this->trend($current['bookings'] ?? $summary['bookings'], $previous['bookings']).' dibanding periode sebelumnya.',
         };
+    }
+
+    /** @param list<array{name: string, completed: int}> $staff */
+    private function staffConclusion(array $staff): string
+    {
+        $people = array_filter($staff, fn (array $row): bool => $row['name'] !== GetReportStaff::NONE && $row['completed'] > 0);
+        usort($people, fn (array $a, array $b): int => $b['completed'] <=> $a['completed']);
+
+        return $people === [] ? 'Belum ada booking staf yang selesai pada periode ini.' : $people[0]['name'].' menyelesaikan booking terbanyak pada periode ini.';
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Actions\Customer\GetCustomerPanel;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Owner\GetOwnerShell;
 use App\Actions\Subscription\GetPublicPlanCards;
+use App\Actions\Subscription\TenantHasFeature;
 use App\Actions\Team\TeamNotificationAccess;
 use App\Actions\Tenant\GetStorefrontTenant;
 use App\Contracts\Payments\PaymentGatewayInterface;
@@ -29,6 +30,7 @@ use App\Models\Review;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\SpecialDatePrice;
+use App\Models\Staff;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantMember;
@@ -107,7 +109,7 @@ class AppServiceProvider extends ServiceProvider
                 || NotificationPreferences::allowsMail($event->notifiable, $event->notification);
         });
         Gate::define('tenant-ability', fn (User $user, ?string $ability) => app(TenantResourcePolicy::class)->ability($user, $ability));
-        foreach ([Booking::class, Service::class, Category::class, Schedule::class, OwnerBlockedDate::class, CustomerNote::class, Review::class, OwnerPayout::class, TenantPayoutAccount::class, Tenant::class, Asset::class, Voucher::class, AdditionalItem::class, Payment::class, Subscription::class, TenantMember::class, Unit::class, PeakHourRule::class, SpecialDatePrice::class] as $resource) {
+        foreach ([Booking::class, Service::class, Category::class, Schedule::class, OwnerBlockedDate::class, CustomerNote::class, Review::class, OwnerPayout::class, TenantPayoutAccount::class, Tenant::class, Asset::class, Voucher::class, AdditionalItem::class, Payment::class, Subscription::class, TenantMember::class, Unit::class, Staff::class, PeakHourRule::class, SpecialDatePrice::class] as $resource) {
             Gate::policy($resource, 'App\\Policies\\'.class_basename($resource).'Policy');
         }
 
@@ -156,6 +158,12 @@ class AppServiceProvider extends ServiceProvider
                     ),
                 ]);
             }
+        });
+
+        // D-032 point 4: the badge disappears from Basic+ on; pages without a business keep it.
+        View::composer('customer.layouts.booking-shell', function (\Illuminate\View\View $view): void {
+            $tenant = $view->getData()['tenant'] ?? null;
+            $view->with('showBadge', ! $tenant instanceof Tenant || ! app(TenantHasFeature::class)->execute($tenant, 'no-badge'));
         });
 
         View::composer('errors.customer', function (\Illuminate\View\View $view): void {

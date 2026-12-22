@@ -1,13 +1,17 @@
-<x-ui.form-row title="Kelola tim" :description="$seatUsage.' dari '.$seatLimit.' kursi digunakan, termasuk undangan menunggu.'">
+@if ($seatLimit !== 0 || $seatUsage > 0)
+<x-ui.form-row title="Kelola tim" :description="$seatLimit === null ? $seatUsage.' akun digunakan, tanpa batas.' : $seatUsage.' dari '.$seatLimit.' kursi digunakan, termasuk undangan menunggu.'">
     <div><x-ui.button :href="route('owner.team.index')">Kelola tim</x-ui.button></div>
 </x-ui.form-row>
-@if ($seatLimit > 0)
+@endif
+@if ($availableRoles === [])
+    <x-owner.upgrade-prompt feature="Akun tim" plan="Basic+" description="Tambahkan Kasir untuk mencatat booking di tempat. Manajer tersedia di Premium." />
+@elseif ($seatLimit !== 0)
     <form method="POST" action="{{ route('owner.team.invite') }}">
         @csrf
         <x-ui.form-row title="Undang anggota">
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="grid gap-1 text-sm">Email <x-ui.input name="email" type="email" :value="old('email')" required /></label>
-                <label class="grid gap-1 text-sm">Peran <x-ui.select name="role"><option value="kasir">Kasir</option><option value="manajer">Manajer</option></x-ui.select></label>
+                <label class="grid gap-1 text-sm">Peran <x-ui.select name="role">@foreach ($availableRoles as $value => $label)<option value="{{ $value }}" @selected(old('role') === $value)>{{ $label }}</option>@endforeach</x-ui.select></label>
             </div>
         </x-ui.form-row>
         <x-ui.savebar class="!static flex-wrap">
@@ -20,13 +24,20 @@
         @foreach ($members as $member)
             <div class="flex flex-wrap items-center gap-3">
                 <span>{{ $member->user?->namalengkap }} · {{ ucfirst($member->role) }}</span>
-                <x-owner.status-badge type="availability" status="active" />
+                @if (in_array($member->id, $pausedMemberIds, true))
+                    <x-ui.status-dot tone="warning">Dijeda, di luar paket</x-ui.status-dot>
+                @else
+                    <x-owner.status-badge type="availability" status="active" />
+                @endif
                 @unless (\App\Domain\Team\TenantPermission::isOwnerRole($member->role))
                     <form method="POST" action="{{ route('owner.team.change', $member->id) }}" class="flex flex-wrap items-center gap-2">
                         @csrf @method('PATCH')
                         <select name="role" aria-label="Peran {{ $member->user?->namalengkap }}" class="bq-input">
-                            <option value="kasir" @selected($member->role === 'kasir')>Kasir</option>
-                            <option value="manajer" @selected($member->role === 'manajer')>Manajer</option>
+                            @foreach (\App\Domain\Team\TenantPermission::teamRoles() as $value)
+                                @if ($member->role === $value || isset($availableRoles[$value]))
+                                    <option value="{{ $value }}" @selected($member->role === $value)>{{ \App\Domain\Team\TenantPermission::label($value) }}</option>
+                                @endif
+                            @endforeach
                         </select>
                         <button class="text-bq-primary">Simpan peran</button>
                     </form>

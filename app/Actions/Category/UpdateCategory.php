@@ -6,16 +6,14 @@ namespace App\Actions\Category;
 
 use App\Models\Category;
 use App\Models\Tenant;
+use App\Support\ServiceCache;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class UpdateCategory
 {
-    use ClearsBookingCache;
-
     /**
      * Update a category of the tenant (FR-CATEGORY-002, FR-CATEGORY-006). A new image replaces the stored one.
      *
@@ -43,7 +41,7 @@ class UpdateCategory
             'is_active' => (bool) $data['is_active'],
         ]);
 
-        $this->clearActiveServicesCache($tenant->id);
+        ServiceCache::forget($tenant->id);
 
         return $category;
     }

@@ -6,6 +6,7 @@ namespace App\Actions\Schedule;
 
 use App\Actions\Booking\EvictStalePendingBookings;
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\StaffRoster;
 use App\Domain\Schedule\AvailabilityRules;
 use App\Domain\Schedule\SlotRefusal;
 use App\Models\Schedule;
@@ -25,7 +26,7 @@ use LogicException;
  * 2. verifies every schedule belongs to the tenant and service before any cleanup (decision 5);
  * 3. reclaims stale pending bookings on those schedules through the Payment lifecycle (decision 6);
  * 4. re-evaluates each slot with AvailabilityRules::refusal(), the rule listings use,
- *    including room for the participants and unit conflicts (ADR-0017 decision 5).
+ *    including room for the participants and unit conflicts (ADR-0017 decision 5) and a free staff member.
  *
  * A refusal throws SlotClaimRefused, so the caller's whole transaction rolls back.
  */
@@ -38,6 +39,7 @@ class ClaimSlots
     /**
      * @param  list<int>  $scheduleIds
      * @param  bool  $customerReschedule  the customer moves the excluded booking, so the booking window applies (FR-BOOKING-022)
+     * @param  ?StaffRoster  $staff  read under the tenant lock when a person was chosen; null accepts anyone of the service
      * @return Collection<int, Schedule> the locked schedules, in the requested order
      *
      * @throws SlotClaimRefused
@@ -50,16 +52,17 @@ class ClaimSlots
         ?int $excludeBookingId = null,
         int $participants = 1,
         bool $customerReschedule = false,
+        ?StaffRoster $staff = null,
     ): Collection {
         return app(TenantContext::class)->run((int) $tenant->id,
-            fn (): Collection => $this->claim($tenant, $serviceId, $scheduleIds, $date, $excludeBookingId, $participants, $customerReschedule));
+            fn (): Collection => $this->claim($tenant, $serviceId, $scheduleIds, $date, $excludeBookingId, $participants, $customerReschedule, $staff));
     }
 
     /**
      * @param  list<int|string>  $scheduleIds
      * @return Collection<int, Schedule>
      */
-    private function claim(Tenant $tenant, int $serviceId, array $scheduleIds, ?string $date, ?int $excludeBookingId, int $participants, bool $customerReschedule): Collection
+    private function claim(Tenant $tenant, int $serviceId, array $scheduleIds, ?string $date, ?int $excludeBookingId, int $participants, bool $customerReschedule, ?StaffRoster $staff): Collection
     {
         if (DB::transactionLevel() === 0) {
             throw new LogicException('ClaimSlots must run inside the booking operation\'s transaction.');
@@ -106,6 +109,7 @@ class ClaimSlots
                 serviceId: $serviceId,
                 date: $date,
                 participants: $participants,
+                staff: $staff,
             );
 
             if ($refusal === null && $applyPolicy

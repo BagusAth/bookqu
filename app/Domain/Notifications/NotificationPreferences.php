@@ -3,6 +3,7 @@
 namespace App\Domain\Notifications;
 
 use App\Models\User;
+use App\Notifications\BookingQuotaNotification;
 use App\Notifications\BookingStatusChangedOwnerNotification;
 use App\Notifications\NewBookingOwnerNotification;
 use App\Notifications\OwnerPayoutStatusChangedNotification;
@@ -29,7 +30,8 @@ final class NotificationPreferences
             },
             $notification instanceof RefundTeamNotification, $notification instanceof PaymentRefundOwedOwnerNotification => 'refund_request',
             $notification instanceof OwnerPayoutStatusChangedNotification => 'payout_status',
-            $notification instanceof SubscriptionReminderNotification, $notification instanceof TrialExpiringNotification => 'plan_status',
+            $notification instanceof SubscriptionReminderNotification, $notification instanceof TrialExpiringNotification,
+            $notification instanceof BookingQuotaNotification => 'plan_status',
             $notification instanceof WeeklySummaryNotification => 'weekly_summary',
             default => null,
         };

@@ -159,7 +159,7 @@
                     </div>
                     <div class="flex justify-between text-sm">
                         <span class="text-bq-text-muted">Paket</span>
-                        <span class="font-semibold text-bq-text capitalize">{{ $plan->namapaket }}</span>
+                        <span class="font-semibold text-bq-text capitalize">{{ \App\Domain\Subscription\PlanCapability::label($plan->namapaket) }}</span>
                     </div>
                     <div class="flex justify-between text-sm">
                         <span class="text-bq-text-muted">Pembayar</span>

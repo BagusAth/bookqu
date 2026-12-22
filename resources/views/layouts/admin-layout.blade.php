@@ -8,6 +8,7 @@
         ['label' => 'Withdraw', 'href' => route('admin.payouts'), 'icon' => 'wallet', 'active' => request()->routeIs('admin.payouts*')],
         ['label' => 'Refund', 'href' => route('admin.refunds'), 'icon' => 'card', 'active' => request()->routeIs('admin.refunds*')],
         ['label' => 'Early access', 'href' => route('admin.early-access'), 'icon' => 'user', 'active' => request()->routeIs('admin.early-access')],
+        ['label' => 'Kode uji coba', 'href' => route('admin.trial-codes'), 'icon' => 'tag', 'active' => request()->routeIs('admin.trial-codes*')],
         ['label' => 'Keamanan', 'href' => route('admin.security'), 'icon' => 'lock', 'active' => request()->routeIs('admin.security')],
     ];
 @endphp
@@ -30,20 +31,20 @@
 </head>
 <body class="bq-owner bg-bq-background font-owner text-bq-text antialiased">
     <header class="border-b border-bq-border bg-bq-surface">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 md:px-6">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-6">
             <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2">
                 <img src="{{ asset('logo_icon.png') }}" alt="" class="size-7">
                 <span class="font-semibold text-bq-ink">BookQu</span>
                 <x-ui.badge tone="brand">Admin platform</x-ui.badge>
             </a>
 
-            <nav aria-label="Navigasi admin" class="order-last -mx-1 flex w-full gap-1 overflow-x-auto md:order-none md:w-auto [scrollbar-width:none]">
+            <nav aria-label="Navigasi admin" class="order-last -mx-1 flex w-full gap-1 overflow-x-auto xl:order-none xl:w-auto xl:min-w-0 xl:flex-1 [scrollbar-width:none]">
                 @foreach ($adminNavigation as $item)
                     <a
                         href="{{ $item['href'] }}"
                         @if ($item['active']) aria-current="page" @endif
                         @class([
-                            'flex h-9 shrink-0 items-center gap-2 rounded-bq-control px-3 text-bq-body',
+                            'flex h-9 shrink-0 items-center gap-2 rounded-bq-control px-2.5 text-bq-body',
                             'bg-bq-sidebar-active font-semibold text-bq-sidebar-active-text' => $item['active'],
                             'font-medium text-bq-text-muted hover:bg-bq-background hover:text-bq-text' => ! $item['active'],
                         ])

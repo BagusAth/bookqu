@@ -13,5 +13,6 @@ final readonly class CheckoutDraft
         public array|string|null $times,
         public int|string|null $scheduleId,
         public array|int|string|null $scheduleIds,
+        public ?int $staffId = null,
     ) {}
 }

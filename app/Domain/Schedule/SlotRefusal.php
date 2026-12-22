@@ -22,6 +22,7 @@ enum SlotRefusal: string
     case Occupied = 'occupied';
     case NotEnoughRoom = 'not-enough-room';
     case UnitBusy = 'unit-busy';
+    case StaffBusy = 'staff-busy';
     case InconsistentGroup = 'inconsistent-group';
 
     /**
@@ -54,6 +55,7 @@ enum SlotRefusal: string
             self::Occupied => "Slot waktu {$time} sudah dibooking oleh pelanggan lain. Silakan pilih waktu lain.",
             self::NotEnoughRoom => "Sisa tempat jam {$time} tidak cukup untuk jumlah peserta ini.",
             self::UnitBusy => "Unit untuk jam {$time} sudah dipakai booking lain. Silakan pilih waktu lain.",
+            self::StaffBusy => "Staf untuk jam {$time} sudah terisi atau tidak bekerja. Silakan pilih waktu atau staf lain.",
             self::InconsistentGroup => "Slot waktu {$time} sedang diperiksa oleh sistem. Silakan pilih waktu lain.",
         };
     }

@@ -7,6 +7,7 @@ namespace App\Actions\Payment\Lifecycle;
 use App\Actions\Booking\BookingPricingReservations;
 use App\Actions\CustomerAccess\RequestManagementDelivery;
 use App\Actions\Owner\TenantBalanceLedger;
+use App\Actions\Subscription\NotifyBookingQuota;
 use App\Domain\Booking\BookingState;
 use App\Domain\Payment\PaymentTransition;
 use App\Models\Booking;
@@ -16,8 +17,7 @@ use App\Models\Tenant;
 use App\Models\UsageLog;
 use App\Models\User;
 use App\Notifications\NewBookingOwnerNotification;
-use App\Traits\ClearsBookingCache;
-use Carbon\Carbon;
+use App\Support\PaymentMethodLabel;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -27,8 +27,6 @@ use Illuminate\Support\Facades\Log;
  */
 class BookingGroupConsequences implements PaymentConsequences
 {
-    use ClearsBookingCache;
-
     public function accepts(PaymentTransition $transition): bool
     {
         return true;
@@ -48,7 +46,9 @@ class BookingGroupConsequences implements PaymentConsequences
         foreach ($this->lockGroup($payment) as $booking) {
             if ($booking->status === BookingState::STATUS_PENDING) {
                 $booking->update(['status' => BookingState::STATUS_PAID]);
-                BookingLog::record($booking->id, 'payment_success', 'Pembayaran dicatat.');
+                BookingLog::record($booking->id, 'payment_success', $transition === PaymentTransition::SettledByOwner
+                    ? 'Ditandai lunas, dibayar di tempat ('.PaymentMethodLabel::for($payment->metode).').'
+                    : 'Pembayaran dicatat.');
 
                 if (! $booking->booking_code) {
                     $booking->assignBookingCode();
@@ -74,7 +74,7 @@ class BookingGroupConsequences implements PaymentConsequences
         }
 
         if ($transition === PaymentTransition::ProviderSucceeded) {
-            // Money collected by the platform becomes the owner's balance (BQ-015)
+            // Money collected by the platform becomes the owner's balance, minus the fees (BQ-015, ADR-0025)
             app(TenantBalanceLedger::class)->creditPaidBooking($payment);
             app(RequestManagementDelivery::class)->execute($payment, 'confirmed');
         }
@@ -84,7 +84,6 @@ class BookingGroupConsequences implements PaymentConsequences
                 $this->announce($payment, $paidBookings);
             }
 
-            $this->clearCaches($paidBookings);
         });
     }
 
@@ -102,7 +101,6 @@ class BookingGroupConsequences implements PaymentConsequences
         }
 
         if ($cancelledBookings !== []) {
-            DB::afterCommit(fn () => $this->clearCaches($cancelledBookings));
         }
     }
 
@@ -139,6 +137,9 @@ class BookingGroupConsequences implements PaymentConsequences
 
         $tenant = $firstBooking->tenant;
         $owner = $tenant instanceof Tenant ? $tenant->user : null;
+        if ($tenant instanceof Tenant) {
+            app(NotifyBookingQuota::class)->execute($tenant);
+        }
         if ($owner instanceof User && $owner->email) {
             try {
                 $owner->notify(new NewBookingOwnerNotification($firstBooking));
@@ -147,19 +148,5 @@ class BookingGroupConsequences implements PaymentConsequences
             }
         }
 
-    }
-
-    /**
-     * @param  array<int, Booking>  $bookings
-     */
-    private function clearCaches(array $bookings): void
-    {
-        foreach ($bookings as $booking) {
-            if ($booking->idlayanan && $booking->tanggalbooking) {
-                $tanggal = Carbon::parse($booking->tanggalbooking)->toDateString();
-                $this->clearScheduleCache($booking->idtenant, $booking->idlayanan, [$tanggal]);
-                $this->clearAvailabilityCache($booking->idtenant, $booking->idlayanan);
-            }
-        }
     }
 }

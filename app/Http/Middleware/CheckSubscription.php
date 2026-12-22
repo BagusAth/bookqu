@@ -26,14 +26,6 @@ class CheckSubscription
         /** @var Subscription|null $subscription */
         $subscription = Subscription::with('plan')->where('idtenant', $tenantId)->latest('id')->first();
 
-        if (! $subscription) {
-            return redirect()->route('owner.subscription')->with('error', 'Silakan berlangganan untuk mengakses fitur ini.');
-        }
-
-        if (! EntitlementRules::hasEffectivePlan($subscription)) {
-            return redirect()->route('owner.subscription')->with('error', 'Langganan Anda telah habis, mohon perpanjang.');
-        }
-
         // Feature gating via centralized EntitlementRules
         if (! empty($features)) {
             foreach ($features as $feature) {

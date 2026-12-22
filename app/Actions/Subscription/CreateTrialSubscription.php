@@ -16,38 +16,33 @@ use Illuminate\Support\Facades\DB;
 
 class CreateTrialSubscription
 {
+    public const DAYS = 30;
+
     /**
-     * Create a default 7-day Pro trial subscription for a new tenant.
+     * Give the business its one Premium trial (FR-SUB-003, FR-SUB-015). An account that already had a trial, or a
+     * business with a running plan, gets nothing new; the current subscription, if any, is returned.
      */
-    public function execute(Tenant $tenant, int $trialDays = 7): Subscription
+    public function execute(Tenant $tenant, int $trialDays = self::DAYS, ?int $trialCodeId = null): ?Subscription
     {
-        return app(TenantContext::class)->run((int) $tenant->id, fn (): Subscription => DB::transaction(function () use ($tenant, $trialDays): Subscription {
+        return app(TenantContext::class)->run((int) $tenant->id, fn (): ?Subscription => DB::transaction(function () use ($tenant, $trialDays, $trialCodeId): ?Subscription {
             ClaimSlots::lockTenant((int) $tenant->id);
             $owner = User::query()->lockForUpdate()->findOrFail($tenant->iduser);
             $existing = Subscription::latest('id')->first();
-            if ($existing) {
+            if ($owner->trial_used_at !== null || SubscriptionState::isActive($existing)) {
                 return $existing;
             }
-            $proPlan = Plan::firstOrCreate(
-                ['namapaket' => PlanCapability::PLAN_PRO],
-                [
-                    'hargabulanan' => 499000,
-                    'maxlayanan' => 0,
-                    'maxbooking' => 0,
-                    'isunlimited' => true,
-                ]
-            );
 
-            $used = $owner->trial_used_at !== null;
-            if (! $used) {
-                $owner->forceFill(['trial_used_at' => now()])->save();
-            }
+            $owner->forceFill(['trial_used_at' => now()])->save();
 
             return Subscription::create([
                 'idtenant' => $tenant->id,
-                'idplan' => $proPlan->id,
-                'status' => $used ? SubscriptionState::STATUS_EXPIRED : SubscriptionState::STATUS_TRIAL,
-                'trial_berakhir' => $used ? now() : now()->addDays($trialDays),
+                'idplan' => Plan::firstOrCreate(
+                    ['namapaket' => PlanCapability::PREMIUM],
+                    ['hargabulanan' => 349000, 'maxlayanan' => 0, 'maxbooking' => 0, 'isunlimited' => true],
+                )->id,
+                'status' => SubscriptionState::STATUS_TRIAL,
+                'trial_berakhir' => now()->addDays($trialDays),
+                'trial_code_id' => $trialCodeId,
             ]);
         }));
     }

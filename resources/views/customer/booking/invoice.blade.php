@@ -131,6 +131,7 @@
                     <li class="flex justify-between gap-4 border-b border-sf-disabled py-3 print:break-inside-avoid">
                         <div class="min-w-0">
                             <p class="text-[15px] font-semibold">{{ $session['service'] }}</p>
+                            @if ($session['staff'])<p class="mt-0.5 text-[13px] text-sf-muted">Staf: {{ $session['staff'] }}</p>@endif
                             <p class="sf-num mt-0.5 text-[13px] text-sf-muted">{{ $session['time'] }} WIB @if ($session['minutes'] !== null) · {{ $session['minutes'] }} menit @endif · {{ $session['code'] }}</p>
                         </div>
                         <span class="sf-num shrink-0 text-[15px] font-semibold">{{ $session['amount'] }}</span>

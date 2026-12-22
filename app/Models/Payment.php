@@ -16,7 +16,8 @@ class Payment extends Model
 {
     use BelongsToTenant, HasFactory;
 
-    protected $hidden = ['manage_token'];
+    /** The fees belong to the owner's balance and never travel with a serialized payment. */
+    protected $hidden = ['manage_token', 'provider_fee', 'platform_fee', 'net_amount'];
 
     protected $fillable = [
         'idtenant',
@@ -48,6 +49,9 @@ class Payment extends Model
             'expired_at' => 'datetime',
             'balance_credited_at' => 'datetime',
             'customer_access_version' => 'integer',
+            'provider_fee' => 'integer',
+            'platform_fee' => 'integer',
+            'net_amount' => 'decimal:2',
         ];
     }
 

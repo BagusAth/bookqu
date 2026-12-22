@@ -30,7 +30,7 @@
 
         @unless ($usage['canCreate'])
             {{-- AC-LYN-01: the server refuses a service above the limit; this explains why and where to go. --}}
-            <x-owner.upgrade-prompt feature="Layanan tambahan" plan="yang lebih tinggi" :description="$usage['message']" />
+            <x-owner.upgrade-prompt feature="Layanan tambahan" plan="Basic+" :description="$usage['message']" />
         @endunless
 
         @if (count($serviceCards) === 0)

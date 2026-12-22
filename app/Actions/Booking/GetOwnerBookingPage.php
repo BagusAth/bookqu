@@ -2,6 +2,7 @@
 
 namespace App\Actions\Booking;
 
+use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Team\TenantPermission;
@@ -25,6 +26,7 @@ final class GetOwnerBookingPage
         private ListOwnerBookings $list,
         private GetBookingTimeRanges $timeRanges,
         private CompleteBookings $completeBookings,
+        private TenantHasFeature $hasFeature,
     ) {}
 
     /**
@@ -38,7 +40,7 @@ final class GetOwnerBookingPage
         $can = fn (string $ability): bool => $member !== null && TenantPermission::allowsRole($member->role, $ability);
         $canReview = $can('bookings.cancel');
         $canComplete = $can('bookings.complete');
-        $canWalkIn = $can('bookings.walkin') && EntitlementRules::hasEffectivePlan($tenant?->subscription);
+        $canWalkIn = $can('bookings.walkin');
 
         $base = $this->list->query($tenant, $filters);
         $tabCounts = [];
@@ -50,7 +52,7 @@ final class GetOwnerBookingPage
             $this->list->withActionReasons($selection, $canReview);
         }
         // FR-BOOKING-025: ended sessions the team may close at once from "Perlu tindakan".
-        $endedCount = $tab === 'action' && $canComplete && $tenant !== null
+        $endedCount = $tab === 'action' && $canComplete && $tenant !== null && $this->hasFeature->execute($tenant, 'automation-basic')
             ? $this->completeBookings->endedCount($tenant, Carbon::now('Asia/Jakarta'))
             : 0;
         $showUnits = EntitlementRules::canAccessFeature($tenant?->subscription, 'units')['allowed'] && config('modules.units') === 'released';
@@ -116,6 +118,7 @@ final class GetOwnerBookingPage
 
             return [$booking->id => [
                 'time' => $timeRanges[$booking->id]->label(),
+                'staff' => $booking->staffName(),
                 'participants' => $booking->peserta,
                 'capacity' => $service instanceof Service ? max(1, (int) $service->kapasitas) : 1,
                 'units' => $showUnits && $service instanceof Service ? $service->units->pluck('name')->implode(', ') : null,

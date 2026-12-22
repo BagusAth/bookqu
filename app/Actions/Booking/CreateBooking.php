@@ -8,18 +8,22 @@ use App\Actions\Payment\CreateBookingPayment;
 use App\Actions\Payment\PaymentLifecycle;
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Schedule\SlotClaimRefused;
+use App\Actions\Staff\ClaimStaff;
+use App\Actions\Staff\GetStaffChoices;
+use App\Actions\Subscription\NotifyBookingQuota;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
+use App\Domain\Booking\StaffRoster;
 use App\Domain\CustomerAccess\AccessProfile;
 use App\Domain\Payment\PaymentTransition;
 use App\Domain\Subscription\EntitlementRules;
+use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Notifications\NewBookingOwnerNotification;
-use App\Traits\ClearsBookingCache;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -27,8 +31,6 @@ use Illuminate\Validation\ValidationException;
 
 class CreateBooking
 {
-    use ClearsBookingCache;
-
     protected CreateBookingPayment $bookingPaymentAction;
 
     protected PaymentLifecycle $paymentLifecycle;
@@ -50,6 +52,7 @@ class CreateBooking
      *
      * @param  array{namapelanggan: string, nomorhp: string, email: string, catatan: ?string}  $customerData
      * @param  list<array{id: int, quantity: int}>  $addOns
+     * @param  ?int  $staffId  the person the customer chose; null means anyone who is free
      */
     public function execute(
         Tenant $tenant,
@@ -62,13 +65,14 @@ class CreateBooking
         ?string $voucherCode = null,
         array $addOns = [],
         ?string $fingerprint = null,
+        ?int $staffId = null,
     ): array {
         $slotCount = count($scheduleIds);
         $participants = max(1, $participants);
 
         // Wrap slot availability check, atomic quota check, and booking/payment creation in a transaction
         try {
-            $result = DB::transaction(function () use ($tenant, $service, $selectedDate, $scheduleIds, $customerData, $slotCount, $participants, $voucherCode, $addOns, $fingerprint) {
+            $result = DB::transaction(function () use ($tenant, $service, $selectedDate, $scheduleIds, $customerData, $slotCount, $participants, $voucherCode, $addOns, $fingerprint, $staffId) {
                 $wib = 'Asia/Jakarta';
 
                 // Tenant-first synchronization before any child row (ADR-0005 decision 4)
@@ -85,19 +89,10 @@ class CreateBooking
                     DB::table('tenants')->where('id', $tenant->id)->lockForUpdate()->first();
                 }
 
-                if (! EntitlementRules::hasEffectivePlan($subscription)) {
-                    return ['quota_error' => true, 'error' => 'Bisnis ini belum menerima booking online saat ini.'];
-                }
                 if (! EntitlementRules::isUnlimitedBooking($subscription)) {
-                    $dateCarbon = Carbon::parse($selectedDate, $wib);
-                    $totalMonthlyBookings = DB::table('bookings')
-                        ->where('idtenant', $tenant->id)
-                        ->whereYear('tanggalbooking', $dateCarbon->year)
-                        ->whereMonth('tanggalbooking', $dateCarbon->month)
-                        ->whereIn('status', [BookingState::STATUS_PENDING, BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED, BookingState::STATUS_NO_SHOW])
-                        ->count();
+                    $onlineBookings = SubscriptionUsage::countOnlineBookings((int) $tenant->id, withHolds: true);
 
-                    $bookingQuota = EntitlementRules::canCreateBooking($subscription, $totalMonthlyBookings, $slotCount);
+                    $bookingQuota = EntitlementRules::canCreateBooking($subscription, $onlineBookings, $slotCount);
                     if (! $bookingQuota['allowed'] && $bookingQuota['message']) {
                         return [
                             'quota_error' => true,
@@ -106,10 +101,16 @@ class CreateBooking
                     }
                 }
 
+                // The plan, service, business and active state of a chosen person are read again under the lock (D-032 point 5)
+                if ($staffId !== null && app(GetStaffChoices::class)->accept($tenant, $service, $staffId) === null) {
+                    return ['error' => 'Staf yang dipilih sudah tidak tersedia. Pilih staf atau waktu lagi.'];
+                }
+                $roster = StaffRoster::forService((int) $tenant->id, (int) $service->id, $selectedDate, $selectedDate, staffId: $staffId);
+
                 // 2. Claim the selected schedules: lock, verify ownership, reclaim stale pending
                 // bookings and re-check them with the rule listings use (ADR-0005)
                 $orderedSchedules = $this->claimSlots
-                    ->execute($tenant, (int) $service->id, $scheduleIds, $selectedDate, participants: $participants)
+                    ->execute($tenant, (int) $service->id, $scheduleIds, $selectedDate, participants: $participants, staff: $roster)
                     ->all();
 
                 // 3. Contiguous validation: Sort schedules by jam_mulai ascending
@@ -118,6 +119,8 @@ class CreateBooking
                 if (! BookingRules::validateContiguousSlots($orderedSchedules)) {
                     return ['error' => 'Slot harus berurutan tanpa jeda.'];
                 }
+
+                $assignedStaffId = app(ClaimStaff::class)->execute($roster, $orderedSchedules);
 
                 // 4. Quote through the single booking pricing rule, inside the lock (ADR-0019)
                 $currentService = $orderedSchedules[0]->layanan;
@@ -128,7 +131,7 @@ class CreateBooking
                 if (($quote['promo'] !== null || $quote['add_ons'] !== []) && $fingerprint === null) {
                     throw ValidationException::withMessages(['checkout' => 'Periksa ringkasan harga sebelum melanjutkan.']);
                 }
-                if ($fingerprint !== null && ! hash_equals($fingerprint, app(StorefrontCheckoutState::class)->fingerprintOfQuote($currentService, $selectedDate, $quote))) {
+                if ($fingerprint !== null && ! hash_equals($fingerprint, app(StorefrontCheckoutState::class)->fingerprintOfQuote($currentService, $selectedDate, $quote, $staffId))) {
                     throw ValidationException::withMessages(['checkout' => 'Harga atau pilihan jadwal berubah. Periksa kembali ringkasan pesanan.']);
                 }
                 $hargaAkhir = $quote['total'];
@@ -150,6 +153,7 @@ class CreateBooking
                             'idtenant' => $tenant->id,
                             'idlayanan' => $service->id,
                             'idschedule' => $schedule->id,
+                            'idstaff' => $assignedStaffId,
                             'namapelanggan' => $customerData['namapelanggan'],
                             'nomorhp' => $customerData['nomorhp'],
                             'email' => $customerData['email'],
@@ -194,6 +198,7 @@ class CreateBooking
                         'idtenant' => $tenant->id,
                         'idlayanan' => $service->id,
                         'idschedule' => $schedule->id,
+                        'idstaff' => $assignedStaffId,
                         'namapelanggan' => $customerData['namapelanggan'],
                         'nomorhp' => $customerData['nomorhp'],
                         'email' => $customerData['email'],
@@ -242,6 +247,7 @@ class CreateBooking
             if ($firstBooking) {
                 $firstBooking->load(['tenant.user', 'layanan', 'payment']);
 
+                app(NotifyBookingQuota::class)->execute($tenant);
                 $owner = $firstBooking->tenant?->user;
                 if ($owner) {
                     try {
@@ -252,12 +258,6 @@ class CreateBooking
                 }
 
             }
-
-            $this->clearBookingAvailabilityCache(
-                $tenant->id,
-                $service->id,
-                Carbon::parse($selectedDate)->toDateString()
-            );
 
             return $result;
         }
@@ -285,25 +285,11 @@ class CreateBooking
             // Payment initialization failed — the payment fails and its bookings are cancelled
             $this->paymentLifecycle->transition($payment, PaymentTransition::InitiationFailed);
 
-            // Invalidate cache so slots are free again
-            $this->clearBookingAvailabilityCache(
-                $tenant->id,
-                $service->id,
-                Carbon::parse($selectedDate)->toDateString()
-            );
-
             return [
                 'error' => 'Gagal memproses pembayaran. Silakan coba lagi.',
                 'snap_error' => true,
             ];
         }
-
-        // Invalidate cache immediately so slots are marked unavailable on public calendar
-        $this->clearBookingAvailabilityCache(
-            $tenant->id,
-            $service->id,
-            Carbon::parse($selectedDate)->toDateString()
-        );
 
         return $result;
     }

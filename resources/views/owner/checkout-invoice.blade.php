@@ -81,7 +81,7 @@
                             <tbody class="divide-y divide-bq-border">
                                 <tr>
                                     <td class="px-4 py-3">
-                                        <p class="font-medium text-bq-text">Paket {{ ucfirst($plan->namapaket) }}</p>
+                                        <p class="font-medium text-bq-text">Paket {{ \App\Domain\Subscription\PlanCapability::label($plan->namapaket) }}</p>
                                         <p class="text-xs text-bq-text-muted">Durasi 1 bulan</p>
                                     </td>
                                     {{-- AC-PKT-04: the invoice shows what was paid, never the plan's current price --}}

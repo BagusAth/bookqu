@@ -17,7 +17,7 @@ depends-on: []
 
 # BQ-181: Freemium plans
 
-Umbrella item for [D-032](../product/product-decisions.md). The decision text is the specification; this item only orders the work. Nothing is built yet: the application still sells Small, Medium and Pro.
+Umbrella item for [D-032](../product/product-decisions.md). The decision text is the specification; this item orders the work. Parts 1 to 10 are built on `agathan-paket-baru`; what is left is listed under "Before release".
 
 ## Problem
 
@@ -51,7 +51,9 @@ Second release: deposit payments (point 17). Later: branches, white-label, autom
 ## Before release
 
 - Part 9 must be live in production before the first invitations are sent, because an invited person has 14 days to create the account.
-- Booking payments are credited at a 0% fee today (D-004). Existing owners must be told before part 8 goes live.
+- Booking payments are credited at a 0% fee in production today (D-004). Existing owners must be told before part 8 goes live.
+- `php artisan plans:announce-change --dry-run` lists the businesses that would be told about the move. The Product Lead picks the day; running it without `--dry-run` sends the notice, and the move follows by itself 30 days later.
+- Questions for the Product Lead: a booking that is paid at the business (today every pending booking has an online payment, so "Lunas" rarely applies); who covers a balance that a refund leaves negative by the fees; whether "Pendapatan bersih" in Laporan should also subtract the fees.
 
 ## Invariants at risk
 
@@ -60,6 +62,8 @@ Plan checks stay in `EntitlementRules` only (INV-SUB-01). Fees must be credited 
 ## Tests
 
 Per part: entitlement per plan, downgrade and upgrade without data loss, quota at 40 and 50, fee and refund arithmetic, migration of each old plan.
+
+Evidence: `Subscription/FreemiumPlansTest`, `Subscription/BasicPlanRefusesPaidRoutesTest`, `Payment/BookingFeesTest`, `Owner/SettleAndRemindTest`, `BookableStaffTest`, `ChooseStaffTest`, `StaffPageTest`, `StaffReportTest`. Checked in a browser at 375 and 1280 px.
 
 ## Docs to update
 

@@ -7,14 +7,12 @@ namespace App\Actions\Category;
 use App\Models\Category;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\ServiceCache;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Validation\ValidationException;
 
 class DeleteCategory
 {
-    use ClearsBookingCache;
-
     /**
      * Delete an empty category (FR-CATEGORY-003, owner-portal.md §8.6 "delete when empty").
      *
@@ -39,7 +37,7 @@ class DeleteCategory
         UpdateCategory::deleteStoredImage($category->image_url);
         $category->delete();
 
-        $this->clearActiveServicesCache($tenant->id);
+        ServiceCache::forget($tenant->id);
 
         return $name;
     }

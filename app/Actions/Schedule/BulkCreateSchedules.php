@@ -5,17 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Schedule;
 
 use App\Domain\Schedule\ScheduleConflictRules;
-use App\Domain\Subscription\EntitlementRules;
 use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
 use App\Models\Service;
-use App\Models\Subscription;
 use App\Models\Tenant;
-use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class BulkCreateSchedules
 {
@@ -23,10 +19,6 @@ class BulkCreateSchedules
      * Longest `rentang` span, in days after the start date (BQ-107, NFR-PERF-002).
      */
     public const MAX_RANGE_DAYS = 90;
-
-    public function __construct(
-        protected ScheduleAvailabilityCache $availabilityCache
-    ) {}
 
     /**
      * Bulk create schedule slots for a tenant service.
@@ -58,10 +50,6 @@ class BulkCreateSchedules
 
         $createdCount = DB::transaction(function () use ($plan, $tenant) {
             ClaimSlots::lockTenant((int) $tenant->id);
-            $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
-            if (! EntitlementRules::hasEffectivePlan($subscription)) {
-                throw ValidationException::withMessages(['error' => 'Paket berakhir. Perpanjang paket untuk membuka slot baru.']);
-            }
 
             $count = 0;
             $timestamp = now();
@@ -89,10 +77,6 @@ class BulkCreateSchedules
 
             return $count;
         });
-
-        if ($createdCount > 0) {
-            $this->availabilityCache->clearScheduleCache($tenant->id, (int) $plan['service']->id, $plan['dates']);
-        }
 
         return [
             'success' => true,

@@ -54,6 +54,7 @@
                             <th scope="col" class="px-4 py-2.5 font-semibold">Bisnis</th>
                             <th scope="col" class="px-4 py-2.5 font-semibold">Kontak</th>
                             <th scope="col" class="px-4 py-2.5 font-semibold">Mendaftar</th>
+                            <th scope="col" class="px-4 py-2.5 font-semibold">Undangan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-bq-border">
@@ -75,6 +76,16 @@
                                     </p>
                                 </td>
                                 <td class="bq-num whitespace-nowrap px-4 py-3 text-bq-text-muted">{{ $signup->created_at?->format('d M Y, H:i') }}</td>
+                                <td class="whitespace-nowrap px-4 py-3">
+                                    @if ($signup->invited_at)
+                                        <span class="bq-num text-bq-text-muted">{{ $signup->invited_at->format('d M Y') }}</span>
+                                    @else
+                                        <form method="POST" action="{{ route('admin.early-access.invited', $signup) }}">
+                                            @csrf @method('PATCH')
+                                            <x-ui.button type="submit" size="sm">Tandai diundang</x-ui.button>
+                                        </form>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

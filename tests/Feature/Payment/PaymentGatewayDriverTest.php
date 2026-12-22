@@ -65,7 +65,7 @@ class PaymentGatewayDriverTest extends TestCase
         ]);
 
         $this->plan = Plan::create([
-            'namapaket' => 'pro',
+            'namapaket' => 'premium',
             'hargabulanan' => 200000,
             'maxlayanan' => 10,
             'maxbooking' => 100,

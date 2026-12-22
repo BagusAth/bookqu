@@ -6,10 +6,12 @@ use App\Actions\Booking\StorefrontCheckoutState;
 use App\Actions\Integrations\GetOwnerIntegrations;
 use App\Actions\Tenant\GetLandingPage;
 use App\Domain\Subscription\EntitlementRules;
+use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Support\CustomerBookingRoutes;
 use App\Support\Rupiah;
+use App\Support\ServiceCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
@@ -23,7 +25,7 @@ final class BookingController extends StorefrontBookingController
             abort(404);
         }
 
-        $servicesData = Cache::remember($this->getActiveServicesCacheKey($tenant->id), now()->addSeconds(3600), function () use ($tenant) {
+        $servicesData = Cache::remember(ServiceCache::listKey($tenant->id), now()->addSeconds(3600), function () use ($tenant) {
             return Service::query()
                 ->where('idtenant', $tenant->id)
                 ->where('is_active', true)
@@ -63,7 +65,8 @@ final class BookingController extends StorefrontBookingController
         $pendingCheckout = app(StorefrontCheckoutState::class)->pending($tenant);
 
         $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
-        $acceptsOnlineBookings = EntitlementRules::hasEffectivePlan($subscription);
+        $acceptsOnlineBookings = EntitlementRules::isUnlimitedBooking($subscription)
+            || EntitlementRules::canCreateBooking($subscription, SubscriptionUsage::countOnlineBookings((int) $tenant->id, withHolds: true))['allowed'];
         // BQ-154: a published landing page of a Pro business opens the storefront home.
         $landing = app(GetLandingPage::class)->published($tenant, $subscription);
 

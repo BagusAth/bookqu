@@ -1,11 +1,12 @@
 {{--
     Customer payments of the Pembayaran page (BQ-141, owner-portal.md §8.12 Tab Transaksi). BQ-162 (prototype K6, K7):
     one line per payment; the status shows only when it is not a success, beside the amount; the order code stays in the booking panel.
+    The amount is what the customer paid; below it the fees and what entered the balance (BQ-181, D-032 point 8).
 --}}
 @if ($rows->total() === 0)
     <p class="px-5 py-6 text-bq-small text-bq-text-muted">{{ $emptyText }}</p>
 @else
-    <x-ui.table class="rounded-none border-0" :columns="['Waktu', 'Pelanggan', 'Layanan', 'Metode', 'Jumlah']" widths="auto minmax(160px, 1fr) minmax(0, 1.5fr) auto auto" label="Transaksi pembayaran">
+    <x-ui.table class="rounded-none border-0" :columns="['Waktu', 'Pelanggan', 'Layanan', 'Metode', 'Dibayar pelanggan']" widths="auto minmax(160px, 1fr) minmax(0, 1.5fr) auto auto" label="Transaksi pembayaran">
         @foreach ($rows as $row)
             @php $success = $row['status']['tone'] === 'success'; @endphp
             <div role="row" @class(['bq-table-row', 'text-bq-text-muted' => $row['status']['tone'] === 'danger'])>
@@ -31,6 +32,9 @@
                         @unless ($success)<x-ui.badge :tone="$row['status']['tone'] === 'danger' ? 'danger' : ($row['status']['tone'] === 'warning' ? 'warning' : 'neutral')">{{ $row['status']['label'] }}</x-ui.badge>@endunless
                         <span class="bq-num">{{ $row['amount'] }}</span>
                     </span>
+                    @foreach ($row['balance'] as $line)
+                        <span class="block text-right text-bq-small text-bq-text-muted">{{ $line['label'] }} <span class="bq-num">{{ $line['amount'] }}</span></span>
+                    @endforeach
                     @if ($row['refund'])<span class="block text-right text-bq-small text-bq-danger">{{ $row['refund'] }}</span>@endif
                 </div>
             </div>

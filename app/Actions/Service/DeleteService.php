@@ -7,15 +7,13 @@ namespace App\Actions\Service;
 use App\Actions\Schedule\ClaimSlots;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\ServiceCache;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class DeleteService
 {
-    use ClearsBookingCache;
-
     /**
      * Delete a service that has never been booked.
      *
@@ -47,7 +45,7 @@ class DeleteService
             $layanan->delete();
         });
 
-        $this->clearServiceCache($tenant->id, $targetId);
+        ServiceCache::forget($tenant->id, $targetId);
 
         return $namalayanan;
     }

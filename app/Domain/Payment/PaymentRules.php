@@ -141,7 +141,7 @@ class PaymentRules
      */
     public static function generateOrderId(string $prefix, int $tenantId): string
     {
-        return sprintf('%s-%d-%d-%d', $prefix, $tenantId, time(), random_int(100, 999));
+        return sprintf('%s-%d-%d-%d', $prefix, $tenantId, time(), random_int(100000, 999999));
     }
 
     /**
@@ -161,6 +161,42 @@ class PaymentRules
         }
 
         return 'BQ-'.now()->format('Ymd').'-'.$suffix;
+    }
+
+    /** Fee of the payment provider in whole rupiah, rounded up (ADR-0025 decision 6). */
+    public static function providerFee(float $amount): int
+    {
+        // Rounded first, so 0.7% of 100.000 is 700 and not 701 through a floating-point remainder.
+        return $amount <= 0 ? 0 : (int) ceil(round($amount * (float) config('payment.provider_fee_percent') / 100, 4));
+    }
+
+    /**
+     * The fees of an online booking payment and what is left for the owner (ADR-0025 decision 6). A very small
+     * payment never makes the owner owe money: the provider fee is taken first, then as much of the platform
+     * fee as is left, so the net amount is at least 0.
+     *
+     * @return array{provider_fee: int, platform_fee: int, net_amount: float}
+     */
+    public static function bookingFees(float $amount, int $platformFee): array
+    {
+        $available = max(0, (int) floor($amount));
+        $providerFee = min(self::providerFee($amount), $available);
+        $platformFee = min(max(0, $platformFee), $available - $providerFee);
+
+        return [
+            'provider_fee' => $providerFee,
+            'platform_fee' => $platformFee,
+            'net_amount' => round($amount - $providerFee - $platformFee, 2),
+        ];
+    }
+
+    /**
+     * Whether the team may record this payment as received at the business: only a waiting payment that no
+     * provider can still collect (ADR-0023), so the customer never pays twice.
+     */
+    public static function canSettleAtBusiness(Payment $payment): bool
+    {
+        return $payment->status === PaymentState::STATUS_PENDING && ! self::hasProviderLink($payment);
     }
 
     /**

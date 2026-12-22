@@ -9,14 +9,11 @@ use App\Domain\Payment\PaymentRules;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class ExpireBookingPayments extends Command
 {
-    use ClearsBookingCache;
-
     protected $signature = 'bookings:expire-payments
                             {--dry-run : Show what would be expired without making changes}';
 

@@ -26,8 +26,11 @@
                 @endif
             </div>
         @else
-            <p class="text-sm text-bq-text-muted">Tim kami membantu lewat WhatsApp atau email. Kontak bantuan belum diatur.</p>
+            <p class="text-sm text-bq-text-muted">{{ $hasWhatsappSupport ? 'Tim kami membantu lewat WhatsApp atau email. Kontak bantuan belum diatur.' : 'Jawaban untuk pertanyaan umum ada di bawah.' }}</p>
         @endif
+        @unless ($hasWhatsappSupport)
+            <p class="mt-3 text-sm text-bq-text-muted">Bantuan lewat WhatsApp tersedia mulai paket Basic+. <a href="{{ route('owner.subscription') }}" class="font-medium text-bq-primary underline">Lihat paket</a></p>
+        @endunless
     </x-ui.panel>
 
     <section aria-labelledby="faq-title" class="space-y-4">

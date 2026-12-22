@@ -27,7 +27,7 @@ class OwnerProgramController extends Controller
     /**
      * The Layanan page (owner-portal.md §8.6): tab Layanan by default, tab Kategori with `?tab=kategori`.
      */
-    public function index(Request $request, GetLayananPage $getLayananPage, OwnerAdditionalItemController $addOns): View|RedirectResponse
+    public function index(Request $request, GetLayananPage $getLayananPage, OwnerAdditionalItemController $addOns, OwnerStaffController $staff): View|RedirectResponse
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $showAddOns = ModuleRelease::state('add-ons') === 'released'
@@ -35,10 +35,14 @@ class OwnerProgramController extends Controller
         if ($request->query('tab') === 'add-ons') {
             abort_unless(ModuleRelease::state('add-ons') === 'released', 404);
             if (! $showAddOns) {
-                return redirect()->route('owner.subscription')->with('error', 'Tambahan tersedia mulai paket Medium.');
+                return redirect()->route('owner.subscription')->with('error', 'Tambahan tersedia mulai paket Basic+.');
             }
 
             return $addOns->index($request);
+        }
+
+        if ($request->query('tab') === 'staf') {
+            return $staff->index($showAddOns);
         }
 
         $tab = $request->query('tab') === GetLayananPage::TAB_CATEGORIES ? GetLayananPage::TAB_CATEGORIES : GetLayananPage::TAB_SERVICES;

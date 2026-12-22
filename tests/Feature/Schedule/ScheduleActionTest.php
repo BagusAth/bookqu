@@ -10,6 +10,7 @@ use App\Actions\Schedule\DeleteSchedule;
 use App\Actions\Schedule\GetAvailableSchedules;
 use App\Actions\Schedule\UpdateScheduleAvailability;
 use App\Actions\Subscription\CreateTrialSubscription;
+use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -42,6 +43,29 @@ class ScheduleActionTest extends TestCase
             'durasi' => 60,
             'harga' => 100000,
         ]);
+    }
+
+    public function test_customers_always_read_the_current_slots(): void
+    {
+        $date = Carbon::tomorrow('Asia/Jakarta')->toDateString();
+        $slot = Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => $date, 'jam_mulai' => '10:00:00', 'jam_selesai' => '11:00:00', 'status' => 'tersedia']);
+        $read = function () use ($date): array {
+            $action = app(GetAvailableSchedules::class);
+
+            return [$action->getDateAvailability($this->tenant, $this->service)[0]['available_slots'] ?? 0,
+                array_column($action->getTimeSlots($this->tenant, $this->service, $date), 'is_available')];
+        };
+        $this->assertSame([1, [true]], $read());
+
+        // Written without any Action: nothing has to be told that the slots changed (BQ-075)
+        $booking = Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $slot->id, 'status' => 'paid']);
+        $this->assertSame([0, [false]], $read());
+
+        $booking->update(['status' => 'cancelled']);
+        $this->assertSame([1, [true]], $read());
+
+        OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => $date, 'alasan' => 'Libur']);
+        $this->assertSame(0, $read()[0]);
     }
 
     public function test_bulk_create_schedules_action(): void

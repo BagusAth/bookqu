@@ -32,9 +32,13 @@ class OwnerAnalyticsController extends Controller
         ]);
     }
 
-    public function export(Request $request, ExportReport $exportReport): StreamedResponse
+    public function export(Request $request, ExportReport $exportReport): StreamedResponse|RedirectResponse
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
+
+        if (! GetReport::canExport($tenant, $this->tab($request))) {
+            return redirect()->route('owner.subscription')->with('error', 'Laporan per staf tersedia di paket Premium.');
+        }
 
         return $exportReport->execute($tenant, ReportPeriod::fromQuery($request->query()), $this->tab($request));
     }

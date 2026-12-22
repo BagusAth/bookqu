@@ -19,12 +19,13 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 /** BQ-162 batch 4: automatic completion (FR-BOOKING-024) and bulk completion (FR-BOOKING-025). */
 class BookingCompletionTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     private User $owner;
 
@@ -40,6 +41,7 @@ class BookingCompletionTest extends TestCase
         $this->tenant = Tenant::factory()->create(['iduser' => $this->owner->id]);
         $this->tenant->forceFill(['auto_completion_started_at' => now()->startOfDay()])->save();
         $this->service = Service::factory()->create(['idtenant' => $this->tenant->id]);
+        $this->givePlan($this->tenant);
     }
 
     public function test_complete_all_closes_ended_sessions_and_skips_refund_requests_and_future_sessions(): void
@@ -189,6 +191,7 @@ class BookingCompletionTest extends TestCase
     {
         $this->paidBooking('2026-11-17', '09:00', '10:00');
         $other = Tenant::factory()->create();
+        $this->givePlan($other);
         $other->forceFill(['auto_completion_started_at' => now()->startOfDay()])->save();
         $service = Service::factory()->create(['idtenant' => $other->id]);
         $next = $this->paidBooking('2026-11-17', '09:00', '10:00', $other, $service);

@@ -8,11 +8,12 @@ use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Tenant\GetStorefrontTenant;
 use App\Models\Asset;
 use App\Models\Service;
+use App\Models\Staff;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
 use App\Models\Unit;
+use App\Support\ServiceCache;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -23,8 +24,6 @@ use Illuminate\Validation\ValidationException;
  */
 class DeleteMediaAsset
 {
-    use ClearsBookingCache;
-
     /**
      * @throws ValidationException when the image is in use and the deletion is not confirmed
      */
@@ -48,6 +47,7 @@ class DeleteMediaAsset
             Service::where('idtenant', $tenant->id)->where('image_url', $asset->file_path)->update(['image_url' => null]);
             TenantLandingPage::where('idtenant', $tenant->id)->where('banner_asset_id', $asset->id)->update(['banner_asset_id' => null]);
             Unit::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->update(['image_path' => null]);
+            Staff::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->update(['image_path' => null]);
             $asset->delete();
 
             return $asset;
@@ -55,7 +55,7 @@ class DeleteMediaAsset
 
         Storage::disk('public')->delete($asset->file_path);
         app(GetStorefrontTenant::class)->forget((int) $tenant->id);
-        $this->clearActiveServicesCache((int) $tenant->id);
+        ServiceCache::forget((int) $tenant->id);
 
         return (string) $asset->title;
     }
@@ -84,6 +84,10 @@ class DeleteMediaAsset
 
         if (Unit::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->exists()) {
             $usage[] = 'gambar unit';
+        }
+
+        if (Staff::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->exists()) {
+            $usage[] = 'foto staf';
         }
 
         return $usage;

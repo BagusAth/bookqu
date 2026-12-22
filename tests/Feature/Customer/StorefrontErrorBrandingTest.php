@@ -106,18 +106,15 @@ class StorefrontErrorBrandingTest extends TestCase
         $this->assertSame('http://localhost/'.$tenant->slug, $this->brandData['storefrontUrl']);
     }
 
-    public function test_inactive_and_expired_tenants_keep_generic_error_branding(): void
+    public function test_error_pages_keep_the_business_branding_on_basic_and_after_a_trial(): void
     {
         $tenant = Tenant::factory()->create(['namabisnis' => 'Studio Angkasa', 'theme_color' => '#104060']);
         $path = "/{$tenant->slug}/error-preview/404";
-
-        $this->get($path)->assertNotFound()->assertDontSee($tenant->namabisnis)->assertDontSee($tenant->theme_color);
-        $this->assertBookQuBrand();
+        $this->get($path)->assertNotFound()->assertSee($tenant->theme_color);
 
         $subscription = app(CreateTrialSubscription::class)->execute($tenant);
         $subscription->update(['trial_berakhir' => now()->subMinute()]);
-        $this->get($path)->assertNotFound()->assertDontSee($tenant->namabisnis)->assertDontSee($tenant->theme_color);
-        $this->assertBookQuBrand();
+        $this->get($path)->assertNotFound()->assertSee($tenant->theme_color);
     }
 
     public function test_errors_without_a_public_storefront_context_keep_bookqu_branding(): void

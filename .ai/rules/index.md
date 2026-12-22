@@ -5,8 +5,8 @@ Before planning or editing, find the row whose globs match the file's path and r
 | Applies to | Rule file |
 | --- | --- |
 | app/Actions/**, app/Domain/**, app/Notifications/**, app/Mail/**, app/Console/Commands/** | .ai/rules/actions-domain.md |
-| app/Actions/Booking/**, app/Actions/Schedule/**, app/Actions/Calendar/**, app/Domain/Booking/**, app/Domain/Schedule/**, app/Http/Controllers/Customer/**, app/Http/Controllers/Owner/OwnerBookingController.php, app/Http/Controllers/Owner/OwnerScheduleController.php, app/Http/Controllers/Owner/OwnerCalendarController.php, app/Support/ScheduleAvailabilityCache.php | .ai/rules/booking-availability.md |
-| app/Models/**, database/**, app/Traits/ClearsBookingCache.php, app/Support/ScheduleAvailabilityCache.php | .ai/rules/data.md |
+| app/Actions/Booking/**, app/Actions/Schedule/**, app/Actions/Calendar/**, app/Domain/Booking/**, app/Domain/Schedule/**, app/Http/Controllers/Customer/**, app/Http/Controllers/Owner/OwnerBookingController.php, app/Http/Controllers/Owner/OwnerScheduleController.php, app/Http/Controllers/Owner/OwnerCalendarController.php | .ai/rules/booking-availability.md |
+| app/Models/**, database/**, app/Support/ServiceCache.php | .ai/rules/data.md |
 | docs/**, AGENTS.md, .ai/rules/**, README.md | .ai/rules/documentation.md |
 | resources/views/**, resources/js/**, resources/css/**, public/css/** | .ai/rules/frontend.md |
 | app/Http/Controllers/**, app/Http/Requests/**, routes/** | .ai/rules/http-layer.md |

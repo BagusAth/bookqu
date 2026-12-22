@@ -95,7 +95,7 @@ Home of the rule: FR-TEAM (D-011). This section is the page view of that rule.
 - **Manajer:** a team member who runs operations and configuration, without money, plan or team management.
 - **Kasir:** a team member at the counter: today's bookings, walk-ins, customers, without revenue figures.
 
-The number of team accounts per plan follows D-017: Small 0, Medium 2, Pro 10.
+The number of team accounts per plan and which roles exist follows `product.md` §7 (D-032): Basic none, Basic+ 2 Kasir, Premium Kasir and Manajer without a limit.
 
 ### 5.2 Matrix
 
@@ -103,6 +103,7 @@ The number of team accounts per plan follows D-017: Small 0, Medium 2, Pro 10.
 |---|---|---|---|
 | Beranda, Kalender, Booking, Pelanggan | ✓ | ✓ | ✓ without revenue figures |
 | Record walk-in, mark complete, mark no-show, reschedule | ✓ | ✓ | ✓ |
+| Mark a booking "Lunas", send a reminder | ✓ | ✓ | ✓ |
 | Cancel a booking, decide a refund request | ✓ | ✓ | request cancellation only; Pemilik or Manajer decides |
 | Layanan, Unit, Jam Buka & Harga | ✓ | ✓ | — |
 | Halaman Booking, Promo, Ulasan | ✓ | ✓ | — |
@@ -126,21 +127,29 @@ Every create, change and state action records the user and role ("Walk-in dicata
 
 ## 6. Plans
 
-Home of the rule: `product.md` §7 (D-017). Entitlement is decided only by `EntitlementRules` (INV-SUB-01). This table lists where each gate shows.
+Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `EntitlementRules` (INV-SUB-01). This table lists where each gate shows.
 
-| Feature | Small | Medium | Pro | Where |
+**Reading older text in this document:** "Medium and up" now means Basic+ and Premium, "Pro" means Premium (units: Basic+ and up), and "Small" means Basic.
+
+| Feature | Basic | Basic+ | Premium | Where |
 |---|---|---|---|---|
-| Core pages (Beranda, Kalender, Booking, Pelanggan, Ulasan, Jam Buka & Harga, Pembayaran, Pengaturan, Paket & Tagihan, Bantuan) | ✓ | ✓ | ✓ | — |
+| Core pages (Beranda, Kalender, Booking, Jam Buka & Harga, Pembayaran, Pengaturan, Paket & Tagihan, Bantuan) | ✓ | ✓ | ✓ | — |
 | Booking page look, gallery, link, QR, promotion materials | ✓ | ✓ | ✓ | Halaman Booking (D-009, D-010) |
 | Services | 5 | unlimited | unlimited | Layanan, usage meter |
-| Bookings per month | 300 | 500 | unlimited | Beranda banner, Paket & Tagihan |
-| Laporan and export (Laporan, Booking list export) | blurred preview | ✓ | ✓ | Laporan, Booking |
+| Online bookings per month | 50 | unlimited | unlimited | Beranda banner, Paket & Tagihan, booking page |
+| Bookable staff | 1 | 3 | 10 | Layanan → Staf, booking page |
+| Pelanggan, Ulasan | — | ✓ | ✓ | menu with a lock |
+| Money cards, weekly comparison | — | ✓ | ✓ | Beranda |
+| Laporan and export | blurred preview | ✓ | ✓ | Laporan, Booking |
+| Reports per staff member | — | — | ✓ | Laporan → Staf |
 | Promo and add-on | — | ✓ | ✓ | Promo, Layanan → Add-on, checkout (D-015) |
-| Team accounts | 0 | 2 | 10 | Pengaturan → Tim (D-011) |
-| Unit | — | — | ✓ | Unit, Layanan field, Kalender filter (D-012) |
+| Unit | — | ✓ | ✓ | Unit, Layanan field, Kalender filter (D-012) |
+| Bulk and automatic completion, weekly summary | — | ✓ | ✓ | Booking, Pengaturan |
+| Kasir accounts | — | 2 | unlimited | Pengaturan → Tim (D-011) |
+| Manajer accounts | — | — | unlimited | Pengaturan → Tim (D-011) |
+| Google Calendar, Google Analytics, Meta Pixel | — | ✓ | ✓ | Pengaturan → Integrasi (D-019) |
 | Landing page and custom domain | — | — | ✓ | Halaman Booking (D-005) |
 | API and webhooks | — | — | ✓ | Pengaturan → Integrasi (D-019) |
-| Other integrations | ✓ | ✓ | ✓ | Pengaturan → Integrasi (D-019) |
 
 ## 7. Entity homes
 
@@ -212,7 +221,7 @@ Home of the rule: `product.md` §7 (D-017). Entitlement is decided only by `Enti
   2. **Today in four figures:**
      - bookings today (online and walk-in);
      - waiting for payment;
-     - revenue today from payments (hidden for Kasir);
+     - revenue today from payments, before fees (hidden for Kasir);
      - slot occupancy today.
   3. **Perlu tindakan.** A list with counts. Each item links to its place:
      - refund requests waiting for a decision (D-001);
@@ -317,17 +326,21 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **customer:** name, phone with a WhatsApp link, email, link to the customer panel;
   - **payment:**
     - status, method, amount paid;
+    - for the Pemilik, the fees taken and what entered the balance (SingaPay fee, platform fee, "Masuk saldo");
     - breakdown of base price, add-ons and promo discount;
     - paid at;
     - deadline while pending;
     - refund status and amount;
   - the customer's note;
+  - the staff member, when the booking has one;
   - for walk-ins, the payment method (`cash`, `transfer`, `manual`, `qris`);
   - **history:** every event with actor (§5.3): created, paid, rescheduled from/to with price difference (D-006), refund requested/decided, cancelled with reason, completed, no-show.
 - **Actions.** Only actions that `BookingState::canTransition` allows for the current state are shown. None is offered while an online payment is open (BQ-087).
 
   | Action | Shown when | Behaviour |
   |---|---|---|
+  | Lunas (tunai or transfer bank) | `pending`, and the payment has no online provider | Records the payment at the business; no fee, no balance credit. While an online payment waits it is refused. After it ended the panel tells the team to record a walk-in (FR-SUB-017, ADR-0023) |
+  | Kirim pengingat | `pending` or `paid`, session in the future, valid phone number | In the customer section. Opens the owner's own WhatsApp with a prepared message (business, service, date, time, location); BookQu sends nothing and the message holds no link |
   | Tandai selesai | `paid` and the session has started | → `completed` |
   | Tandai tidak datang | `paid` and the session has ended | → `no_show`; no refund |
   | Pindah jadwal | `paid`, session in the future | Slot picker of the same service. Shows the price difference of the new slot and records it. Owner may pick any slot (D-006) |
@@ -408,7 +421,13 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 - **Tab Add-on:**
   - **List:** name, description, price, stock (number or unlimited), linked services, active, sold count.
   - **Behaviour:** customers choose add-ons while booking. Stock decreases only when a booking is paid.
-- **Not here:** slots, slot prices and opening hours (Jam Buka & Harga); staff as service providers (removed, D-011).
+- **Tab Staf** (D-032 points 5, 9, 13 and 15; every plan, number of active staff limited by plan):
+  - **List:** name, services, working hours, state ("Bisa dibooking", "Di luar batas paket", "Nonaktif"), in the owner's order; "1 dari 3 staf aktif".
+  - **Actions:** add, edit, activate or deactivate, "Jadikan urutan pertama", delete (only without bookings).
+  - **Form fields:** name (required, up to 100), services, working hours (follow every open slot, or one time range per weekday), photo from the gallery, active.
+  - **Notices:** services nobody can serve now, and services whose capacity is smaller than their number of staff.
+  - **Rule:** a staff member serves one booking at a time across all services. A service without staff works as before.
+- **Not here:** slots, slot prices and opening hours (Jam Buka & Harga); team accounts (Pengaturan → Tim).
 - **Empty states:** the first-service guide continues to Jam Buka & Harga after saving.
 - **Source:**
   - inventory §2.5: services use `owner.services.*`. The old `/owner/programs` bookmark redirects to Layanan.
@@ -423,6 +442,9 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **AC-LYN-03:** Changing price or duration does not change existing bookings or their amounts.
   - **AC-LYN-04:** The Add-on tab and the add-on field are refused below Medium.
   - **AC-LYN-05:** An add-on with stock 0 cannot be chosen at checkout. An unlimited add-on never runs out.
+  - **AC-LYN-06:** Adding or activating a staff member above the plan limit is refused on the server; staff already above it are kept.
+  - **AC-LYN-07:** On a smaller plan only the first active staff in the owner's order can be booked, existing bookings stay, and an upgrade brings everyone back without a change by the owner.
+  - **AC-LYN-08:** One staff member cannot get two bookings that overlap in time, also for different services, at checkout, walk-in and reschedule.
 
 ### 8.7 Unit
 
@@ -499,7 +521,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - three ready-made templates (D-028): Modern (pill, elevated, Plus Jakarta Sans), Rapi (rounded, outline, Inter), Tegas (square, soft, Outfit); choosing one fills button style, card style and font, the owner still saves, and the label shows the matching template or "Kustom";
   - logo, cover image, theme colour;
   - button style (pill, rounded, square), card style (elevated, outline, soft), font;
-  - description;
+  - the description is shown in the preview and edited in Pengaturan → Profil Bisnis;
   - live phone-sized preview built from the customer page components.
 - **Section Galeri media:**
   - all images of the business: upload (image up to 10 MB), title, category (`logo`, `cover`, `service`, `gallery`, `other`), delete;
@@ -583,9 +605,9 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - available balance, in process, total withdrawn;
   - successful, waiting, failed and refunded payments;
   - latest transactions.
-- **Tab Transaksi:** every customer payment with order id, time, customer, service, amount, method, status, and refund amount if any.
+- **Tab Transaksi:** every customer payment with order id, time, customer, service, amount paid by the customer, method, status, and refund amount if any. Below the amount: SingaPay fee, platform fee and what entered the balance.
 - **Tab Saldo & Pencairan:**
-  - **balance ledger:** every movement (booking payment in, refund out, payout out), with date, booking code and amount;
+  - **balance ledger:** every movement (booking payment in, refund out, payout out), with date, booking code and amount after fees; a payment row also names the amount paid and the fees;
   - **payout history:** paginated 15 per page; status as seen by the owner (Pending, Berhasil, Gagal) with stages diajukan → disetujui → ditransfer; rejection reason; transfer proof download;
   - **request dialog:**
     - steps: amount, then account, then confirmation;
@@ -598,7 +620,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - an account used by a payout in progress cannot be deleted.
 - **Tab Pengaturan:** explains how payments work. This tab has nothing to configure:
   - payments are processed by BookQu (QRIS, virtual account, e-wallet);
-  - platform fee 0%;
+  - SingaPay fee 0.7% and the platform fee of the plan (Rp1.000 on Basic), taken from the balance; who pays them on a refund;
   - payment deadline;
   - the refund rules of the business (read from Kebijakan Booking).
 - **Not here:** payment gateway selection or credentials (removed, D-016); revenue charts (Laporan).
@@ -629,6 +651,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - utilisation per unit (Pro).
 - **Tab Layanan:** ranking by bookings and revenue.
 - **Tab Pelanggan:** new versus returning customers; promo usage (Medium and up); **Belum jadi membayar** (C-11): bookings in the period whose payment the system closed as `gagal`, without an owner cancellation or a later paid booking by the same customer, newest first, each with a WhatsApp link.
+- **Tab Staf** (Premium, D-032 point 6): completed bookings, net revenue and occupancy per staff member. Money and bookings without a staff member are one row, "Tanpa staf". Below Premium the tab shows the upgrade prompt.
 - **Actions:** CSV export per tab. Formula-safe, refused below Medium, and computed without double counting (BQ-111).
 - **Not here:** today's operations (Beranda), individual bookings (Booking).
 - **Source:** inventory §2.12 (analytics, export), §2.13 (schedule report, export), and the charts removed from the dashboard (§2.1).
@@ -638,6 +661,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **AC-LAP-02:** A booking is counted once, even when it has several slots.
   - **AC-LAP-03:** Export and data routes are refused below Medium.
   - **AC-LAP-04:** The figures for one period are the same on every tab.
+  - **AC-LAP-05:** Below Premium no figure per staff member is read, and the Staf export is refused.
 
 ### 8.14 Pengaturan
 
@@ -731,7 +755,7 @@ Built once (epic E1) and used by every page above.
 | Tabs | Layanan, Jam Buka & Harga, Pembayaran, Laporan, Pengaturan, Booking | State in the URL |
 | Booking panel (§8.4) | Beranda, Kalender, Booking, Pelanggan, search, notifications | Rule 3 |
 | Customer panel (§8.5) | Pelanggan, booking panel, search | Rule 3 |
-| Walk-in form | + Booking, Kalender, Pelanggan | One server action (FR-BOOKING-010). Fields: slot, name (required, up to 150), phone (required, up to 30), email, note (up to 500), payment method (`cash`, `transfer`, `manual`, `qris`), participants, add-ons |
+| Walk-in form | + Booking, Kalender, Pelanggan | One server action (FR-BOOKING-010). Fields: slot, name (required, up to 150), phone (required, up to 30), email, note (up to 500), payment method (`cash`, `transfer`, `manual`, `qris`), participants, staff member (when the service has staff; empty means anyone who is free), add-ons |
 | Status badges (booking, payment, payout, refund) | everywhere | One label and colour per state |
 | Upgrade prompt | every plan-gated feature (§6) | Rule 6 |
 | Gallery image picker | Layanan, Unit, Halaman Booking | One gallery per business |
@@ -838,28 +862,29 @@ The one feature deliberately dropped is "Salin URL" for assets, because images a
 | Removed | Reason |
 |---|---|
 | Payment gateway selection and stored Midtrans credentials | D-016. The credentials are deleted from storage, not only hidden (inventory §5) |
-| Staff as service providers: staff fields, shifts, `staff_ids[]` on services | D-011. Existing staff rows are archived, and owners invite team members again (inventory §5) |
+| Staff as service providers in their old form: staff fields, shifts, `staff_ids[]` on services | D-011. Bookable staff came back in a new form with D-032 (§8.6 Tab Staf). Existing staff rows are archived, and owners invite team members again (inventory §5) |
 | Bulk price adjustment panel on Schedule | No backend |
 | Old withdrawal form on the payment settings page | Replaced by BQ-123 to BQ-125 |
 | Duplicate routes (`owner.programs.*`, `owner.settings.payment-setting`) | One path per page (§10.2) |
 | "Salin URL" in assets | §11.2 |
 
-## 12. When the subscription has ended (D-002)
+## 12. When the paid period has ended (D-002, amended by D-032)
 
-Applies to every page from the moment the trial or paid period ends, until a new payment succeeds:
+The business continues on Basic from the moment the trial or paid period ends. Nothing is closed and nothing is deleted.
 
 | Area | Behaviour |
 |---|---|
-| Sign-in, Beranda, Kalender, Booking, Pelanggan, Ulasan, Pembayaran, Notifikasi, Bantuan | Available. Existing bookings can be completed, rescheduled, cancelled and refunded |
-| Creating anything new: services, slots, units, promos, team members, walk-ins, + Booking | Refused on the server; buttons show the "Paket berakhir" prompt |
-| Paket & Tagihan | Available; the main call to action on Beranda |
-| Public booking page | Shown, without booking buttons: "Bisnis ini belum menerima booking online saat ini." |
-| Paid bookings | Served as usual |
-| Reminders | 3 days and 1 day before the end, and on the day it ends (in-app and email) |
+| Every page of Basic | Works as usual, including walk-ins, new slots and the public booking page |
+| Features above Basic | Shown with a lock and refused on the server; their content stays stored and returns with the plan |
+| Services above 5, team accounts, staff above 1 | Kept. Services keep working, only adding is refused. Team accounts and extra staff are paused |
+| Online bookings | 50 each calendar month. The owner is told at 40 and at 50; walk-ins never count |
+| Public booking page | Carries the "Dibuat dengan BookQu" badge |
+| Reminders | 7, 3 and 1 days before the end (in-app and email) |
 
 Acceptance criteria:
-- **AC-END-01:** Every create route listed above is refused for an ended subscription, while the listed available routes keep working.
-- **AC-END-02:** The storefront refuses checkout for an ended subscription, and shows the neutral message.
+- **AC-END-01:** After the end, every address above Basic is refused on the server, and every page of Basic keeps working.
+- **AC-END-02:** The storefront keeps taking bookings within the monthly quota, and shows a neutral message once it is full.
+- **AC-END-03:** Buying a plan again brings back every paused account, staff member and setting without re-entering anything.
 
 ## 13. Build order
 

@@ -5,6 +5,7 @@ namespace Tests\Feature\Subscription;
 use App\Actions\Booking\ValidateBookingDate;
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Domain\Subscription\EntitlementRules;
+use App\Models\Booking;
 use App\Models\Plan;
 use App\Models\Service;
 use App\Models\Subscription;
@@ -20,7 +21,7 @@ class ExpiredEntitlementTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_expired_and_missing_subscriptions_cannot_create_or_keep_unlimited_entitlements(): void
+    public function test_expired_and_missing_subscriptions_fall_back_to_basic(): void
     {
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
         $plan = new Plan(['namapaket' => 'pro', 'isunlimited' => true]);
@@ -31,13 +32,13 @@ class ExpiredEntitlementTest extends TestCase
         $missingPlan = new Subscription(['status' => 'active']);
         $missingPlan->setRelation('plan', null);
         foreach ([$trial, $paid, null, $missingPlan] as $subscription) {
+            $this->assertSame('basic', EntitlementRules::planKey($subscription));
             $this->assertFalse(EntitlementRules::canAccessFeature($subscription, 'analytics')['allowed']);
-            $this->assertFalse(EntitlementRules::canCreateBooking($subscription, 0)['allowed']);
-            $this->assertFalse(EntitlementRules::canCreateService($subscription, 0)['allowed']);
-            $this->assertFalse(EntitlementRules::canCreateStaff($subscription, 0)['allowed']);
-            $this->assertFalse(EntitlementRules::isUnlimitedBooking($subscription));
-            $this->assertFalse(EntitlementRules::isUnlimitedServices($subscription));
-            $this->assertFalse(EntitlementRules::isUnlimitedStaff($subscription));
+            $this->assertTrue(EntitlementRules::canCreateBooking($subscription, 49)['allowed']);
+            $this->assertFalse(EntitlementRules::canCreateBooking($subscription, 50)['allowed']);
+            $this->assertSame(1, EntitlementRules::staffLimit($subscription));
+            $this->assertSame(0, EntitlementRules::teamLimit($subscription));
+            $this->assertSame(1000, EntitlementRules::platformFee($subscription));
         }
     }
 
@@ -46,10 +47,10 @@ class ExpiredEntitlementTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
         $subscription = new Subscription(['status' => 'trial', 'trial_berakhir' => now()->subDay()]);
         $subscription->setRelation('plan', new Plan(['namapaket' => 'pro']));
-        $this->assertFalse(EntitlementRules::isPro($subscription));
+        $this->assertFalse(EntitlementRules::hasPaidPlan($subscription));
         $this->assertFalse(EntitlementRules::canAccessFeature($subscription, 'analytics')['allowed']);
         $subscription->trial_berakhir = now()->addDay();
-        $this->assertTrue(EntitlementRules::isPro($subscription));
+        $this->assertTrue(EntitlementRules::hasPaidPlan($subscription));
         $this->assertTrue(EntitlementRules::canAccessFeature($subscription, 'analytics')['allowed']);
     }
 
@@ -60,23 +61,23 @@ class ExpiredEntitlementTest extends TestCase
         $tenant = Tenant::factory()->create(['iduser' => $owner->id]);
         $subscription = app(CreateTrialSubscription::class)->execute($tenant);
         $subscription->update(['trial_berakhir' => now()->subDay()]);
-        $this->actingAs($owner)->get('/owner/dashboard')->assertOk()->assertSee('Langganan telah berakhir');
+        $this->actingAs($owner)->get('/owner/dashboard')->assertOk()->assertSee('memakai paket Basic');
         $this->get('/owner/subscription')->assertOk();
     }
 
-    public function test_expired_storefront_refuses_a_date_with_a_neutral_message(): void
+    public function test_basic_refuses_an_online_booking_above_the_monthly_quota_and_points_to_whatsapp(): void
     {
         $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
+        config(['plans.basic.limits.bookings' => 1]);
         $tenant = Tenant::factory()->create();
         $service = Service::factory()->create(['idtenant' => $tenant->id]);
-        $subscription = app(CreateTrialSubscription::class)->execute($tenant);
-        $subscription->update(['trial_berakhir' => now()->subDay()]);
+        Booking::factory()->create(['idtenant' => $tenant->id, 'idlayanan' => $service->id, 'status' => 'paid']);
         app(TenantContext::class)->setTenantId($tenant->id);
         try {
             app(ValidateBookingDate::class)->execute($tenant, $service, '2026-11-05');
-            $this->fail('Expired business accepted a booking date.');
+            $this->fail('A business above its quota accepted a booking date.');
         } catch (ValidationException $exception) {
-            $this->assertSame(['Bisnis ini belum menerima booking online saat ini.'], $exception->errors()['tanggal']);
+            $this->assertStringContainsString('WhatsApp', $exception->errors()['tanggal'][0]);
         }
     }
 }

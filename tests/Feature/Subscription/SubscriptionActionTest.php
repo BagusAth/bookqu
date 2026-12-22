@@ -40,7 +40,7 @@ class SubscriptionActionTest extends TestCase
         $this->assertEquals(SubscriptionState::STATUS_TRIAL, $subscription->status);
         $this->assertEquals($tenant->id, $subscription->idtenant);
         $this->assertNotNull($subscription->trial_berakhir);
-        $this->assertEquals(PlanCapability::PLAN_PRO, $subscription->plan->namapaket);
+        $this->assertEquals(PlanCapability::PREMIUM, $subscription->plan->namapaket);
     }
 
     public function test_activate_subscription_action_is_idempotent(): void
@@ -157,10 +157,10 @@ class SubscriptionActionTest extends TestCase
         $this->actingAs($owner);
         session(['current_tenant_id' => $tenant->id]);
 
-        $this->get('/owner/analytics')->assertOk()->assertSee('Laporan tersedia di paket Medium');
+        $this->get('/owner/analytics')->assertOk()->assertSee('Laporan tersedia di paket Basic+');
         $response = $this->get('/owner/analytics/export');
         $response->assertRedirect(route('owner.subscription'));
-        $response->assertSessionHas('error', 'Langganan Anda telah habis, mohon perpanjang.');
+        $response->assertSessionHas('error', 'Fitur ini tersedia mulai paket Basic+.');
     }
 
     public function test_tenant_isolation_on_subscription_checkout_payment(): void

@@ -19,6 +19,8 @@ class OperationsReadinessTest extends TestCase
         $events = app(Schedule::class)->events();
         Artisan::shouldReceive('call')->once()->with('app:check-expired-subscriptions')->andReturn(0);
         Artisan::shouldReceive('call')->once()->with('bookings:expire-payments')->andReturn(0);
+        // BQ-181: announced subscribers move to their new plan.
+        Artisan::shouldReceive('call')->once()->with('plans:apply-change')->andReturn(0);
         Artisan::shouldReceive('call')->once()->with('refunds:remind-open')->andReturn(0);
         // BQ-154: every custom domain is re-checked hourly.
         Artisan::shouldReceive('call')->once()->with('domains:check')->andReturn(0);
@@ -46,7 +48,7 @@ class OperationsReadinessTest extends TestCase
      */
     public function test_overlap_locks_expire_before_the_next_run_is_due(): void
     {
-        $maxMinutes = ['* * * * *' => 10, '0 * * * *' => 50, '0 0 * * *' => 120, '0 1 * * *' => 120, '0 7 * * 1' => 120];
+        $maxMinutes = ['* * * * *' => 10, '0 * * * *' => 50, '0 0 * * *' => 120, '10 0 * * *' => 120, '0 1 * * *' => 120, '0 7 * * 1' => 120];
 
         foreach (app(Schedule::class)->events() as $event) {
             if (! $event->withoutOverlapping) {

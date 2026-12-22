@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Schedule;
 
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\StaffRoster;
 use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
@@ -50,9 +51,10 @@ class AvailabilityRules
      * Why a schedule slot cannot be booked now, or null when it can (ADR-0005 decision 1).
      * Checks, in order: ownership and requested date (when given), slot status, closed
      * date, past time, service and fulfillment eligibility, room for the participants
-     * (capacity, ADR-0017), unit conflicts (FR-UNIT-003).
+     * (capacity, ADR-0017), unit conflicts (FR-UNIT-003), a free staff member (D-032 point 9).
      *
      * @param  ?array<string, list<array{0: Carbon, 1: Carbon, 2: int}>>  $unitBusy  Preloaded read-only listing data; locked claims use live queries.
+     * @param  ?StaffRoster  $staff  Preloaded roster, or the one of the chosen staff member; null reads the service's roster.
      */
     public static function refusal(
         Schedule $schedule,
@@ -65,6 +67,7 @@ class AvailabilityRules
         ?int $seatsTaken = null,
         ?array $unitBusy = null,
         ?bool $dateBlocked = null,
+        ?StaffRoster $staff = null,
     ): ?SlotRefusal {
         $now = $now ? Carbon::instance($now) : Carbon::now('Asia/Jakarta');
 
@@ -113,6 +116,11 @@ class AvailabilityRules
             : BookingRules::slotHitsBusyUnit($unitBusy, (int) $schedule->id, $slotDate, (string) $schedule->jam_mulai, (string) $schedule->jam_selesai);
         if ($unitConflict) {
             return SlotRefusal::UnitBusy;
+        }
+
+        $staff ??= StaffRoster::forService((int) $schedule->idtenant, (int) $schedule->idlayanan, $slotDate, $slotDate, $excludeBookingId);
+        if (! $staff->canServe($slotDate, (string) $schedule->jam_mulai, (string) $schedule->jam_selesai)) {
+            return SlotRefusal::StaffBusy;
         }
 
         return null;

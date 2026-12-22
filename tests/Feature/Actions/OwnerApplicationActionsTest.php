@@ -25,11 +25,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 class OwnerApplicationActionsTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     protected User $user;
 
@@ -142,6 +143,7 @@ class OwnerApplicationActionsTest extends TestCase
     public function test_get_beranda_action(): void
     {
         // BQ-136: Beranda (owner-portal.md §8.1) replaced the old dashboard overview.
+        $this->givePlan($this->tenant);
         $action = app(GetBeranda::class);
 
         $page = $action->execute($this->tenant, $this->tenant->user);

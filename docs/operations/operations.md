@@ -188,7 +188,7 @@ Protect data integrity first, then restore service. Never "fix" an incident by c
 
 | Incident | Check, in order |
 |---|---|
-| Double booking, slot stuck, booking cancelled unexpectedly | booking → schedule → payment → tenant → logs → concurrent requests → availability cache |
+| Double booking, slot stuck, booking cancelled unexpectedly | booking → schedule → payment → tenant → logs → concurrent requests |
 | Payment says paid but booking is not (or the reverse) | payment record → `provider` + `order_id`/`external_id` → provider dashboard → webhook log → booking states → refund |
 | Queue not processing | `QUEUE_CONNECTION` → `jobs` / `failed_jobs` tables → worker cron → logs |
 | Stale availability | cache keys `tenant:{id}:service:{id}:…` → missing invalidation → source query; clearing cache is diagnosis, not the fix |

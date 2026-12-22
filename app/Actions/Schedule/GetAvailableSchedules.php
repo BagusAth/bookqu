@@ -7,6 +7,7 @@ namespace App\Actions\Schedule;
 use App\Actions\Booking\QuoteReschedule;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingTimeRange;
+use App\Domain\Booking\StaffRoster;
 use App\Domain\Schedule\AvailabilityRules;
 use App\Domain\Schedule\PriceRules;
 use App\Domain\Schedule\SlotPricing;
@@ -16,20 +17,14 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\Rupiah;
-use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class GetAvailableSchedules
 {
-    public function __construct(
-        protected ScheduleAvailabilityCache $availabilityCache
-    ) {}
-
     /**
      * Get 30-day availability payload for date selection.
      *
@@ -39,7 +34,8 @@ class GetAvailableSchedules
         Tenant $tenant,
         Service $service,
         ?Carbon $minDate = null,
-        ?Carbon $maxDate = null
+        ?Carbon $maxDate = null,
+        ?int $staffId = null,
     ): array {
         $wib = 'Asia/Jakarta';
         $nowWib = Carbon::now($wib);
@@ -48,8 +44,6 @@ class GetAvailableSchedules
 
         $todayStr = $minDate->toDateString();
         $nowTimeStr = $nowWib->format('H:i');
-
-        $cacheKey = $this->availabilityCache->getAvailabilityCacheKey((int) $tenant->id, (int) $service->id);
 
         $loadDates = function () use ($tenant, $service, $minDate, $maxDate, $todayStr, $nowTimeStr): array {
             $rows = $this->countPerDate(
@@ -84,11 +78,12 @@ class GetAvailableSchedules
         };
 
         $usesUnits = BookingRules::activeUnitIds((int) $tenant->id, (int) $service->id) !== [];
-        if (! BookingRules::hasSlotPolicy($tenant) && ! $usesUnits) {
-            return Cache::remember($cacheKey, now()->addSeconds(60), $loadDates);
+        $staff = StaffRoster::forService((int) $tenant->id, (int) $service->id, $minDate->toDateString(), $maxDate->toDateString(), staffId: $staffId);
+        if (! BookingRules::hasSlotPolicy($tenant) && ! $usesUnits && ! $staff->required) {
+            return $loadDates();
         }
 
-        // Booking policy and shared units need each slot evaluated; the counts come from the same
+        // Booking policy, shared units and staff need each slot evaluated; the counts come from the same
         // rules the time selection uses.
         $dates = $loadDates();
         $counts = [];
@@ -104,7 +99,8 @@ class GetAvailableSchedules
             $date = Carbon::parse($slot->tanggal)->toDateString();
             if (Carbon::parse($date.' '.$slot->jam_mulai, $wib)->gt($nowWib)
                 && (! $hasPolicy || BookingRules::slotAllowedByPolicy($tenant, $date, $slot->jam_mulai, $slot->jam_selesai, $nowWib, $occupied))
-                && ! BookingRules::slotHitsBusyUnit($unitBusy, (int) $slot->id, $date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)) {
+                && ! BookingRules::slotHitsBusyUnit($unitBusy, (int) $slot->id, $date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)
+                && $staff->canServe($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)) {
                 $counts[$date] = ($counts[$date] ?? 0) + 1;
             }
         }
@@ -121,10 +117,11 @@ class GetAvailableSchedules
      *
      * @param  string  $date  (Y-m-d)
      */
-    public function countAvailableSlotsOnDate(Tenant $tenant, Service $service, string $date): int
+    public function countAvailableSlotsOnDate(Tenant $tenant, Service $service, string $date, ?int $staffId = null): int
     {
-        if (BookingRules::hasSlotPolicy($tenant) || BookingRules::activeUnitIds((int) $tenant->id, (int) $service->id) !== []) {
-            return count(array_filter($this->getTimeSlots($tenant, $service, $date), fn (array $slot) => $slot['is_available']));
+        if (BookingRules::hasSlotPolicy($tenant) || BookingRules::activeUnitIds((int) $tenant->id, (int) $service->id) !== []
+            || StaffRoster::forService((int) $tenant->id, (int) $service->id, $date, $date, staffId: $staffId)->required) {
+            return count(array_filter($this->getTimeSlots($tenant, $service, $date, $staffId), fn (array $slot) => $slot['is_available']));
         }
 
         $wib = 'Asia/Jakarta';
@@ -151,44 +148,40 @@ class GetAvailableSchedules
      * Get time slots payload for customer time selection on a specific date.
      *
      * @param  string  $date  (Y-m-d)
+     * @param  ?int  $staffId  only times this person is free; null means anyone (D-032 point 5)
      */
-    public function getTimeSlots(Tenant $tenant, Service $service, string $date): array
+    public function getTimeSlots(Tenant $tenant, Service $service, string $date, ?int $staffId = null): array
     {
         $dateStr = Carbon::parse($date)->toDateString();
-        $cacheKey = $this->availabilityCache->getSchedulesCacheKey((int) $tenant->id, (int) $service->id, $dateStr);
-
-        $scheduleRows = Cache::remember($cacheKey, now()->addSeconds(300), function () use ($tenant, $service, $dateStr) {
-            [$seatsTaken, $seatBindings] = BookingRules::seatsTakenSql();
-
-            return DB::table('schedules')
-                ->join('services', 'services.id', '=', 'schedules.idlayanan')
-                ->where('schedules.idtenant', $tenant->id)
-                ->where('schedules.idlayanan', $service->id)
-                ->where('schedules.status', 'tersedia')
-                ->whereDate('schedules.tanggal', $dateStr)
-                ->orderBy('schedules.jam_mulai')
-                ->select([
-                    'schedules.id',
-                    'schedules.jam_mulai',
-                    'schedules.jam_selesai',
-                    'schedules.tanggal',
-                    'schedules.harga_override',
-                    'services.kapasitas',
-                ])
-                ->selectRaw("{$seatsTaken} as seats_taken", $seatBindings)
-                ->get()
-                ->map(function ($row) {
-                    return [
-                        'id' => (int) $row->id,
-                        'jam_mulai' => $row->jam_mulai,
-                        'jam_selesai' => $row->jam_selesai,
-                        'tanggal' => $row->tanggal,
-                        'harga_override' => $row->harga_override !== null ? (float) $row->harga_override : null,
-                        'seats_left' => max(0, BookingRules::capacityFrom($row->kapasitas) - (int) $row->seats_taken),
-                    ];
-                })
-                ->all();
-        });
+        [$seatsTaken, $seatBindings] = BookingRules::seatsTakenSql();
+        $scheduleRows = DB::table('schedules')
+            ->join('services', 'services.id', '=', 'schedules.idlayanan')
+            ->where('schedules.idtenant', $tenant->id)
+            ->where('schedules.idlayanan', $service->id)
+            ->where('schedules.status', 'tersedia')
+            ->whereDate('schedules.tanggal', $dateStr)
+            ->orderBy('schedules.jam_mulai')
+            ->select([
+                'schedules.id',
+                'schedules.jam_mulai',
+                'schedules.jam_selesai',
+                'schedules.tanggal',
+                'schedules.harga_override',
+                'services.kapasitas',
+            ])
+            ->selectRaw("{$seatsTaken} as seats_taken", $seatBindings)
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'id' => (int) $row->id,
+                    'jam_mulai' => $row->jam_mulai,
+                    'jam_selesai' => $row->jam_selesai,
+                    'tanggal' => $row->tanggal,
+                    'harga_override' => $row->harga_override !== null ? (float) $row->harga_override : null,
+                    'seats_left' => max(0, BookingRules::capacityFrom($row->kapasitas) - (int) $row->seats_taken),
+                ];
+            })
+            ->all();
 
         $wib = 'Asia/Jakarta';
         $nowWib = Carbon::now($wib);
@@ -200,10 +193,10 @@ class GetAvailableSchedules
             ? BookingRules::occupiedRanges($tenant, $service->id, $dateStr, $dateStr) : [];
 
         $priceRules = PriceRules::forTenant($tenant, $dateStr, $dateStr);
-        // Outside the cache: another service's booking on a shared unit does not clear this cache.
         $unitBusy = BookingRules::unitBusyRanges((int) $tenant->id, (int) $service->id, $dateStr, $dateStr);
+        $staff = StaffRoster::forService((int) $tenant->id, (int) $service->id, $dateStr, $dateStr, staffId: $staffId);
 
-        return collect($scheduleRows)->map(function (array $row) use ($isToday, $isPastDate, $nowWib, $dateStr, $wib, $service, $tenant, $occupied, $priceRules, $unitBusy) {
+        return collect($scheduleRows)->map(function (array $row) use ($isToday, $isPastDate, $nowWib, $dateStr, $wib, $service, $tenant, $occupied, $priceRules, $unitBusy, $staff) {
             $slotDateTime = Carbon::parse($dateStr.' '.$row['jam_mulai'], $wib);
             $hour = (int) $slotDateTime->format('H');
             $session = 'evening';
@@ -218,6 +211,7 @@ class GetAvailableSchedules
             $isBooked = $row['seats_left'] < 1
                 || BookingRules::slotHitsBusyUnit($unitBusy, $row['id'], $dateStr, (string) $row['jam_mulai'], (string) $row['jam_selesai']);
             $isAvailable = ! $isPast && ! $isBooked
+                && $staff->canServe($dateStr, (string) $row['jam_mulai'], (string) $row['jam_selesai'])
                 && (! BookingRules::hasSlotPolicy($tenant)
                     || BookingRules::slotAllowedByPolicy($tenant, $dateStr, $row['jam_mulai'], $row['jam_selesai'], $nowWib, $occupied));
             $slotPrice = SlotPricing::price($service, $dateStr, (string) $row['jam_mulai'], $row['harga_override'], $priceRules)['price'];
@@ -242,7 +236,7 @@ class GetAvailableSchedules
                 'detail' => match (true) {
                     $isBooked => 'Penuh',
                     ! $isAvailable => 'Tidak tersedia',
-                    (int) $service->kapasitas > 1 => 'Sisa '.$row['seats_left'].' tempat',
+                    (int) $service->kapasitas > 1 && ! $staff->required => 'Sisa '.$row['seats_left'].' tempat',
                     default => null,
                 },
                 'is_available' => $isAvailable,
@@ -265,6 +259,7 @@ class GetAvailableSchedules
         string $date,
         ?int $excludeBookingId = null,
         int $participants = 1,
+        ?StaffRoster $staff = null,
     ): Collection {
         [$seatsTaken, $bindings] = BookingRules::seatsTakenSql(excludeBookingId: $excludeBookingId);
         $slots = app(TenantContext::class)->run((int) $tenant->id, fn (): Collection => Schedule::with('layanan')
@@ -278,12 +273,13 @@ class GetAvailableSchedules
             ->get());
 
         $unitBusy = BookingRules::unitBusyRanges((int) $tenant->id, $serviceId, $date, $date, $excludeBookingId);
+        $staff ??= StaffRoster::forService((int) $tenant->id, $serviceId, $date, $date, $excludeBookingId);
         $dateBlocked = AvailabilityRules::isDateBlocked((int) $tenant->id, $date);
 
-        return $slots->map(function ($slot) use ($excludeBookingId, $participants, $unitBusy, $dateBlocked) {
+        return $slots->map(function ($slot) use ($excludeBookingId, $participants, $unitBusy, $dateBlocked, $staff) {
             $service = $slot->layanan;
             $isAvailable = AvailabilityRules::refusal($slot, excludeBookingId: $excludeBookingId, participants: $participants,
-                seatsTaken: (int) $slot->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: $dateBlocked) === null;
+                seatsTaken: (int) $slot->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: $dateBlocked, staff: $staff) === null;
             $isCurrentSlot = (bool) $slot->getAttribute('current_booking');
 
             return [
@@ -293,6 +289,7 @@ class GetAvailableSchedules
                 'jam_selesai' => substr($slot->jam_selesai, 0, 5),
                 'is_available' => $isAvailable,
                 'is_current' => $isCurrentSlot,
+                'staff_ids' => $isAvailable ? $staff->freeFor(Carbon::parse($slot->tanggal)->toDateString(), (string) $slot->jam_mulai, (string) $slot->jam_selesai) : [],
                 'seats_left' => max(0, BookingRules::capacityFrom($service instanceof Service ? $service->kapasitas : null) - (int) $slot->getAttribute('seats_taken')),
             ];
         });
@@ -379,6 +376,7 @@ class GetAvailableSchedules
 
         $prices = app(QuoteReschedule::class)->execute($booking, $tenant, $service, $from, $schedules, $through);
         $unitBusy = BookingRules::unitBusyRanges($tenantId, $serviceId, $from, $through, $bookingId);
+        $staff = StaffRoster::forBooking($booking, $from, $through);
         $now = Carbon::now('Asia/Jakarta');
         $hasPolicy = BookingRules::hasSlotPolicy($tenant);
         $occupied = $hasPolicy && $tenant->booking_buffer_minutes > 0
@@ -392,7 +390,7 @@ class GetAvailableSchedules
 
             $schedule->setRelation('layanan', $service);
             $refusal = AvailabilityRules::refusal($schedule, $now, $bookingId, participants: $participants,
-                seatsTaken: (int) $schedule->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: false);
+                seatsTaken: (int) $schedule->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: false, staff: $staff);
             if ($refusal === null && $hasPolicy
                 && ! BookingRules::slotAllowedByPolicy($tenant, $date, (string) $schedule->jam_mulai, (string) $schedule->jam_selesai, $now, $occupied, newBooking: false)) {
                 $refusal = SlotRefusal::BookingPolicy;

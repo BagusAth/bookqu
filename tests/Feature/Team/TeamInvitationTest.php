@@ -12,11 +12,12 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 class TeamInvitationTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     public function test_activity_log_uses_indonesian_labels_and_local_time_for_known_and_unknown_events(): void
     {
@@ -41,7 +42,7 @@ class TeamInvitationTest extends TestCase
     public function test_outstanding_invitations_reserve_seats_and_only_the_owner_can_invite(): void
     {
         $this->travelTo(now()->startOfDay());
-        config(['modules.team' => 'released', 'plans.pro.team_limit' => 1]);
+        config(['modules.team' => 'released', 'plans.premium.team' => ['kasir' => 1, 'manajer' => 0]]);
         Queue::fake();
         $tenant = Tenant::factory()->create();
         app(CreateTrialSubscription::class)->execute($tenant);
@@ -97,7 +98,7 @@ class TeamInvitationTest extends TestCase
         $this->actingAs($tenant->user)->post('/owner/settings/team/invitations', ['email' => $invitee->email, 'role' => 'manajer'])->assertRedirect();
         $credential = $this->credential();
         $this->actingAs($invitee)->post('/auth/undangan-tim/buka', ['credential' => $credential])->assertStatus(303);
-        config(['plans.pro.team_limit' => 0]);
+        config(['plans.premium.team.manajer' => 0]);
         $this->postJson('/auth/undangan-tim/terima')->assertUnprocessable();
         $this->assertDatabaseMissing('tenant_members', ['iduser' => $invitee->id]);
         $this->travelTo(now()->addDay());
@@ -108,6 +109,7 @@ class TeamInvitationTest extends TestCase
     {
         $this->travelTo(now()->startOfDay());
         $tenant = Tenant::factory()->create();
+        $this->givePlan($tenant);
         $cashier = User::factory()->create(['role' => 'owner']);
         $manager = User::factory()->create(['role' => 'owner']);
         TenantMember::create(['idtenant' => $tenant->id, 'iduser' => $cashier->id, 'role' => 'kasir', 'accepted_at' => now()]);
@@ -142,6 +144,7 @@ class TeamInvitationTest extends TestCase
         $this->travelTo(now()->startOfDay());
         config(['modules.team' => 'released']);
         $tenant = Tenant::factory()->create();
+        $this->givePlan($tenant);
         $cashier = User::factory()->create(['role' => 'owner']);
         $manager = User::factory()->create(['role' => 'owner']);
         TenantMember::create(['idtenant' => $tenant->id, 'iduser' => $cashier->id, 'role' => 'kasir', 'accepted_at' => now()]);
@@ -185,6 +188,7 @@ class TeamInvitationTest extends TestCase
     {
         $this->travelTo(now()->startOfDay());
         $tenant = Tenant::factory()->create();
+        $this->givePlan($tenant);
         $cashier = User::factory()->create(['role' => 'owner']);
         TenantMember::create(['idtenant' => $tenant->id, 'iduser' => $cashier->id, 'role' => 'kasir', 'accepted_at' => now()]);
         $payment = Payment::factory()->create(['idtenant' => $tenant->id, 'status' => 'pending', 'provider' => 'singapay', 'tipe' => 'booking']);

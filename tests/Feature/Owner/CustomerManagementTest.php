@@ -10,11 +10,12 @@ use App\Models\Tenant;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 class CustomerManagementTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     protected User $ownerA;
 
@@ -70,6 +71,8 @@ class CustomerManagementTest extends TestCase
             'alamat' => 'Jl. Wijaya No. 5',
             'nomorhp' => '082222222222',
         ]);
+        $this->givePlan($this->tenantA);
+        $this->givePlan($this->tenantB);
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

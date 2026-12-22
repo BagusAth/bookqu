@@ -7,14 +7,12 @@ namespace App\Actions\Category;
 use App\Models\Category;
 use App\Models\Tenant;
 use App\Support\CategoryColor;
+use App\Support\ServiceCache;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Http\UploadedFile;
 
 class CreateCategory
 {
-    use ClearsBookingCache;
-
     /**
      * Create a category with its colour label, optional image and display order (FR-CATEGORY-001, FR-CATEGORY-006).
      *
@@ -34,7 +32,7 @@ class CreateCategory
             'is_active' => array_key_exists('is_active', $data) && $data['is_active'] !== null ? (bool) $data['is_active'] : true,
         ]);
 
-        $this->clearActiveServicesCache($tenant->id);
+        ServiceCache::forget($tenant->id);
 
         return $category;
     }

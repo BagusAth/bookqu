@@ -33,11 +33,11 @@ Automatic slots (FR-SCHEDULE-015, BQ-162): the nightly `slots:open-automatic` co
 
 ## Cache
 
-`tenant:{id}:service:{id}:availability:{min}:{max}`, `tenant:{id}:service:{id}:schedules:{date}`; cleared via `ClearsBookingCache::clearBookingAvailabilityCache` after booking mutations. A capacity change also clears the per-date keys of the service (`UpdateService`).
+None. Free slots depend on the clock and on holds that expire by themselves, so every read queries the database (ADR-0005 decision 8, BQ-075). A cached copy was no faster than the query.
 
 ## Invariants
 
-- **INV-SCH-01** — bookable only if `tersedia`, in the future, not blocked, service active with active fulfillment, with room for the participants, and no shared unit busy at that time.
+- **INV-SCH-01** — bookable only if `tersedia`, in the future, not blocked, service active with active fulfillment, with room for the participants, no shared unit busy at that time, and a free staff member when the service has staff (`StaffRoster`).
 
 ## Evidence
 
@@ -51,10 +51,9 @@ Functional: Implemented · Verification: Verified (whole suite on SQLite, MySQL 
 
 | Gap | Item |
 |---|---|
-| Availability cache keys and invalidation are still built by callers (`ClearsBookingCache`, `ScheduleAvailabilityCache`), not owned by the Slot bookability module (ADR-0005 decision 9) | BQ-075 |
 | Slots created before BQ-133 on weekends carry the weekend price as `harga_override`, so they ignore later rule changes until "Terapkan harga dasar" clears them | BQ-133 |
 
-Implemented decisions: [ADR-0005](../adr/ADR-0005-slot-bookability-module.md) (slot claims, BQ-012/BQ-069; cache ownership still open, BQ-075) and [ADR-0009](../adr/ADR-0009-pending-payment-lifetime.md) (hold derived from the payment deadline, BQ-071).
+Implemented decisions: [ADR-0005](../adr/ADR-0005-slot-bookability-module.md) (slot claims, BQ-012/BQ-069; no availability cache, BQ-075) and [ADR-0009](../adr/ADR-0009-pending-payment-lifetime.md) (hold derived from the payment deadline, BQ-071).
 
 BQ-107: bulk creation refuses past dates and caps a `rentang` at `BulkCreateSchedules::MAX_RANGE_DAYS` (90) after the start date; slots are inserted in one batch per day after one read of that day's existing slots. Deleting a slot is refused only while `BookingRules::isSlotOccupied` holds; stale pending bookings on it expire through the Payment lifecycle (`EvictStalePendingBookings`) before the slot is deleted.
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Tenant;
 
-use App\Actions\Subscription\CreateTrialSubscription;
+use App\Actions\Subscription\StartAccountPlan;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\ReservedTenantSlugs;
@@ -15,13 +15,11 @@ use Illuminate\Validation\ValidationException;
 class CreateInitialProfile
 {
     public function __construct(
-        protected ?CreateTrialSubscription $createTrialSubscription = null
-    ) {
-        $this->createTrialSubscription = $createTrialSubscription ?? app(CreateTrialSubscription::class);
-    }
+        protected StartAccountPlan $startPlan
+    ) {}
 
     /**
-     * Store initial business profile and setup free trial subscription.
+     * Store initial business profile and give the business its starting plan.
      *
      * @param  array<string, mixed>  $data
      *
@@ -62,7 +60,7 @@ class CreateInitialProfile
         );
 
         if ($isNewTenant) {
-            $this->createTrialSubscription->execute($tenant);
+            $this->startPlan->execute($tenant);
         }
 
         app(TenantContext::class)->setTenantId($tenant->id);

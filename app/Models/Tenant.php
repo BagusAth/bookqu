@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $custom_domain_checked_at
  * @property Carbon|null $custom_domain_verified_at
  * @property string|null $custom_domain_token ownership token for the `_bookqu` TXT record (BQ-154)
+ * @property string|null $premium_price monthly Premium price promised to a former Medium subscriber (D-032 point 15)
+ * @property Carbon|null $premium_price_until
  */
 class Tenant extends Model
 {
@@ -80,6 +82,7 @@ class Tenant extends Model
         return [
             'refunds_enabled' => 'boolean',
             'auto_complete_bookings' => 'boolean',
+            'premium_price_until' => 'datetime',
             'auto_completion_started_at' => 'datetime',
             'booking_min_lead_hours' => 'integer',
             'booking_max_days_ahead' => 'integer',

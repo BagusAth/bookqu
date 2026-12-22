@@ -6,60 +6,38 @@ namespace Tests\Unit\Domain;
 
 use App\Domain\Subscription\PlanCapability;
 use App\Models\Plan;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class PlanCapabilityTest extends TestCase
 {
-    public function test_plan_levels(): void
+    public function test_sold_plans_are_ordered_and_only_paid_ones_can_be_bought(): void
     {
-        $this->assertEquals(1, PlanCapability::getPlanLevel('small'));
-        $this->assertEquals(2, PlanCapability::getPlanLevel('medium'));
-        $this->assertEquals(3, PlanCapability::getPlanLevel('pro'));
-        $this->assertEquals(1, PlanCapability::getPlanLevel('unknown'));
+        $this->assertSame(['basic', 'basic-plus', 'premium'], PlanCapability::sold());
+        $this->assertFalse(PlanCapability::isPurchasable('basic'));
+        $this->assertTrue(PlanCapability::isPurchasable('basic-plus'));
+        foreach (['small', 'medium', 'pro', 'unknown'] as $key) {
+            $this->assertFalse(PlanCapability::isPurchasable($key), $key);
+        }
     }
 
-    public function test_staff_limits(): void
+    public function test_a_higher_plan_contains_every_capability_of_the_plan_below(): void
     {
-        $this->assertEquals(2, PlanCapability::getStaffLimit('small'));
-        $this->assertEquals(15, PlanCapability::getStaffLimit('medium'));
-        $this->assertEquals(0, PlanCapability::getStaffLimit('pro'));
-        $this->assertEquals(0, PlanCapability::getStaffLimit('small', isTrial: true));
-        $this->assertEquals(0, PlanCapability::getStaffLimit('small', isTrial: false, isUnlimited: true));
+        // D-032 point 15: a retired plan loses nothing when its subscribers are moved.
+        foreach ([['basic', 'basic-plus'], ['basic-plus', 'premium'], ['small', 'basic-plus'], ['medium', 'premium'], ['pro', 'premium']] as [$lower, $higher]) {
+            foreach (array_keys(array_filter(config('plans.'.$lower.'.capabilities'))) as $feature) {
+                $this->assertTrue(PlanCapability::has($higher, $feature), $higher.' misses '.$feature);
+            }
+        }
+        $this->assertFalse(PlanCapability::has('basic', 'analytics'));
+        $this->assertSame('premium', PlanCapability::lowestSoldWith('landing-page'));
     }
 
-    public function test_service_limits(): void
+    public function test_retired_plans_keep_the_limits_of_their_row(): void
     {
-        $planSmall = new Plan(['namapaket' => 'small', 'maxlayanan' => 5, 'isunlimited' => false]);
-        $planPro = new Plan(['namapaket' => 'pro', 'maxlayanan' => 0, 'isunlimited' => true]);
-
-        $this->assertEquals(5, PlanCapability::getServiceLimit($planSmall));
-        $this->assertEquals(0, PlanCapability::getServiceLimit($planPro));
-        $this->assertEquals(0, PlanCapability::getServiceLimit($planSmall, isTrial: true));
-        $this->assertEquals(0, PlanCapability::getServiceLimit(null));
-    }
-
-    public function test_booking_limits(): void
-    {
-        $planSmall = new Plan(['namapaket' => 'small', 'maxbooking' => 300, 'isunlimited' => false]);
-        $planPro = new Plan(['namapaket' => 'pro', 'maxbooking' => 0, 'isunlimited' => true]);
-
-        $this->assertEquals(300, PlanCapability::getBookingLimit($planSmall));
-        $this->assertEquals(0, PlanCapability::getBookingLimit($planPro));
-        $this->assertEquals(0, PlanCapability::getBookingLimit($planSmall, isTrial: true));
-    }
-
-    public function test_feature_permissions(): void
-    {
-        $this->assertFalse(PlanCapability::isFeatureAllowed('small', 'analytics'));
-        $this->assertTrue(PlanCapability::isFeatureAllowed('medium', 'analytics'));
-        $this->assertTrue(PlanCapability::isFeatureAllowed('pro', 'analytics'));
-
-        $this->assertFalse(PlanCapability::isFeatureAllowed('small', 'landing-page'));
-        $this->assertFalse(PlanCapability::isFeatureAllowed('medium', 'landing-page'));
-        $this->assertTrue(PlanCapability::isFeatureAllowed('pro', 'landing-page'));
-
-        // Trial bypasses all feature restrictions
-        $this->assertTrue(PlanCapability::isFeatureAllowed('small', 'analytics', isTrial: true));
-        $this->assertTrue(PlanCapability::isFeatureAllowed('small', 'landing-page', isTrial: true));
+        $small = new Plan(['namapaket' => 'small', 'maxlayanan' => 5, 'maxbooking' => 300, 'isunlimited' => false]);
+        $this->assertSame(5, PlanCapability::limit('small', 'services', $small));
+        $this->assertSame(300, PlanCapability::limit('small', 'bookings', $small));
+        $this->assertSame(50, PlanCapability::limit('basic', 'bookings'));
+        $this->assertSame(0, PlanCapability::limit('premium', 'bookings'));
     }
 }

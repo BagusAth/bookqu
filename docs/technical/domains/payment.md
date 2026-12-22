@@ -19,9 +19,11 @@ CSRF is disabled only for the webhook paths (`bootstrap/app.php`).
 **Payment lifecycle module** (`Actions/Payment/PaymentLifecycle`, ADR-0004) is the only writer of `payments.status` and of refunds:
 
 - `transition(payment, PaymentTransition, method)` → `PaymentTransitionResult` (`changed`, `already-final`, `rejected` + reason, `refund-owed`). Reasons: `ProviderSucceeded`, `ProviderFailed`, `Expired`, `CancelledByPayer`, `InitiationFailed`, `SettledByOwner`. One transaction (joins the caller's), tenant row locked first, then the payment; transitions validated by `PaymentState`; idempotent.
+- `SettledByOwner` stores the method the team chose (`cash` or `transfer`) and `provider = manual`, so this money is never credited or refunded by BookQu.
 - `recordSettled(attributes)` for payments settled at creation (free `gratis`, walk-in).
 - `refundCancelledBooking(booking)` — at most one refund per payment, only when the payment succeeded.
-- Consequences go through an internal seam: `Lifecycle/BookingGroupConsequences` (whole group paid or cancelled, customer-access delivery intent, usage log, owner notification + invoice for provider success, cache) and `Lifecycle/SubscriptionConsequences` (activate the plan).
+- `RefundCause` (`refunds.cause`) decides who pays the fees of a refunded payment (D-032 point 18): `business_cancel` and `customer_request` leave them with the owner; `late_success` and `double-payment` are caused by BookQu and return them.
+- Consequences go through an internal seam: `Lifecycle/BookingGroupConsequences` (whole group paid or cancelled, customer-access delivery intent, usage log, owner notification + invoice for provider success) and `Lifecycle/SubscriptionConsequences` (activate the plan).
 - A provider success for a payment already `gagal`, or for a group with a cancelled booking, records one refund owed, keeps the bookings cancelled, notifies the owner (`PaymentRefundOwedOwnerNotification`) and logs `critical`.
 - Payer cancel, expiry and owner settlement request gateway cancellation after commit (`PaymentGatewayInterface::cancel`). Midtrans expires the Snap transaction; SingaPay has no cancel call and does nothing. A failure is logged and never reverses the local decision.
 
@@ -64,7 +66,7 @@ Payer cancellation (BQ-002) runs through CustomerAccess/CancelCheckoutPayment: a
 
 ## Data
 
-`payments`: `idtenant`, `tipe` (`booking` / `subscription`), `idplan`, `idbooking` (deprecated), `jumlah`, `status`, `metode`, `provider`, `order_id`, `external_id`, `manage_token`, `snap_token`, `payment_url`, `expired_at`, payer fields. `refunds`: `booking_id` (nullable: a late subscription payment has no booking), `payment_id`, `jumlah`, `status`, `refund_reference`. `price_breakdown` (JSON, BQ-148): the frozen breakdown of a booking group (lines per slot, base subtotal, add-ons, promo, total); `jumlah` equals its total. Null for subscription payments and bookings placed before BQ-148.
+`payments`: `idtenant`, `tipe` (`booking` / `subscription`), `idplan`, `idbooking` (deprecated), `jumlah`, `status`, `metode`, `provider`, `order_id`, `external_id`, `manage_token`, `snap_token`, `payment_url`, `expired_at`, payer fields. `refunds`: `booking_id` (nullable: a late subscription payment has no booking), `payment_id`, `jumlah`, `status`, `refund_reference`. `price_breakdown` (JSON, BQ-148): the frozen breakdown of a booking group (lines per slot, base subtotal, add-ons, promo, total); `jumlah` equals its total. Null for subscription payments and bookings placed before BQ-148. `provider_fee`, `platform_fee` and `net_amount` (BQ-181) are written once, when the payment is credited ([balance-payout.md](balance-payout.md)); `jumlah` stays what the customer paid.
 
 ## Invariants
 
@@ -77,13 +79,15 @@ Payer cancellation (BQ-002) runs through CustomerAccess/CancelCheckoutPayment: a
 
 ## Evidence
 
-`tests/Feature/Payment/PaymentLifecycleTest.php` (module interface), `tests/Feature/Actions/Payment/PaymentLifecycleLockingTest.php` (tenant-first and payment locks, MySQL/MariaDB), `tests/Feature/Payment/PaymentActionTest.php`, `PaymentGatewayDriverTest.php`, `SingaPayIntegrationTest.php` (65 tests), `SingaPayStatusQueryTest.php` (status query from recorded sandbox responses), `Owner/CheckoutMidtransTest.php`, `Customer/PaymentGroupManagementTest.php`, `tests/Unit/Domain/PaymentStateTest.php`, `PaymentRulesTest.php`.
+`tests/Feature/Payment/PaymentLifecycleTest.php` (module interface), `BookingFeesTest.php` (fees per plan, repeated events, refunds per cause, reconciliation), `tests/Feature/Actions/Payment/PaymentLifecycleLockingTest.php` (tenant-first and payment locks, MySQL/MariaDB), `tests/Feature/Payment/PaymentActionTest.php`, `PaymentGatewayDriverTest.php`, `SingaPayIntegrationTest.php` (65 tests), `SingaPayStatusQueryTest.php` (status query from recorded sandbox responses), `Owner/CheckoutMidtransTest.php`, `Customer/PaymentGroupManagementTest.php`, `tests/Unit/Domain/PaymentStateTest.php`, `PaymentRulesTest.php`.
 
 Additional payer-cancel evidence: tests/Feature/Customer/CancelCheckoutPaymentTest.php and tests/Feature/Actions/CustomerAccess/CancelCheckoutPaymentTransactionTest.php (real commit visibility, released tenant mutex and rollback suppression on MySQL).
 
 BQ-005: subscription checkout returns a generic payment failure to the owner; the failed payment still uses InitiationFailed. Midtrans/SingaPay initiation, status and cancellation diagnostics retain payment/order identifiers, exception type or HTTP status, without raw remote response bodies/messages. `tests/Feature/Customer/SafeOperationErrorsTest.php` covers both gateway layers and user-facing responses. BQ-077: `bookings:expire-payments` reports a failed expiry with the payment and tenant ids and the exception type/location, in the log and on the console, and continues with the next payment; `CreateService` does the same for a failed usage record. Neither writes the exception message. Evidence: `tests/Feature/Console/RedactedOperationalDiagnosticsTest.php`.
 
 BQ-157 (D-011, D-016): every payment uses the platform gateway keys. `MidtransPaymentGateway` no longer reads tenant keys, the owner payment mode and its settings action are removed, and a migration erases the stored `tenants.midtrans_*` keys.
+
+**Payment at the business (FR-SUB-017, BQ-181).** Pemilik, Manajer and Kasir hold `bookings.settle`. The booking panel offers "Lunas, tunai" and "Lunas, transfer bank" only for a pending payment without a provider link (`PaymentRules::canSettleAtBusiness`); `PATCH owner.bookings.status` with `status = paid` and `metode` applies the same rule through `UpdateBookingStatus`, and the booking history names the actor and the method. Checkout always creates a payment of the active provider and cancels the booking when that payment ends, so today only older or imported payments reach this state. A customer who pays on site after an online payment ended is recorded as a walk-in (ADR-0023); the panel says so. A late online success of the closed payment ends in one `late_success` refund. Evidence: `Owner/SettleAndRemindTest`.
 
 ## Status
 

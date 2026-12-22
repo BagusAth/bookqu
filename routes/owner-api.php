@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 // BQ-156 owns these settings routes and shares the owner portal's authorization stack.
 Route::prefix('owner/settings/api')->name('owner.api.')->middleware([
     'auth', 'verified', 'role:owner', 'tenant', 'module:api', 'subscription:api',
-    'tenant.permission', 'subscription.create', 'owner.profile',
+    'tenant.permission', 'owner.profile',
 ])->group(function (): void {
     Route::get('/', [OwnerApiController::class, 'index'])->name('index');
     Route::post('/keys', [OwnerApiController::class, 'createKey'])->name('keys.store');

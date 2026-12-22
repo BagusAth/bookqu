@@ -7,15 +7,17 @@ use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\WeeklySummaryNotification;
+use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 /** BQ-162 batch 4: weekly summary email for the Pemilik (FR-NOTIFICATION-008). */
 class WeeklySummaryTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     public function test_every_owner_gets_last_weeks_summary_unless_switched_off(): void
     {
@@ -75,6 +77,10 @@ class WeeklySummaryTest extends TestCase
         $member = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
 
         $settings = app(GetOwnerSettings::class);
+        $this->assertArrayNotHasKey('weekly_summary', $settings->execute($tenant, $owner, 'notifications')['notificationEvents'], 'Basic has no weekly summary.');
+        $this->givePlan($tenant, 'basic-plus');
+        app(TenantContext::class)->setTenantId((int) $tenant->id);
+        $tenant->unsetRelation('subscription');
 
         $this->assertArrayHasKey('weekly_summary', $settings->execute($tenant, $owner, 'notifications')['notificationEvents']);
         $this->assertArrayNotHasKey('weekly_summary', $settings->execute($tenant, $member, 'notifications')['notificationEvents']);

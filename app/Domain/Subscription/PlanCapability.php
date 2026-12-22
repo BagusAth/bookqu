@@ -6,108 +6,74 @@ namespace App\Domain\Subscription;
 
 use App\Models\Plan;
 
+/** Reads the plan list of config/plans.php (ADR-0025). Ask EntitlementRules what a business may do. */
 final class PlanCapability
 {
-    public const PLAN_SMALL  = 'small';
-    public const PLAN_MEDIUM = 'medium';
-    public const PLAN_PRO    = 'pro';
+    public const BASIC = 'basic';
 
-    public const LEVEL_SMALL  = 1;
-    public const LEVEL_MEDIUM = 2;
-    public const LEVEL_PRO    = 3;
+    public const BASIC_PLUS = 'basic-plus';
 
-    public const FEATURE_ANALYTICS        = 'analytics';
-    public const FEATURE_ANALYTICS_EXPORT = 'analytics.export';
-    public const FEATURE_LANDING_PAGE     = 'landing-page';
+    public const PREMIUM = 'premium';
 
-    /**
-     * Map plan string identifier to numeric level.
-     */
-    public static function getPlanLevel(string $planName): int
+    public const FEATURE_ANALYTICS = 'analytics';
+
+    public const FEATURE_LANDING_PAGE = 'landing-page';
+
+    public static function exists(string $key): bool
     {
-        return match (strtolower(trim($planName))) {
-            self::PLAN_SMALL  => self::LEVEL_SMALL,
-            self::PLAN_MEDIUM => self::LEVEL_MEDIUM,
-            self::PLAN_PRO    => self::LEVEL_PRO,
-            default           => self::LEVEL_SMALL,
-        };
+        return is_array(config('plans.'.$key));
     }
 
-    /**
-     * Determine staff limit based on plan name, trial state, or unlimited flag.
-     * Returns 0 for unlimited staff.
-     */
-    public static function getStaffLimit(string $planName, bool $isTrial = false, bool $isUnlimited = false): int
+    public static function label(string $key): string
     {
-        $normalized = strtolower(trim($planName));
-        if ($isTrial || $isUnlimited || $normalized === self::PLAN_PRO) {
-            return 0;
-        }
-
-        return match ($normalized) {
-            self::PLAN_SMALL  => 2,
-            self::PLAN_MEDIUM => 15,
-            self::PLAN_PRO    => 0,
-            default           => 2,
-        };
+        return (string) config('plans.'.strtolower(trim($key)).'.label', ucfirst($key));
     }
 
-    /**
-     * Determine service limit for a plan.
-     * Returns 0 for unlimited services.
-     */
-    public static function getServiceLimit(?Plan $plan, bool $isTrial = false): int
+    public static function getPlanLevel(string $key): int
     {
-        if ($isTrial || $plan === null) {
-            return 0;
-        }
-
-        $planName = strtolower(trim((string) $plan->namapaket));
-        if ($plan->isunlimited || $planName === self::PLAN_PRO) {
-            return 0;
-        }
-
-        return (int) ($plan->maxlayanan ?? 0);
+        return (int) config('plans.'.strtolower(trim($key)).'.level', 0);
     }
 
-    /**
-     * Determine monthly booking limit for a plan.
-     * Returns 0 for unlimited bookings.
-     */
-    public static function getBookingLimit(?Plan $plan, bool $isTrial = false): int
+    public static function has(string $key, string $feature): bool
     {
-        if ($isTrial || $plan === null) {
-            return 0;
-        }
-
-        $planName = strtolower(trim((string) $plan->namapaket));
-        if ($plan->isunlimited || $planName === self::PLAN_PRO) {
-            return 0;
-        }
-
-        return (int) ($plan->maxbooking ?? 0);
+        // Feature names contain dots, so the list is read whole instead of through a config path.
+        return (((array) config('plans.'.$key.'.capabilities', []))[$feature] ?? false) === true;
     }
 
-    /**
-     * Determine if a given feature is allowed for a plan.
-     */
-    public static function isFeatureAllowed(string $planName, string $feature, bool $isTrial = false): bool
+    /** @return list<string> keys of the plans on offer, cheapest first */
+    public static function sold(): array
     {
-        if ($isTrial) {
-            return true;
+        return array_keys(array_filter((array) config('plans', []), fn (array $plan): bool => ($plan['sold'] ?? false) === true));
+    }
+
+    /** Whether owners can buy this plan; Basic is free and a retired plan is no longer sold. */
+    public static function isPurchasable(string $key): bool
+    {
+        return $key !== self::BASIC && in_array($key, self::sold(), true);
+    }
+
+    public static function lowestSoldWith(string $feature): ?string
+    {
+        foreach (self::sold() as $key) {
+            if (self::has($key, $feature)) {
+                return $key;
+            }
         }
 
-        $level = self::getPlanLevel($planName);
+        return null;
+    }
 
-        return match (strtolower(trim($feature))) {
-            self::FEATURE_ANALYTICS,
-            self::FEATURE_ANALYTICS_EXPORT,
-            'medium' => $level >= self::LEVEL_MEDIUM,
+    /** A plan limit, 0 for unlimited. Service and booking limits of the retired plans stay in their `plans` row. */
+    public static function limit(string $key, string $name, ?Plan $plan = null): int
+    {
+        $limits = (array) config('plans.'.$key.'.limits', []);
+        if (array_key_exists($name, $limits)) {
+            return (int) $limits[$name];
+        }
+        if ($plan === null || $plan->isunlimited) {
+            return 0;
+        }
 
-            self::FEATURE_LANDING_PAGE,
-            'pro'    => $level >= self::LEVEL_PRO,
-
-            default  => true,
-        };
+        return max(0, (int) ($name === 'services' ? $plan->maxlayanan : $plan->maxbooking));
     }
 }

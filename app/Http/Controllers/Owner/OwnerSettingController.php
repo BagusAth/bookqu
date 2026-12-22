@@ -58,9 +58,9 @@ class OwnerSettingController extends Controller
 
         session()->put('current_tenant_id', $tenant->id);
 
-        return redirect()->route('owner.dashboard')->with('sukses', EntitlementRules::hasEffectivePlan($tenant->subscription)
-            ? 'Profil bisnis berhasil dibuat. Anda mendapatkan Free Trial 7 Hari paket Pro!'
-            : 'Profil bisnis berhasil dibuat. Silakan pilih paket untuk menerima booking.');
+        return redirect()->route('owner.dashboard')->with('sukses', EntitlementRules::hasPaidPlan($tenant->subscription)
+            ? 'Profil bisnis berhasil dibuat. Anda mendapat Premium gratis 30 hari.'
+            : 'Profil bisnis berhasil dibuat.');
     }
 
     public function updateBusinessProfile(UpdateBusinessProfileRequest $request, UpdateBusinessProfile $updateBusinessProfile): RedirectResponse

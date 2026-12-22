@@ -8,6 +8,7 @@ use App\Contracts\Payments\PaymentGatewayInterface;
 use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentState;
 use App\Domain\Payment\ProviderOutcome;
+use App\Domain\Subscription\PlanCapability;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Service;
@@ -100,7 +101,7 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         array $payerData,
         float $biayaPlatform = 0.0
     ): array {
-        $totalBayar = (float) $plan->hargabulanan + $biayaPlatform;
+        $totalBayar = (float) $payment->jumlah;
 
         $params = [
             'transaction_details' => [
@@ -115,9 +116,9 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
             'item_details' => [
                 [
                     'id' => 'PLAN-'.$plan->id,
-                    'price' => (int) $plan->hargabulanan,
+                    'price' => (int) round((float) $payment->jumlah - $biayaPlatform),
                     'quantity' => 1,
-                    'name' => 'Subscription Plan '.ucfirst((string) $plan->namapaket).' (1 Bulan)',
+                    'name' => 'Subscription Plan '.PlanCapability::label((string) $plan->namapaket).' (1 Bulan)',
                 ],
             ],
             'expiry' => [
@@ -132,7 +133,7 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
                 'id' => 'PLATFORM-FEE',
                 'price' => (int) $biayaPlatform,
                 'quantity' => 1,
-                'name' => 'Biaya Layanan Platform',
+                'name' => 'Biaya pembayaran',
             ];
         }
 

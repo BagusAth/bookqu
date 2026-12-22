@@ -32,6 +32,14 @@ final class AdminEarlyAccessController extends Controller
         ]);
     }
 
+    /** Starts the 14 days in which this person still gets the trial (FR-SUB-015). */
+    public function markInvited(EarlyAccessSignup $signup): RedirectResponse
+    {
+        $signup->forceFill(['invited_at' => $signup->invited_at ?? now()])->save();
+
+        return back(fallback: route('admin.early-access'))->with('sukses', 'Undangan untuk '.$signup->full_name.' tercatat.');
+    }
+
     public function updateClosing(UpdateEarlyAccessClosingRequest $request): RedirectResponse
     {
         EarlyAccessWindow::closeAt($request->closesAt());

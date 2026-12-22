@@ -19,6 +19,12 @@ return [
     'default' => env('PAYMENT_GATEWAY_DRIVER', 'singapay'),
 
     /*
+    | Fee of the payment provider as a share of the amount (D-032 point 8): taken from the owner's balance for
+    | bookings and added to the bill for a subscription. Rounded up to whole rupiah.
+    */
+    'provider_fee_percent' => 0.7,
+
+    /*
     |--------------------------------------------------------------------------
     | Payment Deadline (ADR-0009)
     |--------------------------------------------------------------------------

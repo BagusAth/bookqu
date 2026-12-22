@@ -1,56 +1,56 @@
 # Subscription & billing
 
-Owns plans, the tenant's subscription state, trials, feature entitlement, usage limits, and subscription checkout.
+Owns plans, the tenant's subscription state, trials and promo codes, feature entitlement, usage limits, and subscription checkout. Decisions: D-032, [ADR-0025](../adr/ADR-0025-freemium-plans-fees-and-downgrade.md).
 
 ## Entry points
 
 | Kind | Where |
 |---|---|
 | Overview | `owner.subscription` → `Owner/OwnerSubscriptionController` → `Actions/Subscription/GetSubscriptionOverview` |
-| Checkout | `owner.checkout`, `owner.checkout.process`, `owner.checkout.payment`, `owner.checkout.check-status`, `owner.checkout.callback`, `owner.checkout.invoice` → `Owner/OwnerCheckoutController` → `Actions/Payment/CreateSubscriptionPayment`; activation via `SynchronizePaymentStatus` → `ActivateSubscription` |
-| Trial | Registration → `Actions/Subscription/CreateTrialSubscription` (7 days, Pro-equivalent) |
-| Feature gate | middleware `subscription:<feature>` (`CheckSubscription`), used on `owner.analytics.export` (`analytics`, Medium) and the landing page and domain routes of Halaman Booking (`landing-page`, Pro) |
-| Expiry | `app:check-expired-subscriptions` daily (`Console/Commands/CheckExpiredSubscriptions`) |
+| Checkout | `owner.checkout*` → `Owner/OwnerCheckoutController` → `Actions/Payment/CreateSubscriptionPayment`; activation via `SynchronizePaymentStatus` → `ActivateSubscription` |
+| New account | Registration → `Actions/Subscription/StartAccountPlan`: Basic, or a Premium trial for an eligible early-access email |
+| Promo code | `owner.subscription.trial-code` → `RedeemTrialCode`; managed at `admin.trial-codes` |
+| Feature gate | middleware `subscription:<feature>` (`CheckSubscription`) on routes; `Actions/Subscription/TenantHasFeature` inside other actions |
+| Booking quota notice | `Actions/Subscription/NotifyBookingQuota`, after an online booking is confirmed |
+| Daily sweep | `app:check-expired-subscriptions`: reminders at 7, 3 and 1 days, then ended periods |
+| Former subscribers | `plans:announce-change` (by hand, once, supports `--dry-run`) and `plans:apply-change` (daily) → `MoveRetiredPlans` |
 
 ## Rules (authoritative)
 
 | Class | Owns |
 |---|---|
-| `App\Domain\Subscription\EntitlementRules` | `canAccessFeature`, `canCreateService`, `canCreateStaff`, `canCreateBooking`, unlimited checks |
-| `App\Domain\Subscription\PlanCapability` | Plan levels `small` < `medium` < `pro`; feature names; limits |
-| `App\Domain\Subscription\SubscriptionState` | States, expiry, trial days, transitions |
-| `App\Domain\Subscription\SubscriptionUsage` | Counting services, staff, monthly bookings |
+| `App\Domain\Subscription\EntitlementRules` | The plan that counts now (`planKey`), features, and every limit: services, staff, team per role, bookings, platform fee |
+| `App\Domain\Subscription\PlanCapability` | Which plan has which feature, and labels, read from `config/plans.php` |
+| `App\Domain\Subscription\PlanPricing` | The price a business pays, including the 12-month price of former Medium subscribers |
+| `App\Domain\Subscription\SubscriptionState` | States, expiry, paid period, transitions |
+| `App\Domain\Subscription\SubscriptionUsage` | Counting services and online bookings of the month |
 
 ## Data
 
-`plans`: `namapaket`, `hargabulanan`, `maxlayanan`, `maxbooking`, `isunlimited`. `subscriptions`: `idtenant`, `idplan`, `status`, `trial_berakhir`, `langganan_mulai`, `langganan_berakhir`. The latest subscription row is the current one.
+- `plans`: name and price. Services, features, labels and limits of every plan are in `config/plans.php`; only the retired plans read their service and booking limits from the table.
+- `subscriptions`: the latest row is the current one. **No row, or a period that ended, means Basic.** No plan row exists for a business on Basic that never paid.
+- `trial_codes`: code, length, maximum uses, uses, expiry. `early_access_signups.invited_at`: start of the 14 days in which an invited person gets the trial.
+- `tenants.premium_price`, `premium_price_until`: the promised price of a former Medium subscriber.
+- `booking_quota_notices`: one row per business, month and level. `plan_changes`: one row per moved business.
 
 ## Invariants
 
-- **INV-SUB-01** — feature access and limits are decided by `EntitlementRules`.
+- **INV-SUB-01**: feature access and limits are decided by `EntitlementRules`.
+- Ending or buying a plan changes no other row. Content outside the plan is refused where it is used, and stays stored.
+- A trial is given once per account, by early access or by a code.
+- A renewal is recorded once per payment under the tenant lock. The same plan, or the plan that replaces a retired one, extends the paid-through date; another plan starts at payment.
 
-Monthly booking limits apply to owner walk-ins as well as storefront bookings. `CreateWalkInBooking` counts usage in the selected session's month and checks the quota within the tenant lock. An effective Pro plan has unlimited bookings.
+## How the parts behave
+
+- **Quota.** Online bookings created in the current calendar month (WIB) that are paid, completed or no-show. While a customer books, held pending bookings count too. Walk-ins never count.
+- **Team.** Each role has its own limit; the oldest accepted accounts are active, the others are paused on read and return with the plan. Retired plans share one total.
+- **Bill.** The provider fee (`payment.provider_fee_percent`, rounded up) is added to a subscription bill. The invoice shows only the paid amount.
+- **Early access** closes by date through `EarlyAccessWindow` (BQ-185).
 
 ## Evidence
 
-`tests/Unit/Domain/EntitlementRulesTest.php`, `PlanCapabilityTest.php`, `SubscriptionStateTest.php`, `tests/Feature/Subscription/SubscriptionActionTest.php`, `SubscriptionRulesAndMechanismsTest.php`, `Owner/AnalyticsAndSubscriptionTest.php`, `Owner/CheckoutMidtransTest.php`.
-
-BQ-145: Paket & Tagihan (owner-portal.md §8.15) is prepared by `GetSubscriptionOverview`: plan, status label, end date (`SubscriptionState::periodEnd`), usage of services, bookings this month and team accounts (`EntitlementRules::teamLimit`), the comparison from the plan list (`x-plan-features`), and billing rows with an invoice for paid plans or "Bayar sekarang" for an open payment. The invoice shows only the paid amount, never the plan's current price (AC-PKT-04). On phones the checkout shows the order summary before the form, and the Snap token is passed with `@js`. Pemilik only (AC-PKT-03). Evidence: `Owner/PaketNotifikasiBantuanTest`.
+`tests/Feature/Subscription/FreemiumPlansTest.php` (quota, badge, paused accounts, trials, codes, former subscribers, fee), `SubscriptionActionTest`, `SubscriptionRulesAndMechanismsTest`, `ExpiredEntitlementTest`, `Owner/CheckoutMidtransTest`, `Owner/PaketNotifikasiBantuanTest`, `tests/Unit/Domain/EntitlementRulesTest`, `PlanCapabilityTest`, `SubscriptionStateTest`.
 
 ## Status
 
-Functional: Implemented · Verification: Verified (partial) · Architecture: Target, with gaps below.
-
-## Known gaps
-
-| Gap | Item |
-|---|---|
-| Quota also re-checked in `BookingController::selectDate` | BQ-029 |
-
-The [ADR-0011](../adr/ADR-0011-server-side-release-gating.md) entitlement gate requires verified tenant context and responds with 403 when the context is missing (BQ-006, BQ-170). Unscoped authentication, onboarding and subscription purchase entry points sit outside the feature gate. [ADR-0009](../adr/ADR-0009-pending-payment-lifetime.md) also applies to the subscription payment sweep.
-
-BQ-086: creation and unlimited checks fail closed without a date-active subscription and plan (`hasEffectivePlan`); Pro badge uses `isPro`. Storefront date validation and transactional creation refuse inactive tenants with neutral copy. Expired owners retain dashboard/subscription access with a renewal banner. Evidence: `ExpiredEntitlementTest` (four regressions), updated happy-path fixtures retain their original assertions.
-
-BQ-130: `config/plans.php` is the capability/text/team-limit map; `EntitlementRules` denies unregistered capabilities, including trials. Prices and numerical booking/service limits remain in plans per ADR-0021 decision 4. `advertisedFeatures` omits unbuilt modules from both comparisons. Overview limits and landing-page entitlement use the same rules. Remaining plan-name architecture allowances were removed.
-
-BQ-139: Renewals record their source payment once under the tenant lock. Renewing the same active paid plan extends the paid-through date. A plan change or trial conversion starts a new period at payment. The rule lives in `SubscriptionState::paidPeriodEnd()`, used by `ActivateSubscription` and by checkout to show the period before paying (BQ-160). Trial use is recorded per account. After expiry the storefront retains its catalog and existing payment links, while new bookings and owner creation are gated. H-3, H-1 and end-date reminders use durable per-period receipts.
+Functional: Implemented · Verification: Verified (automated) · Architecture: Target.
