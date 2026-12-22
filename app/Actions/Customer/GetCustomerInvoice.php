@@ -35,7 +35,7 @@ final class GetCustomerInvoice
 
             return [
                 'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
-                'staff' => $row->staff?->name,
+                'staff' => $row->staffName(),
                 'time' => $range->displayLabel(),
                 'minutes' => $range->durationMinutes(),
                 'code' => $row->booking_code,

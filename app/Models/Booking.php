@@ -85,6 +85,12 @@ class Booking extends Model
         return $this->belongsTo(Staff::class, 'idstaff');
     }
 
+    /** The person who serves this booking, or null when the business has no staff for the service. */
+    public function staffName(): ?string
+    {
+        return $this->staff instanceof Staff ? $this->staff->name : null;
+    }
+
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class, 'idpayment');

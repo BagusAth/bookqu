@@ -83,10 +83,16 @@ class BookableStaffTest extends TestCase
     {
         app(TenantContext::class)->setTenantId((int) $this->tenant->id);
 
-        return app(CreateBooking::class)->execute($this->tenant->fresh(), $service, self::DATE,
+        $result = app(CreateBooking::class)->execute($this->tenant->fresh(), $service, self::DATE,
             [substr((string) $slot->jam_mulai, 0, 5)], [$slot->id],
             ['namapelanggan' => 'Rani', 'nomorhp' => '081234567890', 'email' => 'rani@example.com', 'catatan' => null],
             staffId: $staff?->id);
+        // Order ids of free bookings carry three random digits per second; keep two bookings of one test apart.
+        if (isset($result['payment'])) {
+            $result['payment']->update(['order_id' => 'FREE-TEST-'.$result['payment']->id]);
+        }
+
+        return $result;
     }
 
     private function booking(Schedule $slot, ?Staff $staff, string $status = 'paid'): Booking

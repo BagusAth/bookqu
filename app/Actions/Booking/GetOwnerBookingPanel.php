@@ -60,7 +60,7 @@ final class GetOwnerBookingPanel
             ])->values()->all(),
             'participants' => $booking->peserta,
             'unit' => $service instanceof Service ? $service->units->pluck('name')->implode(', ') : null,
-            'staff' => $booking->staff?->name,
+            'staff' => $booking->staffName(),
             'customer' => [
                 'name' => $booking->namapelanggan, 'phone' => $booking->nomorhp, 'email' => $booking->email,
                 'whatsapp_url' => $phone === '' ? null : 'https://wa.me/'.$phone,

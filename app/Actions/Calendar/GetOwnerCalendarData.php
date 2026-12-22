@@ -219,7 +219,7 @@ final class GetOwnerCalendarData
             'url' => route('owner.bookings.panel', $booking->id),
             'customer' => $booking->namapelanggan,
             'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
-            'staff' => $booking->staff?->name,
+            'staff' => $booking->staffName(),
             'status' => $booking->status,
             'time' => substr((string) $booking->jam, 0, 5),
         ];

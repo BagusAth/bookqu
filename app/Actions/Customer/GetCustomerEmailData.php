@@ -61,7 +61,7 @@ final class GetCustomerEmailData
 
                 return [
                     'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
-                    'staff' => $row->staff?->name,
+                    'staff' => $row->staffName(),
                     'date' => $range->start->locale('id')->translatedFormat('l, d M Y'),
                     'time' => $range->displayLabel().' WIB',
                 ];

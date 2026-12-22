@@ -44,7 +44,7 @@ final class GetStaffPage
                     'is_active' => $member->is_active,
                     'bookable' => in_array((int) $member->id, $bookable, true),
                     'deletable' => (int) $member->getAttribute('bookings_count') === 0,
-                    'service_ids' => $member->services->map(fn (Service $service): int => (int) $service->id)->values()->all(),
+                    'service_ids' => array_map('intval', array_values($member->services->modelKeys())),
                     'service_names' => $member->services->pluck('namalayanan')->all(),
                     'working_hours' => $member->working_hours,
                     'hours_label' => $this->hoursLabel($member->working_hours),
