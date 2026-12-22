@@ -177,3 +177,4 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-176 | Send baseline HTTP security headers on every response | improvement | tenancy | selesai |
 | BQ-177 | Require two-factor authentication for platform admins | improvement | auth | selesai |
 | BQ-178 | Make the repository small, grouped and easy to navigate | refactor | — | selesai |
+| BQ-183 | Fix the defects found by an end-to-end check of released features | bug-fix | booking | selesai |

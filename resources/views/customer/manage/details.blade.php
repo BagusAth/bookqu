@@ -126,9 +126,9 @@
                 </div>
             </section>
 
-            @if ($canReview)
+            @if ($reviewBooking)
                 <div class="[grid-area:ulasan]">
-                    @include('customer.partials.manage.review-section')
+                    @include('customer.partials.manage.review-section', ['booking' => $reviewBooking])
                 </div>
             @endif
 

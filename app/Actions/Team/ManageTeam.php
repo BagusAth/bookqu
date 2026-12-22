@@ -147,17 +147,22 @@ final class ManageTeam
         abort_unless((int) $tenant->iduser === $actor->id, 403);
     }
 
-    private function assertSeats(Tenant $tenant, ?int $excludingInvitation = null): void
+    /** Seats in use: accepted members other than the owner, plus open invitations (BQ-146). */
+    public function seatsUsed(Tenant $tenant, ?int $excludingInvitation = null): int
     {
-        // The public accept route has no tenant context, so both counts explicitly use the locked tenant.
+        // The public accept route has no tenant context, so both counts explicitly use the given tenant.
         $members = DB::table('tenant_members')->where('idtenant', $tenant->id)->where('iduser', '!=', $tenant->iduser)
             ->whereNotNull('accepted_at')->whereNull('revoked_at')->count();
-        $reservations = $this->pending()->where('idtenant', $tenant->id)
-            ->when($excludingInvitation !== null, fn (Builder $query) => $query->where('id', '!=', $excludingInvitation))->count();
 
+        return $members + $this->pending()->where('idtenant', $tenant->id)
+            ->when($excludingInvitation !== null, fn (Builder $query) => $query->where('id', '!=', $excludingInvitation))->count();
+    }
+
+    private function assertSeats(Tenant $tenant, ?int $excludingInvitation = null): void
+    {
         $subscription = app(TenantContext::class)->run((int) $tenant->id,
             fn (): ?Subscription => Subscription::with('plan')->latest('id')->first());
-        if ($members + $reservations >= EntitlementRules::teamLimit($subscription)) {
+        if ($this->seatsUsed($tenant, $excludingInvitation) >= EntitlementRules::teamLimit($subscription)) {
             throw ValidationException::withMessages(['email' => 'Kursi tim pada paket ini sudah penuh.']);
         }
     }

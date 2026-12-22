@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Owner;
 
+use App\Actions\Booking\ListOwnerBookings;
 use App\Actions\Owner\ListWalkInSlots;
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Booking;
@@ -14,6 +15,8 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Models\User;
+use App\Notifications\BookingStatusChangedOwnerNotification;
+use App\Notifications\NewBookingOwnerNotification;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -552,5 +555,36 @@ class BookingManagementTest extends TestCase
     {
         $this->actingAs($this->user)->postJson(route('owner.bookings.complete-many'), [])->assertUnprocessable()->assertJsonValidationErrors('ids');
         $this->post(route('owner.bookings.complete-many'), ['all_ended' => 1])->assertSessionHas('sukses', 'Tidak ada sesi lewat yang perlu ditutup.');
+    }
+
+    public function test_paid_amount_is_the_payment_amount_unless_several_slots_share_it(): void
+    {
+        $line = ['schedule_id' => $this->schedule->id, 'amount' => 150000];
+        $payment = Payment::factory()->create([
+            'idtenant' => $this->tenant->id, 'status' => 'sukses', 'jumlah' => 175000,
+            'price_breakdown' => ['lines' => [$line]],
+        ]);
+        $booking = Booking::factory()->create([
+            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $this->schedule->id,
+            'idpayment' => $payment->id, 'status' => 'paid',
+        ]);
+        app(TenantContext::class)->setTenantId((int) $this->tenant->id);
+        $list = app(ListOwnerBookings::class);
+
+        $this->assertSame(175000, $list->paidAmount($booking->load('payment')));
+
+        $payment->update(['jumlah' => 300000, 'price_breakdown' => ['lines' => [$line, ['schedule_id' => $this->schedule->id + 1, 'amount' => 150000]]]]);
+        $this->assertSame(150000, $list->paidAmount($booking->load('payment')));
+    }
+
+    public function test_owner_notifications_show_the_time_without_seconds(): void
+    {
+        $booking = Booking::factory()->create([
+            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $this->schedule->id, 'jam' => '09:00:00',
+        ]);
+
+        foreach ([new NewBookingOwnerNotification($booking), new BookingStatusChangedOwnerNotification($booking, 'rescheduled')] as $notification) {
+            $this->assertStringEndsWith('pukul 09:00', $notification->toArray($this->user)['message']);
+        }
     }
 }

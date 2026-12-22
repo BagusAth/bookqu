@@ -209,4 +209,41 @@ class BookingReviewTest extends TestCase
         $response->assertSee('Terima kasih banyak kak atas kepercayaannya!');
         $response->assertDontSee('Berikan ulasan layanan');
     }
+
+    public function test_the_mailed_access_link_opens_a_page_with_the_review_form_after_completion(): void
+    {
+        $this->grantCustomerAccess($this->payment)->get('/manage/payment/'.$this->payment->order_id)
+            ->assertOk()->assertSee('Berikan ulasan layanan')
+            ->assertSee(route('booking.manage.review', ['booking_code' => $this->booking->booking_code]), false);
+
+        $this->post('/manage/'.$this->booking->booking_code.'/review', ['rating' => 5])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('reviews', ['idbooking' => $this->booking->id, 'rating' => 5]);
+    }
+
+    public function test_a_cancelled_session_does_not_hide_the_review_form_but_an_upcoming_one_does(): void
+    {
+        $otherSlot = Schedule::factory()->create([
+            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id,
+            'tanggal' => $this->schedule->tanggal, 'jam_mulai' => '15:00:00', 'jam_selesai' => '16:00:00',
+        ]);
+        $other = Booking::factory()->create([
+            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $otherSlot->id,
+            'idpayment' => $this->payment->id, 'status' => 'cancelled',
+        ]);
+        $url = '/manage/payment/'.$this->payment->order_id;
+
+        $this->grantCustomerAccess($this->payment)->get($url)->assertOk()
+            ->assertSee(route('booking.manage.review', ['booking_code' => $this->booking->booking_code]), false);
+
+        $other->update(['status' => 'paid']);
+        $this->grantCustomerAccess($this->payment)->get($url)->assertOk()->assertDontSee('Berikan ulasan layanan');
+    }
+
+    public function test_the_payment_page_hides_the_review_form_before_completion(): void
+    {
+        $this->booking->update(['status' => 'paid']);
+
+        $this->grantCustomerAccess($this->payment)->get('/manage/payment/'.$this->payment->order_id)
+            ->assertOk()->assertDontSee('Berikan ulasan layanan');
+    }
 }

@@ -46,7 +46,7 @@ class NewBookingOwnerNotification extends Notification implements ShouldQueue
         $tanggal = $booking->tanggalbooking instanceof Carbon
             ? $booking->tanggalbooking->translatedFormat('l, d F Y')
             : ($booking->tanggalbooking ? Carbon::parse($booking->tanggalbooking)->translatedFormat('l, d F Y') : '-');
-        $jam = $booking->jam ?? '-';
+        $jam = substr((string) $booking->jam, 0, 5);
         $nominal = $payment?->jumlah ?? ($layanan?->harga ?? 0);
         $harga = $nominal > 0 ? 'Rp '.number_format($nominal, 0, ',', '.') : 'Gratis (Free)';
 
@@ -93,7 +93,7 @@ class NewBookingOwnerNotification extends Notification implements ShouldQueue
         $data = [
             'event_type' => 'new_booking',
             'title' => 'Booking Baru Masuk',
-            'message' => "{$booking->namapelanggan} memesan {$namaLayanan} untuk {$tanggal} pukul {$booking->jam}",
+            'message' => "{$booking->namapelanggan} memesan {$namaLayanan} untuk {$tanggal} pukul ".substr((string) $booking->jam, 0, 5),
             'booking_id' => $booking->id,
             'booking_code' => $booking->booking_code,
             'customer_name' => $booking->namapelanggan,
