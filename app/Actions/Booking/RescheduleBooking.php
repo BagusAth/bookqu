@@ -104,6 +104,7 @@ class RescheduleBooking
                         $targetDate ? Carbon::parse($targetDate)->toDateString() : null,
                         (int) $booking->id,
                         max(1, (int) $booking->peserta),
+                        customerReschedule: $actor === 'customer',
                     )->first();
                 } catch (SlotClaimRefused $refused) {
                     throw new Exception(in_array($refused->refusal, [SlotRefusal::Occupied, SlotRefusal::NotEnoughRoom, SlotRefusal::UnitBusy], true) ? 'SLOT_TAKEN' : 'SLOT_NOT_FOUND');
