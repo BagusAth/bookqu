@@ -29,6 +29,14 @@ final class PlanPricing
         return $promised === null ? $list : min($list, $promised);
     }
 
+    /** Fixes the promised price for 12 months, at the move or at the first renewal, whichever comes first. */
+    public static function keepPromise(Tenant $tenant, ?Subscription $current): void
+    {
+        if (self::earnsPromise($tenant, $current)) {
+            $tenant->forceFill(['premium_price' => self::FORMER_MEDIUM_PRICE, 'premium_price_until' => now()->addMonthsNoOverflow(self::PROMISE_MONTHS)])->save();
+        }
+    }
+
     /** A Medium subscriber who has not been moved yet gets the promised price from the move or the next renewal. */
     public static function earnsPromise(Tenant $tenant, ?Subscription $current): bool
     {

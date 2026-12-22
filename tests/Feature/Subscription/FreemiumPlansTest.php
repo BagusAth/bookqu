@@ -23,6 +23,7 @@ use App\Models\TenantMember;
 use App\Models\TrialCode;
 use App\Models\User;
 use App\Notifications\BookingQuotaNotification;
+use App\Notifications\PlanChangeNotification;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -186,6 +187,45 @@ class FreemiumPlansTest extends TestCase
         $this->assertSame($price, PlanPricing::monthly($this->tenant->fresh(), $new, $renewed->load('plan')));
         $this->travelTo(now()->addYear()->addDay());
         $this->assertSame($priceAfterAYear, PlanPricing::monthly($this->tenant->fresh(), $new, $renewed));
+    }
+
+    public function test_former_subscribers_are_told_once_and_moved_after_thirty_days_with_the_same_end_date(): void
+    {
+        Notification::fake();
+        $tenants = [];
+        foreach (['small' => 'basic-plus', 'medium' => 'premium', 'pro' => 'premium', 'basic-plus' => 'basic-plus'] as $from => $to) {
+            $tenant = Tenant::factory()->create();
+            $this->givePlan($tenant, $from);
+            $tenants[] = [$tenant, $from, $to];
+        }
+        $this->artisan('plans:announce-change --dry-run')->expectsOutputToContain('Akan diberi tahu: 3.')->assertSuccessful();
+        $this->assertDatabaseCount('plan_changes', 0);
+        Notification::assertNothingSent();
+
+        $this->artisan('plans:announce-change')->assertSuccessful();
+        $this->artisan('plans:announce-change')->expectsOutputToContain('Sudah diberi tahu: 0.')->assertSuccessful();
+        Notification::assertCount(3);
+        $medium = $tenants[1][0];
+        Notification::assertSentTo($medium->user, PlanChangeNotification::class, function (PlanChangeNotification $notice) use ($medium): bool {
+            $mail = implode(' ', $notice->toMail($medium->user)->introLines);
+
+            return str_contains($mail, 'paket Medium Anda menjadi Premium') && str_contains($mail, 'Rp299.000') && str_contains($mail, 'Rp349.000');
+        });
+
+        $this->travelTo(now()->addDays(29));
+        $this->artisan('plans:apply-change')->expectsOutputToContain('Dipindahkan: 0.');
+        $this->travelTo(now()->addDay());
+        $this->artisan('plans:apply-change')->expectsOutputToContain('Dipindahkan: 3.');
+        $this->artisan('plans:apply-change')->expectsOutputToContain('Dipindahkan: 0.');
+
+        foreach ($tenants as [$tenant, $from, $to]) {
+            $subscription = Subscription::withoutGlobalScopes()->with('plan')->where('idtenant', $tenant->id)->sole();
+            $this->assertSame($to, EntitlementRules::planKey($subscription), $from);
+            $this->assertSame('2027-12-28', $subscription->langganan_berakhir->toDateString(), $from);
+        }
+        $premium = Plan::where('namapaket', 'premium')->firstOrFail();
+        $this->assertSame(299000.0, PlanPricing::monthly($medium->fresh(), $premium, null));
+        $this->assertSame(349000.0, PlanPricing::monthly($tenants[2][0]->fresh(), $premium, null));
     }
 
     public function test_the_provider_fee_is_rounded_up_to_whole_rupiah(): void

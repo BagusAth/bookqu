@@ -4,6 +4,7 @@ use App\Actions\Booking\CompleteBookings;
 use App\Actions\Owner\SendWeeklySummary;
 use App\Actions\Payment\RemindOpenRefundRequests;
 use App\Actions\Schedule\OpenAutomaticSlots;
+use App\Actions\Subscription\MoveRetiredPlans;
 use App\Actions\Tenant\CheckCustomDomain;
 use App\Domain\Subscription\EntitlementRules;
 use App\Models\Tenant;
@@ -25,6 +26,25 @@ Schedule::call(fn () => Cache::put('ops:scheduler-heartbeat', now()->timestamp, 
 Schedule::call(fn () => Artisan::call('app:check-expired-subscriptions'))
     ->name('app:check-expired-subscriptions')
     ->daily()
+    ->withoutOverlapping(120);
+
+// BQ-181 (FR-SUB-016): the notice is sent by hand once, after the Product Lead decides the day; the move follows by itself.
+Artisan::command('plans:announce-change {--dry-run : Show who would be told, without sending anything}', function (MoveRetiredPlans $move): void {
+    $dryRun = (bool) $this->option('dry-run');
+    $changes = $move->announce($dryRun);
+    foreach ($changes as $change) {
+        $this->line('Bisnis '.$change['tenant'].': '.$change['from'].' ke '.$change['to']);
+    }
+    $this->info(($dryRun ? 'Akan diberi tahu: ' : 'Sudah diberi tahu: ').count($changes).'.');
+})->purpose('Tell Small, Medium and Pro subscribers about their new plan, 30 days ahead');
+
+Artisan::command('plans:apply-change', function (MoveRetiredPlans $move): void {
+    $this->info('Dipindahkan: '.$move->apply().'.');
+})->purpose('Move announced subscribers to their new plan after the 30-day notice');
+
+Schedule::call(fn () => Artisan::call('plans:apply-change'))
+    ->name('plans:apply-change')
+    ->dailyAt('00:10')
     ->withoutOverlapping(120);
 
 Schedule::call(fn () => Artisan::call('bookings:expire-payments'))

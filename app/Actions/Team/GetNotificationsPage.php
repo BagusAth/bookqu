@@ -11,6 +11,7 @@ use App\Notifications\BookingStatusChangedOwnerNotification;
 use App\Notifications\NewBookingOwnerNotification;
 use App\Notifications\OwnerPayoutStatusChangedNotification;
 use App\Notifications\PaymentRefundOwedOwnerNotification;
+use App\Notifications\PlanChangeNotification;
 use App\Notifications\RefundTeamNotification;
 use App\Notifications\SubscriptionReminderNotification;
 use App\Notifications\TrialExpiringNotification;
@@ -30,7 +31,7 @@ final class GetNotificationsPage
         'booking' => ['label' => 'Booking', 'types' => [NewBookingOwnerNotification::class, BookingStatusChangedOwnerNotification::class]],
         'refund' => ['label' => 'Refund', 'types' => [RefundTeamNotification::class, PaymentRefundOwedOwnerNotification::class]],
         'pencairan' => ['label' => 'Pencairan', 'types' => [OwnerPayoutStatusChangedNotification::class]],
-        'paket' => ['label' => 'Paket', 'types' => [TrialExpiringNotification::class, SubscriptionReminderNotification::class, BookingQuotaNotification::class]],
+        'paket' => ['label' => 'Paket', 'types' => [TrialExpiringNotification::class, SubscriptionReminderNotification::class, BookingQuotaNotification::class, PlanChangeNotification::class]],
     ];
 
     public function __construct(private GetVisibleNotifications $getVisibleNotifications) {}

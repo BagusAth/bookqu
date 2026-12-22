@@ -22,7 +22,8 @@ class PlanCapabilityTest extends TestCase
 
     public function test_a_higher_plan_contains_every_capability_of_the_plan_below(): void
     {
-        foreach ([['basic', 'basic-plus'], ['basic-plus', 'premium']] as [$lower, $higher]) {
+        // D-032 point 15: a retired plan loses nothing when its subscribers are moved.
+        foreach ([['basic', 'basic-plus'], ['basic-plus', 'premium'], ['small', 'basic-plus'], ['medium', 'premium'], ['pro', 'premium']] as [$lower, $higher]) {
             foreach (array_keys(array_filter(config('plans.'.$lower.'.capabilities'))) as $feature) {
                 $this->assertTrue(PlanCapability::has($higher, $feature), $higher.' misses '.$feature);
             }

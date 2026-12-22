@@ -32,8 +32,8 @@ class ActivateSubscription
             $current = Subscription::with('plan')->latest('id')->lockForUpdate()->first();
             $end = SubscriptionState::paidPeriodEnd($current, (int) $payment->idplan, now());
             $tenant = Tenant::query()->findOrFail($payment->idtenant);
-            if (Plan::query()->whereKey($payment->idplan)->value('namapaket') === PlanCapability::PREMIUM && PlanPricing::earnsPromise($tenant, $current)) {
-                $tenant->forceFill(['premium_price' => PlanPricing::FORMER_MEDIUM_PRICE, 'premium_price_until' => now()->addMonthsNoOverflow(PlanPricing::PROMISE_MONTHS)])->save();
+            if (Plan::query()->whereKey($payment->idplan)->value('namapaket') === PlanCapability::PREMIUM) {
+                PlanPricing::keepPromise($tenant, $current);
             }
             Subscription::whereIn('status', [SubscriptionState::STATUS_TRIAL, SubscriptionState::STATUS_ACTIVE])->update(['status' => SubscriptionState::STATUS_EXPIRED]);
 

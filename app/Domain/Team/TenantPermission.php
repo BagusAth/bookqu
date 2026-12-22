@@ -8,6 +8,7 @@ use App\Notifications\NewBookingOwnerNotification;
 use App\Notifications\OwnerPayoutStatusChangedNotification;
 use App\Notifications\OwnerWebhookFailed;
 use App\Notifications\PaymentRefundOwedOwnerNotification;
+use App\Notifications\PlanChangeNotification;
 use App\Notifications\RefundTeamNotification;
 use App\Notifications\SubscriptionReminderNotification;
 use App\Notifications\TrialExpiringNotification;
@@ -118,6 +119,7 @@ final class TenantPermission
             TrialExpiringNotification::class => 'subscription.manage',
             SubscriptionReminderNotification::class => 'subscription.manage',
             BookingQuotaNotification::class => 'subscription.manage',
+            PlanChangeNotification::class => 'subscription.manage',
         ];
     }
 
