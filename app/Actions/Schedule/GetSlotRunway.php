@@ -32,8 +32,10 @@ class GetSlotRunway
 
         $services = Service::query()->where('idtenant', $tenant->id)->where('is_active', true)->orderBy('namalayanan')->get();
 
+        $availability = $this->availability->getDateAvailabilityByService($tenant, $services->map(fn (Service $service): int => (int) $service->id)->values()->all());
+
         foreach ($services as $service) {
-            $openDates = collect($this->availability->getDateAvailability($tenant, $service))
+            $openDates = collect($availability[(int) $service->id])
                 ->filter(fn (array $day): bool => $day['available_slots'] > 0)
                 ->pluck('date');
 

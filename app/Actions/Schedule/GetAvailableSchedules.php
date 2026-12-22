@@ -37,79 +37,86 @@ class GetAvailableSchedules
         ?Carbon $maxDate = null,
         ?int $staffId = null,
     ): array {
+        return $this->getDateAvailabilityByService($tenant, [(int) $service->id], $minDate, $maxDate, $staffId)[(int) $service->id];
+    }
+
+    /**
+     * `getDateAvailability` of several services. The number of queries does not grow with the services, except for
+     * a business with a buffer between bookings.
+     *
+     * @param  list<int>  $serviceIds
+     * @return array<int, list<array{date: string, total_slots: int, available_slots: int, is_blocked: bool}>> keyed by service id
+     */
+    public function getDateAvailabilityByService(Tenant $tenant, array $serviceIds, ?Carbon $minDate = null, ?Carbon $maxDate = null, ?int $staffId = null): array
+    {
+        if ($serviceIds === []) {
+            return [];
+        }
+
         $wib = 'Asia/Jakarta';
         $nowWib = Carbon::now($wib);
-        $minDate = $minDate ? $minDate->copy()->setTimezone($wib) : Carbon::today($wib);
-        $maxDate = $maxDate ? $maxDate->copy()->setTimezone($wib) : Carbon::today($wib)->addDays(BookingRules::maximumAdvanceDays($tenant));
+        $tenantId = (int) $tenant->id;
+        $first = ($minDate ? $minDate->copy()->setTimezone($wib) : Carbon::today($wib))->toDateString();
+        $last = ($maxDate ? $maxDate->copy()->setTimezone($wib) : Carbon::today($wib)->addDays(BookingRules::maximumAdvanceDays($tenant)))->toDateString();
+        $openSlots = fn (array $ids): Builder => DB::table('schedules')
+            ->where('schedules.idtenant', $tenantId)
+            ->whereIn('schedules.idlayanan', $ids)
+            ->where('schedules.status', 'tersedia')
+            ->whereBetween('schedules.tanggal', [$first, $last]);
 
-        $todayStr = $minDate->toDateString();
-        $nowTimeStr = $nowWib->format('H:i');
-
-        $loadDates = function () use ($tenant, $service, $minDate, $maxDate, $todayStr, $nowTimeStr): array {
-            $rows = $this->countPerDate(
-                DB::table('schedules')
-                    ->where('schedules.idtenant', $tenant->id)
-                    ->where('schedules.idlayanan', $service->id)
-                    ->where('schedules.status', 'tersedia')
-                    ->whereBetween('schedules.tanggal', [$minDate->toDateString(), $maxDate->toDateString()]),
-                BookingRules::hasRoomSql(),
-                $todayStr,
-                $nowTimeStr,
-            );
-
-            $blockedDates = DB::table('owner_blocked_dates')
-                ->where('idtenant', $tenant->id)
-                ->whereBetween('tanggal', [$minDate->toDateString(), $maxDate->toDateString()])
-                ->pluck('tanggal')
-                ->map(fn ($d) => Carbon::parse($d)->toDateString())
-                ->all();
-
-            return $rows->map(function ($row) use ($blockedDates) {
-                $dateStr = Carbon::parse($row->tanggal)->toDateString();
-                $isBlocked = in_array($dateStr, $blockedDates, true);
-
-                return [
-                    'date' => $dateStr,
-                    'total_slots' => (int) $row->total_slots,
-                    'available_slots' => $isBlocked ? 0 : (int) $row->available_slots,
-                    'is_blocked' => $isBlocked,
-                ];
-            })->values()->all();
-        };
-
-        $usesUnits = BookingRules::activeUnitIds((int) $tenant->id, (int) $service->id) !== [];
-        $staff = StaffRoster::forService((int) $tenant->id, (int) $service->id, $minDate->toDateString(), $maxDate->toDateString(), staffId: $staffId);
-        if (! BookingRules::hasSlotPolicy($tenant) && ! $usesUnits && ! $staff->required) {
-            return $loadDates();
-        }
+        $blockedDates = DB::table('owner_blocked_dates')
+            ->where('idtenant', $tenantId)
+            ->whereBetween('tanggal', [$first, $last])
+            ->pluck('tanggal')
+            ->map(fn ($d) => Carbon::parse($d)->toDateString())
+            ->all();
 
         // Booking policy, shared units and staff need each slot evaluated; the counts come from the same
         // rules the time selection uses.
-        $dates = $loadDates();
-        $counts = [];
         $hasPolicy = BookingRules::hasSlotPolicy($tenant);
-        $occupied = $hasPolicy ? BookingRules::occupiedRanges($tenant, $service->id, $minDate->toDateString(), $maxDate->toDateString()) : [];
-        $unitBusy = BookingRules::unitBusyRanges((int) $tenant->id, (int) $service->id, $minDate->toDateString(), $maxDate->toDateString());
-        [$hasRoom, $roomBindings] = BookingRules::hasRoomSql();
-        $slots = DB::table('schedules')->where('idtenant', $tenant->id)->where('idlayanan', $service->id)
-            ->where('status', 'tersedia')->whereBetween('tanggal', [$minDate->toDateString(), $maxDate->toDateString()])
-            ->whereRaw($hasRoom, $roomBindings)
-            ->get(['id', 'tanggal', 'jam_mulai', 'jam_selesai']);
-        foreach ($slots as $slot) {
-            $date = Carbon::parse($slot->tanggal)->toDateString();
-            if (Carbon::parse($date.' '.$slot->jam_mulai, $wib)->gt($nowWib)
-                && (! $hasPolicy || BookingRules::slotAllowedByPolicy($tenant, $date, $slot->jam_mulai, $slot->jam_selesai, $nowWib, $occupied))
-                && ! BookingRules::slotHitsBusyUnit($unitBusy, (int) $slot->id, $date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)
-                && $staff->canServe($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)) {
-                $counts[$date] = ($counts[$date] ?? 0) + 1;
+        $unitBusy = BookingRules::unitBusyRangesByService($tenantId, $serviceIds, $first, $last);
+        $staff = StaffRoster::forServices($tenantId, $serviceIds, $first, $last, staffId: $staffId);
+        $perSlot = array_values(array_filter($serviceIds, fn (int $id): bool => $hasPolicy || isset($unitBusy[$id]) || $staff[$id]->required));
+        $counts = [];
+        if ($perSlot !== []) {
+            $occupied = [];
+            foreach ($tenant->booking_buffer_minutes > 0 ? $perSlot : [] as $id) {
+                $occupied[$id] = BookingRules::occupiedRanges($tenant, $id, $first, $last);
+            }
+            [$hasRoom, $roomBindings] = BookingRules::hasRoomSql();
+            $slots = $openSlots($perSlot)->whereRaw($hasRoom, $roomBindings)->get(['id', 'idlayanan', 'tanggal', 'jam_mulai', 'jam_selesai']);
+            foreach ($slots as $slot) {
+                $id = (int) $slot->idlayanan;
+                $date = substr((string) $slot->tanggal, 0, 10);
+                [$start, $end] = [(string) $slot->jam_mulai, (string) $slot->jam_selesai];
+                if (! in_array($date, $blockedDates, true)
+                    && Carbon::parse($date.' '.$start, $wib)->gt($nowWib)
+                    && (! $hasPolicy || BookingRules::slotAllowedByPolicy($tenant, $date, $start, $end, $nowWib, $occupied[$id] ?? [], (int) $slot->id))
+                    && ! BookingRules::slotHitsBusyUnit($unitBusy[$id] ?? [], (int) $slot->id, $date, $start, $end)
+                    && $staff[$id]->canServe($date, $start, $end)) {
+                    $counts[$id][$date] = ($counts[$id][$date] ?? 0) + 1;
+                }
             }
         }
 
-        return array_map(static function (array $day) use ($counts): array {
-            $day['available_slots'] = $day['is_blocked'] ? 0 : ($counts[$day['date']] ?? 0);
+        $result = array_fill_keys($serviceIds, []);
+        foreach ($this->countPerDate($openSlots($serviceIds), BookingRules::hasRoomSql(), $nowWib) as $row) {
+            $id = (int) $row->idlayanan;
+            $date = substr((string) $row->tanggal, 0, 10);
+            $isBlocked = in_array($date, $blockedDates, true);
+            $result[$id][] = [
+                'date' => $date,
+                'total_slots' => (int) $row->total_slots,
+                'available_slots' => match (true) {
+                    $isBlocked => 0,
+                    in_array($id, $perSlot, true) => $counts[$id][$date] ?? 0,
+                    default => (int) $row->available_slots,
+                },
+                'is_blocked' => $isBlocked,
+            ];
+        }
 
-            return $day;
-        }, $dates);
+        return $result;
     }
 
     /**
@@ -213,7 +220,7 @@ class GetAvailableSchedules
             $isAvailable = ! $isPast && ! $isBooked
                 && $staff->canServe($dateStr, (string) $row['jam_mulai'], (string) $row['jam_selesai'])
                 && (! BookingRules::hasSlotPolicy($tenant)
-                    || BookingRules::slotAllowedByPolicy($tenant, $dateStr, $row['jam_mulai'], $row['jam_selesai'], $nowWib, $occupied));
+                    || BookingRules::slotAllowedByPolicy($tenant, $dateStr, $row['jam_mulai'], $row['jam_selesai'], $nowWib, $occupied, (int) $row['id']));
             $slotPrice = SlotPricing::price($service, $dateStr, (string) $row['jam_mulai'], $row['harga_override'], $priceRules)['price'];
             // BQ-114: the slot's own end, not the service's current duration
             $slotRange = BookingTimeRange::forSlot($dateStr, (string) $row['jam_mulai'], (string) $row['jam_selesai']);
@@ -392,7 +399,7 @@ class GetAvailableSchedules
             $refusal = AvailabilityRules::refusal($schedule, $now, $bookingId, participants: $participants,
                 seatsTaken: (int) $schedule->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: false, staff: $staff);
             if ($refusal === null && $hasPolicy
-                && ! BookingRules::slotAllowedByPolicy($tenant, $date, (string) $schedule->jam_mulai, (string) $schedule->jam_selesai, $now, $occupied, newBooking: false)) {
+                && ! BookingRules::slotAllowedByPolicy($tenant, $date, (string) $schedule->jam_mulai, (string) $schedule->jam_selesai, $now, $occupied, (int) $schedule->id, newBooking: false)) {
                 $refusal = SlotRefusal::BookingPolicy;
             }
             if (($prices[$schedule->id]['price_difference'] ?? 0) > 0) {
@@ -422,23 +429,24 @@ class GetAvailableSchedules
     }
 
     /**
-     * Total and bookable slots per date. Room is evaluated per slot in a derived table, then
+     * Total and bookable slots per service and date. Room is evaluated per slot in a derived table, then
      * grouped: MariaDB refuses the correlated seat sum inside an aggregate.
      *
      * @param  array{0: string, 1: list<mixed>}  $hasRoom  from BookingRules::hasRoomSql()
-     * @return Collection<int, \stdClass> rows of `tanggal`, `total_slots`, `available_slots`
+     * @return Collection<int, \stdClass> rows of `idlayanan`, `tanggal`, `total_slots`, `available_slots`
      */
-    private function countPerDate(Builder $slots, array $hasRoom, string $todayStr, string $nowTimeStr): Collection
+    private function countPerDate(Builder $slots, array $hasRoom, Carbon $now): Collection
     {
         [$roomSql, $roomBindings] = $hasRoom;
-        $slots->select(['schedules.tanggal', 'schedules.jam_mulai'])
+        $today = $now->toDateString();
+        $slots->select(['schedules.idlayanan', 'schedules.tanggal', 'schedules.jam_mulai'])
             ->selectRaw("case when {$roomSql} then 1 else 0 end as has_room", $roomBindings);
 
         return DB::query()->fromSub($slots, 'slots')
-            ->groupBy('slots.tanggal')
+            ->groupBy('slots.idlayanan', 'slots.tanggal')
             ->orderBy('slots.tanggal')
-            ->select(['slots.tanggal', DB::raw('count(*) as total_slots')])
-            ->selectRaw('sum(case when slots.has_room = 1 and (substr(slots.tanggal, 1, 10) > ? or (substr(slots.tanggal, 1, 10) = ? and substr(slots.jam_mulai, 1, 5) > ?)) then 1 else 0 end) as available_slots', [$todayStr, $todayStr, $nowTimeStr])
+            ->select(['slots.idlayanan', 'slots.tanggal', DB::raw('count(*) as total_slots')])
+            ->selectRaw('sum(case when slots.has_room = 1 and (substr(slots.tanggal, 1, 10) > ? or (substr(slots.tanggal, 1, 10) = ? and substr(slots.jam_mulai, 1, 5) > ?)) then 1 else 0 end) as available_slots', [$today, $today, $now->format('H:i')])
             ->get();
     }
 }

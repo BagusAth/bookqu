@@ -4,6 +4,7 @@ namespace Tests\Feature\Owner;
 
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Schedule\GetAvailableSchedules;
+use App\Actions\Schedule\GetSlotRunway;
 use App\Actions\Schedule\SlotClaimRefused;
 use App\Actions\Tenant\GetStorefrontTenant;
 use App\Domain\Schedule\SlotRefusal;
@@ -11,11 +12,14 @@ use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Models\Unit;
 use App\Notifications\NewBookingOwnerNotification;
+use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class BookingPolicyTest extends TestCase
@@ -60,6 +64,65 @@ class BookingPolicyTest extends TestCase
         } catch (SlotClaimRefused $refusal) {
             $this->assertSame(SlotRefusal::BookingPolicy, $refusal->refusal);
         }
+    }
+
+    #[DataProvider('windowRules')]
+    public function test_a_slot_with_seats_left_stays_open_under_the_window_rules(array $rules): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-04 10:00:00', 'Asia/Jakarta'));
+        $tenant = Tenant::factory()->create($rules);
+        $service = Service::factory()->create(['idtenant' => $tenant->id, 'kapasitas' => 8]);
+        $slot = Schedule::factory()->create([
+            'idtenant' => $tenant->id, 'idlayanan' => $service->id, 'tanggal' => '2026-11-05',
+            'jam_mulai' => '13:00', 'jam_selesai' => '14:00', 'status' => 'tersedia',
+        ]);
+        Booking::factory()->create([
+            'idtenant' => $tenant->id, 'idlayanan' => $service->id, 'idschedule' => $slot->id,
+            'tanggalbooking' => '2026-11-05', 'jam' => '13:00', 'status' => 'paid',
+        ]);
+
+        $availability = app(GetAvailableSchedules::class);
+        $this->assertSame(1, $availability->getDateAvailability($tenant, $service)[0]['available_slots']);
+        $this->assertTrue($availability->getTimeSlots($tenant, $service, '2026-11-05')[0]['is_available']);
+        $claimed = DB::transaction(fn () => app(ClaimSlots::class)->execute($tenant, $service->id, [$slot->id], '2026-11-05'));
+        $this->assertSame([$slot->id], $claimed->pluck('id')->all());
+    }
+
+    /** @return array<string, array{array<string, int>}> */
+    public static function windowRules(): array
+    {
+        return [
+            'minimum notice' => [['booking_min_lead_hours' => 2]],
+            'days ahead' => [['booking_max_days_ahead' => 7]],
+            'buffer between bookings' => [['booking_buffer_minutes' => 30]],
+        ];
+    }
+
+    public function test_the_slot_runway_does_not_query_per_service(): void
+    {
+        $tenant = Tenant::factory()->create();
+        app(TenantContext::class)->setTenantId($tenant->id);
+        $count = function () use ($tenant): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $services = app(GetSlotRunway::class)->execute($tenant);
+            $this->assertCount(Service::where('idtenant', $tenant->id)->count(), $services);
+            $this->assertNotEmpty($services);
+
+            return count(DB::getQueryLog());
+        };
+        $addService = function () use ($tenant): void {
+            $service = Service::factory()->create(['idtenant' => $tenant->id]);
+            $unit = Unit::factory()->create(['idtenant' => $tenant->id]);
+            $service->units()->attach($unit->id);
+        };
+
+        $addService();
+        $one = $count();
+        $addService();
+        $addService();
+
+        $this->assertSame($one, $count());
     }
 
     public function test_email_preference_is_saved_without_disabling_in_app_delivery(): void
