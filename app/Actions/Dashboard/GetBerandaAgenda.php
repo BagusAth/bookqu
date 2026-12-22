@@ -11,7 +11,10 @@ use App\Domain\Booking\BookingTimeRange;
 use App\Domain\Team\TenantPermission;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\Schedule;
+use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\ServiceArtwork;
 use App\Support\StatusBadge;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -23,6 +26,8 @@ use Illuminate\Support\Facades\Route;
  */
 final class GetBerandaAgenda
 {
+    private const BOARD_ROWS = 6;
+
     /**
      * @param  Collection<int, Booking>  $bookings
      * @param  array<int, BookingTimeRange>  $ranges
@@ -49,6 +54,9 @@ final class GetBerandaAgenda
                 'code' => (string) ($booking->booking_code ?: 'BKQ-'.$booking->id),
                 'time' => self::dotted($range?->label() ?? $start),
                 'start' => $start,
+                'end' => $end,
+                'service_id' => (int) $booking->idlayanan,
+                'picture' => $booking->layanan->picture_url ?? ServiceArtwork::urlFor(null),
                 'customer' => (string) $booking->namapelanggan,
                 'service' => (string) ($booking->layanan->namalayanan ?? '-'),
                 'status' => array_combine(['label', 'tone'], StatusBadge::for('booking', (string) $booking->status)),
@@ -86,8 +94,48 @@ final class GetBerandaAgenda
         return collect($picker['slots'])->where('available', true)->whereNotIn('id', $occupiedSchedules)
             ->map(fn (array $slot): array => [
                 'id' => $slot['id'], 'service_id' => $slot['service'],
-                'date' => $today->toDateString(), 'start' => $slot['start'], 'label' => self::dotted($slot['label']),
+                'date' => $today->toDateString(), 'start' => $slot['start'], 'end' => $slot['end'], 'label' => self::dotted($slot['label']),
+                'url' => route('owner.bookings.create', ['slot' => $slot['id'], 'layanan' => $slot['service'], 'tanggal' => $today->toDateString()]),
             ])->values()->all();
+    }
+
+    /**
+     * The board of today: one row per service with bookings or slots, and the hours they span (minutes from
+     * midnight, whole hours). Services with bookings come first; the rest are counted when there are many.
+     *
+     * @param  Collection<int, Booking>  $bookings
+     * @param  array<int, BookingTimeRange>  $ranges
+     * @return array{from: int, to: int, services: list<array{id: int, name: string, picture: string}>, hidden: int}
+     */
+    public function board(Tenant $tenant, Collection $bookings, array $ranges, Carbon $today): array
+    {
+        $schedules = Schedule::where('idtenant', $tenant->id)->whereDate('tanggal', $today)->toBase()
+            ->get(['idlayanan', 'jam_mulai', 'jam_selesai']);
+        $minutes = static fn (string $time): int => (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
+        $starts = $schedules->map(fn (object $slot): int => $minutes((string) $slot->jam_mulai))->all();
+        $ends = $schedules->map(fn (object $slot): int => $minutes((string) $slot->jam_selesai))->all();
+        foreach ($bookings as $booking) {
+            $starts[] = $minutes($ranges[(int) $booking->id]->startTime());
+            $ends[] = $minutes($ranges[(int) $booking->id]->endTime());
+        }
+        // A session that ends at or after midnight fills the row to the end of the day.
+        $overnight = array_filter($ends, fn (int $end, int $index): bool => $end <= $starts[$index], ARRAY_FILTER_USE_BOTH) !== [];
+
+        $booked = $bookings->countBy('idlayanan');
+        $services = Service::where('idtenant', $tenant->id)
+            ->whereIn('id', $schedules->pluck('idlayanan')->merge($bookings->pluck('idlayanan'))->unique()->values())
+            ->orderBy('namalayanan')->get()
+            ->sortByDesc(fn (Service $service): bool => $booked->has($service->id))->values();
+        $shown = $services->take(max(self::BOARD_ROWS, $booked->count()));
+
+        return [
+            'from' => $starts === [] ? 0 : intdiv(min($starts), 60) * 60,
+            'to' => $ends === [] ? 0 : ($overnight ? 1440 : (int) ceil(max($ends) / 60) * 60),
+            'services' => $shown->map(fn (Service $service): array => [
+                'id' => (int) $service->id, 'name' => $service->namalayanan, 'picture' => $service->picture_url,
+            ])->values()->all(),
+            'hidden' => $services->count() - $shown->count(),
+        ];
     }
 
     /**
@@ -99,8 +147,9 @@ final class GetBerandaAgenda
         $bookings = Booking::where('idtenant', $tenant->id)
             ->whereDate('tanggalbooking', $date)
             ->where('status', '!=', BookingState::STATUS_CANCELLED)
+            ->with('layanan:id,namalayanan,image_url')
             ->orderBy('jam')
-            ->get(['id', 'jam', 'namapelanggan', 'status']);
+            ->get(['id', 'idlayanan', 'jam', 'namapelanggan', 'status']);
         $first = $bookings->first();
 
         return [
@@ -108,8 +157,10 @@ final class GetBerandaAgenda
             'first_time' => $first ? self::dotted(substr((string) $first->jam, 0, 5)) : null,
             'first_customer' => $first ? (string) $first->namapelanggan : null,
             'date' => $date->locale('id')->translatedFormat('l, j M'),
-            'bookings' => $bookings->take(5)->map(fn (Booking $booking): array => [
+            'bookings' => $bookings->take(4)->map(fn (Booking $booking): array => [
                 'customer' => $booking->namapelanggan,
+                'service' => $booking->layanan->namalayanan ?? 'Layanan dihapus',
+                'picture' => $booking->layanan->picture_url ?? ServiceArtwork::urlFor(null),
                 'time' => self::dotted(substr((string) $booking->jam, 0, 5)),
                 'status' => BookingState::formatLabel($booking->status),
                 'url' => route('owner.bookings.panel', $booking->id),

@@ -19,10 +19,10 @@
     @endforeach
 
     @if ($shell['canWalkIn'])
-        <button type="button" x-data x-on:click="$dispatch('open-dialog', { id: 'owner-walkin-dialog', trigger: $el })" aria-label="Catat booking" class="{{ $navItem }} text-bq-primary">
+        <a href="{{ route('owner.bookings.create') }}" aria-label="Catat booking" @if (request()->routeIs('owner.bookings.create')) aria-current="page" @endif class="{{ $navItem }} text-bq-primary">
             <span class="-mt-5.5 flex h-12 w-12 items-center justify-center rounded-bq-control bg-bq-primary text-white ring-4 ring-bq-surface"><x-owner.icon name="plus" class="h-5 w-5" /></span>
             Catat
-        </button>
+        </a>
     @endif
 
     @if ($item = $primary->get('bookings'))

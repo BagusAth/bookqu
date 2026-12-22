@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Owner;
 use App\Actions\Dashboard\GetBeranda;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Support\ServiceArtwork;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -34,6 +35,7 @@ class OwnerDashboardController extends Controller
                 'link' => null,
                 'quickActions' => [],
                 'profileIncomplete' => true,
+                'guidePicture' => ServiceArtwork::urlFor(null),
             ]);
         }
 

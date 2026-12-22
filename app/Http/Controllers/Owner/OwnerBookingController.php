@@ -16,6 +16,7 @@ use App\Actions\Owner\ListWalkInSlots;
 use App\Domain\Payment\PaymentState;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\CompleteBookingsRequest;
+use App\Http\Requests\Booking\CreateWalkInBookingPageRequest;
 use App\Http\Requests\Booking\ExportOwnerBookingsRequest;
 use App\Http\Requests\Booking\ListOwnerBookingsRequest;
 use App\Http\Requests\Booking\RescheduleBookingRequest;
@@ -48,6 +49,15 @@ class OwnerBookingController extends Controller
             $request->filters(),
             $request->integer('panel'),
         ));
+    }
+
+    /**
+     * Catat booking: a page of its own. A slot or a customer from another page arrives in the address
+     * and only fills the form; everything is checked again when the form is sent.
+     */
+    public function create(CreateWalkInBookingPageRequest $request): View
+    {
+        return view('owner.bookings-create', ['prefill' => $request->validated()]);
     }
 
     public function panel(Request $request, int $booking, GetOwnerBookingPanel $panel): JsonResponse

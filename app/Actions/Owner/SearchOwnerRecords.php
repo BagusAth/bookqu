@@ -8,6 +8,7 @@ use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Customer\CustomerIdentity;
 use App\Models\Booking;
 use App\Models\Tenant;
+use App\Support\ServiceArtwork;
 use App\Support\StatusBadge;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
@@ -40,7 +41,7 @@ final class SearchOwnerRecords
         $digits = preg_replace('/\D+/', '', $query) ?? '';
 
         $matches = Booking::query()
-            ->with(['layanan:id,namalayanan'])
+            ->with(['layanan:id,namalayanan,image_url'])
             ->where('idtenant', $tenant->id)
             ->where(function ($builder) use ($like, $digits): void {
                 $builder->where('booking_code', 'like', $like)
@@ -58,6 +59,7 @@ final class SearchOwnerRecords
             'code' => (string) $booking->booking_code,
             'customer' => (string) $booking->namapelanggan,
             'service' => (string) ($booking->layanan->namalayanan ?? ''),
+            'picture' => $booking->layanan->picture_url ?? ServiceArtwork::urlFor(null),
             'date' => Carbon::parse((string) $booking->tanggalbooking)->locale('id')->translatedFormat('j M Y'),
             'time' => substr((string) $booking->jam, 0, 5),
             'status' => array_combine(['label', 'tone'], StatusBadge::for('booking', (string) $booking->status)),

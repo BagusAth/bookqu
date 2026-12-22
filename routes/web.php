@@ -207,6 +207,7 @@ Route::prefix('owner')
             Route::patch('/bookings/{booking}/status', [OwnerBookingController::class, 'updateStatus'])->name('owner.bookings.status');
             Route::post('/bookings/complete', [OwnerBookingController::class, 'completeMany'])->middleware('subscription:automation-basic')->name('owner.bookings.complete-many');
             Route::post('/bookings/walkin', [OwnerBookingController::class, 'walkinStore'])->name('owner.bookings.walkin');
+            Route::get('/bookings/catat', [OwnerBookingController::class, 'create'])->name('owner.bookings.create');
             Route::get('/bookings/walkin-slots', [OwnerShellController::class, 'walkInSlots'])->name('owner.bookings.walkin-slots');
             Route::get('/bookings/{booking}/available-slots', [OwnerBookingController::class, 'getAvailableSlots'])->name('owner.bookings.available-slots');
             Route::post('/bookings/{booking}/resend-link', [OwnerBookingController::class, 'resendLink'])->middleware('throttle:3,1,owner-resend-link:')->name('owner.bookings.resend-link');

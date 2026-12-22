@@ -8,6 +8,8 @@ use App\Actions\Booking\GetBookingAddOnOptions;
 use App\Actions\Schedule\GetAvailableSchedules;
 use App\Domain\Booking\BookingTimeRange;
 use App\Domain\Booking\StaffRoster;
+use App\Domain\Schedule\PriceRules;
+use App\Domain\Schedule\SlotPricing;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -55,21 +57,22 @@ final class ListWalkInSlots
 
     /**
      * @return array{
-     *     services: list<array{id: int, name: string, capacity: int}>,
-     *     slots: list<array{id: int, service: int, label: string, start: string, available: bool, seats_left: int, add_ons: list<array{id: int, name: string}>, staff: list<array{id: int, name: string}>}>
+     *     services: list<array{id: int, name: string, capacity: int, picture: string}>,
+     *     slots: list<array{id: int, service: int, label: string, start: string, end: string, available: bool, seats_left: int, price: int, add_ons: list<array{id: int, name: string}>, staff: list<array{id: int, name: string}>}>
      * }
      */
     public function picker(Tenant $tenant, string $date, ?int $serviceId = null): array
     {
         $services = app(TenantContext::class)->run((int) $tenant->id, fn () => Service::query()->where('idtenant', $tenant->id)->where('is_active', true)
             ->when($serviceId !== null, fn ($query) => $query->whereKey($serviceId))
-            ->orderBy('namalayanan')->get(['id', 'namalayanan', 'kapasitas']));
+            ->orderBy('namalayanan')->get());
 
         $addOns = app(GetBookingAddOnOptions::class)->execute($tenant, $services->modelKeys());
         $names = [];
         foreach (StaffRoster::bookable((int) $tenant->id) as $staff) {
             $names[(int) $staff->id] = $staff->name;
         }
+        $prices = PriceRules::forTenant($tenant, $date, $date);
         $slots = [];
         foreach ($services as $service) {
             foreach ($this->availability->getSlotsForReschedule($tenant, (int) $service->id, $date) as $slot) {
@@ -79,8 +82,10 @@ final class ListWalkInSlots
                     'service' => (int) $service->id,
                     'label' => $service->namalayanan.' · '.$range->label(),
                     'start' => $range->startTime(),
+                    'end' => $range->endTime(),
                     'available' => $slot['is_available'],
                     'seats_left' => $slot['seats_left'],
+                    'price' => SlotPricing::price($service, $date, $range->startTime(), $slot['schedule']->harga_override, $prices)['price'],
                     'add_ons' => $addOns[$service->id] ?? [],
                     'staff' => array_map(fn (int $id): array => ['id' => $id, 'name' => $names[$id] ?? ''], $slot['staff_ids']),
                 ];
@@ -90,7 +95,7 @@ final class ListWalkInSlots
         usort($slots, fn (array $a, array $b): int => [$a['start'], $a['label']] <=> [$b['start'], $b['label']]);
 
         return [
-            'services' => $services->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan, 'capacity' => max(1, (int) $service->kapasitas)])->values()->all(),
+            'services' => $services->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan, 'capacity' => max(1, (int) $service->kapasitas), 'picture' => $service->picture_url])->values()->all(),
             'slots' => $slots,
         ];
     }

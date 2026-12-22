@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\CustomerNote;
 use App\Models\Payment;
 use App\Models\Tenant;
+use App\Support\ServiceArtwork;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -117,6 +118,7 @@ class GetCustomerDetail
             'id' => $b->id,
             'code' => $b->booking_code ?? ('BKQ-'.$b->id),
             'service' => $b->layanan?->namalayanan ?? '-',
+            'picture' => $b->layanan->picture_url ?? ServiceArtwork::urlFor(null),
             'price' => $b->priceLabel,
             'date' => $b->tanggalbooking ? $b->tanggalbooking->format('d M Y') : '-',
             'time' => $b->jam ? substr($b->jam, 0, 5) : '-',

@@ -250,8 +250,13 @@ class PelangganPageTest extends TestCase
 
         $this->actingAs($this->owner)->get(route('owner.customers'))
             ->assertOk()
-            ->assertSee('x-on:walkin-prefill.window', false)
-            ->assertSee('Catat booking');
+            ->assertSee(str_replace('/', '\/', route('owner.bookings.create')), false);
+
+        $this->get(route('owner.bookings.create', ['namapelanggan' => 'Rani Putri', 'nomorhp' => '081234567890', 'email' => 'rani@example.com']))
+            ->assertOk()
+            ->assertSee('value="Rani Putri"', false)
+            ->assertSee('value="081234567890"', false)
+            ->assertSee('value="rani@example.com"', false);
     }
 
     public function test_the_panel_never_shows_another_business_customer(): void

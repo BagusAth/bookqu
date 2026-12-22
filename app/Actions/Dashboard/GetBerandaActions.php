@@ -66,7 +66,24 @@ final class GetBerandaActions
                 'count' => $user->unreadNotifications()->where('type', OwnerPayoutStatusChangedNotification::class)->count()];
         }
 
-        return array_values(array_filter($items, fn (array $item): bool => $item['count'] > 0));
+        return array_values(array_map(
+            fn (array $item): array => $item + self::wording($item['key'], $item['count']),
+            array_filter($items, fn (array $item): bool => $item['count'] > 0),
+        ));
+    }
+
+    /** @return array{title: string, detail: string, verb: string, icon: string} */
+    private static function wording(string $key, int $count): array
+    {
+        [$title, $detail, $verb, $icon] = match ($key) {
+            'refunds' => [$count.' permintaan refund', 'Pelanggan menunggu keputusan Anda.', 'Putuskan', 'wallet'],
+            'cancellations' => [$count.' permintaan pembatalan', 'Diajukan Kasir, menunggu keputusan Anda.', 'Putuskan', 'x'],
+            'ended' => [$count.' sesi sudah lewat', 'Tandai selesai atau tidak datang.', 'Tandai', 'check'],
+            'reviews' => [$count.' ulasan belum dibalas', 'Bintang 3 atau kurang.', 'Balas', 'star'],
+            default => ['Status pencairan berubah', $count.' pembaruan belum Anda baca.', 'Lihat', 'wallet'],
+        };
+
+        return compact('title', 'detail', 'verb', 'icon');
     }
 
     private function hasEnded(?BookingTimeRange $range, Carbon $now): bool

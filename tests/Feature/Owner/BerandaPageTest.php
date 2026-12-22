@@ -221,20 +221,19 @@ class BerandaPageTest extends TestCase
             ->assertOk()->assertDontSee('id="form-complete-profile"', false);
     }
 
-    public function test_walk_in_validation_reopens_its_dialog_and_restores_input_with_inline_error(): void
+    public function test_walk_in_validation_returns_to_its_page_and_restores_input_with_inline_error(): void
     {
-        $dashboard = route('owner.dashboard');
-        $response = $this->actingAs($this->owner)->from($dashboard)->post(route('owner.bookings.walkin'), [
-            '_form' => 'shell-walkin',
+        $page = route('owner.bookings.create');
+        $response = $this->actingAs($this->owner)->from($page)->post(route('owner.bookings.walkin'), [
+            '_form' => 'walkin',
             'namapelanggan' => 'Rani dari form',
             'nomorhp' => '08123456789',
-        ])->assertRedirect($dashboard)->assertSessionHasErrors('idschedule');
+        ])->assertRedirect($page)->assertSessionHasErrors('idschedule');
 
         $cookie = config('session.cookie');
-        $this->withCookie($cookie, $response->getCookie($cookie)->getValue())->get($dashboard)->assertOk()
-            ->assertSee('data-reopen-dialog="owner-walkin-dialog"', false)
+        $this->withCookie($cookie, $response->getCookie($cookie)->getValue())->get($page)->assertOk()
             ->assertSee('value="Rani dari form"', false)
-            ->assertSee('id="shell-walkin-slot-error"', false);
+            ->assertSee('id="walkin-slot-error"', false);
     }
 
     public function test_ac_brd_05_the_guide_shows_until_its_steps_are_done_and_never_again(): void

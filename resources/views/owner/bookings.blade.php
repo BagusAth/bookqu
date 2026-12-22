@@ -3,20 +3,19 @@
 @section('title', 'Booking')
 
 @section('content')
-<div class="mx-auto max-w-7xl space-y-5" x-data
+<div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4" x-data="ownerDockList" data-refresh-after-move
     @if ($initialPanelUrl)
         x-init="$nextTick(() => $dispatch('open-booking-panel', { url: @js($initialPanelUrl) }))"
     @endif
 >
-    <x-owner.page-header title="Booking" purpose="Semua booking, dikelompokkan menurut yang perlu Anda kerjakan." />
+    <x-owner.page-header lift title="Booking" :purpose="$tabCounts['upcoming'].' akan datang, '.($tabCounts['action'] ? $tabCounts['action'].' perlu Anda urus.' : 'tidak ada yang perlu diurus.')" />
     <x-owner.tabs :tabs="$tabs" :active="$tab" :counts="$tabCounts" label="Bagian halaman Booking" />
 
-
     @if ($cancellationRequests?->isNotEmpty())
-        <section id="permintaan-pembatalan" class="space-y-3 rounded-bq-panel border border-bq-warning/30 bg-bq-warning-bg/50 p-4 sm:p-5">
+        <section id="permintaan-pembatalan" class="space-y-3 rounded-bq-panel bg-bq-accent-bg p-4 sm:p-5">
             <h2 class="flex items-center gap-2 text-base font-semibold text-bq-ink"><x-owner.icon name="alert" class="h-5 w-5 text-bq-warning" />Permintaan pembatalan</h2>
             @foreach ($cancellationRequests as $item)
-                <article class="space-y-2 rounded-bq-control border border-bq-border bg-bq-surface p-3 text-sm">
+                <article class="space-y-2 rounded-bq-control bg-bq-surface p-4">
                     <button type="button" class="bq-link"
                         @click="$dispatch('open-booking-panel', { url: @js(route('owner.bookings.panel', $item->booking_id)), trigger: $el })">
                         {{ $item->booking_code ?? 'BKQ-'.$item->booking_id }}
@@ -29,13 +28,12 @@
         </section>
     @endif
 
-    <section @if ($tab === 'action') id="permintaan-pembatalan" @endif role="tabpanel" aria-label="Daftar booking" class="bq-panel min-w-0">
+    <section @if ($tab === 'action') id="permintaan-pembatalan" @endif role="tabpanel" aria-label="Daftar booking" class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
         @php
             $pastTab = in_array($tab, ['completed', 'cancelled', 'all'], true);
             $activeFilters = collect(['range', 'service'])->filter(fn ($key) => filled($filters[$key] ?? null))->count();
         @endphp
-        {{-- BQ-162: one compact filter row inside the list panel, as in the prototype (#/booking). --}}
-        <form method="GET" action="{{ route('owner.bookings') }}" class="bq-filter" x-data="{ more: false }">
+        <form method="GET" action="{{ route('owner.bookings') }}" class="bq-filter bq-filter-plain" x-data="{ more: false }">
             <input type="hidden" name="tab" value="{{ $tab }}">
             <x-ui.search name="katakunci" :value="$filters['katakunci'] ?? ''" label="Cari nama, kode atau layanan" />
             <div class="contents" :class="more ? '' : 'max-md:hidden'">
@@ -66,62 +64,55 @@
         </form>
         @if ($daftarbooking->isEmpty())
             @if ($storefrontUrl)
-                <x-ui.empty title="Belum ada booking" description="Booking masuk dari halaman booking Anda. Bagikan linknya ke pelanggan." icon="bookings">
+                <x-ui.empty class="bq-panel" title="Belum ada booking" description="Booking masuk dari halaman booking Anda. Bagikan linknya ke pelanggan." icon="bookings">
                     <x-slot:action><x-ui.button variant="primary" :href="$storefrontUrl">Bagikan link booking</x-ui.button></x-slot:action>
                 </x-ui.empty>
             @else
-                <x-ui.empty :title="$emptyTitle" description="Coba tab lain atau ubah filter." icon="bookings" />
+                <x-ui.empty class="bq-panel" :title="$emptyTitle" description="Coba tab lain atau ubah filter." icon="bookings" />
             @endif
         @else
             @php
                 $actionTab = $tab === 'action';
-                $columns = [$actionTab ? 'Sesi' : 'Jam', 'Pelanggan', 'Layanan', $actionTab ? 'Yang perlu dilakukan' : 'Status'];
-                if ($canViewRevenue && ! $actionTab) {
-                    $columns[] = 'Dibayar';
-                }
+                $bulk = $actionTab && $canComplete && $endedCount > 0;
             @endphp
-            @php $bulk = $actionTab && $canComplete && $endedCount > 0; @endphp
+            <div x-data="{ picked: 0 }" x-on:change="picked = $el.querySelectorAll('input[form=bulk-complete]:checked').length" class="grid grid-cols-[minmax(0,1fr)] gap-3">
             @if ($bulk)
                 <form id="bulk-complete" method="POST" action="{{ route('owner.bookings.complete-many') }}" class="hidden">@csrf</form>
                 <form id="bulk-complete-all" method="POST" action="{{ route('owner.bookings.complete-many') }}" class="hidden">@csrf<input type="hidden" name="all_ended" value="1"></form>
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-bq-panel bg-bq-accent-bg px-4 py-3.5 sm:px-5">
+                    <p class="min-w-0 flex-1 basis-56"><b class="text-bq-ink">{{ $endedCount }} sesi sudah lewat dan belum ditutup.</b> Centang yang datang, atau tandai semuanya sekaligus.</p>
+                    <span class="flex flex-wrap gap-2">
+                        <x-ui.button variant="primary" x-show="picked > 0" x-cloak
+                            x-on:click="$dispatch('open-confirm', { title: 'Tandai booking terpilih selesai?', message: 'Booking yang sedang minta refund atau pembatalan dilewati.', formId: 'bulk-complete', confirmText: 'Tandai selesai', tone: 'primary' })">
+                            <span x-text="'Tandai selesai (' + picked + ')'">Tandai selesai</span>
+                        </x-ui.button>
+                        <x-ui.button
+                            x-on:click="$dispatch('open-confirm', { title: 'Tandai {{ $endedCount }} booking selesai?', message: 'Semua sesi yang sudah lewat dan belum ditutup ditandai selesai, kecuali yang sedang minta refund atau pembatalan. Tandai dulu pelanggan yang tidak datang.', formId: 'bulk-complete-all', confirmText: 'Tandai {{ $endedCount }} selesai', tone: 'primary' })">
+                            Tandai selesai semua ({{ $endedCount }})
+                        </x-ui.button>
+                    </span>
+                </div>
             @endif
-            <x-ui.table class="rounded-none border-0" :columns="$columns" :widths="'auto minmax(160px, 1fr) minmax(0, 2fr) auto'.($canViewRevenue && ! $actionTab ? ' auto' : '')" label="Daftar booking" :actions="$actionTab" :selectable="$bulk"
-                x-data="{ picked: 0 }" x-on:change="picked = $el.querySelectorAll('input[form=bulk-complete]:checked').length">
-                @if ($bulk)
-                    <x-slot:note>
-                        <x-ui.table-note>
-                            <span>{{ $endedCount }} sesi sudah lewat dan belum ditutup.</span>
-                            <x-slot:action>
-                                <span class="inline-flex flex-wrap gap-2">
-                                    <x-ui.button size="sm" x-show="picked > 0" x-cloak
-                                        x-on:click="$dispatch('open-confirm', { title: 'Tandai booking terpilih selesai?', message: 'Booking yang sedang minta refund atau pembatalan dilewati.', formId: 'bulk-complete', confirmText: 'Tandai selesai', tone: 'primary' })">
-                                        <span x-text="'Tandai selesai (' + picked + ')'">Tandai selesai</span>
-                                    </x-ui.button>
-                                    <x-ui.button size="sm"
-                                        x-on:click="$dispatch('open-confirm', { title: 'Tandai {{ $endedCount }} booking selesai?', message: 'Semua sesi yang sudah lewat dan belum ditutup ditandai selesai, kecuali yang sedang minta refund atau pembatalan. Pelanggan yang tidak datang ubah satu per satu dari slip.', formId: 'bulk-complete-all', confirmText: 'Tandai {{ $endedCount }} selesai', tone: 'primary' })">
-                                        Tandai selesai semua ({{ $endedCount }})
-                                    </x-ui.button>
-                                </span>
-                            </x-slot:action>
-                        </x-ui.table-note>
-                    </x-slot:note>
-                    <x-slot:selection><span class="sr-only">Pilih</span></x-slot:selection>
-                @endif
-                @foreach ($daftarbooking->getCollection()->groupBy(fn ($booking) => $actionTab ? 'all' : $booking->tanggalbooking?->toDateString()) as $bookingsOnDate)
+            @foreach ($daftarbooking->getCollection()->groupBy(fn ($booking) => $actionTab ? 'all' : $booking->tanggalbooking?->toDateString()) as $bookingsOnDate)
+                <section class="bq-entries">
                     @unless ($actionTab)
                         @php $groupDate = $bookingsOnDate->first()->tanggalbooking; @endphp
-                        <x-ui.table.row group>{{ $groupDate?->isToday() ? 'Hari ini · ' : ($groupDate?->isTomorrow() ? 'Besok · ' : '') }}{{ $groupDate?->locale('id')->translatedFormat('l, j M') }} <span class="font-normal text-bq-text-muted">· {{ $bookingsOnDate->count() }} booking</span></x-ui.table.row>
+                        <h2 class="bq-entries-title">{{ $groupDate?->isToday() ? 'Hari ini, ' : ($groupDate?->isTomorrow() ? 'Besok, ' : '') }}{{ $groupDate?->locale('id')->translatedFormat('l j M') }} <span class="font-normal text-bq-text-muted">{{ $bookingsOnDate->count() }} booking</span></h2>
                     @endunless
+                    <ul>
                     @foreach ($bookingsOnDate as $booking)
                         @php
                             $row = $rows[$booking->id];
-                            $service = $booking->layanan?->namalayanan ?? 'Layanan dihapus';
                             [$statusLabel, $statusTone] = \App\Support\StatusBadge::for('booking', $booking->status);
-                            $statusText = $actionTab ? ($row['reasons'][0] ?? $statusLabel) : $statusLabel;
-                            $context = ($actionTab ? $booking->tanggalbooking?->locale('id')->translatedFormat('j M').' · ' : '').$row['time'].' · '.$service.($row['staff'] ? ' · '.$row['staff'] : '').($actionTab ? ' · '.$statusText : '');
                             $panel = route('owner.bookings.panel', $booking);
+                            $item = $cancellationsByBooking->get($booking->id);
+                            $people = $row['participants'] > 1 ? $row['participants'].' orang' : null;
                         @endphp
-                        <x-ui.table.row :two-lines="true" :muted="$booking->status === 'cancelled'">
+                        <x-owner.booking-row :$panel :time="$row['time']" :picture="$row['picture']" :customer="$booking->namapelanggan"
+                            :date="$actionTab ? $booking->tanggalbooking?->locale('id')->translatedFormat('j M') : null"
+                            :service="$booking->layanan?->namalayanan ?? 'Layanan dihapus'" :detail="implode(', ', array_filter([$people, $row['staff'], $row['units']]))"
+                            :status="$actionTab ? ($row['reasons'][0] ?? $statusLabel) : $statusLabel" :tone="$actionTab ? 'warning' : ($statusTone === 'info' ? 'brand' : $statusTone)"
+                            :note="$actionTab ? null : $row['waiting']" :amount="$canViewRevenue && ! $actionTab ? $row['amount'] : null" :muted="$booking->status === 'cancelled'">
                             @if ($bulk)
                                 <x-slot:selection>
                                     @if ($row['task'] === 'complete')
@@ -129,34 +120,7 @@
                                     @endif
                                 </x-slot:selection>
                             @endif
-                            <x-ui.table.cell>
-                                <span class="bq-num font-bq-display text-bq-clock font-semibold whitespace-nowrap">{{ str_replace(':', '.', $row['time']) }}</span>
-                                @if ($actionTab)<span class="text-bq-small text-bq-text-muted max-md:hidden">{{ $booking->tanggalbooking?->locale('id')->translatedFormat('j M') }}</span>@endif
-                            </x-ui.table.cell>
-                            <x-ui.table.cell phone="main" :title="$booking->namapelanggan">
-                                <button type="button" class="max-w-full truncate text-left font-semibold text-bq-ink hover:text-bq-primary" title="{{ $booking->namapelanggan }}"
-                                    data-booking-panel-url="{{ $panel }}" x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">
-                                    {{ $booking->namapelanggan }}
-                                </button>
-                                <x-slot:subtitle :title="$context"><span class="block truncate md:hidden">{{ $context }}</span></x-slot:subtitle>
-                            </x-ui.table.cell>
-                            <x-ui.table.cell :title="$service.($row['staff'] ? ' · '.$row['staff'] : '')">
-                                {{ $service }}
-                                @if ($row['staff'])<span class="text-bq-text-muted"> · {{ $row['staff'] }}</span>@endif
-                                @include('owner.partials.bookings.participants')
-                            </x-ui.table.cell>
-                            <x-ui.table.cell :phone="$actionTab ? null : 'end'" :title="$statusText" wrap>
-                                @if ($row['waiting'] && ! $actionTab)
-                                    <span class="bq-badge bg-bq-warning-bg text-bq-warning">{{ $statusText }}</span>
-                                    <p class="hidden text-bq-small text-bq-text-muted md:block">{{ $row['waiting'] }}</p>
-                                @else
-                                    <x-ui.status-dot :tone="$actionTab ? 'warning' : ($statusTone === 'info' ? 'brand' : $statusTone)">{{ $statusText }}</x-ui.status-dot>
-                                @endif
-                            </x-ui.table.cell>
-                            @if ($canViewRevenue && ! $actionTab)
-                                <x-ui.table.cell align="end"><span class="bq-num font-semibold">{{ $row['amount'] }}</span></x-ui.table.cell>
-                            @endif
-                            @if ($actionTab)
+                            @if ($actionTab && ($row['task'] !== null || $item))
                                 <x-slot:action>
                                     @if ($row['task'] === 'complete')
                                         <form id="complete-booking-{{ $booking->id }}" method="POST" action="{{ route('owner.bookings.status', $booking) }}">
@@ -164,26 +128,28 @@
                                             @method('PATCH')
                                             <input type="hidden" name="status" value="completed">
                                             <x-ui.button size="sm"
-                                                x-on:click="$dispatch('open-confirm', { title: 'Tandai booking selesai?', message: 'Pastikan sesi pelanggan sudah selesai.', formId: $el.form.id, confirmText: 'Tandai selesai', tone: 'primary' })">Tandai selesai</x-ui.button>
+                                                x-on:click="$dispatch('open-confirm', { title: 'Tandai booking selesai?', message: 'Pastikan sesi pelanggan sudah selesai.', detail: {{ \Illuminate\Support\Js::from($booking->namapelanggan) }}, formId: $el.form.id, confirmText: 'Tandai selesai', tone: 'primary' })">Tandai selesai</x-ui.button>
                                         </form>
-                                    @elseif ($row['task'] !== 'cancellation')
-                                        <x-ui.button size="sm" :data-booking-panel-url="$panel"
-                                            x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">{{ $row['task'] === 'refund' ? 'Putuskan refund' : 'Tinjau' }}</x-ui.button>
+                                    @elseif ($row['task'] === 'refund')
+                                        <x-ui.button size="sm" variant="primary" :data-booking-panel-url="$panel"
+                                            x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">Putuskan refund</x-ui.button>
                                     @endif
-                                    @if ($item = $cancellationsByBooking->get($booking->id))
-                                        <details>
-                                            <summary class="cursor-pointer text-bq-small font-semibold text-bq-primary">Tinjau pembatalan</summary>
-                                            <div class="mt-2 space-y-2 whitespace-normal">
+                                    @if ($item)
+                                        <details class="basis-full">
+                                            <summary class="flex min-h-11 cursor-pointer items-center font-semibold text-bq-primary">Tinjau pembatalan</summary>
+                                            <div class="mt-1 space-y-2 whitespace-normal">
                                                 @include('owner.partials.bookings.cancellation-review', ['item' => $item])
                                             </div>
                                         </details>
                                     @endif
                                 </x-slot:action>
                             @endif
-                        </x-ui.table.row>
+                        </x-owner.booking-row>
                     @endforeach
-                @endforeach
-            </x-ui.table>
+                    </ul>
+                </section>
+            @endforeach
+            </div>
             <x-ui.pager :paginator="$daftarbooking" noun="booking" />
         @endif
     </section>

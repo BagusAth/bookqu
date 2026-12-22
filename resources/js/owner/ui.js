@@ -11,7 +11,10 @@
  *      $dispatch('open-booking-panel', { url: '<json url>' })
  *      $dispatch('open-customer-panel', { url: '<json url>' })
  *    The JSON contract is documented in the panel components; values are rendered with
- *    x-text only, never as HTML.
+ *    x-text only, never as HTML. Both open in the dock (x-owner.dock): a column beside the page from
+ *    1200 px, the whole content area below that. The address keeps the open record (#booking-12), so
+ *    the back button and a reload work.
+ *  - ownerDock(id): the same dock for other content, opened with open-dialog.
  *  - ownerToasts(): the toast region; any script can call
  *      window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: '…' } }))
  */
@@ -98,8 +101,68 @@
     // Shared with components that extend the dialog behaviour in their own x-data (confirm dialog).
     window.ownerDialogBehaviour = dialogBehaviour;
 
+    const besidePage = window.matchMedia('(min-width: 75rem)');
+    let pageScroll = 0;
+
+    function dockBehaviour(id) {
+        return {
+            ...dialogBehaviour(id),
+
+            show(trigger, { quiet = false } = {}) {
+                if (!this.open) {
+                    window.dispatchEvent(new CustomEvent('dock-opening', { detail: { id } }));
+                    this.returnTo = trigger instanceof HTMLElement ? trigger : null;
+                    if (!document.body.dataset.dock) pageScroll = window.scrollY;
+                    this.open = true;
+                    document.body.dataset.dock = 'open';
+                }
+                if (!besidePage.matches) window.scrollTo(0, 0);
+                if (!quiet) this.$nextTick(() => this.$refs.heading?.focus({ preventScroll: true }));
+            },
+
+            // Another dock takes the column.
+            yieldTo(event) {
+                if (event.detail.id === id || !this.open) return;
+                this.open = false;
+                this.returnTo = null;
+            },
+
+            hide() {
+                if (!this.open) return;
+                this.open = false;
+                delete document.body.dataset.dock;
+                const target = this.returnTo;
+                this.returnTo = null;
+                this.$dispatch('dialog-closed', { id });
+                this.$nextTick(() => {
+                    if (document.body.dataset.dock) return;
+                    if (!besidePage.matches) window.scrollTo(0, pageScroll);
+                    if (target && document.contains(target)) target.focus({ preventScroll: true });
+                });
+            },
+
+            back() {
+                this.hide();
+            },
+        };
+    }
+
+    // Marks the row whose record the dock shows.
+    function markOpenRow(url) {
+        document.querySelectorAll('[data-dock-row]').forEach((row) => row.toggleAttribute('data-selected', url !== null && row.dataset.dockRow === url));
+    }
     document.addEventListener('alpine:init', () => {
         window.Alpine.data('ownerDialog', (id) => dialogBehaviour(id));
+        window.Alpine.data('ownerDock', (id) => ({
+            ...dockBehaviour(id),
+            init() {
+                this.onHistory = () => this.hide();
+                window.addEventListener('popstate', this.onHistory);
+            },
+            destroy() {
+                window.removeEventListener('popstate', this.onHistory);
+            },
+        }));
 
         window.Alpine.data('ownerMenu', () => ({
             open: false,
@@ -135,16 +198,65 @@
             },
         }));
 
-        window.Alpine.data('ownerPanel', (id) => ({
-            ...dialogBehaviour(id),
+        // Booking and customer details. `config.hash` names the record in the address, `config.url` is the
+        // JSON address with __ID__ in place of the record.
+        window.Alpine.data('ownerPanel', (id, config = {}) => ({
+            ...dockBehaviour(id),
             loading: false,
             failed: false,
             data: null,
+            lastEvent: null,
             requestNumber: 0,
             noteDirty: false,
             afterDiscard: null,
 
-            hide(next = null) {
+            init() {
+                this.onHistory = () => {
+                    const url = this.urlFromHash();
+                    if (url) this.load({ detail: { url, fromHistory: true } });
+                    else if (this.open) this.hide(null, true);
+                };
+                window.addEventListener('popstate', this.onHistory);
+                // An action inside the dock reloads the page: the same record opens again.
+                this.$el.addEventListener('submit', () => sessionStorage.setItem('bq-dock', window.location.pathname + window.location.hash));
+                const kept = sessionStorage.getItem('bq-dock');
+                if (kept?.startsWith(window.location.pathname + '#' + config.hash + '-')) {
+                    sessionStorage.removeItem('bq-dock');
+                    if (!window.location.hash) history.replaceState(null, '', kept.slice(window.location.pathname.length));
+                }
+                const url = this.urlFromHash();
+                if (url) this.$nextTick(() => this.load({ detail: { url, fromHistory: true } }));
+            },
+
+            destroy() {
+                window.removeEventListener('popstate', this.onHistory);
+            },
+
+            urlFromHash() {
+                const prefix = '#' + config.hash + '-';
+                if (!config.hash || !window.location.hash.startsWith(prefix)) return null;
+                return config.url.replace('__ID__', window.location.hash.slice(prefix.length));
+            },
+
+            hashFor(url) {
+                if (!config.hash) return null;
+                const [before, after] = config.url.split('__ID__');
+                const record = url.startsWith(before) ? url.slice(before.length, after ? url.lastIndexOf(after) : undefined) : null;
+                return record ? '#' + config.hash + '-' + record : null;
+            },
+
+            initials(name) {
+                return String(name || '?').trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+            },
+
+            yieldTo(event) {
+                if (event.detail.id === id || !this.open) return;
+                this.open = false;
+                this.returnTo = null;
+                this.requestNumber++;
+            },
+
+            hide(next = null, fromHistory = false) {
                 if (this.noteDirty) {
                     this.afterDiscard = next;
                     this.$dispatch('open-confirm', {
@@ -155,8 +267,17 @@
                     });
                     return;
                 }
-                dialogBehaviour(id).hide.call(this);
+                dockBehaviour(id).hide.call(this);
+                markOpenRow(null);
+                if (!fromHistory && window.location.hash) {
+                    history.replaceState(null, '', window.location.pathname + window.location.search);
+                }
                 next?.();
+            },
+
+            back() {
+                if (window.history.state?.dock && !this.noteDirty) window.history.back();
+                else this.hide();
             },
 
             discardNote() {
@@ -166,6 +287,10 @@
                 this.hide(next);
             },
 
+            retry() {
+                if (this.lastEvent) this.load(this.lastEvent);
+            },
+
             async load(event) {
                 const url = event.detail && event.detail.url;
                 if (!url) return;
@@ -173,11 +298,16 @@
                     this.hide(() => this.load(event));
                     return;
                 }
+                const { quiet = false, fromHistory = false, trigger } = event.detail;
                 const requestNumber = ++this.requestNumber;
+                this.lastEvent = { detail: { url, trigger } };
                 this.data = null;
                 this.failed = false;
                 this.loading = true;
-                this.show(event.detail.trigger);
+                this.show(trigger, { quiet });
+                markOpenRow(url);
+                const hash = this.hashFor(url);
+                if (hash && !quiet && !fromHistory && window.location.hash !== hash) history.pushState({ dock: true }, '', hash);
                 try {
                     const response = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
                     if (requestNumber !== this.requestNumber) return;
@@ -188,6 +318,15 @@
                 } finally {
                     if (requestNumber === this.requestNumber) this.loading = false;
                 }
+            },
+        }));
+
+        // A list whose detail column is always in use: on wide screens the first record opens by itself.
+        window.Alpine.data('ownerDockList', () => ({
+            init() {
+                if (!besidePage.matches || window.location.hash || document.body.dataset.dock) return;
+                const row = this.$root.querySelector('[data-dock-row]');
+                if (row) setTimeout(() => { if (!document.body.dataset.dock) this.$dispatch(row.dataset.dockEvent || 'open-booking-panel', { url: row.dataset.dockRow, quiet: true }); }, 0);
             },
         }));
 
@@ -270,42 +409,128 @@
             },
         }));
 
-        window.Alpine.data('ownerDayRail', () => ({
-            now: '',
-            clockTimer: null,
-
-            start(row) {
-                return (String(row.start || row.time).match(/\d{2}[:.]\d{2}/) || ['99:99'])[0].replace('.', ':');
-            },
-            get railRows() {
-                const empty = (this.live.empty_slots || []).map(slot => ({ ...slot, empty: true }));
-                return [...this.live.today, ...empty].sort((a, b) => this.start(a).localeCompare(this.start(b)));
-            },
-            get nowIndex() {
-                const index = this.railRows.findIndex(row => this.start(row) > this.now);
-                return index === -1 ? this.railRows.length : index;
-            },
-            init() {
-                const tick = () => {
-                    this.now = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
-                };
-                tick();
-                this.clockTimer = setInterval(tick, 30000);
-            },
-            destroy() {
-                clearInterval(this.clockTimer);
-            },
-        }));
-
         // BQ-136 (AC-BRD-06): Beranda sections 2–4. Refreshed every 60 seconds only while the tab is
         // visible; the timer stops when it is hidden and the data refreshes once on return. The page
         // renders the data with x-text, never as HTML.
-        window.Alpine.data('ownerBeranda', (initial, url) => ({
+        window.Alpine.data('ownerBeranda', (initial, url, calendarUrl) => ({
             live: initial,
             timer: null,
+            clockTimer: null,
+            nowMinutes: 0,
             requestNumber: 0,
 
+            get headline() {
+                const count = this.live.today.length;
+                if (count === 0) return 'Belum ada booking hari ini';
+                const running = this.live.today.filter((row) => row.in_progress).length;
+                return count + ' booking hari ini' + (running ? ', ' + running + ' sedang berlangsung' : '');
+            },
+            get current() {
+                return this.live.today.find((row) => row.in_progress);
+            },
+            get upcoming() {
+                return this.live.today.filter((row) => this.minutes(row.start) > this.nowMinutes);
+            },
+            get freeSlots() {
+                return this.live.empty_slots || [];
+            },
+            // Every hour while the labels fit, otherwise every second hour.
+            get hours() {
+                const { from, to } = this.live.board;
+                const step = to - from > 480 ? 120 : 60;
+                const hours = [];
+                for (let hour = from; hour < to; hour += step) hours.push(hour);
+                return hours;
+            },
+            // Bookings of one service: people in the same session share a bar; sessions that overlap get lanes.
+            get boardRows() {
+                return this.live.board.services.map((service) => {
+                    const sessions = new Map();
+                    this.live.today.filter((row) => row.service_id === service.id).forEach((row) => {
+                        const key = row.start + row.end;
+                        sessions.set(key, [...(sessions.get(key) || []), row]);
+                    });
+                    const laneEnds = [];
+                    const bars = [...sessions.values()].map((rows) => {
+                        const start = this.minutes(rows[0].start);
+                        let lane = laneEnds.findIndex((end) => end <= start);
+                        if (lane === -1) lane = laneEnds.length;
+                        laneEnds[lane] = this.endMinutes(rows[0]);
+                        const first = rows[0].customer.trim().split(/\s+/)[0];
+                        return {
+                            ...rows[0], lane, group: rows.length,
+                            in_progress: rows.some((row) => row.in_progress),
+                            short: rows.length > 1 ? first + ' +' + (rows.length - 1) : first,
+                            names: rows.map((row) => row.customer).join(', '),
+                        };
+                    });
+                    const free = this.freeSlots.filter((slot) => slot.service_id === service.id
+                        && !bars.some((bar) => this.minutes(slot.start) < this.endMinutes(bar) && this.minutes(bar.start) < this.endMinutes(slot)));
+                    return { ...service, bars, free, lanes: Math.max(1, laneEnds.length) };
+                });
+            },
+
+            figure(key) {
+                return this.live.figures.find((figure) => figure.key === key);
+            },
+            minutes(time) {
+                return Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+            },
+            endMinutes(row) {
+                const end = row.end ? this.minutes(row.end) : this.minutes(row.start) + 60;
+                return end <= this.minutes(row.start) ? 1440 : end;
+            },
+            dotted(time) {
+                return String(time || '').replace(':', '.');
+            },
+            clock(minutes) {
+                return String(Math.floor(minutes / 60)).padStart(2, '0') + '.' + String(minutes % 60).padStart(2, '0');
+            },
+            at(minutes) {
+                const { from, to } = this.live.board;
+                return to > from ? Math.max(0, Math.min(100, (minutes - from) / (to - from) * 100)) : 0;
+            },
+            span(row, lane, lanes) {
+                const left = this.at(this.minutes(row.start));
+                const width = this.at(this.endMinutes(row)) - left;
+                return 'left:calc(' + left + '% + 2px);width:calc(' + width + '% - 4px);'
+                    + (lanes ? 'top:calc(' + (lane / lanes * 100) + '% + 4px);height:calc(' + (100 / lanes) + '% - 8px)' : '');
+            },
+            progress(row) {
+                const start = this.minutes(row.start);
+                return Math.max(4, Math.min(100, (this.nowMinutes - start) / (this.endMinutes(row) - start) * 100));
+            },
+            minutesLeft(row) {
+                return Math.max(0, this.endMinutes(row) - this.nowMinutes);
+            },
+            stateLabel(row) {
+                return row.in_progress ? 'Sedang berlangsung' : row.status.label;
+            },
+            dotClass(row) {
+                if (row.in_progress) return 'bg-bq-accent';
+                return { success: 'bg-bq-success', warning: 'bg-bq-warning-dot', info: 'bg-bq-primary' }[row.status.tone] || 'bg-bq-text-muted';
+            },
+            barClass(row) {
+                if (row.in_progress) return 'bg-bq-accent text-bq-ink hover:ring-2 hover:ring-bq-ink/30';
+                return {
+                    success: 'bg-bq-success-bg text-bq-success hover:ring-2 hover:ring-bq-success/40',
+                    warning: 'border-2 border-dashed border-bq-warning-dot bg-bq-surface text-bq-ink hover:bg-bq-accent-bg',
+                    info: 'bg-bq-primary text-white hover:bg-bq-primary-hover',
+                }[row.status.tone] || 'bg-bq-surface-2 text-bq-text-muted line-through';
+            },
+            // A shared session has several bookings: the calendar lists them all.
+            open(row, trigger) {
+                if (row.group > 1) window.location.assign(calendarUrl);
+                else this.$dispatch('open-booking-panel', { url: row.panel_url, trigger });
+            },
+            tick() {
+                const now = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+                this.nowMinutes = this.minutes(now);
+            },
+
             init() {
+                this.tick();
+                this.clockTimer = setInterval(() => this.tick(), 30000);
                 this.onVisibility = () => {
                     if (document.visibilityState === 'visible') {
                         this.refresh();
@@ -320,6 +545,7 @@
 
             destroy() {
                 this.stop();
+                clearInterval(this.clockTimer);
                 document.removeEventListener('visibilitychange', this.onVisibility);
             },
 
@@ -548,9 +774,12 @@
 
         window.Alpine.data('ownerWalkInForm', (slotsUrl, config) => ({
             date: config.date || config.today,
-            service: '',
+            service: String(config.service ?? ''),
+            known: null,
             selectedSlot: String(config.slot ?? ''),
             quantities: Object.fromEntries(Array.isArray(config.addOns) ? config.addOns.map(item => [item.id, item.quantity]) : []),
+            participants: config.participants || 1,
+            allServices: false,
             services: [],
             slots: [],
             customers: [],
@@ -574,19 +803,53 @@
             get selectedAddOns() {
                 return this.addOns.filter(item => Number(this.quantities[item.id]) > 0);
             },
+            // The chosen service stays visible when the list is cut.
+            get shownServices() {
+                const limit = window.innerWidth < 768 ? 4 : 10;
+                if (this.allServices || this.services.length <= limit) return this.services;
+                const first = this.services.slice(0, limit - 1);
+                const chosen = this.services.find(item => String(item.id) === String(this.service));
+                return [...first, chosen && !first.includes(chosen) ? chosen : this.services[limit - 1]];
+            },
+            get sessionPrice() {
+                return this.picked ? this.picked.price * (this.capacity > 1 ? Math.max(1, Number(this.participants) || 1) : 1) : 0;
+            },
+            get addOnPrice() {
+                return this.selectedAddOns.reduce((sum, item) => sum + item.price * Number(this.quantities[item.id]), 0);
+            },
+            get total() {
+                return this.sessionPrice + this.addOnPrice;
+            },
+            get summary() {
+                const service = this.services.find(item => String(item.id) === String(this.service))?.name ?? '';
+                const session = service + ', ' + this.dotted(this.picked.start) + ' sampai ' + this.dotted(this.picked.end);
+                return this.addOnPrice ? session + '. Tambahan ' + this.rupiah(this.addOnPrice) : session;
+            },
+            dotted(time) {
+                return String(time || '').replace(':', '.');
+            },
             get capacity() {
                 return this.services.find(service => String(service.id) === String(this.service))?.capacity ?? 1;
             },
 
-            start(event) {
-                if (!slotsUrl || event.detail?.id !== 'owner-walkin-dialog') return;
-                const slot = event.detail.slot;
-                if (slot) {
-                    this.date = slot.date;
-                    this.service = String(slot.service_id);
-                    this.pick(slot.id);
-                }
+            init() {
+                if (slotsUrl) this.load();
+            },
+            chooseDate(date) {
+                this.date = date;
+                this.pick('');
                 this.load();
+            },
+            chooseService(id) {
+                this.service = String(id);
+                this.quantities = {};
+                this.pick('');
+            },
+            step(item, amount) {
+                this.quantities[item.id] = Math.max(0, Math.min(9999, Number(this.quantities[item.id] || 0) + amount));
+            },
+            rupiah(value) {
+                return 'Rp' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value);
             },
             pick(id) {
                 this.selectedSlot = String(id);
@@ -638,6 +901,7 @@
             prefill(customer) {
                 ++this.searchNumber;
                 this.customers = [];
+                this.known = customer.name ? customer : null;
                 this.$refs.name.value = customer.name ?? customer.namapelanggan ?? '';
                 this.$refs.phone.value = customer.phone ?? customer.nomorhp ?? '';
                 this.$refs.email.value = customer.email ?? '';
@@ -667,15 +931,7 @@
                         return;
                     }
                     if (!response.ok) throw new Error();
-                    // The calendar refreshes its own slots (AC-KAL-02); every other page reloads.
-                    if (window.dispatchEvent(new CustomEvent('walkin-saved', { cancelable: true }))) {
-                        window.location.reload();
-                        return;
-                    }
-                    form.reset();
-                    this.pick('');
-                    this.quantities = {};
-                    this.$dispatch('close-dialog', { id: 'owner-walkin-dialog' });
+                    window.location.assign(config.doneUrl);
                 } catch {
                     this.$dispatch('toast', { type: 'error', message: 'Status penyimpanan belum dapat diperiksa. Isian Anda masih ada.', action: () => this.$refs.submit.focus() });
                 } finally {

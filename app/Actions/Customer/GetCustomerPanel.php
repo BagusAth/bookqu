@@ -50,6 +50,7 @@ class GetCustomerPanel
             'bookings' => $bookings->map(fn (array $booking): array => [
                 'code' => (string) $booking['code'],
                 'service' => (string) $booking['service'],
+                'picture' => (string) $booking['picture'],
                 'date' => (string) $booking['date'],
                 'time' => (string) $booking['time'],
                 'status' => array_combine(['label', 'tone'], StatusBadge::for('booking', (string) $booking['status'])),

@@ -3,23 +3,28 @@
 @section('title', 'Beranda')
 
 {{--
-    Beranda (BQ-136, owner-portal.md §8.1): one banner, today in four figures, "Perlu tindakan",
-    today's schedule with tomorrow's summary, the booking link card, quick actions, and the new
-    owner guide in place of sections 2–4 until it is done. Data from App\Actions\Dashboard\GetBeranda;
-    sections 2–4 refresh while the page is visible and render as text only. No charts (AC-BRD-07).
-    BQ-161: today's schedule is the day rail with the marigold "now" line; the first figure is the hero.
+    Beranda (BQ-136, owner-portal.md §8.1), Variation 4: the heading says how the day stands, "Perlu Anda",
+    the board of today (one row per service), then money, tomorrow and the booking link. A phone gets the
+    running session and a list in place of the board. The new owner guide replaces the day until it is done.
+    Data from App\Actions\Dashboard\GetBeranda; the live parts refresh while the page is visible and render
+    as text only. No charts (AC-BRD-07).
 --}}
 
 @php
-    $card = 'bq-panel';
-    $secondaryButton = 'bq-btn bq-btn-secondary bq-btn-sm';
-    $localNow = now('Asia/Jakarta')->locale('id');
-    $todayLabel = $localNow->translatedFormat('l, j M');
+    $todayLabel = now('Asia/Jakarta')->locale('id')->translatedFormat('l, j F Y');
 @endphp
 
 @section('content')
-<div class="mx-auto max-w-7xl space-y-6">
-    <x-owner.page-header title="Beranda" :purpose="$todayLabel.' · pukul '.$localNow->format('H.i')" />
+<div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-5"
+    @unless ($guide) x-data="ownerBeranda(@js($live), @js(route('owner.dashboard.polling')), @js(route('owner.calendar')))" @endunless>
+    @if ($guide)
+        @php $left = 4 - $guide['done']; @endphp
+        <x-owner.page-header lift :title="['Semua langkah selesai', 'Satu langkah lagi, lalu pelanggan bisa memesan', 'Dua langkah lagi, lalu pelanggan bisa memesan', 'Tiga langkah lagi, lalu pelanggan bisa memesan', 'Empat langkah, lalu pelanggan bisa memesan'][$left]" :purpose="'Selesai '.$guide['done'].' dari 4.'" />
+    @else
+        <x-owner.page-header lift :purpose="$todayLabel">
+            <x-slot:title><span x-text="headline">Beranda</span></x-slot:title>
+        </x-owner.page-header>
+    @endif
 
     @if ($banner)
         <x-ui.banner :title="$banner['message']" :description="$banner['note']" :tone="$banner['tone']"
@@ -32,240 +37,262 @@
         </x-ui.banner>
     @endif
 
-    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]"
-        @unless ($guide) x-data="ownerBeranda(@js($live), @js(route('owner.dashboard.polling')))" @endunless>
-        @if ($guide)
-            {{-- 7. New owner guide (AC-BRD-05), shown instead of sections 2–4 --}}
-            <section data-owner-guide aria-labelledby="owner-guide-title" class="{{ $card }} overflow-hidden lg:col-span-2">
-                <div class="flex items-center justify-between gap-3 border-b border-bq-border bg-bq-primary-light/60 px-5 py-4">
+    @if ($guide)
+        {{-- New owner guide (AC-BRD-05), shown instead of the day --}}
+        @php $nextStep = collect($guide['steps'])->search(fn ($step) => ! $step['done']); @endphp
+        <section data-owner-guide aria-label="Panduan memulai" class="bq-ringed grid gap-6 rounded-bq-panel bg-bq-primary-light p-3 sm:p-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-center">
+            <ol class="grid gap-2.5">
+                @foreach ($guide['steps'] as $index => $step)
+                    <li @class([
+                        'flex flex-wrap items-center gap-x-3.5 gap-y-3 rounded-bq-panel p-3.5 sm:p-4',
+                        'bg-bq-surface shadow-bq-card' => $index === $nextStep,
+                        'bg-bq-surface/55' => ! $step['done'] && $index !== $nextStep,
+                    ])>
+                        <span @class([
+                            'grid size-11 shrink-0 place-items-center rounded-bq-control font-bq-display text-bq-section font-bold',
+                            'bg-bq-success-bg text-bq-success' => $step['done'],
+                            'bg-bq-accent text-bq-ink' => $index === $nextStep,
+                            'bg-bq-primary-border text-bq-ink' => ! $step['done'] && $index !== $nextStep,
+                        ]) aria-hidden="true">@if ($step['done'])<x-owner.icon name="check" />@else{{ $index + 1 }}@endif</span>
+                        <div class="min-w-0 flex-1 basis-48">
+                            <p class="font-bold text-bq-ink">{{ $step['label'] }}<span @class(['sr-only' => ! $step['done']])>{{ $step['done'] ? ', selesai' : ' (belum)' }}</span></p>
+                            <p class="text-bq-text-muted">{{ $step['hint'] }}</p>
+                        </div>
+                        @unless ($step['done'])
+                            @if ($step['event'])
+                                <x-ui.button :variant="$index === $nextStep ? 'primary' : 'secondary'" x-data x-on:click="$dispatch({{ \Illuminate\Support\Js::from($step['event']) }})">Mulai</x-ui.button>
+                            @elseif ($step['url'])
+                                <x-ui.button :href="$step['url']" :variant="$index === $nextStep ? 'primary' : 'secondary'">Mulai</x-ui.button>
+                            @endif
+                        @endunless
+                    </li>
+                @endforeach
+            </ol>
+            <figure class="hidden overflow-hidden rounded-bq-panel bg-bq-surface shadow-bq-card lg:block">
+                <x-ui.service-image :src="$guidePicture" class="h-42 w-full" />
+                <figcaption class="p-4">
+                    <p class="font-bold text-bq-ink">Gambar layanan sudah disiapkan</p>
+                    <p class="text-bq-text-muted">Pelanggan langsung melihat gambar. Ganti dengan foto Anda kapan saja.</p>
+                </figcaption>
+            </figure>
+        </section>
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
+    @else
+        {{-- Phone: the running session, or the next one --}}
+        <template x-if="current">
+            <button type="button" x-on:click="open(current, $el)" class="bq-panel grid gap-3 p-3.5 text-left md:hidden">
+                <span class="flex items-center gap-3">
+                    <img x-bind:src="current.picture" alt="" class="size-12 rounded-bq-control bg-bq-primary-light object-cover">
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-bold break-words text-bq-ink" x-text="current.customer"></span>
+                        <span class="block text-bq-small text-bq-text-muted" x-text="current.service + ', sampai ' + dotted(current.end)"></span>
+                    </span>
+                    <span class="shrink-0 rounded-[9px] bg-bq-accent px-2.5 py-1 text-bq-small font-bold text-bq-ink">Sekarang</span>
+                </span>
+                <span class="block h-1.5 overflow-hidden rounded-full bg-bq-accent-bg" aria-hidden="true"><span class="block h-full rounded-full bg-bq-accent" x-bind:style="'width:' + progress(current) + '%'"></span></span>
+                <span class="flex justify-between gap-3 text-bq-small text-bq-text-muted">
+                    <span x-text="upcoming.length ? 'Berikutnya ' + upcoming[0].customer + ', ' + dotted(upcoming[0].start) : 'Sesi terakhir hari ini'"></span>
+                    <span class="shrink-0" x-text="minutesLeft(current) + ' menit lagi'"></span>
+                </span>
+            </button>
+        </template>
+
+        {{-- Perlu Anda (AC-BRD-04) --}}
+        <section aria-labelledby="actions-title" x-show="live.actions.length > 0" class="max-md:[&:first-of-type]:mt-0">
+            <h2 id="actions-title" class="mb-2.5 flex items-center gap-2.5 text-bq-section text-bq-ink">Perlu Anda <span class="bq-count" x-text="live.actions.length"></span></h2>
+            <ul class="grid gap-3 max-md:gap-0 max-md:overflow-hidden max-md:rounded-bq-panel max-md:bg-bq-surface max-md:shadow-bq-card md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+                <template x-for="item in live.actions" x-bind:key="item.key">
+                    <li class="flex gap-3 p-4 max-md:items-center max-md:border-b max-md:border-bq-border max-md:p-3 max-md:last:border-0 md:rounded-bq-panel md:bg-bq-surface md:shadow-bq-card"
+                        x-bind:class="live.actions.length > 1 ? 'md:flex-col' : 'md:items-center'">
+                        <span class="flex min-w-0 flex-1 gap-3 max-md:items-center">
+                            <span class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-accent-bg text-bq-warning">
+                                @foreach (['wallet', 'check', 'star', 'x'] as $icon)
+                                    <template x-if="item.icon === '{{ $icon }}'"><x-owner.icon :name="$icon" /></template>
+                                @endforeach
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block font-bold text-bq-ink" x-text="item.title"></span>
+                                <span class="block text-bq-text-muted max-md:hidden" x-text="item.detail"></span>
+                            </span>
+                        </span>
+                        <a x-bind:href="item.url" x-bind:aria-label="item.verb + ', ' + item.label" class="bq-btn bg-bq-primary-light text-bq-primary hover:bg-bq-selected-border" x-bind:class="{ 'md:w-full': live.actions.length > 1 }" x-text="item.verb"></a>
+                    </li>
+                </template>
+            </ul>
+        </section>
+        <div x-show="live.actions.length === 0 && live.today.length > 0" x-cloak class="bq-ringed bq-ringed-success flex items-center gap-4 rounded-bq-panel bg-bq-success-bg p-4 sm:px-5">
+            <span class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-success text-white"><x-owner.icon name="check" /></span>
+            <div>
+                <p class="font-bold text-bq-ink">Semua beres</p>
+                <p class="text-bq-text-muted">Tidak ada yang perlu ditindak saat ini.</p>
+            </div>
+        </div>
+
+        {{-- Empty day: what is still open today --}}
+        <section x-show="live.today.length === 0" x-cloak aria-label="Hari ini" class="grid overflow-hidden rounded-bq-panel bg-bq-primary-light md:grid-cols-2">
+            <div class="grid content-center justify-items-start gap-3 p-5 sm:p-8">
+                <template x-if="freeSlots.length > 0">
                     <div>
-                        <h2 id="owner-guide-title" class="text-lg font-bold text-bq-ink">Siapkan bisnis Anda</h2>
-                        <p class="mt-0.5 text-sm text-bq-text-muted">Empat langkah sampai pelanggan pertama bisa booking.</p>
+                        <p class="bq-num font-bq-display text-[44px] leading-12 font-bold text-bq-ink" x-text="freeSlots.length + ' jam'"></p>
+                        <p class="max-w-sm text-bq-form text-bq-ink">masih kosong hari ini, yang terdekat pukul <span class="bq-num font-bold" x-text="dotted(freeSlots[0].start)"></span>. Bagikan link booking ke pelanggan lama Anda.</p>
                     </div>
-                    <div class="text-right">
-                        <p class="bq-num text-sm font-semibold text-bq-primary">{{ $guide['done'] }} dari 4 langkah</p>
-                        <div class="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-white" aria-hidden="true">
-                            <div class="h-full rounded-full bg-bq-primary" style="width: {{ (int) round($guide['done'] / 4 * 100) }}%"></div>
+                </template>
+                <template x-if="freeSlots.length === 0">
+                    <div>
+                        <p class="text-bq-title text-bq-ink">Belum ada booking hari ini</p>
+                        <p class="max-w-sm text-bq-form text-bq-text-muted">Tidak ada jam yang bisa dipesan hari ini.</p>
+                    </div>
+                </template>
+                <p x-show="live.next" class="text-bq-text-muted">Booking berikutnya: <span class="font-semibold text-bq-ink" x-text="live.next ? live.next.date + ', ' + live.next.time + ', ' + live.next.customer : ''"></span></p>
+                <div class="mt-1 flex flex-wrap gap-2">
+                    @if ($link)
+                        <x-ui.button variant="primary" icon="whatsapp" :href="'https://wa.me/?text='.rawurlencode($link['share_text'])" target="_blank" rel="noopener">Bagikan link booking</x-ui.button>
+                    @endif
+                    <x-ui.button :href="route('owner.calendar')">Buka kalender</x-ui.button>
+                </div>
+            </div>
+            <x-ui.service-image :src="$guidePicture" class="h-44 w-full md:h-full md:max-h-72" />
+        </section>
+
+        {{-- The board of today: one row per service, time from left to right --}}
+        <section x-show="live.today.length > 0 && live.board.services.length > 0" aria-labelledby="board-title" class="bq-ringed rounded-bq-panel bg-bq-primary-light p-5 max-md:hidden">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="board-title" class="text-bq-section text-bq-ink">Papan hari ini</h2>
+                <a href="{{ route('owner.calendar') }}" class="bq-link py-2">Buka kalender</a>
+            </div>
+            <div class="relative mt-1 grid grid-cols-[var(--bq-board-label)_minmax(0,1fr)] gap-x-3 [--bq-board-label:9.5rem] @4xl/page:[--bq-board-label:13rem]">
+                <div></div>
+                <div class="relative h-6 text-bq-small text-bq-text-muted" aria-hidden="true">
+                    <template x-for="hour in hours" x-bind:key="hour"><span class="bq-num absolute" x-bind:class="{ '-translate-x-1/2': hour > live.board.from }" x-bind:style="'left:' + at(hour) + '%'" x-text="clock(hour)"></span></template>
+                </div>
+                <template x-for="service in boardRows" x-bind:key="service.id">
+                    <div class="contents">
+                        <div class="flex min-w-0 items-center gap-2.5 py-1">
+                            <img x-bind:src="service.picture" alt="" class="size-9 shrink-0 rounded-[10px] object-cover">
+                            <span class="line-clamp-2 min-w-0 text-bq-small font-semibold text-bq-ink" x-text="service.name" x-bind:title="service.name"></span>
+                        </div>
+                        <div class="relative my-1 rounded-bq-control bg-bq-surface" x-bind:style="'min-height:' + (service.lanes * 38 + 6) + 'px'">
+                            <template x-for="slot in service.free" x-bind:key="'slot-' + slot.id">
+                                <a x-bind:href="slot.url" tabindex="-1" x-bind:title="'Catat booking pukul ' + dotted(slot.start)" x-bind:aria-label="'Catat booking ' + service.name + ' pukul ' + dotted(slot.start)"
+                                    class="group absolute top-[3px] bottom-[3px] grid place-items-center rounded-[10px] text-bq-primary/45 hover:bg-bq-primary-light hover:text-bq-primary" x-bind:style="span(slot, 0, 1)"><x-owner.icon name="plus" class="size-4" /></a>
+                            </template>
+                            <template x-for="bar in service.bars" x-bind:key="bar.id">
+                                <button type="button" x-on:click="open(bar, $el)" x-bind:style="span(bar, bar.lane, service.lanes)"
+                                    x-bind:title="bar.names + ', ' + bar.time + ', ' + stateLabel(bar)" x-bind:aria-label="bar.names + ', ' + service.name + ', ' + bar.time + ', ' + stateLabel(bar)"
+                                    class="absolute cursor-pointer truncate rounded-[10px] px-2 text-bq-small font-bold" x-bind:class="barClass(bar)" x-text="bar.short"></button>
+                            </template>
+                            <p x-show="service.bars.length === 0 && service.free.length === 0" class="grid h-full items-center px-3 text-bq-small text-bq-text-muted" style="min-height: 44px">Tidak ada booking</p>
                         </div>
                     </div>
+                </template>
+                <div x-show="nowMinutes >= live.board.from && nowMinutes <= live.board.to" class="pointer-events-none absolute inset-y-0 right-0 left-[calc(var(--bq-board-label)+0.75rem)]" aria-hidden="true">
+                    <span class="absolute top-6 bottom-0 w-0.5 rounded-full bg-bq-accent" x-bind:style="'left:' + at(nowMinutes) + '%'"></span>
                 </div>
-                <ol class="divide-y divide-bq-border">
-                    @php $nextStep = collect($guide['steps'])->search(fn ($step) => ! $step['done']); @endphp
-                    @foreach ($guide['steps'] as $index => $step)
-                        <li @class(['flex items-start gap-3 px-5 py-4', 'bg-bq-accent-bg/50' => $index === $nextStep])>
-                            <span @class([
-                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold',
-                                'bg-bq-primary text-white' => $step['done'],
-                                'bg-bq-accent text-bq-ink' => ! $step['done'] && $index === $nextStep,
-                                'bg-bq-surface-2 text-bq-text-muted' => ! $step['done'] && $index !== $nextStep,
-                            ]) aria-hidden="true">@if ($step['done'])<x-owner.icon name="check" class="h-4 w-4" />@else{{ $index + 1 }}@endif</span>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-sm font-semibold {{ $step['done'] ? 'text-bq-text-muted line-through' : 'text-bq-ink' }}">
-                                    {{ $step['label'] }}<span class="sr-only">{{ $step['done'] ? ' (selesai)' : ' (belum)' }}</span>
-                                </p>
-                                <p class="mt-0.5 text-sm text-bq-text-muted">{{ $step['hint'] }}</p>
-                            </div>
-                            @unless ($step['done'])
-                                @php $stepButton = $index === $nextStep ? 'bq-btn bq-btn-primary bq-btn-sm' : $secondaryButton; @endphp
-                                @if ($step['event'])
-                                    <button type="button" x-data x-on:click="$dispatch(@js($step['event']))" class="{{ $stepButton }} shrink-0">Mulai</button>
-                                @elseif ($step['url'])
-                                    <a href="{{ $step['url'] }}" class="{{ $stepButton }} shrink-0">Mulai</a>
-                                @endif
-                            @endunless
-                        </li>
-                    @endforeach
-                </ol>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-bq-small text-bq-ink">
+                <span class="bq-num rounded-[9px] bg-bq-accent px-2.5 py-1 font-bold" x-text="clock(nowMinutes) + ' sekarang'"></span>
+                @foreach (['Sedang berlangsung' => 'bg-bq-accent', 'Selesai' => 'bg-bq-success', 'Terkonfirmasi' => 'bg-bq-primary', 'Menunggu bayar' => 'bg-bq-warning-dot'] as $label => $dot)
+                    <span class="inline-flex items-center gap-2"><span aria-hidden="true" class="size-2 rounded-full {{ $dot }}"></span>{{ $label }}</span>
+                @endforeach
+                <span x-show="live.empty_slots.length" class="inline-flex items-center gap-1.5 text-bq-text-muted"><x-owner.icon name="plus" class="size-3.5" />Jam kosong, klik untuk catat booking</span>
+                <a x-show="live.board.hidden > 0" href="{{ route('owner.calendar') }}" class="bq-link ml-auto" x-text="live.board.hidden + ' layanan lain tanpa booking'"></a>
+            </div>
+        </section>
+
+        {{-- Phone: the rest of the day as a list --}}
+        <section x-show="live.today.length > 0" aria-labelledby="next-title" class="md:hidden">
+            <div class="mb-2.5 flex items-center justify-between gap-3">
+                <h2 id="next-title" class="text-bq-section text-bq-ink" x-text="upcoming.length ? 'Setelah ini' : 'Hari ini'"></h2>
+                <a href="{{ route('owner.calendar') }}" class="bq-link inline-flex min-h-11 items-center">Kalender</a>
+            </div>
+            <ul class="grid grid-cols-[minmax(0,1fr)] gap-2.5">
+                <template x-for="row in (upcoming.length ? upcoming : live.today)" x-bind:key="row.id">
+                    <li><button type="button" x-on:click="open(row, $el)" class="bq-panel flex w-full items-center gap-3 p-3 text-left">
+                        <img x-bind:src="row.picture" alt="" class="size-13 shrink-0 rounded-bq-control bg-bq-primary-light object-cover">
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-bold break-words text-bq-ink" x-text="row.customer"></span>
+                            <span class="block truncate text-bq-small text-bq-text-muted" x-text="row.service" x-bind:title="row.service"></span>
+                            <span class="mt-0.5 flex items-center gap-2 text-bq-small font-semibold text-bq-ink"><span aria-hidden="true" class="size-2 rounded-full" x-bind:class="dotClass(row)"></span><span x-text="stateLabel(row)"></span></span>
+                        </span>
+                        <span class="bq-num self-start font-bq-display text-bq-figure-medium font-bold text-bq-ink" x-text="dotted(row.start)"></span>
+                    </button></li>
+                </template>
+            </ul>
+        </section>
+
+        <div class="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 @2xl/page:grid-cols-2 @4xl/page:grid-cols-3">
+            {{-- Today in figures; the role and the plan decide which --}}
+            <section aria-labelledby="figures-title" class="bq-panel grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-5">
+                <h2 id="figures-title" class="text-bq-section text-bq-ink" x-text="figure('revenue') ? 'Uang hari ini' : 'Hari ini'"></h2>
+                <p>
+                    <span class="bq-num block font-bq-display text-bq-figure font-bold text-bq-ink" x-text="(figure('revenue') || figure('bookings')).value"></span>
+                    <span class="text-bq-text-muted" x-text="figure('revenue') ? figure('revenue').hint : 'booking hari ini'"></span>
+                </p>
+                <dl class="grid gap-2">
+                    <div x-show="figure('waiting')" class="flex justify-between gap-3"><dt class="text-bq-text-muted">Menunggu pembayaran</dt><dd class="bq-num font-bold text-bq-ink" x-text="figure('waiting') ? figure('waiting').value + ' booking' : ''"></dd></div>
+                    <div x-show="figure('occupancy')" class="flex flex-wrap justify-between gap-x-3"><dt class="text-bq-text-muted">Jam terisi hari ini</dt><dd class="bq-num font-bold text-bq-ink" x-text="figure('occupancy')?.value" x-bind:title="figure('occupancy')?.hint"></dd><dd class="mt-1.5 basis-full" aria-hidden="true"><span class="block h-1.5 overflow-hidden rounded-full bg-bq-primary-light"><span class="block h-full rounded-full bg-bq-primary" x-bind:style="'width:' + (parseInt(figure('occupancy')?.value) || 0) + '%'"></span></span></dd></div>
+                    <div x-show="!figure('waiting')" class="flex justify-between gap-3"><dt class="text-bq-text-muted">Besok</dt><dd class="bq-num font-bold text-bq-ink" x-text="live.tomorrow.count + ' booking'"></dd></div>
+                </dl>
             </section>
-        @else
-            {{-- Sections 2–4, refreshed while visible (AC-BRD-06) --}}
-            {{-- 3. Perlu tindakan (AC-BRD-04) --}}
-            <section aria-labelledby="actions-title" class="{{ $card }} min-w-0 lg:col-start-2 lg:row-start-1">
-                <div class="flex items-center justify-between gap-3 border-b border-bq-border px-4 py-3 sm:px-5">
-                    <h2 id="actions-title" class="text-base font-semibold text-bq-ink">Perlu Anda</h2>
-                    <span x-show="live.actions.length > 0" class="sr-only" x-text="live.actions.reduce((sum, item) => sum + Number(item.count || 0), 0)"></span>
+
+            <section aria-labelledby="tomorrow-title" class="bq-panel grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-5">
+                <div class="flex items-baseline justify-between gap-3">
+                    <h2 id="tomorrow-title" class="text-bq-section text-bq-ink">Besok, <span x-text="live.tomorrow.date"></span></h2>
+                    <span x-show="live.tomorrow.count" class="shrink-0 text-bq-small text-bq-text-muted" x-text="live.tomorrow.count + ' booking'"></span>
                 </div>
-                <div x-show="live.actions.length === 0" class="flex items-center gap-3 px-4 py-6 sm:px-5">
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bq-success-bg text-bq-success"><x-owner.icon name="check" class="h-5 w-5" /></span>
-                    <p class="text-sm text-bq-text-muted">Tidak ada yang perlu ditindak. Semua beres.</p>
+                <div x-show="live.tomorrow.count === 0" class="flex items-center gap-3">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary"><x-owner.icon name="calendar" /></span>
+                    <p class="text-bq-text-muted">Belum ada booking untuk besok.</p>
                 </div>
-                <ul x-show="live.actions.length > 0" class="divide-y divide-bq-border">
-                    <template x-for="item in live.actions" x-bind:key="item.key">
+                <ul x-show="live.tomorrow.count > 0" class="-mx-2">
+                    <template x-for="item in live.tomorrow.bookings" x-bind:key="item.url">
                         <li>
-                            <a x-bind:href="item.url" class="flex items-center justify-between gap-3 px-4 py-3 text-sm text-bq-ink transition-colors hover:bg-bq-primary-light/60 sm:px-5">
-                                <span class="bq-count" x-text="item.count"></span>
-                                <span class="min-w-0 flex-1" x-text="item.label"></span>
-                                <x-owner.icon name="chevron-right" class="h-4 w-4" />
-                            </a>
+                            <button type="button" class="flex w-full items-center gap-3 rounded-bq-control px-2 py-1.5 text-left hover:bg-bq-background"
+                                x-on:click="$dispatch('open-booking-panel', { url: item.url, trigger: $el })">
+                                <img x-bind:src="item.picture" alt="" class="size-10 shrink-0 rounded-[10px] bg-bq-primary-light object-cover">
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate font-bold text-bq-ink" x-text="item.customer" x-bind:title="item.customer"></span>
+                                    <span class="block truncate text-bq-small text-bq-text-muted" x-text="item.service" x-bind:title="item.service"></span>
+                                </span>
+                                <span class="bq-num font-bq-display text-bq-section font-bold text-bq-ink" x-text="item.time"></span>
+                            </button>
                         </li>
                     </template>
                 </ul>
             </section>
-            <x-ui.panel aria-label="Hari ini" class="lg:col-start-1 lg:row-start-1 lg:self-stretch">
-                <div class="bq-figures">
-                    <div class="bq-figures-main min-w-0">
-                        <b x-text="live.figures[0]?.value"></b>
-                        <span x-text="live.figures[0]?.label"></span>
-                        <small x-text="live.tomorrow.count
-                            ? 'Besok ' + live.tomorrow.count + ' booking, pertama ' + live.tomorrow.first_time
-                            : 'Besok belum ada booking'"></small>
-                    </div>
-                    <div class="bq-figures-more">
-                        <template x-for="figure in live.figures.slice(1)" :key="figure.key">
-                            <div>
-                                <b x-text="figure.value"></b>
-                                <span x-text="figure.label"></span>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-            </x-ui.panel>
-            {{-- 4. Today's schedule on the day rail, and tomorrow --}}
-            <section aria-labelledby="today-title" class="{{ $card }} min-w-0 lg:col-start-1"
-                x-data="ownerDayRail">
-                <div class="flex items-center justify-between gap-3 border-b border-bq-border px-4 py-3 sm:px-5">
-                    <div>
-                        <h2 id="today-title" class="text-bq-section text-bq-ink">Jadwal hari ini</h2>
-                        <p class="text-bq-small text-bq-text-muted">{{ $todayLabel }}</p>
-                    </div>
-                    <x-ui.button :href="route('owner.calendar')" size="sm" variant="ghost">Buka kalender</x-ui.button>
-                </div>
 
-                <div x-show="railRows.length === 0" class="px-4 py-10 text-center">
-                    <span class="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-bq-primary-light text-bq-primary"><x-owner.icon name="calendar" /></span>
-                    <p class="text-base font-semibold text-bq-ink">Belum ada booking hari ini</p>
-                    <p x-show="live.next" class="mt-1 text-sm text-bq-text-muted">
-                        Booking berikutnya: <span x-text="live.next ? live.next.date + ', ' + live.next.time + ' · ' + live.next.customer : ''"></span>
-                    </p>
+    @endif
+        {{-- Booking link --}}
+        @if ($link)
+            <section aria-labelledby="link-title" class="bq-panel @2xl/page:max-@4xl/page:col-span-2 grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-5" x-data="ownerBookingLink(@js($link), @js(route('owner.dashboard.link-shared')))">
+                <h2 id="link-title" class="text-bq-section text-bq-ink">Link booking Anda</h2>
+                <p class="rounded-bq-control bg-bq-background px-3.5 py-3 break-all text-bq-ink">{{ preg_replace('#^https?://#', '', $link['url']) }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <x-ui.button variant="primary" :href="'https://wa.me/?text='.rawurlencode($link['share_text'])" target="_blank" rel="noopener" icon="whatsapp" x-on:click="mark()">Bagikan</x-ui.button>
+                    <x-ui.button x-on:click="copy()" icon="copy"><span x-text="copied ? 'Tersalin' : 'Salin link'">Salin link</span></x-ui.button>
+                    @if ($link['qr_url'])
+                        <x-ui.button :href="$link['qr_url']" icon="qr">Kode QR</x-ui.button>
+                    @endif
                 </div>
-
-                <x-ui.day-rail x-show="railRows.length > 0" label="Booking hari ini menurut jam">
-                    <template x-for="(row, index) in railRows" x-bind:key="(row.empty ? 'slot-' : 'booking-') + row.id">
-                        <li>
-                            <div x-show="index === nowIndex" class="relative my-1 flex items-center gap-2" aria-hidden="true">
-                                <span class="bq-num w-16 shrink-0 rounded-full bg-bq-accent px-2 py-0.5 text-center text-[11px] font-bold text-bq-ink" x-text="now.replace(':', '.')"></span>
-                                <span class="h-0.5 flex-1 rounded-full bg-bq-accent"></span>
-                            </div>
-                            <div x-show="row.empty" class="flex flex-wrap items-center justify-between gap-2 border-b border-bq-border py-2">
-                                <div class="min-w-0">
-                                    <p class="font-semibold">Kosong</p>
-                                    <p class="text-bq-small text-bq-text-muted" x-text="row.label"></p>
-                                </div>
-                                <x-ui.button size="sm" variant="ghost" icon="plus" x-on:click="$dispatch('open-dialog', { id: 'owner-walkin-dialog', slot: row, trigger: $el })">Catat booking</x-ui.button>
-                            </div>
-                            <template x-if="!row.empty">
-                            <div class="grid grid-cols-[4rem_minmax(0,1fr)] gap-3 py-2">
-                                <p class="bq-num pt-3 font-bq-display text-bq-clock font-semibold text-bq-ink" x-text="start(row).replace(':', '.')"></p>
-                                <div class="relative border-l-2 pl-4" x-bind:class="row.in_progress ? 'border-bq-primary' : 'border-bq-border'">
-                                    <span class="absolute top-4 -left-[5px] h-2 w-2 rounded-full" x-bind:class="row.in_progress ? 'bg-bq-primary' : 'bg-bq-border-strong'" aria-hidden="true"></span>
-                                    <div class="flex flex-col gap-3 rounded-bq-control border p-3 sm:flex-row sm:items-start" x-bind:class="row.in_progress ? 'border-bq-primary-border bg-bq-primary-light' : 'border-bq-border bg-bq-surface'">
-                                        <div class="min-w-0 flex-1">
-                                            <p class="break-words text-sm font-semibold text-bq-ink" x-text="row.customer"></p>
-                                            <p class="truncate text-sm text-bq-text-muted" x-bind:title="row.time + ' · ' + row.service"><span class="bq-num" x-text="row.time"></span> · <span x-text="row.service"></span></p>
-                                            <p x-show="row.in_progress" class="mt-0.5 text-xs font-semibold text-bq-primary">Sedang berlangsung</p>
-                                            <span x-show="!row.in_progress" class="mt-1 inline-flex items-center gap-2 text-bq-small text-bq-text-muted">
-                                                <span aria-hidden="true" class="size-2 rounded-full" :class="row.status.tone === 'success' ? 'bg-bq-success' : (row.status.tone === 'warning' ? 'bg-bq-warning-dot' : 'bg-bq-primary')"></span>
-                                                <span x-text="row.status.label"></span>
-                                            </span>
-                                        </div>
-                                        <div class="flex shrink-0 flex-wrap items-center gap-2">
-                                            <a x-bind:href="row.href" x-on:click="if (row.panel_url) { $event.preventDefault(); $dispatch('open-booking-panel', { url: row.panel_url, trigger: $el }); }" class="bq-btn bq-btn-ghost bq-btn-sm">Buka</a>
-                                            <template x-for="outcome in [
-                                                { url: row.complete_url, status: 'completed', label: 'Tandai selesai', message: 'Pastikan sesi pelanggan sudah selesai.' },
-                                                { url: row.no_show_url, status: 'no_show', label: 'Tidak datang', message: 'Pastikan pelanggan tidak datang pada sesi ini.' }
-                                            ].filter(outcome => outcome.url)" :key="outcome.status">
-                                                <form method="POST" :action="outcome.url" :id="'dashboard-' + row.id + '-' + outcome.status">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <input type="hidden" name="status" :value="outcome.status">
-                                                    <button type="button" class="{{ $secondaryButton }}" x-text="outcome.label"
-                                                        @click="$dispatch('open-confirm', { title: outcome.label + '?', message: outcome.message, formId: $el.form.id, confirmText: outcome.label })"></button>
-                                                </form>
-                                            </template>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            </template>
-                        </li>
-                    </template>
-                    <li x-show="nowIndex === railRows.length" class="my-1 flex items-center gap-2" aria-hidden="true">
-                        <span class="bq-num w-16 shrink-0 rounded-full bg-bq-accent px-2 py-0.5 text-center text-[11px] font-bold text-bq-ink" x-text="now.replace(':', '.')"></span>
-                        <span class="h-0.5 flex-1 rounded-full bg-bq-accent"></span>
-                    </li>
-                </x-ui.day-rail>
-
-                <p class="border-t border-bq-border px-4 py-3 text-sm text-bq-text-muted sm:px-5 lg:hidden">
-                    <span class="font-semibold text-bq-ink">Besok:</span>
-                    <span x-text="live.tomorrow.count === 0 ? 'belum ada booking' : live.tomorrow.count + ' booking, pertama ' + live.tomorrow.first_time + ' · ' + live.tomorrow.first_customer"></span>
-                </p>
             </section>
-
         @endif
 
-        <div @class(['grid min-w-0 gap-5', 'lg:col-span-2 lg:grid-cols-3' => $guide, 'lg:col-start-2' => ! $guide])>
-            @unless ($guide)
-                <section aria-labelledby="tomorrow-title" class="{{ $card }} hidden min-w-0 self-start lg:block">
-                    <div class="border-b border-bq-border px-4 py-3">
-                        <h2 id="tomorrow-title" class="text-bq-section">Besok</h2>
-                        <p class="text-bq-small text-bq-text-muted" x-text="live.tomorrow.date"></p>
-                    </div>
-                    <p x-show="live.tomorrow.count === 0" class="p-4 text-bq-small text-bq-text-muted">Belum ada booking.</p>
-                    <ul class="divide-y divide-bq-border">
-                        <template x-for="item in live.tomorrow.bookings" :key="item.url">
-                            <li>
-                                <button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-bq-background"
-                                    x-on:click="$dispatch('open-booking-panel', { url: item.url, trigger: $el })">
-                                    <span class="bq-num font-bq-display text-bq-clock font-semibold" x-text="item.time"></span>
-                                    <span class="min-w-0 flex-1 truncate" x-text="item.customer" :title="item.customer"></span>
-                                    <span class="shrink-0 text-bq-small text-bq-text-muted" x-text="item.status"></span>
-                                </button>
-                            </li>
-                        </template>
-                    </ul>
-                </section>
-            @endunless
-
-            {{-- 5. Booking link card --}}
-            @if ($link)
-                <x-ui.panel title="Link booking" :class="$guide ? 'lg:col-span-2' : null">
-                    <div class="grid gap-3" x-data="ownerBookingLink(@js($link), @js(route('owner.dashboard.link-shared')))">
-                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-bq-control border border-bq-border bg-bq-background px-3 py-2">
-                            <p class="min-w-0 flex-1 break-all text-bq-body">{{ $link['url'] }}</p>
-                            <x-ui.button size="sm" x-on:click="copy()" x-text="copied ? 'Tersalin' : 'Salin link'">Salin link</x-ui.button>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <x-ui.button size="sm" x-show="canShare" x-cloak x-on:click="share()">Bagikan</x-ui.button>
-                            <x-ui.button :href="'https://wa.me/?text='.rawurlencode($link['share_text'])" target="_blank" rel="noopener" size="sm" icon="whatsapp" x-on:click="mark()">WhatsApp</x-ui.button>
-                            @if ($link['qr_url'])
-                                <x-ui.button :href="$link['qr_url']" size="sm" icon="qr">Kode QR</x-ui.button>
-                            @endif
-                        </div>
-                    </div>
-                </x-ui.panel>
-            @endif
-
-            {{-- 6. Quick actions --}}
-            @if (count($quickActions) > 0)
-                <section aria-labelledby="quick-title" class="{{ $card }} p-4 sm:p-5">
-                    <h2 id="quick-title" class="text-base font-semibold text-bq-ink">Aksi cepat</h2>
-                    <div class="mt-3 flex flex-wrap gap-2">
-                        @foreach ($quickActions as $action)
-                            @if ($action['event'] !== '')
-                                <button type="button" data-quick-action="{{ $action['key'] }}" x-data x-on:click="$dispatch('open-dialog', { id: @js($action['event']), trigger: $el })" class="bq-btn bq-btn-secondary bq-btn-sm justify-start">
-                                    <x-owner.icon name="plus" class="h-4 w-4 text-bq-primary" />{{ $action['label'] }}
-                                </button>
-                            @else
-                                <a href="{{ $action['url'] }}" data-quick-action="{{ $action['key'] }}" class="bq-btn bq-btn-secondary bq-btn-sm justify-start">
-                                    <x-owner.icon name="plus" class="h-4 w-4 text-bq-primary" />{{ $action['label'] }}
-                                </a>
-                            @endif
-                        @endforeach
-                    </div>
-                </section>
-            @endif
-        </div>
     </div>
+
+        {{-- Quick actions --}}
+        @if (count($quickActions) > 0)
+            <section aria-labelledby="quick-title" class="bq-panel grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-5">
+                <h2 id="quick-title" class="text-bq-section text-bq-ink">Tambah cepat</h2>
+                <div class="grid grid-cols-2 gap-2 @2xl/page:grid-cols-4">
+                    @foreach ($quickActions as $action)
+                        <a href="{{ $action['url'] }}" data-quick-action="{{ $action['key'] }}" class="flex min-h-13 items-center gap-2.5 rounded-bq-control bg-bq-background px-3 py-2 font-semibold text-bq-ink hover:bg-bq-primary-light">
+                            <x-owner.icon :name="['walkin' => 'bookings', 'service' => 'services', 'promo' => 'tag', 'team' => 'user'][$action['key']] ?? 'plus'" class="size-5 shrink-0 text-bq-primary" />{{ $action['label'] }}
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
 </div>
 
 @if ($profileIncomplete || $errors->any() && old('_form') === 'complete-profile')

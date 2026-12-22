@@ -11,10 +11,12 @@ use App\Domain\Booking\BookingState;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Team\TenantPermission;
 use App\Models\Booking;
+use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\CustomerBookingRoutes;
+use App\Support\ServiceArtwork;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -47,6 +49,7 @@ class GetBeranda
      *     live: array<string, mixed>,
      *     link: array{url: string, share_text: string, qr_url: string|null}|null,
      *     quickActions: list<array<string, string>>,
+     *     guidePicture: string,
      * }
      */
     public function execute(Tenant $tenant, User $user): array
@@ -69,13 +72,15 @@ class GetBeranda
                 'qr_url' => $navigation->firstWhere('id', 'booking-page')['url'] ?? null,
             ],
             'quickActions' => $this->quickActions($navigation, $role, $subscription),
+            'guidePicture' => Service::where('idtenant', $tenant->id)->orderByDesc('is_active')->orderBy('id')->first()->picture_url
+                ?? ServiceArtwork::urlFor(null, $tenant->jenisbisnis),
         ];
     }
 
     /**
      * Sections 2–4, also served by the live refresh: figures, needs action, today and tomorrow.
      *
-     * @return array{empty_slots: list<array<string, mixed>>, figures: list<array<string, string>>, actions: list<array<string, mixed>>, today: list<array<string, mixed>>, tomorrow: array<string, mixed>, next: array<string, string>|null}
+     * @return array{empty_slots: list<array<string, mixed>>, board: array<string, mixed>, figures: list<array<string, string>>, actions: list<array<string, mixed>>, today: list<array<string, mixed>>, tomorrow: array<string, mixed>, next: array<string, string>|null}
      */
     public function live(Tenant $tenant, User $user): array
     {
@@ -87,7 +92,7 @@ class GetBeranda
         $now = Carbon::now();
 
         $allToday = Booking::where('idtenant', $tenant->id)
-            ->with(['layanan:id,namalayanan', 'payment', 'schedule'])
+            ->with(['layanan:id,namalayanan,image_url', 'payment', 'schedule'])
             ->whereDate('tanggalbooking', $today)
             ->orderBy('jam')
             ->get();
@@ -103,6 +108,7 @@ class GetBeranda
             'figures' => $this->figures->execute($tenant, $todayBookings->count(), $canViewRevenue, EntitlementRules::canAccessFeature($tenant->subscription()->with('plan')->first(), 'full-dashboard')['allowed']),
             'actions' => $this->actions->execute($tenant, $user, $role, $todayBookings, $ranges, $now),
             'today' => $this->agenda->todayRows($todayBookings, $ranges, $paymentGroups, $role, $now),
+            'board' => $this->agenda->board($tenant, $todayBookings, $ranges, $today),
             'tomorrow' => $this->agenda->tomorrow($tenant),
             'next' => $todayBookings->isEmpty() ? $this->agenda->nextBooking($tenant) : null,
         ];
@@ -133,7 +139,7 @@ class GetBeranda
     {
         $actions = [];
         if (TenantPermission::allowsRole($role, 'bookings.walkin')) {
-            $actions[] = ['key' => 'walkin', 'label' => 'Catat booking', 'event' => 'owner-walkin-dialog', 'url' => ''];
+            $actions[] = ['key' => 'walkin', 'label' => 'Catat booking', 'event' => '', 'url' => route('owner.bookings.create')];
         }
         if (TenantPermission::allowsRole($role, 'services.manage')) {
             $actions[] = ['key' => 'service', 'label' => 'Layanan', 'event' => '', 'url' => route('owner.services', ['buat' => 1])];

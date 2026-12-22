@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Support\PaymentFeeLines;
 use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
+use App\Support\ServiceArtwork;
 use App\Support\StatusBadge;
 use Carbon\Carbon;
 
@@ -51,6 +52,7 @@ final class GetOwnerBookingPanel
             'code' => $booking->booking_code ?? 'BKQ-'.$booking->id,
             'source' => $walkIn ? 'Dicatat kasir' : 'Online',
             'service' => $service instanceof Service ? $service->namalayanan : 'Layanan dihapus',
+            'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
             'status' => self::badge('booking', $booking->status),
             'sessions' => $family->map(fn (Booking $row): array => [
                 'date' => $timeRanges[$row->id]->start->locale('id')->translatedFormat('l, j M'),
@@ -134,7 +136,7 @@ final class GetOwnerBookingPanel
             foreach (PaymentState::SETTLEMENT_METHODS as $method) {
                 $actions[] = [
                     'label' => 'Lunas, '.mb_strtolower((string) PaymentMethodLabel::for($method)), 'url' => $statusUrl, 'method' => 'PATCH',
-                    'fields' => ['status' => BookingState::STATUS_PAID, 'metode' => $method],
+                    'fields' => ['status' => BookingState::STATUS_PAID, 'metode' => $method], 'group' => 'settle',
                     'confirm' => ['title' => 'Tandai lunas?', 'message' => 'Pastikan '.$money.' sudah Anda terima. Uang ini tidak masuk saldo BookQu.'],
                 ];
             }
@@ -144,7 +146,7 @@ final class GetOwnerBookingPanel
         if ($allowed('bookings.complete') && ! $undecided && $booking->status === BookingState::STATUS_PAID && BookingRules::sessionHasStarted($range)
             && BookingState::canTransition($booking->status, BookingState::STATUS_COMPLETED)) {
             $actions[] = [
-                'label' => 'Tandai selesai', 'url' => $statusUrl, 'method' => 'PATCH', 'fields' => ['status' => 'completed'],
+                'label' => 'Tandai selesai', 'url' => $statusUrl, 'method' => 'PATCH', 'fields' => ['status' => 'completed'], 'group' => 'attendance', 'primary' => true,
                 'confirm' => ['title' => 'Tandai booking selesai?', 'message' => 'Pastikan sesi pelanggan sudah selesai.'],
             ];
         }
@@ -154,7 +156,7 @@ final class GetOwnerBookingPanel
             && BookingRules::sessionHasEnded(collect($family)->values()->all())) {
             $actions[] = [
                 'label' => 'Tidak datang', 'url' => $statusUrl, 'method' => 'PATCH',
-                'fields' => ['status' => BookingState::STATUS_NO_SHOW],
+                'fields' => ['status' => BookingState::STATUS_NO_SHOW], 'group' => 'attendance',
                 'confirm' => ['title' => 'Tandai tidak datang?', 'message' => 'Pastikan pelanggan tidak datang pada sesi ini.'],
             ];
         }
@@ -191,9 +193,9 @@ final class GetOwnerBookingPanel
         }
 
         if ($allowed('bookings.view') && filled($payment ? $payment->email_pembayar : $booking->email)) {
-            $actions[] = ['label' => 'Kirim ulang link booking', 'url' => route('owner.bookings.resend-link', $booking->id)];
+            $actions[] = ['label' => 'Kirim ulang link booking', 'url' => route('owner.bookings.resend-link', $booking->id), 'group' => 'link'];
             $actions[] = [
-                'label' => 'Ganti link booking', 'url' => route('owner.bookings.replace-link', $booking->id),
+                'label' => 'Ganti link booking', 'url' => route('owner.bookings.replace-link', $booking->id), 'group' => 'link',
                 'confirm' => ['title' => 'Ganti link booking?', 'message' => 'Pakai ini bila link pelanggan jatuh ke orang lain. Semua link lama langsung tidak berlaku, lalu link baru dikirim ke email pelanggan.'],
             ];
         }

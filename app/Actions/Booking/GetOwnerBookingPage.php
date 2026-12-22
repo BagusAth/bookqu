@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Support\CustomerBookingRoutes;
 use App\Support\Rupiah;
+use App\Support\ServiceArtwork;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -118,6 +119,7 @@ final class GetOwnerBookingPage
 
             return [$booking->id => [
                 'time' => $timeRanges[$booking->id]->label(),
+                'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
                 'staff' => $booking->staffName(),
                 'participants' => $booking->peserta,
                 'capacity' => $service instanceof Service ? max(1, (int) $service->kapasitas) : 1,

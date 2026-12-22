@@ -115,7 +115,7 @@ class SharedBuildingBlocksTest extends TestCase
         $service = Service::factory()->create(['idtenant' => $tenant->id]);
         $slot = Schedule::factory()->create(['idtenant' => $tenant->id, 'idlayanan' => $service->id]);
 
-        $html = (string) $this->blade('<x-owner.walkin-form :slots="$slots" />', ['slots' => [['id' => $slot->id, 'label' => 'Sel, 12 Nov · 10:00 – 11:00']]]);
+        $html = (string) $this->blade('<x-owner.walkin-form slots-url="/slots" :prefill="$prefill" />', ['prefill' => ['slot' => $slot->id]]);
 
         $this->assertStringContainsString('action="'.route('owner.bookings.walkin').'"', $html);
         foreach (['idschedule', 'namapelanggan', 'nomorhp', 'email', 'catatan', 'metode'] as $field) {

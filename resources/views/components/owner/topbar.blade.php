@@ -3,9 +3,9 @@
     the notification bell and the account menu. Data comes from GetOwnerShell; behaviour from
     resources/js/owner/ui.js (ownerSearch, ownerBell).
 --}}
-<header class="sticky top-0 z-40 flex h-bq-topbar items-center gap-2 bg-bq-background px-3 md:gap-3 md:px-5 owner-wide:px-bq-edge">
+<header class="bq-topbar sticky top-0 z-40 flex h-bq-topbar items-center gap-2 px-3 md:bg-bq-background md:gap-3 md:px-5 owner-wide:px-bq-edge">
     <a href="{{ route('owner.dashboard') }}" class="flex items-center gap-2 md:hidden" aria-label="Beranda {{ $shell['business'] }}">
-        <span class="flex h-11 w-9 items-center justify-center"><img src="{{ asset('logo_icon.png') }}" alt="" class="h-8 w-8.5 object-contain" width="34" height="32"></span>
+        <span class="grid size-11 place-items-center rounded-bq-control bg-white"><img src="{{ asset('logo_icon.png') }}" alt="" class="h-8 w-8.5 object-contain" width="34" height="32"></span>
     </a>
 
     @if ($shell['canSearch'])
@@ -90,18 +90,10 @@
 
     <div class="ml-auto flex shrink-0 items-center gap-1">
         @if ($shell['canWalkIn'])
-            <button
-                type="button"
-                id="owner-new-booking"
-                x-data
-                x-on:click="$dispatch('open-dialog', { id: 'owner-walkin-dialog', trigger: $el })"
-                class="bq-btn bq-btn-primary hidden md:inline-flex"
-                aria-label="Catat booking"
-                title="Catat booking"
-            >
+            <a href="{{ route('owner.bookings.create') }}" id="owner-new-booking" class="bq-btn bq-btn-primary hidden md:inline-flex" aria-label="Catat booking" title="Catat booking">
                 <x-owner.icon name="plus" class="size-4.5" />
                 <span class="md:max-lg:hidden">Catat booking</span>
-            </button>
+            </a>
         @endif
 
         @if ($shell['storefrontUrl'])
@@ -118,10 +110,10 @@
             x-on:keydown.escape="open = false"
             x-on:click.outside="open = false"
         >
-            <button type="button" x-on:click="toggle()" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="owner-notification-list" class="relative grid size-11 place-items-center rounded-bq-control text-bq-ink hover:bg-bq-surface">
+            <button type="button" x-on:click="toggle()" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="owner-notification-list" class="relative grid size-11 place-items-center rounded-bq-control text-bq-ink hover:bg-bq-surface max-md:text-white max-md:hover:bg-white/15">
                 <x-owner.icon name="bell" />
                 <span class="sr-only">Notifikasi</span>
-                <span x-show="unread > 0" x-cloak class="absolute right-2.5 top-2.5 size-2.5 rounded-full ring-2 ring-bq-background bg-bq-accent" aria-hidden="true"></span>
+                <span x-show="unread > 0" x-cloak class="absolute right-2.5 top-2.5 size-2.5 rounded-full ring-2 ring-bq-background bg-bq-accent max-md:ring-bq-primary" aria-hidden="true"></span>
                 <span class="sr-only" x-text="unread + ' belum dibaca'"></span>
             </button>
 
