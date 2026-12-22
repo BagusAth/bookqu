@@ -266,7 +266,7 @@ class LaporanPageTest extends TestCase
         $this->subscribe('small');
 
         $response = $this->actingAs($this->owner)->get(route('owner.analytics'))->assertOk()
-            ->assertSee('Laporan tersedia di paket Medium')
+            ->assertSee('Laporan tersedia di paket Basic+')
             ->assertDontSee('Rp360.000');
         $this->assertTrue($response->viewData('report')['locked']);
         $this->assertNull($response->viewData('report')['summary']);

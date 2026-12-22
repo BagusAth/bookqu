@@ -17,7 +17,7 @@ class EntitlementRulesTest extends TestCase
     {
         $res = EntitlementRules::canAccessFeature(null, 'analytics');
         $this->assertFalse($res['allowed']);
-        $this->assertEquals('no_subscription', $res['reason']);
+        $this->assertEquals('insufficient_plan', $res['reason']);
     }
 
     public function test_can_access_feature_expired_subscription(): void
@@ -29,7 +29,7 @@ class EntitlementRulesTest extends TestCase
 
         $res = EntitlementRules::canAccessFeature($sub, 'analytics');
         $this->assertFalse($res['allowed']);
-        $this->assertEquals('expired', $res['reason']);
+        $this->assertEquals('insufficient_plan', $res['reason']);
     }
 
     public function test_can_access_feature_active_trial(): void
@@ -65,7 +65,7 @@ class EntitlementRulesTest extends TestCase
         $checkSmallAnalytics = EntitlementRules::canAccessFeature($subSmall, 'analytics');
         $this->assertFalse($checkSmallAnalytics['allowed']);
         $this->assertEquals('insufficient_plan', $checkSmallAnalytics['reason']);
-        $this->assertStringContainsString('Medium', $checkSmallAnalytics['message']);
+        $this->assertStringContainsString('Basic+', $checkSmallAnalytics['message']);
 
         // Medium can access analytics but not landing-page
         $checkMedAnalytics = EntitlementRules::canAccessFeature($subMed, 'analytics');
@@ -73,26 +73,24 @@ class EntitlementRulesTest extends TestCase
 
         $checkMedLanding = EntitlementRules::canAccessFeature($subMed, 'landing-page');
         $this->assertFalse($checkMedLanding['allowed']);
-        $this->assertStringContainsString('Pro', $checkMedLanding['message']);
+        $this->assertStringContainsString('Premium', $checkMedLanding['message']);
 
         // Pro can access both
         $this->assertTrue(EntitlementRules::canAccessFeature($subPro, 'analytics')['allowed']);
         $this->assertTrue(EntitlementRules::canAccessFeature($subPro, 'landing-page')['allowed']);
     }
 
-    public function test_can_create_staff_quota(): void
+    public function test_roles_and_staff_follow_the_plan(): void
     {
-        $planSmall = new Plan(['namapaket' => 'small', 'isunlimited' => false]);
-        $subSmall = new Subscription(['status' => SubscriptionState::STATUS_ACTIVE]);
-        $subSmall->setRelation('plan', $planSmall);
-
-        // Small limit is 2
-        $allowed1 = EntitlementRules::canCreateStaff($subSmall, 1);
-        $this->assertTrue($allowed1['allowed']);
-
-        $blocked2 = EntitlementRules::canCreateStaff($subSmall, 2);
-        $this->assertFalse($blocked2['allowed']);
-        $this->assertStringContainsString('2 staf', (string) $blocked2['message']);
+        foreach (['basic-plus' => [3, 2, 0, 0], 'premium' => [10, null, null, 0]] as $key => [$staff, $kasir, $manajer, $fee]) {
+            $subscription = new Subscription(['status' => SubscriptionState::STATUS_ACTIVE]);
+            $subscription->setRelation('plan', new Plan(['namapaket' => $key]));
+            $this->assertSame($staff, EntitlementRules::staffLimit($subscription), $key);
+            $this->assertSame($kasir, EntitlementRules::roleLimit($subscription, 'kasir'), $key);
+            $this->assertSame($manajer, EntitlementRules::roleLimit($subscription, 'manajer'), $key);
+            $this->assertSame($fee, EntitlementRules::platformFee($subscription), $key);
+        }
+        $this->assertSame(0, EntitlementRules::roleLimit(null, 'kasir'));
     }
 
     public function test_can_create_service_quota(): void
@@ -121,6 +119,6 @@ class EntitlementRulesTest extends TestCase
         $blocked = EntitlementRules::canCreateBooking($subSmall, 300, 1);
         $this->assertFalse($blocked['allowed']);
         $this->assertEquals(0, $blocked['remaining']);
-        $this->assertStringContainsString('300', (string) $blocked['message']);
+        $this->assertStringContainsString('WhatsApp', (string) $blocked['message']);
     }
 }

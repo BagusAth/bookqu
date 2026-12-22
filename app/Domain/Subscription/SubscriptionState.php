@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Subscription;
 
+use App\Models\Plan;
 use App\Models\Subscription;
 use Carbon\Carbon;
 
@@ -111,11 +112,22 @@ final class SubscriptionState
     public static function paidPeriodEnd(?Subscription $current, int $planId, Carbon $paidAt): Carbon
     {
         $start = $paidAt->copy();
-        if ($current && $current->status === self::STATUS_ACTIVE && (int) $current->idplan === $planId
+        if ($current && $current->status === self::STATUS_ACTIVE && self::continuesPlan($current, $planId)
             && $current->langganan_berakhir !== null && $current->langganan_berakhir->greaterThan($paidAt)) {
             $start = $current->langganan_berakhir->copy();
         }
 
         return $start->addMonthNoOverflow();
+    }
+
+    /** The same plan, or the plan that replaces a retired one, continues the paid period. */
+    private static function continuesPlan(Subscription $current, int $planId): bool
+    {
+        if ((int) $current->idplan === $planId) {
+            return true;
+        }
+        $successor = config('plans.'.$current->plan?->namapaket.'.moves_to');
+
+        return $successor !== null && Plan::query()->whereKey($planId)->value('namapaket') === $successor;
     }
 }

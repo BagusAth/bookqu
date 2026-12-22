@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminEarlyAccessController;
 use App\Http\Controllers\Admin\AdminPayoutController;
 use App\Http\Controllers\Admin\AdminRefundController;
 use App\Http\Controllers\Admin\AdminSecurityController;
+use App\Http\Controllers\Admin\AdminTrialCodeController;
 use App\Http\Controllers\Auth\AdminTwoFactorChallengeController;
 use App\Http\Controllers\Auth\AdminTwoFactorSetupController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -46,6 +47,7 @@ use App\Http\Controllers\Owner\OwnerReviewController;
 use App\Http\Controllers\Owner\OwnerScheduleController;
 use App\Http\Controllers\Owner\OwnerSettingController;
 use App\Http\Controllers\Owner\OwnerShellController;
+use App\Http\Controllers\Owner\OwnerStaffController;
 use App\Http\Controllers\Owner\OwnerSubscriptionController;
 use App\Http\Controllers\Owner\OwnerTeamController;
 use App\Http\Controllers\Owner\OwnerUnitController;
@@ -131,7 +133,7 @@ Route::prefix('auth/undangan-tim')->middleware(['module:team', 'throttle:10,1,te
 
 // ── Owner Dashboard Routes ──
 Route::prefix('owner')
-    ->middleware(['auth', 'verified', 'role:owner', 'tenant', 'tenant.permission', 'subscription.create'])
+    ->middleware(['auth', 'verified', 'role:owner', 'tenant', 'tenant.permission'])
     ->group(function () {
         Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('owner.dashboard');
         Route::get('/dashboard/polling', [OwnerDashboardController::class, 'pollingData'])->name('owner.dashboard.polling');
@@ -197,7 +199,7 @@ Route::prefix('owner')
             Route::patch('/bookings/cancellation-requests/{cancellationId}', [BookingCancellationController::class, 'decide'])->whereNumber('cancellationId')->name('owner.bookings.cancellation-requests.decide');
             Route::patch('/refunds/requests/{refundRequestId}', [OwnerRefundController::class, 'decide'])->whereNumber('refundRequestId')->name('owner.refunds.decide');
             Route::patch('/bookings/{booking}/status', [OwnerBookingController::class, 'updateStatus'])->name('owner.bookings.status');
-            Route::post('/bookings/complete', [OwnerBookingController::class, 'completeMany'])->name('owner.bookings.complete-many');
+            Route::post('/bookings/complete', [OwnerBookingController::class, 'completeMany'])->middleware('subscription:automation-basic')->name('owner.bookings.complete-many');
             Route::post('/bookings/walkin', [OwnerBookingController::class, 'walkinStore'])->name('owner.bookings.walkin');
             Route::get('/bookings/walkin-slots', [OwnerShellController::class, 'walkInSlots'])->name('owner.bookings.walkin-slots');
             Route::get('/bookings/{booking}/available-slots', [OwnerBookingController::class, 'getAvailableSlots'])->name('owner.bookings.available-slots');
@@ -215,6 +217,7 @@ Route::prefix('owner')
                 Route::delete('/units/{unit}', [OwnerUnitController::class, 'destroy'])->name('owner.units.destroy');
             });
             Route::get('/subscription', [OwnerSubscriptionController::class, 'index'])->name('owner.subscription');
+            Route::post('/subscription/trial-code', [OwnerSubscriptionController::class, 'redeemTrialCode'])->middleware('throttle:5,1,trial-code:')->name('owner.subscription.trial-code');
 
             // ── Extended Core Business Modules (Tahap 2) ──
             Route::get('/calendar', [OwnerCalendarController::class, 'index'])->name('owner.calendar');
@@ -237,6 +240,11 @@ Route::prefix('owner')
 
             // Additional Items
             // ADR-0023: the former add-on page lives in Layanan → Add-on (owner-portal.md §8.6).
+            // BQ-181 part 5: Layanan → Staf; every plan has staff, EntitlementRules sets how many
+            Route::post('/services/staff', [OwnerStaffController::class, 'store'])->name('owner.services.staff.store');
+            Route::put('/services/staff/{staff}', [OwnerStaffController::class, 'update'])->name('owner.services.staff.update');
+            Route::patch('/services/staff/{staff}/first', [OwnerStaffController::class, 'first'])->name('owner.services.staff.first');
+            Route::delete('/services/staff/{staff}', [OwnerStaffController::class, 'destroy'])->name('owner.services.staff.destroy');
             Route::permanentRedirect('/additional-items', '/owner/services?tab=add-ons')->name('owner.additional-items');
             Route::post('/services/add-ons', [OwnerAdditionalItemController::class, 'store'])->middleware(['module:add-ons', 'subscription:add-ons'])->name('owner.services.add-ons.store');
             Route::put('/services/add-ons/{id}', [OwnerAdditionalItemController::class, 'update'])->middleware(['module:add-ons', 'subscription:add-ons'])->name('owner.services.add-ons.update');
@@ -252,15 +260,15 @@ Route::prefix('owner')
             Route::match(['post', 'patch'], '/promos/{id}/toggle', [OwnerVoucherController::class, 'toggleStatus'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos.toggle');
 
             // Reviews
-            Route::get('/reviews', [OwnerReviewController::class, 'index'])->name('owner.reviews');
-            Route::post('/reviews/{id}/reply', [OwnerReviewController::class, 'reply'])->name('owner.reviews.reply');
-            Route::match(['post', 'patch'], '/reviews/{id}/toggle', [OwnerReviewController::class, 'toggleVisibility'])->name('owner.reviews.toggle');
+            Route::get('/reviews', [OwnerReviewController::class, 'index'])->middleware('subscription:reviews')->name('owner.reviews');
+            Route::post('/reviews/{id}/reply', [OwnerReviewController::class, 'reply'])->middleware('subscription:reviews')->name('owner.reviews.reply');
+            Route::match(['post', 'patch'], '/reviews/{id}/toggle', [OwnerReviewController::class, 'toggleVisibility'])->middleware('subscription:reviews')->name('owner.reviews.toggle');
 
             // Customers CRM
-            Route::get('/customers', [OwnerCustomerController::class, 'index'])->name('owner.customers');
-            Route::get('/customers/detail', [OwnerCustomerController::class, 'show'])->name('owner.customers.detail');
-            Route::get('/customers/panel', [OwnerCustomerController::class, 'panel'])->name('owner.customers.panel');
-            Route::post('/customers/note', [OwnerCustomerController::class, 'saveNote'])->name('owner.customers.note');
+            Route::get('/customers', [OwnerCustomerController::class, 'index'])->middleware('subscription:customers')->name('owner.customers');
+            Route::get('/customers/detail', [OwnerCustomerController::class, 'show'])->middleware('subscription:customers')->name('owner.customers.detail');
+            Route::get('/customers/panel', [OwnerCustomerController::class, 'panel'])->middleware('subscription:customers')->name('owner.customers.panel');
+            Route::post('/customers/note', [OwnerCustomerController::class, 'saveNote'])->middleware('subscription:customers')->name('owner.customers.note');
 
             // Settings & Configurations
             Route::get('/settings/business', [OwnerSettingController::class, 'legacyBusiness'])->name('owner.settings.legacy-business');
@@ -361,6 +369,10 @@ Route::prefix('admin')
         Route::post('/security/recovery-codes', [AdminSecurityController::class, 'regenerateRecoveryCodes'])->middleware('throttle:5,1,admin-two-factor:')->name('admin.security.recovery-codes');
         Route::get('/early-access', [AdminEarlyAccessController::class, 'index'])->name('admin.early-access');
         Route::patch('/early-access/closing', [AdminEarlyAccessController::class, 'updateClosing'])->name('admin.early-access.closing');
+        Route::patch('/early-access/{signup}/invited', [AdminEarlyAccessController::class, 'markInvited'])->whereNumber('signup')->name('admin.early-access.invited');
+        Route::get('/trial-codes', [AdminTrialCodeController::class, 'index'])->name('admin.trial-codes');
+        Route::post('/trial-codes', [AdminTrialCodeController::class, 'store'])->name('admin.trial-codes.store');
+        Route::patch('/trial-codes/{trialCode}/disable', [AdminTrialCodeController::class, 'disable'])->whereNumber('trialCode')->name('admin.trial-codes.disable');
         Route::get('/refunds', [AdminRefundController::class, 'index'])->name('admin.refunds');
         Route::post('/refunds/{refund}/transfer', [AdminRefundController::class, 'transferDetails'])->name('admin.refunds.transfer');
         Route::patch('/refunds/{refund}', [AdminRefundController::class, 'update'])->name('admin.refunds.update');

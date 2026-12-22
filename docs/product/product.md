@@ -45,10 +45,10 @@ Fifteen menus in five groups. The contents of each page, who may use it and its 
 | Group | Menus | Area |
 |---|---|---|
 | — | Beranda (today and needs action), Kalender, Booking (with the shared booking panel: complete, no-show, reschedule, cancel, refund decisions), Pelanggan | Core |
-| Bisnis saya | Layanan (services, categories, add-ons), Unit, Jam Buka & Harga (opening hours, price rules, closed dates, slots) | Core; Unit is Pro; add-ons Medium and up |
-| Pemasaran | Halaman Booking (link, QR, promotion materials, appearance, media gallery, landing page and custom domain for Pro), Promo, Ulasan | Core; Promo Medium and up |
-| Keuangan | Pembayaran (transactions, balance and payouts, payout accounts), Laporan | Platform; Laporan Medium and up |
-| Lainnya | Pengaturan (business profile, booking policy, notifications, integrations, account, team), Paket & Tagihan, Bantuan | Core; team Medium and up; API Pro |
+| Bisnis saya | Layanan (services, categories, add-ons), Unit, Jam Buka & Harga (opening hours, price rules, closed dates, slots) | Core; Unit and add-ons Basic+ and up |
+| Pemasaran | Halaman Booking (link, QR, promotion materials, appearance, media gallery, landing page and custom domain for Premium), Promo, Ulasan | Core; Promo Basic+ and up |
+| Keuangan | Pembayaran (transactions, balance and payouts, payout accounts), Laporan | Platform; Laporan Basic+ and up |
+| Lainnya | Pengaturan (business profile, booking policy, notifications, integrations, account, team), Paket & Tagihan, Bantuan | Core; team accounts Basic+ and up; API Premium |
 
 Every page has the notification bell, a "+ Booking" walk-in action and a search; phones use a bottom navigation bar.
 
@@ -77,30 +77,41 @@ BookQu landing page with plan pricing, privacy policy, terms and conditions, sit
 
 ## 7. Subscription model
 
-Plan (`small`, `medium`, `pro`) → subscription (trial / active / expired / cancelled) → entitlement (features and limits). New tenants get a 7-day trial with Pro-level access, once per owner account. Entitlement is decided only by `EntitlementRules` (INV-SUB-01).
+Every business has a plan: **Basic** (free), **Basic+** (Rp149.000 per month) or **Premium** (Rp349.000 per month). A trial gives Premium. Entitlement is decided only by `EntitlementRules` (INV-SUB-01, ADR-0025). This table is the home of the plan contents (D-032).
 
-**This section describes what the application sells today.** D-032 replaces it with Basic, Basic+ and Premium; until BQ-181 is released, the new contents and prices live in `product-decisions.md` (D-032).
-
-This table is the home of the plan contents (D-017). Prices stay Small Rp149.000, Medium Rp299.000, Pro Rp499.000 per month.
-
-| Capability | Small | Medium | Pro |
+| Capability | Basic | Basic+ | Premium |
 |---|---|---|---|
-| Booking page, calendar and slots, bookings and walk-ins, customers, reviews, payments, balance and payouts, email notifications, invoices | ✓ | ✓ | ✓ |
-| Logo and appearance, link, QR and promotion materials, media gallery | ✓ | ✓ | ✓ |
-| Capacity per slot, no-show, booking policy, Google Calendar, Google Analytics, Meta Pixel | ✓ | ✓ | ✓ |
-| Automatic slot opening (per service, up to 30 days ahead), automatic and bulk completion of ended bookings, weekly summary email (D-026) | ✓ | ✓ | ✓ |
+| Booking page, calendar and slots (also automatic opening), bookings, walk-ins, capacity, no-show, booking policy, online payment, balance and payouts, refunds, invoices, email notifications | ✓ | ✓ | ✓ |
+| Logo, colours, templates and appearance, media gallery, link, QR and promotion materials | ✓ | ✓ | ✓ |
+| Mark a booking paid at the business, "Kirim pengingat" through the owner's own WhatsApp | ✓ | ✓ | ✓ |
+| Online bookings per month | 50 | unlimited | unlimited |
 | Services | 5 | unlimited | unlimited |
-| Bookings per month | 300 | 500 | unlimited |
-| Reports and exports | blurred preview | ✓ | ✓ |
-| Promos (including quiet-hour promos, D-026) and add-ons | — | ✓ | ✓ |
-| Team accounts (in addition to the owner) | 0 | 2 | 10 |
-| Units | — | — | ✓ |
-| Landing page and custom domain | — | — | ✓ |
-| API and webhooks | — | — | ✓ |
+| Bookable staff | 1 | 3 | 10 |
+| Platform fee per online booking payment | Rp1.000 | — | — |
+| Badge "Dibuat dengan BookQu" on the booking page | shown | — | — |
+| Customers choose a staff member | — | ✓ | ✓ |
+| Full dashboard, reports, Excel/CSV export | today's bookings only | ✓ | ✓ |
+| Customer records and notes | — | ✓ | ✓ |
+| Reviews, promos and vouchers, add-ons, units | — | ✓ | ✓ |
+| Automatic and bulk completion, weekly summary email | — | ✓ | ✓ |
+| Google Calendar, Google Analytics, Meta Pixel | — | ✓ | ✓ |
+| Kasir accounts | — | 2 | unlimited |
+| Manajer accounts | — | — | unlimited |
+| Reports per staff member | — | — | ✓ |
+| Landing page builder and custom domain, API and webhooks | — | — | ✓ |
+| Help | guide and FAQ | WhatsApp | priority WhatsApp |
 
-When the trial or subscription ends, the business keeps managing what exists but creates nothing new, and the public page takes no new bookings; renewing the same plan extends from the current end date (D-002, FR-SUB-012, FR-SUB-013).
+**Shown as "Segera hadir", not sold as working:** deposit payments, automatic WhatsApp reminders, branches, white-label, automation.
 
-Automatic completion starts with sessions ending after activation, including reactivation. Owners can manually close older sessions (D-027). Weekly summaries are sent during an effective trial or subscription.
+The customer always pays the service price only. The provider fee (0,7%) and the platform fee are taken from what the owner receives, and the owner sees both.
+
+When a trial or paid plan ends, the business continues on Basic. Nothing is deleted: features outside Basic lock with their content kept, and return as they were after an upgrade. Renewing the same plan extends from the current end date (FR-SUB-012, FR-SUB-013).
+
+**Trial.** An email that signed up for early access gets 30 days of Premium when the account is created within the time of FR-SUB-015. Other new accounts start on Basic; the team can give a trial with a promo code.
+
+**Retired plans.** Small, Medium and Pro can no longer be bought. Their subscribers keep them until the move announced 30 days ahead: Small to Basic+ at Rp149.000; Medium to Premium at Rp299.000 for 12 months and Rp349.000 after that; Pro to Premium at Rp349.000.
+
+Automatic completion starts with sessions ending after activation, including reactivation. Owners can manually close older sessions (D-027).
 
 ## 8. Release tiers
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\EarlyAccess;
 
+use App\Models\EarlyAccessSignup;
 use App\Models\PlatformSetting;
 use Carbon\CarbonImmutable;
 
@@ -17,6 +18,9 @@ final class EarlyAccessWindow
     /** Closing time approved by the Product Lead; the platform admin can change it. */
     private const DEFAULT_CLOSES_AT = '2027-01-31 23:59:00';
 
+    /** Days an invited person has to create the account and still get the trial. */
+    private const INVITATION_DAYS = 14;
+
     public static function closesAt(): CarbonImmutable
     {
         $stored = PlatformSetting::query()->whereKey(PlatformSetting::EARLY_ACCESS_CLOSES_AT)->value('value');
@@ -27,6 +31,13 @@ final class EarlyAccessWindow
     public static function isOpen(): bool
     {
         return CarbonImmutable::now(self::TIMEZONE)->lt(self::closesAt());
+    }
+
+    /** Whether an account created now with this sign-up starts with a trial (D-032 point 19, FR-SUB-015). */
+    public static function givesTrial(EarlyAccessSignup $signup): bool
+    {
+        return self::isOpen()
+            || ($signup->invited_at !== null && $signup->invited_at->copy()->addDays(self::INVITATION_DAYS)->isFuture());
     }
 
     public static function closeAt(CarbonImmutable $moment): void

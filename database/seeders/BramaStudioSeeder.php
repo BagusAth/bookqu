@@ -37,20 +37,8 @@ class BramaStudioSeeder extends Seeder
     public function run(): void
     {
         // ── 1. Ensure Subscription Plans ──────────────────────────────────────
-        $planSmall = Plan::updateOrCreate(
-            ['namapaket' => 'small'],
-            ['hargabulanan' => 149000, 'maxlayanan' => 5, 'maxbooking' => 300, 'isunlimited' => false]
-        );
-
-        $planMedium = Plan::updateOrCreate(
-            ['namapaket' => 'medium'],
-            ['hargabulanan' => 299000, 'maxlayanan' => 0, 'maxbooking' => 500, 'isunlimited' => false]
-        );
-
-        $planPro = Plan::updateOrCreate(
-            ['namapaket' => 'pro'],
-            ['hargabulanan' => 499000, 'maxlayanan' => 0, 'maxbooking' => 0, 'isunlimited' => true]
-        );
+        $this->call(PlanSeeder::class);
+        $premium = Plan::where('namapaket', 'premium')->firstOrFail();
 
         // ── 2. Create / Ensure Owner Users ───────────────────────────────────
         $ownerBramantyo = User::updateOrCreate(
@@ -175,13 +163,13 @@ class BramaStudioSeeder extends Seeder
         $this->seedDemoTeam($tenantStudio);
 
         // Seed full rich suite for Brama Digital
-        $this->seedTenantFullSuite($tenantBrama, $planPro);
+        $this->seedTenantFullSuite($tenantBrama, $premium);
 
         // Also seed Brama Studio with standard data
-        $this->seedTenantFullSuite($tenantStudio, $planPro);
+        $this->seedTenantFullSuite($tenantStudio, $premium);
 
         // Also seed Brama Creative Agency with standard data
-        $this->seedTenantFullSuite($tenantSilver, $planPro);
+        $this->seedTenantFullSuite($tenantSilver, $premium);
 
         $this->command->info('Brama Digital comprehensive dataset successfully seeded!');
     }

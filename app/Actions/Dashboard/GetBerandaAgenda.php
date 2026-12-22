@@ -8,7 +8,6 @@ use App\Actions\Owner\ListWalkInSlots;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
-use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Team\TenantPermission;
 use App\Models\Booking;
 use App\Models\Payment;
@@ -77,7 +76,7 @@ final class GetBerandaAgenda
      */
     public function emptySlots(Tenant $tenant, string $role, Collection $todayBookings, Carbon $today): array
     {
-        if (! TenantPermission::allowsRole($role, 'bookings.walkin') || ! EntitlementRules::hasEffectivePlan($tenant->subscription()->with('plan')->first())) {
+        if (! TenantPermission::allowsRole($role, 'bookings.walkin')) {
             return [];
         }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Actions\Booking\GetScheduleSelection;
 use App\Actions\Booking\ValidateBookingDate;
 use App\Actions\Booking\ValidateCheckoutSlots;
+use App\Actions\Staff\GetStaffChoices;
 use App\Domain\Booking\BookingRules;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 final class BookingScheduleController extends StorefrontBookingController
 {
-    public function showScheduleSelection(Request $request, string $slug_usaha, GetScheduleSelection $selection): View|RedirectResponse
+    public function showScheduleSelection(Request $request, string $slug_usaha, GetScheduleSelection $selection, GetStaffChoices $staffChoices): View|RedirectResponse
     {
         $tenant = $this->resolveTenant($slug_usaha);
         abort_unless($tenant !== null, 404);
@@ -33,16 +34,18 @@ final class BookingScheduleController extends StorefrontBookingController
             return $this->restartBooking($slug_usaha);
         }
         $date = $request->query('tanggal', $booking->date ?? null);
-        $data = $selection->execute($tenant, $service, is_string($date) ? $date : null);
+        $selectedStaffId = $staffChoices->accept($tenant, $service, $request->query('staff', (string) $booking->staffId));
+        $data = $selection->execute($tenant, $service, is_string($date) ? $date : null, $selectedStaffId);
         $sameDate = ($booking->date ?? null) === $data['selectedDate'];
         $times = $sameDate ? ($booking->times ?? []) : [];
         $selectedTimes = is_array($times) ? $times : [$times];
         $selectedScheduleIds = $sameDate ? ($booking->scheduleIds ?? []) : [];
 
-        return view('customer.booking.schedule-selection', array_merge($data, compact('tenant', 'service', 'selectedTimes', 'selectedScheduleIds')));
+        return view('customer.booking.schedule-selection', array_merge($data, compact('tenant', 'service', 'selectedTimes', 'selectedScheduleIds', 'selectedStaffId')
+            + ['staffChoices' => $staffChoices->execute($tenant, $service)]));
     }
 
-    public function getScheduleSlots(Request $request, string $slug_usaha, GetScheduleSelection $selection): JsonResponse
+    public function getScheduleSlots(Request $request, string $slug_usaha, GetScheduleSelection $selection, GetStaffChoices $staffChoices): JsonResponse
     {
         $tenant = $this->resolveTenant($slug_usaha);
         if (! $tenant) {
@@ -61,7 +64,7 @@ final class BookingScheduleController extends StorefrontBookingController
             return response()->json(['message' => 'Periksa kembali tanggal yang dipilih.', 'errors' => $validator->errors()], 422);
         }
         $validated = $validator->validated();
-        $data = $selection->execute($tenant, $service, $validated['tanggal']);
+        $data = $selection->execute($tenant, $service, $validated['tanggal'], $staffChoices->accept($tenant, $service, $request->query('staff')));
 
         return response()->json([
             'success' => true, 'date' => $data['selectedDate'], 'is_blocked' => $data['isBlocked'],
@@ -104,7 +107,12 @@ final class BookingScheduleController extends StorefrontBookingController
         }
 
         try {
-            $selectedDate = app(ValidateBookingDate::class)->execute($tenant, $service, $request->input('tanggal'), $simulate);
+            $staffId = app(GetStaffChoices::class)->accept($tenant, $service, $request->input('staff_id'));
+            if ($request->filled('staff_id') && $staffId === null) {
+                throw ValidationException::withMessages(['staff_id' => 'Staf yang dipilih tidak tersedia. Pilih staf lain.']);
+            }
+            $selectedDate = app(ValidateBookingDate::class)->execute($tenant, $service, $request->input('tanggal'), $simulate, $staffId);
+            $this->drafts->selectStaff($staffId);
             $this->drafts->selectDate($tenant->id, $selectedDate, $booking->date !== $selectedDate);
 
             return $this->storeSelectedTime($request, $slug_usaha, $tenant, $service, $selectedDate, $simulate, 'customer.booking.schedule');
@@ -276,7 +284,7 @@ final class BookingScheduleController extends StorefrontBookingController
 
         try {
             ['ids' => $validatedScheduleIds, 'times' => $validatedTimes] = app(ValidateCheckoutSlots::class)
-                ->execute($tenant, $service, $selectedDate, $jamArray, $scheduleIdArray);
+                ->execute($tenant, $service, $selectedDate, $jamArray, $scheduleIdArray, staffId: $this->drafts->read()->staffId);
         } catch (ValidationException $e) {
             return CustomerBookingRoutes::route($errorRoute, $slug_usaha)->withErrors($e->errors());
         }

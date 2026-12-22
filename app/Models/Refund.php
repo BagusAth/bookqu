@@ -22,6 +22,7 @@ class Refund extends Model
     {
         return [
             'jumlah' => 'decimal:2',
+            'fees_returned' => 'integer',
         ];
     }
 

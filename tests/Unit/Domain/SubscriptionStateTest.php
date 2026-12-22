@@ -16,6 +16,7 @@ class SubscriptionStateTest extends TestCase
         $paidAt = Carbon::parse('2026-11-16 10:00:00');
         $running = new Subscription(['status' => SubscriptionState::STATUS_ACTIVE, 'idplan' => 2, 'langganan_berakhir' => Carbon::parse('2026-11-26 10:00:00')]);
         $ended = new Subscription(['status' => SubscriptionState::STATUS_ACTIVE, 'idplan' => 2, 'langganan_berakhir' => Carbon::parse('2026-11-10 10:00:00')]);
+        $running->setRelation('plan', null);
 
         $this->assertSame('2026-12-26 10:00:00', SubscriptionState::paidPeriodEnd($running, 2, $paidAt)->toDateTimeString());
         $this->assertSame('2026-12-16 10:00:00', SubscriptionState::paidPeriodEnd($running, 3, $paidAt)->toDateTimeString());

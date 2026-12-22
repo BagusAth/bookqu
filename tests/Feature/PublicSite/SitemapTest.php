@@ -60,7 +60,7 @@ class SitemapTest extends TestCase
         $this->assertContains(url('/active-salon-test'), $urls);
     }
 
-    public function test_sitemap_excludes_tenants_with_expired_or_cancelled_subscription(): void
+    public function test_sitemap_keeps_businesses_that_moved_to_basic(): void
     {
         $plan = Plan::create([
             'namapaket' => 'pro',
@@ -104,8 +104,8 @@ class SitemapTest extends TestCase
         }
 
         $this->assertContains(url('/active-pro-tenant'), $urls);
-        $this->assertNotContains(url('/expired-tenant'), $urls);
-        $this->assertNotContains(url('/cancelled-tenant'), $urls);
+        $this->assertContains(url('/expired-tenant'), $urls);
+        $this->assertContains(url('/cancelled-tenant'), $urls);
     }
 
     public function test_sitemap_route_does_not_get_captured_by_slug_wildcard(): void

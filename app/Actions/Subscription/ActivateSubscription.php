@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Subscription;
 
 use App\Actions\Schedule\ClaimSlots;
+use App\Domain\Subscription\PlanCapability;
+use App\Domain\Subscription\PlanPricing;
 use App\Domain\Subscription\SubscriptionState;
 use App\Models\Payment;
+use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\Tenant;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 
@@ -25,8 +29,12 @@ class ActivateSubscription
             if ($existing) {
                 return $existing;
             }
-            $current = Subscription::latest('id')->lockForUpdate()->first();
+            $current = Subscription::with('plan')->latest('id')->lockForUpdate()->first();
             $end = SubscriptionState::paidPeriodEnd($current, (int) $payment->idplan, now());
+            $tenant = Tenant::query()->findOrFail($payment->idtenant);
+            if (Plan::query()->whereKey($payment->idplan)->value('namapaket') === PlanCapability::PREMIUM) {
+                PlanPricing::keepPromise($tenant, $current);
+            }
             Subscription::whereIn('status', [SubscriptionState::STATUS_TRIAL, SubscriptionState::STATUS_ACTIVE])->update(['status' => SubscriptionState::STATUS_EXPIRED]);
 
             return Subscription::create(['idtenant' => $payment->idtenant, 'idplan' => $payment->idplan, 'source_payment_id' => $payment->id,

@@ -2,26 +2,39 @@
 
 namespace App\Domain\Team;
 
+use App\Notifications\BookingQuotaNotification;
 use App\Notifications\BookingStatusChangedOwnerNotification;
 use App\Notifications\NewBookingOwnerNotification;
 use App\Notifications\OwnerPayoutStatusChangedNotification;
 use App\Notifications\OwnerWebhookFailed;
 use App\Notifications\PaymentRefundOwedOwnerNotification;
+use App\Notifications\PlanChangeNotification;
 use App\Notifications\RefundTeamNotification;
 use App\Notifications\SubscriptionReminderNotification;
 use App\Notifications\TrialExpiringNotification;
 
 final class TenantPermission
 {
-    private const COUNTER = ['dashboard.view', 'calendar.view', 'bookings.view', 'bookings.walkin', 'bookings.complete', 'bookings.no_show', 'bookings.reschedule', 'customers.view', 'customers.manage', 'account.manage', 'notifications.view', 'help.view'];
+    private const COUNTER = ['dashboard.view', 'calendar.view', 'bookings.view', 'bookings.walkin', 'bookings.settle', 'bookings.complete', 'bookings.no_show', 'bookings.reschedule', 'customers.view', 'customers.manage', 'account.manage', 'notifications.view', 'help.view'];
 
     private const MANAGEMENT = ['bookings.cancel', 'refunds.decide', 'services.manage', 'schedule.manage', 'booking-page.manage', 'promos.manage', 'reviews.manage', 'reports.view', 'settings.manage', 'integrations.manage', 'revenue.view', 'units.manage'];
 
-    private const OWNER = ['payouts.manage', 'subscription.manage', 'team.manage', 'business.delete', 'bookings.settle'];
+    private const OWNER = ['payouts.manage', 'subscription.manage', 'team.manage', 'business.delete'];
 
     public static function isOwnerRole(string $role): bool
     {
         return $role === 'pemilik';
+    }
+
+    /** @return list<string> roles a Pemilik can give to a team account */
+    public static function teamRoles(): array
+    {
+        return ['kasir', 'manajer'];
+    }
+
+    public static function label(string $role): string
+    {
+        return ucfirst($role);
     }
 
     public static function allowsRole(string $role, string $ability): bool
@@ -105,6 +118,8 @@ final class TenantPermission
             PaymentRefundOwedOwnerNotification::class => 'payouts.manage',
             TrialExpiringNotification::class => 'subscription.manage',
             SubscriptionReminderNotification::class => 'subscription.manage',
+            BookingQuotaNotification::class => 'subscription.manage',
+            PlanChangeNotification::class => 'subscription.manage',
         ];
     }
 

@@ -20,6 +20,23 @@
     busy: false,
     feedback: '',
     slotErrors: {},
+    async refresh() {
+        const refreshed = await fetch(window.location.href);
+        if (!refreshed.ok) throw new Error();
+        const page = new DOMParser().parseFromString(await refreshed.text(), 'text/html');
+        const results = page.querySelector('[data-calendar-results]');
+        if (!results) throw new Error();
+        this.$refs.results.replaceWith(document.importNode(results, true));
+        return results;
+    },
+    async showWalkIn() {
+        try {
+            await this.refresh();
+            this.$refs.results.scrollIntoView({ block: 'nearest' });
+        } catch {
+            window.location.reload();
+        }
+    },
     async saveSlot(form, submitter) {
         if (this.busy || !this.slot) return;
         const currentSlot = this.slot.id;
@@ -35,13 +52,8 @@
                 this.slotErrors = payload.errors || { slot: ['Perubahan slot tidak dapat disimpan.'] };
                 return;
             }
-            const refreshed = await fetch(window.location.href);
-            if (!refreshed.ok) throw new Error();
-            const page = new DOMParser().parseFromString(await refreshed.text(), 'text/html');
-            const results = page.querySelector('[data-calendar-results]');
-            if (!results) throw new Error();
+            const results = await this.refresh();
             const updated = results.querySelector('[data-calendar-slot-id=&quot;' + currentSlot + '&quot;]');
-            this.$refs.results.replaceWith(document.importNode(results, true));
             if (this.slot?.id === currentSlot) this.slot = updated ? JSON.parse(updated.dataset.calendarSlot) : null;
             $dispatch('toast', { type: 'success', message: payload.message });
         } catch {
@@ -51,7 +63,7 @@
         }
     },
 
-}">
+}" x-on:walkin-saved.window.prevent="showWalkIn()">
     <x-owner.page-header title="Kalender" purpose="Kapan ramai, kapan kosong, dan siapa yang datang." />
 
     {{-- BQ-162: one toolbar as in the prototype (#/kalender): view, date, columns, opening hours, filter. --}}

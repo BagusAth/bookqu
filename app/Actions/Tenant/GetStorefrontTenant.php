@@ -50,7 +50,7 @@ final class GetStorefrontTenant
 
         return $customDomain
             ? EntitlementRules::canAccessFeature($subscription, PlanCapability::FEATURE_LANDING_PAGE)['allowed']
-            : EntitlementRules::hasEffectivePlan($subscription);
+            : true;
     }
 
     private function key(int $tenantId): string

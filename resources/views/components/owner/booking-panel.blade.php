@@ -7,9 +7,10 @@
       code, source, service,
       status: { label, tone },                       // App\Support\StatusBadge
       sessions: [{ date, time }],                     // every slot (BookingTimeRange labels)
-      participants: int|null, unit: string|null,
-      customer: { name, phone, whatsapp_url, email, panel_url },
+      participants: int|null, unit: string|null, staff: string|null,
+      customer: { name, phone, whatsapp_url, reminder_url, email, panel_url },
       payment: { status: { label, tone }, method, amount, breakdown: [{ label, amount }],
+                 balance: [{ label, amount }],          // fees and "Masuk saldo", Pemilik only
                  paid_at, deadline, refund: { status: { label, tone }, amount }|null },
       note, walkin_method,
       history: [{ at, text, actor }],                 // actor = "Nama (Peran)", §5.3
@@ -72,6 +73,7 @@
                         </ul>
                         <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-bq-text-muted">
                             <span x-show="data.participants">Peserta: <span class="font-semibold text-bq-ink" x-text="data.participants"></span></span>
+                            <span x-show="data.staff">Staf: <span class="font-semibold text-bq-ink" x-text="data.staff"></span></span>
                             <span x-show="data.unit">Unit: <span class="font-semibold text-bq-ink" x-text="data.unit"></span></span>
                         </p>
                     </div>
@@ -87,6 +89,12 @@
                 </p>
                 <p x-show="data.customer.email" class="text-sm text-bq-text-muted" x-text="data.customer.email"></p>
                 <button type="button" x-show="data.customer.panel_url" x-on:click="$dispatch('open-customer-panel', { url: data.customer.panel_url })" class="bq-link mt-1 text-sm">Lihat pelanggan</button>
+                <template x-if="data.customer.reminder_url">
+                    <div class="mt-3">
+                        <a x-bind:href="data.customer.reminder_url" target="_blank" rel="noopener" class="bq-btn bq-btn-secondary bq-btn-sm">Kirim pengingat</a>
+                        <p class="mt-1 text-bq-small text-bq-text-muted">Membuka WhatsApp Anda dengan pesan yang sudah siap.</p>
+                    </div>
+                </template>
             </section>
 
             <section aria-labelledby="booking-panel-payment">
@@ -100,6 +108,9 @@
                         <div class="flex justify-between gap-4"><dt class="text-bq-text-muted" x-text="line.label"></dt><dd class="bq-num text-bq-text" x-text="line.amount"></dd></div>
                     </template>
                     <div class="flex justify-between gap-4 border-t border-bq-border pt-2 text-base font-bold text-bq-ink"><dt>Dibayar</dt><dd class="bq-num" x-text="data.payment.amount"></dd></div>
+                    <template x-for="(line, index) in data.payment.balance" x-bind:key="index">
+                        <div class="flex justify-between gap-4"><dt class="text-bq-text-muted" x-text="line.label"></dt><dd class="bq-num text-bq-text" x-text="line.amount"></dd></div>
+                    </template>
                     <div x-show="data.payment.paid_at" class="flex justify-between gap-4"><dt class="text-bq-text-muted">Waktu bayar</dt><dd x-text="data.payment.paid_at"></dd></div>
                     <div x-show="data.payment.deadline" class="flex justify-between gap-4"><dt class="text-bq-text-muted">Bayar sebelum</dt><dd x-text="data.payment.deadline"></dd></div>
                 </dl>

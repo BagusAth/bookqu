@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Owner;
 
+use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Customer\CustomerIdentity;
 use App\Models\Booking;
 use App\Models\Tenant;
@@ -20,6 +21,8 @@ final class SearchOwnerRecords
 {
     private const LIMIT = 5;
 
+    public function __construct(private TenantHasFeature $hasFeature) {}
+
     public const MIN_LENGTH = 2;
 
     /**
@@ -32,6 +35,7 @@ final class SearchOwnerRecords
             return ['bookings' => [], 'customers' => []];
         }
 
+        $withCustomerPages = $this->hasFeature->execute($tenant, 'customers');
         $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query).'%';
         $digits = preg_replace('/\D+/', '', $query) ?? '';
 
@@ -70,8 +74,10 @@ final class SearchOwnerRecords
                 'name' => (string) $booking->namapelanggan,
                 'phone' => (string) $booking->nomorhp,
                 'email' => $booking->email,
-                'panel_url' => route('owner.customers.panel', ['identifier' => CustomerIdentity::forBooking($booking)]),
-                'href' => route('owner.customers', ['search' => $booking->namapelanggan]),
+                'panel_url' => $withCustomerPages ? route('owner.customers.panel', ['identifier' => CustomerIdentity::forBooking($booking)]) : null,
+                'href' => $withCustomerPages
+                    ? route('owner.customers', ['search' => $booking->namapelanggan])
+                    : route('owner.bookings', ['katakunci' => $booking->namapelanggan]),
             ])->values()->all();
 
         return ['bookings' => $bookings, 'customers' => $customers];

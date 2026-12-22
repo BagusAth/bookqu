@@ -6,8 +6,10 @@ use App\Actions\CustomerAccess\RequestManagementDelivery;
 use App\Actions\CustomerAccess\ResolveCustomerAccess;
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Schedule\SlotClaimRefused;
+use App\Actions\Staff\ClaimStaff;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
+use App\Domain\Booking\StaffRoster;
 use App\Domain\CustomerAccess\AccessContext;
 use App\Domain\CustomerAccess\AccessOperation;
 use App\Domain\Schedule\SlotRefusal;
@@ -15,9 +17,11 @@ use App\Models\Booking;
 use App\Models\BookingLog;
 use App\Models\Schedule;
 use App\Models\Service;
+use App\Models\Staff;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\BookingStatusChangedOwnerNotification;
+use App\Support\TenantContext;
 use App\Traits\ClearsBookingCache;
 use Carbon\Carbon;
 use Exception;
@@ -96,6 +100,10 @@ class RescheduleBooking
                 $nowWib = Carbon::now($wib);
 
                 // Claim the new slot with the rule every booking path uses (ADR-0005)
+                $newDay = Carbon::parse(app(TenantContext::class)->run((int) $tenant->id,
+                    fn () => Schedule::query()->where('idtenant', $tenant->id)->whereKey($newScheduleId)->value('tanggal')) ?? $oldDate)->toDateString();
+                // The booking keeps its staff member; a booking without one gets someone who is free
+                $roster = StaffRoster::forBooking($booking, $newDay, $newDay);
                 try {
                     $schedule = app(ClaimSlots::class)->execute(
                         $tenant,
@@ -105,8 +113,13 @@ class RescheduleBooking
                         (int) $booking->id,
                         max(1, (int) $booking->peserta),
                         customerReschedule: $actor === 'customer',
+                        staff: $roster,
                     )->first();
+                    $staffId = app(ClaimStaff::class)->execute($roster, [$schedule]);
                 } catch (SlotClaimRefused $refused) {
+                    if ($refused->refusal === SlotRefusal::StaffBusy) {
+                        throw new Exception('STAFF_BUSY');
+                    }
                     throw new Exception(in_array($refused->refusal, [SlotRefusal::Occupied, SlotRefusal::NotEnoughRoom, SlotRefusal::UnitBusy], true) ? 'SLOT_TAKEN' : 'SLOT_NOT_FOUND');
                 }
 
@@ -134,6 +147,7 @@ class RescheduleBooking
                 $newJam = $actor === 'customer' ? substr($schedule->jam_mulai, 0, 5) : $schedule->jam_mulai;
                 $booking->update([
                     'idschedule' => $newScheduleId,
+                    'idstaff' => $staffId,
                     'tanggalbooking' => $newDate,
                     'jam' => $newJam,
                     'rescheduled_from_date' => $oldDate,
@@ -212,6 +226,13 @@ class RescheduleBooking
             $msg = $e->getMessage();
             if ($msg === 'SLOT_MORE_EXPENSIVE') {
                 return ['success' => false, 'error' => 'Harga slot lebih tinggi. Hubungi pemilik.', 'error_code' => $msg];
+            }
+            if ($msg === 'STAFF_BUSY') {
+                $staff = $booking->staff;
+
+                return ['success' => false, 'error_code' => $msg, 'error' => $staff instanceof Staff
+                    ? $staff->name.' sudah punya booking lain atau tidak bekerja pada waktu itu. Pilih waktu lain.'
+                    : 'Tidak ada staf yang bisa melayani pada waktu itu. Pilih waktu lain.'];
             }
             if ($msg === 'SLOT_NOT_FOUND' || $msg === 'SLOT_TAKEN') {
                 $userMsg = $actor === 'owner'

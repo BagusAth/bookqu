@@ -225,9 +225,38 @@ class BookingRules
     }
 
     /**
+     * Time ranges in which each staff member is taken by an occupying booking of any service, per staff id
+     * and date, with the schedule each range belongs to (D-032 point 9).
+     *
+     * @param  list<int>  $staffIds
+     * @return array<int, array<string, list<array{0: Carbon, 1: Carbon, 2: int}>>>
+     */
+    public static function staffBusyRanges(int $tenantId, array $staffIds, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
+    {
+        if ($staffIds === []) {
+            return [];
+        }
+
+        $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
+            ->where('bookings.idtenant', $tenantId)->whereIn('bookings.idstaff', $staffIds)
+            ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
+            ->when($excludeBookingId !== null, fn ($q) => $q->where('bookings.id', '!=', $excludeBookingId));
+
+        $busy = [];
+        foreach (self::applyOccupiesSlotCondition($query)->get(['bookings.idstaff', 'schedules.id', 'schedules.tanggal', 'schedules.jam_mulai', 'schedules.jam_selesai']) as $slot) {
+            $date = Carbon::parse($slot->tanggal)->toDateString();
+            $range = BookingTimeRange::forSlot($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai);
+            $busy[(int) $slot->idstaff][$date][] = [Carbon::instance($range->start), Carbon::instance($range->end ?? $range->start), (int) $slot->id];
+        }
+
+        return $busy;
+    }
+
+    /**
      * The one unit-conflict rule (ADR-0017 decision 4, FR-UNIT-003): a slot conflicts when a
      * range in `$busy` from another schedule overlaps it in time. Seats on the same schedule
-     * are capacity, not a unit conflict.
+     * are capacity, not a unit conflict. Schedule id 0 leaves nothing out: StaffRoster uses it because a
+     * person serves one booking at a time.
      *
      * @param  array<string, list<array{0: Carbon, 1: Carbon, 2: int}>>  $busy
      */

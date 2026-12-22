@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Team;
 
 use App\Domain\Subscription\EntitlementRules;
+use App\Domain\Team\TenantPermission;
 use App\Models\Tenant;
 use App\Models\TenantMember;
 use Illuminate\Support\Carbon;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Lang;
 
 final class GetOwnerTeam
 {
+    public function __construct(private ResolveTenantMembership $membership) {}
+
     /** @return array<string, mixed> */
     public function execute(Tenant $tenant, ManageTeam $team): array
     {
@@ -42,6 +45,10 @@ final class GetOwnerTeam
                     return $entry;
                 }),
             'seatLimit' => EntitlementRules::teamLimit($tenant->subscription),
+            'availableRoles' => collect(TenantPermission::teamRoles())
+                ->reject(fn (string $role): bool => EntitlementRules::roleLimit($tenant->subscription, $role) === 0)
+                ->mapWithKeys(fn (string $role): array => [$role => TenantPermission::label($role)])->all(),
+            'pausedMemberIds' => $members->reject(fn (TenantMember $member): bool => $this->membership->isIncludedInPlan($member))->pluck('id')->all(),
         ];
     }
 }

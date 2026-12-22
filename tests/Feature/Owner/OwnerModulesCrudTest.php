@@ -520,5 +520,7 @@ class OwnerModulesCrudTest extends TestCase
             'font_family' => 'Outfit',
             'card_style' => 'outline',
         ]);
+        // AC-HBK-01: the saved look appears on the public page.
+        $this->get('/'.$this->tenantA->slug)->assertOk()->assertSee('#10B981', false);
     }
 }

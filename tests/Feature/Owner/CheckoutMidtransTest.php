@@ -49,7 +49,7 @@ class CheckoutMidtransTest extends TestCase
         ]);
 
         $this->plan = Plan::create([
-            'namapaket' => 'pro',
+            'namapaket' => 'premium',
             'hargabulanan' => 100000,
             'maxlayanan' => 10,
             'maxbooking' => 100,
@@ -364,7 +364,7 @@ class CheckoutMidtransTest extends TestCase
         $response->assertSee('Invoice');
 
         // Plan details
-        $response->assertSee('Paket Pro');
+        $response->assertSee('Paket Premium');
         $response->assertSee('Rp 100.000');
         $response->assertSee('Masa Aktif Langganan');
         $response->assertSee('1 Bulan');
@@ -381,12 +381,12 @@ class CheckoutMidtransTest extends TestCase
 
         // Double-submit protection
         $response->assertSee('isSubmitting', false);
+        $response->assertDontSee('aria-invalid="true"', false);
 
         // Must NOT have dummy countdown timer or notes textarea
         $response->assertDontSee('60:00');
         $response->assertDontSee('countdownDisplay');
         $response->assertDontSee('Selesaikan dalam');
-        $response->assertDontSee('name="catatan"', false);
         $response->assertDontSee('Catatan Tambahan');
     }
 
@@ -401,49 +401,21 @@ class CheckoutMidtransTest extends TestCase
             ->assertOk()->assertSee('href="https://studio.example.test', false);
     }
 
-    public function test_owner_checkout_review_page_renders_small_and_medium_tier_styling_correctly(): void
+    public function test_checkout_shows_the_plan_from_the_plan_list_with_the_payment_fee_and_refuses_other_plans(): void
     {
-        $smallPlan = Plan::create([
-            'namapaket' => 'small',
-            'hargabulanan' => 149000,
-            'maxlayanan' => 5,
-            'maxbooking' => 300,
-            'isunlimited' => false,
-        ]);
+        $basicPlus = Plan::where('namapaket', 'basic-plus')->firstOrFail();
+        $this->actingAs($this->user)->get(route('owner.checkout', $basicPlus))->assertOk()
+            ->assertSee('Paket Basic+')->assertSee('Disarankan')->assertSee('Booking online tanpa batas')
+            ->assertSee('Rp 149.000')
+            // 0,7% of Rp149.000, rounded up (D-032 point 8).
+            ->assertSee('Rp 1.043')->assertSee('Rp 150.043');
 
-        $responseSmall = $this->actingAs($this->user)
-            ->withSession(['current_tenant_id' => $this->tenant->id])
-            ->get("/owner/checkout/{$smallPlan->id}");
-
-        $responseSmall->assertStatus(200);
-        $responseSmall->assertSee('Paket Small');
-        $responseSmall->assertSee('Hingga 5 layanan');
-        $responseSmall->assertSee('Hingga 300 booking/bulan');
-        $responseSmall->assertSee('Rp 149.000');
-        // Plan text comes from the one plan capability list (D-017), never from copy written in the view.
-        $responseSmall->assertDontSee('1 admin + 2 staf');
-        $responseSmall->assertDontSee('e-invoice');
-
-        $mediumPlan = Plan::create([
-            'namapaket' => 'medium',
-            'hargabulanan' => 299000,
-            'maxlayanan' => 0,
-            'maxbooking' => 500,
-            'isunlimited' => false,
-        ]);
-
-        $responseMedium = $this->actingAs($this->user)
-            ->withSession(['current_tenant_id' => $this->tenant->id])
-            ->get("/owner/checkout/{$mediumPlan->id}");
-
-        $responseMedium->assertStatus(200);
-        $responseMedium->assertSee('Populer');
-        $responseMedium->assertSee('Paket Medium');
-        $responseMedium->assertSee('Layanan tanpa batas');
-        $responseMedium->assertSee('Hingga 500 booking/bulan');
-        $responseMedium->assertSee('Rp 299.000');
-        $responseMedium->assertDontSee('Hingga 15 akun staf');
-        $responseMedium->assertDontSee('fitur CRM');
+        $small = Plan::create(['namapaket' => 'small', 'hargabulanan' => 149000, 'maxlayanan' => 5, 'maxbooking' => 300, 'isunlimited' => false]);
+        $this->get(route('owner.checkout', $small))->assertNotFound();
+        $this->post(route('owner.checkout.process'), [
+            'plan_id' => $small->id, 'nama_pembayar' => 'Pemilik', 'email_pembayar' => 'owner@example.test', 'hp_pembayar' => '081234567890',
+        ])->assertSessionHasErrors('plan_id');
+        $this->assertDatabaseCount('payments', 0);
     }
 
     public function test_checkout_shows_the_period_a_renewal_extends_from_the_current_end_date(): void
@@ -460,7 +432,7 @@ class CheckoutMidtransTest extends TestCase
     public function test_checkout_shows_a_new_plan_starting_when_the_payment_succeeds(): void
     {
         $this->travelTo(Carbon::parse('2026-11-16 10:00:00', 'Asia/Jakarta'));
-        $other = Plan::create(['namapaket' => 'medium', 'hargabulanan' => 299000, 'maxlayanan' => 0, 'maxbooking' => 500, 'isunlimited' => false]);
+        $other = Plan::where('namapaket', 'basic-plus')->firstOrFail();
         Subscription::create(['idtenant' => $this->tenant->id, 'idplan' => $other->id, 'status' => SubscriptionState::STATUS_ACTIVE,
             'langganan_mulai' => now()->subDays(20), 'langganan_berakhir' => now()->addDays(10)]);
 

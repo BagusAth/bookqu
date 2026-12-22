@@ -13,6 +13,7 @@ use App\Actions\Booking\UpdateBookingStatus;
 use App\Actions\CustomerAccess\ReplaceCustomerLink;
 use App\Actions\CustomerAccess\RequestManagementDelivery;
 use App\Actions\Owner\ListWalkInSlots;
+use App\Domain\Payment\PaymentState;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\CompleteBookingsRequest;
 use App\Http\Requests\Booking\ExportOwnerBookingsRequest;
@@ -76,7 +77,9 @@ class OwnerBookingController extends Controller
         $validated = $request->validated();
         $statusBaru = $validated['status'];
 
-        $result = $updateBookingStatus->execute($booking, $statusBaru, 'owner', $validated['reason'] ?? null);
+        $result = $updateBookingStatus->execute(
+            $booking, $statusBaru, 'owner', $validated['reason'] ?? null, settlementMethod: $validated['metode'] ?? PaymentState::METODE_CASH,
+        );
 
         if (! $result['success']) {
             return back()->withInput()->withErrors([

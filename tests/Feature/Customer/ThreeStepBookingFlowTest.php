@@ -7,7 +7,6 @@ use App\Infrastructure\Payments\Midtrans\MidtransPaymentGateway;
 use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
 use App\Models\Payment;
-use App\Models\Plan;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Subscription;
@@ -414,7 +413,7 @@ class ThreeStepBookingFlowTest extends TestCase
         return [
             'beyond thirty days' => ['2026-12-02', 'di luar rentang'],
             'owner closed' => ['2026-11-02', 'ditutup'],
-            'monthly quota full' => ['2026-11-02', 'kuota booking bulanan'],
+            'monthly quota full' => ['2026-11-02', 'bulan ini sudah penuh'],
             'no schedules' => ['2026-11-03', 'sudah penuh'],
         ];
     }
@@ -425,9 +424,9 @@ class ThreeStepBookingFlowTest extends TestCase
         if ($message === 'ditutup') {
             OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => $date, 'alasan' => 'Libur']);
         }
-        if ($message === 'kuota booking bulanan') {
-            $plan = Plan::create(['namapaket' => 'small', 'hargabulanan' => 10000, 'maxlayanan' => 5, 'maxbooking' => 1, 'isunlimited' => false]);
-            Subscription::create(['idtenant' => $this->tenant->id, 'idplan' => $plan->id, 'status' => 'active']);
+        if ($message === 'bulan ini sudah penuh') {
+            Subscription::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->delete();
+            config(['plans.basic.limits.bookings' => 1]);
             Booking::factory()->create([
                 'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id,
                 'idschedule' => $this->afternoonSchedule->id, 'tanggalbooking' => $this->tomorrow, 'status' => 'paid',

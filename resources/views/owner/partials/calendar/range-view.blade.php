@@ -44,6 +44,7 @@
                                     x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">
                                     <span class="bq-num font-bq-display text-bq-clock font-semibold">{{ $booking['time'] }}</span>
                                     <span class="truncate font-semibold" title="{{ $booking['customer'] }}">{{ $booking['customer'] }}</span>
+                                    @if ($booking['staff'])<span class="truncate text-bq-small text-bq-text-muted">{{ $booking['staff'] }}</span>@endif
                                     @php [$statusLabel, $tone] = \App\Support\StatusBadge::for('booking', $booking['status']); @endphp
                                     <x-ui.status-dot :tone="$tone === 'info' ? 'brand' : $tone">{{ $statusLabel }}</x-ui.status-dot>
                                 </button>

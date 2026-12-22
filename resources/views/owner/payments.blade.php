@@ -117,7 +117,7 @@
     {{-- ── Ringkasan ── --}}
     @if ($activeTab === 'ringkasan')
         <x-ui.panel>
-            <x-ui.figures :value="$rupiah($summary['available'])" label="saldo tersedia" context="Bisa dicairkan sekarang"
+            <x-ui.figures :value="$rupiah($summary['available'])" label="saldo tersedia" context="Sudah dipotong biaya, bisa dicairkan"
                 :more="[['value' => $rupiah($summary['inProcess']), 'label' => 'sedang diproses'], ['value' => $rupiah($summary['withdrawn']), 'label' => 'sudah dicairkan']]" />
             <p class="mt-3 text-bq-small text-bq-text-muted">
                 {{ $summary['counts']['sukses'] }} pembayaran berhasil · {{ $summary['counts']['pending'] }} menunggu ·
@@ -168,6 +168,7 @@
                 <p class="mt-0.5 text-xs text-bq-text-muted">
                     Minimal {{ $rupiah($payoutRules['min']) }}@if ($payoutRules['cap'] !== null) · maksimal {{ $rupiah($payoutRules['cap']) }} per pengajuan @endif
                 </p>
+                <p class="mt-0.5 text-bq-small text-bq-text-muted">Saldo dihitung setelah biaya SingaPay dan biaya platform.</p>
             </div>
         </section>
 
@@ -206,6 +207,11 @@
                         <li class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                             <div class="min-w-0">
                                 <p class="text-bq-text">{{ $kind }}@if ($row->booking_code) · {{ $row->booking_code }}@endif</p>
+                                @if ($row->kind === 'payment' && (int) $row->fees > 0)
+                                    <p class="text-bq-small text-bq-text-muted">Dibayar pelanggan <span class="bq-num">{{ $rupiah($amount + (int) $row->fees) }}</span>, dipotong biaya <span class="bq-num">{{ $rupiah((int) $row->fees) }}</span></p>
+                                @elseif ($row->kind === 'refund' && (int) $row->fees > 0)
+                                    <p class="text-bq-small text-bq-text-muted">Refund <span class="bq-num">{{ $rupiah((int) $row->fees - $amount) }}</span>, biaya <span class="bq-num">{{ $rupiah((int) $row->fees) }}</span> dikembalikan ke saldo</p>
+                                @endif
                                 <p class="text-xs bq-num text-bq-text-muted">{{ \Illuminate\Support\Carbon::parse($row->occurred_at)->timezone('Asia/Jakarta')->translatedFormat('j M Y, H:i') }}@if ($row->reference) · {{ $row->reference }}@endif</p>
                             </div>
                             <p class="shrink-0 font-medium bq-num {{ $amount >= 0 ? 'text-bq-success' : 'text-bq-danger' }}">{{ $amount >= 0 ? '+' : '−' }}{{ $rupiah(abs($amount)) }}</p>
@@ -430,9 +436,11 @@
             </div>
             <x-ui.kv :items="[
                 'Diproses oleh' => 'BookQu: QRIS, virtual account dan e-wallet',
-                'Biaya platform' => '0%',
+                'Biaya SingaPay' => $explanation['providerFeePercent'].'% dari setiap pembayaran online, dibulatkan ke atas',
+                'Biaya platform' => $explanation['platformFee'],
                 'Batas bayar' => 'Pelanggan punya '.$explanation['deadlineMinutes'].' menit untuk membayar; slot ditahan selama itu.',
-                'Uang masuk' => 'Ke saldo BookQu Anda, lalu dicairkan ke rekening melalui admin BookQu.',
+                'Uang masuk' => 'Ke saldo BookQu Anda setelah dipotong biaya, lalu dicairkan ke rekening melalui admin BookQu. Pelanggan membayar sesuai harga layanan, tanpa biaya tambahan.',
+                'Biaya saat refund' => 'Refund dipotong dari saldo Anda. Biaya pembayaran tidak kembali, kecuali refund terjadi karena kesalahan BookQu.',
             ]">
                 <dt class="text-bq-text-muted">Refund</dt>
                 <dd class="min-w-0 break-words">

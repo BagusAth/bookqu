@@ -6,22 +6,20 @@ use App\Actions\CustomerAccess\RequestManagementDelivery;
 use App\Actions\Payment\PaymentLifecycle;
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Schedule\SlotClaimRefused;
+use App\Actions\Staff\ClaimStaff;
 use App\Domain\Booking\BookingState;
-use App\Domain\Subscription\EntitlementRules;
-use App\Domain\Subscription\SubscriptionUsage;
+use App\Domain\Booking\StaffRoster;
 use App\Models\Booking;
 use App\Models\BookingLog;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
-use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Support\TenantContext;
 use App\Traits\ClearsBookingCache;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class CreateWalkInBooking
 {
@@ -38,7 +36,8 @@ class CreateWalkInBooking
      *     catatan?: ?string,
      *     metode?: ?string,
      *     selected_addons?: list<array{id: int, quantity: int}>|null,
-     *     peserta?: int|null
+     *     peserta?: int|null,
+     *     idstaff?: int|null
      * } $data
      */
     public function execute(Tenant $tenant, array $data): ?Booking
@@ -48,28 +47,19 @@ class CreateWalkInBooking
         try {
             $booking = DB::transaction(function () use ($tenant, $data, $participants) {
                 ClaimSlots::lockTenant((int) $tenant->id);
-                $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->lockForUpdate()->first();
-                if (! EntitlementRules::hasEffectivePlan($subscription)) {
-                    throw ValidationException::withMessages(['error' => 'Perpanjang paket untuk mencatat booking baru.']);
-                }
-
                 $selected = app(TenantContext::class)->run((int) $tenant->id, fn () => Schedule::query()->where('idtenant', $tenant->id)->find($data['idschedule']));
                 if (! $selected) {
                     return null;
                 }
 
-                $date = Carbon::parse($selected->tanggal, 'Asia/Jakarta');
-                if (! EntitlementRules::isUnlimitedBooking($subscription)) {
-                    $used = SubscriptionUsage::countMonthlyBookings((int) $tenant->id, $date);
-                    if (! EntitlementRules::canCreateBooking($subscription, $used)['allowed']) {
-                        throw ValidationException::withMessages(['quota' => 'Kuota booking bulan ini habis. Booking yang ada tetap bisa diurus.']);
-                    }
-                }
-
                 // Owner walk-ins use the same claim as customer bookings (ADR-0005 decision 2)
+                $day = Carbon::parse($selected->tanggal)->toDateString();
+                $roster = StaffRoster::forService((int) $tenant->id, (int) $selected->idlayanan, $day, $day,
+                    staffId: isset($data['idstaff']) ? (int) $data['idstaff'] : null);
                 $schedule = app(ClaimSlots::class)
-                    ->execute($tenant, (int) $selected->idlayanan, [(int) $data['idschedule']], participants: $participants)
+                    ->execute($tenant, (int) $selected->idlayanan, [(int) $data['idschedule']], participants: $participants, staff: $roster)
                     ->first();
+                $staffId = app(ClaimStaff::class)->execute($roster, [$schedule]);
 
                 // Walk-ins use the same pricing rule as the storefront (ADR-0019 decision 6)
                 $service = $schedule->layanan;
@@ -104,6 +94,7 @@ class CreateWalkInBooking
                     'idtenant' => $tenant->id,
                     'idlayanan' => $schedule->idlayanan,
                     'idschedule' => $schedule->id,
+                    'idstaff' => $staffId,
                     'idpayment' => $payment->id,
                     'namapelanggan' => $data['namapelanggan'],
                     'nomorhp' => $data['nomorhp'],

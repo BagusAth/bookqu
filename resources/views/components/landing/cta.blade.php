@@ -2,7 +2,7 @@
     <div class="mx-auto max-w-6xl px-6 py-16 text-center text-white lg:px-8">
         <h2 class="text-3xl font-semibold">Siap Mengembangkan Bisnis Anda?</h2>
         <p class="mt-3 text-sm text-indigo-100">
-            Coba BookQu gratis 7 hari dan rasakan booking yang tertata, dari jadwal sampai pembayaran.
+            Mulai gratis dengan paket Basic dan rasakan booking yang tertata, dari jadwal sampai pembayaran.
         </p>
         @auth
             @if (auth()->user()->isOwner())
@@ -21,12 +21,12 @@
                 </a>
             @else
                 <a href="{{ route('register') }}" class="mt-6 w-full sm:w-auto inline-flex items-center justify-center rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[#4F46E5] shadow-sm transition hover:bg-[#EEF2FF]">
-                    Daftar Sekarang - Gratis 7 Hari
+                    Daftar Sekarang - Gratis
                 </a>
             @endif
         @else
             <a href="{{ route('register') }}" class="mt-6 w-full sm:w-auto inline-flex items-center justify-center rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[#4F46E5] shadow-sm transition hover:bg-[#EEF2FF]">
-                Daftar Sekarang - Gratis 7 Hari
+                Daftar Sekarang - Gratis
             </a>
         @endauth
     </div>

@@ -71,6 +71,16 @@
             <p class="text-bq-small text-bq-text-muted">Jam yang dicoret sudah terisi atau sudah lewat.</p>
             <p x-show="errors.idschedule" x-text="errors.idschedule?.[0]" class="text-bq-danger" role="alert"></p>
         </fieldset>
+        <div x-show="picked?.staff?.length" x-cloak>
+            <label for="{{ $idPrefix }}-staff" class="bq-label">Staf</label>
+            <x-ui.select id="{{ $idPrefix }}-staff" name="idstaff" x-bind:disabled="!picked?.staff?.length" class="mt-1 w-full">
+                <option value="">Siapa saja yang kosong</option>
+                <template x-for="person in picked?.staff || []" :key="person.id">
+                    <option :value="person.id" x-text="person.name"></option>
+                </template>
+            </x-ui.select>
+            <p x-show="errors.idstaff" x-text="errors.idstaff?.[0]" class="text-bq-danger" role="alert"></p>
+        </div>
         <fieldset x-show="addOns.length" x-cloak class="space-y-2">
             <legend class="bq-label">Tambahan</legend>
             <template x-for="item in addOns" :key="item.id">
@@ -123,7 +133,7 @@
         @if ($searchUrl)
             <p class="mt-1 text-bq-small text-bq-text-muted">Ketik nama atau nomor HP untuk mencari pelanggan lama.</p>
             <ul x-show="customers.length" x-cloak aria-label="Pelanggan lama" class="mt-2 rounded-bq-panel border border-bq-border p-1">
-                <template x-for="customer in customers" :key="customer.panel_url">
+                <template x-for="customer in customers" :key="[customer.name, customer.phone, customer.email].join('|')">
                     <li><button type="button" x-on:click="prefill(customer)" class="w-full rounded-bq-control px-3 py-2 text-left hover:bg-bq-background">
                         <span class="block font-semibold" x-text="customer.name"></span>
                         <span class="block text-bq-small text-bq-text-muted" x-text="customer.phone"></span>

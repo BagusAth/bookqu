@@ -8,6 +8,7 @@ use App\Contracts\Payments\PaymentGatewayInterface;
 use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentState;
 use App\Domain\Payment\ProviderOutcome;
+use App\Domain\Subscription\PlanCapability;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Service;
@@ -184,19 +185,19 @@ class SingaPayPaymentGateway implements PaymentGatewayInterface
         $successRedirectUrl = route('owner.checkout.invoice', $payment);
         $expiredRedirectUrl = route('owner.checkout.payment', $payment);
 
-        $title = mb_substr('Subscription Plan '.ucfirst((string) $plan->namapaket).' (1 Bulan)', 0, 100);
+        $title = mb_substr('Subscription Plan '.PlanCapability::label((string) $plan->namapaket).' (1 Bulan)', 0, 100);
 
         $items = [
             [
                 'name' => $title,
                 'quantity' => 1,
-                'unit_price' => (int) $plan->hargabulanan,
+                'unit_price' => (int) round((float) $payment->jumlah - $biayaPlatform),
             ],
         ];
 
         if ($biayaPlatform > 0) {
             $items[] = [
-                'name' => 'Biaya Layanan Platform',
+                'name' => 'Biaya pembayaran',
                 'quantity' => 1,
                 'unit_price' => (int) $biayaPlatform,
             ];

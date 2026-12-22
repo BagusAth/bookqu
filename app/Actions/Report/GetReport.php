@@ -35,6 +35,7 @@ class GetReport
         'okupansi' => 'Okupansi',
         'layanan' => 'Layanan',
         'pelanggan' => 'Pelanggan',
+        'staf' => 'Staf',
     ];
 
     public const DAYS = GetReportOccupancy::DAYS;
@@ -45,6 +46,7 @@ class GetReport
         private readonly GetReportOccupancy $occupancy,
         private readonly GetReportCustomers $customers,
         private readonly CompareReportPeriods $comparison,
+        private readonly GetReportStaff $staff,
     ) {}
 
     /**
@@ -59,7 +61,9 @@ class GetReport
      *     revenue: ?array<string, mixed>,
      *     occupancy: ?array<string, mixed>,
      *     services: ?list<array{name: string, bookings: int, revenue: float}>,
-     *     customers: ?array<string, mixed>
+     *     customers: ?array<string, mixed>,
+     *     staff: ?list<array<string, mixed>>,
+     *     staffLocked: bool
      * }
      */
     public function execute(Tenant $tenant, ReportPeriod $period, ?string $tab): array
@@ -86,10 +90,13 @@ class GetReport
             'occupancy' => null,
             'services' => null,
             'customers' => null,
+            'staff' => null,
+            'staffLocked' => ! EntitlementRules::canAccessFeature($subscription, 'staff-reports')['allowed'],
         ];
 
+        // The figures per person need Premium (D-032 point 6); without it none is read.
         // AC-LAP-03: below Medium the page is a preview; no figure of the business is read.
-        if ($locked) {
+        if ($locked || ($tab === 'staf' && $report['staffLocked'])) {
             return $report;
         }
 
@@ -100,7 +107,7 @@ class GetReport
 
         $showUnits = ModuleRelease::state('units') === 'released'
             && EntitlementRules::canAccessFeature($subscription, 'units')['allowed'];
-        $slots = $tab === 'okupansi' || $showUnits ? $this->occupancy->slots($tenantId, $period) : new Collection;
+        $slots = in_array($tab, ['okupansi', 'staf'], true) || $showUnits ? $this->occupancy->slots($tenantId, $period) : new Collection;
         $units = $showUnits ? $this->occupancy->unitUtilisation($tenantId, $slots) : null;
         $report['summary'] = $this->bookings->summary($tenantId, $period, $bookingsPerService, $revenue, $customers)
             + ['showUnits' => $showUnits, 'topUnit' => ($units[0]['usedMinutes'] ?? 0) > 0 ? $units[0]['name'] : null];
@@ -118,6 +125,7 @@ class GetReport
             'okupansi' => ['occupancy' => $this->occupancy->execute($slots) + ['units' => $units]] + $report,
             'layanan' => ['services' => $this->bookings->rankServices($bookingsPerService, $revenue)] + $report,
             'pelanggan' => ['customers' => $customers] + $report,
+            'staf' => ['staff' => $this->staff->execute($tenantId, $period, $slots)] + $report,
             default => $report,
         };
 
@@ -133,6 +141,12 @@ class GetReport
     public static function isEntitled(Tenant $tenant): bool
     {
         return EntitlementRules::canAccessFeature(self::subscription($tenant), PlanCapability::FEATURE_ANALYTICS)['allowed'];
+    }
+
+    /** Whether this tab can be exported on the current plan. */
+    public static function canExport(Tenant $tenant, ?string $tab): bool
+    {
+        return $tab !== 'staf' || EntitlementRules::canAccessFeature(self::subscription($tenant), 'staff-reports')['allowed'];
     }
 
     private static function subscription(Tenant $tenant): ?Subscription

@@ -37,7 +37,7 @@ Automatic slots (FR-SCHEDULE-015, BQ-162): the nightly `slots:open-automatic` co
 
 ## Invariants
 
-- **INV-SCH-01** — bookable only if `tersedia`, in the future, not blocked, service active with active fulfillment, with room for the participants, and no shared unit busy at that time.
+- **INV-SCH-01** — bookable only if `tersedia`, in the future, not blocked, service active with active fulfillment, with room for the participants, no shared unit busy at that time, and a free staff member when the service has staff (`StaffRoster`).
 
 ## Evidence
 

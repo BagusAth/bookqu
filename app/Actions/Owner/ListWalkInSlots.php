@@ -7,6 +7,7 @@ namespace App\Actions\Owner;
 use App\Actions\Booking\GetBookingAddOnOptions;
 use App\Actions\Schedule\GetAvailableSchedules;
 use App\Domain\Booking\BookingTimeRange;
+use App\Domain\Booking\StaffRoster;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -55,7 +56,7 @@ final class ListWalkInSlots
     /**
      * @return array{
      *     services: list<array{id: int, name: string, capacity: int}>,
-     *     slots: list<array{id: int, service: int, label: string, start: string, available: bool, seats_left: int, add_ons: list<array{id: int, name: string}>}>
+     *     slots: list<array{id: int, service: int, label: string, start: string, available: bool, seats_left: int, add_ons: list<array{id: int, name: string}>, staff: list<array{id: int, name: string}>}>
      * }
      */
     public function picker(Tenant $tenant, string $date, ?int $serviceId = null): array
@@ -65,6 +66,10 @@ final class ListWalkInSlots
             ->orderBy('namalayanan')->get(['id', 'namalayanan', 'kapasitas']));
 
         $addOns = app(GetBookingAddOnOptions::class)->execute($tenant, $services->modelKeys());
+        $names = [];
+        foreach (StaffRoster::bookable((int) $tenant->id) as $staff) {
+            $names[(int) $staff->id] = $staff->name;
+        }
         $slots = [];
         foreach ($services as $service) {
             foreach ($this->availability->getSlotsForReschedule($tenant, (int) $service->id, $date) as $slot) {
@@ -77,6 +82,7 @@ final class ListWalkInSlots
                     'available' => $slot['is_available'],
                     'seats_left' => $slot['seats_left'],
                     'add_ons' => $addOns[$service->id] ?? [],
+                    'staff' => array_map(fn (int $id): array => ['id' => $id, 'name' => $names[$id] ?? ''], $slot['staff_ids']),
                 ];
             }
         }

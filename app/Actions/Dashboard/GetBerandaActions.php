@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
 use App\Domain\Team\TenantPermission;
@@ -23,6 +24,8 @@ use Illuminate\Support\Facades\Route;
  */
 final class GetBerandaActions
 {
+    public function __construct(private TenantHasFeature $hasFeature) {}
+
     /**
      * "Perlu tindakan" (AC-BRD-04): only items with a count, each linking to where it is resolved.
      *
@@ -53,7 +56,7 @@ final class GetBerandaActions
                 'count' => $endedEarlier + $endedToday];
         }
 
-        if (TenantPermission::allowsRole($role, 'reviews.manage')) {
+        if (TenantPermission::allowsRole($role, 'reviews.manage') && $this->hasFeature->execute($tenant, 'reviews')) {
             $items[] = ['key' => 'reviews', 'label' => 'Ulasan bintang 3 atau kurang belum dibalas', 'url' => route('owner.reviews'),
                 'count' => Review::where('idtenant', $tenant->id)->where('rating', '<=', 3)->whereNull('balasan')->count()];
         }

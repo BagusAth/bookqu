@@ -7,17 +7,19 @@ use App\Models\Payment;
 use App\Models\Review;
 use App\Models\Schedule;
 use App\Models\Service;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Tests\Concerns\GivesPlan;
 use Tests\Concerns\UsesCustomerAccess;
 use Tests\TestCase;
 
 class BookingReviewTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
     use UsesCustomerAccess;
 
     protected Tenant $tenant;
@@ -77,6 +79,7 @@ class BookingReviewTest extends TestCase
             'cancellation_token' => 'valid-cancel-token-rev',
             'reschedule_token' => 'valid-reschedule-token-rev',
         ]);
+        $this->givePlan($this->tenant);
     }
 
     public function test_customer_can_see_review_form_when_booking_is_completed(): void
@@ -245,5 +248,14 @@ class BookingReviewTest extends TestCase
 
         $this->grantCustomerAccess($this->payment)->get('/manage/payment/'.$this->payment->order_id)
             ->assertOk()->assertDontSee('Berikan ulasan layanan');
+    }
+
+    public function test_a_basic_business_neither_offers_nor_accepts_a_review(): void
+    {
+        Subscription::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->delete();
+
+        $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code)->assertOk()->assertDontSee('Berikan ulasan layanan');
+        $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/review', ['rating' => 5])->assertSessionHasErrors('review');
+        $this->assertDatabaseCount('reviews', 0);
     }
 }

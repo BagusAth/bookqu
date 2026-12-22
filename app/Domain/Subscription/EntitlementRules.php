@@ -5,107 +5,57 @@ declare(strict_types=1);
 namespace App\Domain\Subscription;
 
 use App\Domain\Modules\ModuleRelease;
+use App\Models\Plan;
 use App\Models\Subscription;
 
+/**
+ * The only home of plan features and limits (INV-SUB-01, ADR-0025). Every business has a plan: a trial gives
+ * Premium, a running paid plan gives itself, and everything else is Basic, also without a subscription row.
+ */
 final class EntitlementRules
 {
+    public static function planKey(?Subscription $subscription): string
+    {
+        if ($subscription === null || ! SubscriptionState::isActive($subscription)) {
+            return PlanCapability::BASIC;
+        }
+        if ($subscription->status === SubscriptionState::STATUS_TRIAL) {
+            return PlanCapability::PREMIUM;
+        }
+        $key = strtolower(trim((string) $subscription->plan?->namapaket));
+
+        return PlanCapability::exists($key) ? $key : PlanCapability::BASIC;
+    }
+
+    public static function planLabel(?Subscription $subscription): string
+    {
+        return PlanCapability::label(self::planKey($subscription));
+    }
+
     /**
-     * Determine if a tenant's subscription allows access to a specific feature.
+     * Determine if a tenant's plan allows access to a specific feature.
      *
      * @return array{allowed: bool, reason: string, message: string}
      */
     public static function canAccessFeature(?Subscription $subscription, string $feature): array
     {
-        if ($subscription === null) {
+        $feature = strtolower(trim($feature));
+        if (PlanCapability::has(self::planKey($subscription), $feature)) {
             return [
-                'allowed' => false,
-                'reason' => 'no_subscription',
-                'message' => 'Silakan berlangganan untuk mengakses fitur ini.',
+                'allowed' => true,
+                'reason' => $subscription?->status === SubscriptionState::STATUS_TRIAL ? 'trial_active' : 'entitled',
+                'message' => '',
             ];
         }
 
-        if (SubscriptionState::isExpired($subscription)) {
-            return [
-                'allowed' => false,
-                'reason' => 'expired',
-                'message' => 'Langganan Anda telah habis, mohon perpanjang.',
-            ];
-        }
-
-        if (! self::hasEffectivePlan($subscription)) {
-            return ['allowed' => false, 'reason' => 'no_subscription', 'message' => 'Silakan berlangganan untuk mengakses fitur ini.'];
-        }
-
-        $feature = match (strtolower(trim($feature))) {
-            'medium' => 'analytics', 'pro' => 'landing-page', default => strtolower(trim($feature)),
-        };
-        $isTrial = $subscription->status === SubscriptionState::STATUS_TRIAL;
-        $planName = $isTrial ? PlanCapability::PLAN_PRO : strtolower(trim((string) $subscription->plan?->namapaket));
-        $capabilities = config('plans.'.$planName.'.capabilities', []);
-        $isAllowed = ($capabilities[$feature] ?? false) === true;
-        if ($isTrial && $isAllowed) {
-            return ['allowed' => true, 'reason' => 'trial_active', 'message' => ''];
-        }
-
-        if (! $isAllowed) {
-            $requiredFeature = strtolower(trim($feature));
-            $msg = match ($requiredFeature) {
-                'pro', PlanCapability::FEATURE_LANDING_PAGE => 'Fitur ini membutuhkan paket Pro.',
-                'medium', PlanCapability::FEATURE_ANALYTICS,
-                PlanCapability::FEATURE_ANALYTICS_EXPORT => 'Fitur ini membutuhkan minimal paket Medium.',
-                default => 'Fitur ini tidak tersedia untuk paket Anda.',
-            };
-
-            return [
-                'allowed' => false,
-                'reason' => 'insufficient_plan',
-                'message' => $msg,
-            ];
-        }
+        $required = PlanCapability::lowestSoldWith($feature);
 
         return [
-            'allowed' => true,
-            'reason' => 'entitled',
-            'message' => '',
-        ];
-    }
-
-    /**
-     * Check if a tenant can add another staff member given current staff count.
-     *
-     * @return array{allowed: bool, maxStaff: int, isUnlimited: bool, message: ?string}
-     */
-    public static function canCreateStaff(?Subscription $subscription, int $currentStaffCount): array
-    {
-        if (! self::hasEffectivePlan($subscription)) {
-            return [
-                'allowed' => false,
-                'maxStaff' => 0,
-                'isUnlimited' => false,
-                'message' => 'Bisnis ini belum menerima booking online saat ini.',
-            ];
-        }
-
-        $isTrial = $subscription->status === SubscriptionState::STATUS_TRIAL && ! SubscriptionState::isExpired($subscription);
-        $planName = strtolower(trim((string) ($subscription->plan->namapaket ?? PlanCapability::PLAN_SMALL)));
-        $isUnlimited = (bool) ($subscription->plan->isunlimited ?? false) || $planName === PlanCapability::PLAN_PRO || $isTrial;
-
-        $maxStaff = PlanCapability::getStaffLimit($planName, $isTrial, $isUnlimited);
-
-        if (! $isUnlimited && $maxStaff > 0 && $currentStaffCount >= $maxStaff) {
-            return [
-                'allowed' => false,
-                'maxStaff' => $maxStaff,
-                'isUnlimited' => false,
-                'message' => 'Batas maksimal staf untuk paket '.ucfirst($planName).' ('.$maxStaff.' staf) telah tercapai. Silakan upgrade paket Anda.',
-            ];
-        }
-
-        return [
-            'allowed' => true,
-            'maxStaff' => $maxStaff,
-            'isUnlimited' => $isUnlimited,
-            'message' => null,
+            'allowed' => false,
+            'reason' => 'insufficient_plan',
+            'message' => $required === null
+                ? 'Fitur ini tidak tersedia untuk paket Anda.'
+                : 'Fitur ini tersedia mulai paket '.PlanCapability::label($required).'.',
         ];
     }
 
@@ -116,149 +66,126 @@ final class EntitlementRules
      */
     public static function canCreateService(?Subscription $subscription, int $currentServicesCount): array
     {
-        if (! self::hasEffectivePlan($subscription)) {
-            return [
-                'allowed' => false,
-                'maxServices' => 0,
-                'isUnlimited' => false,
-                'message' => 'Bisnis ini belum menerima booking online saat ini.',
-            ];
-        }
-
-        $isTrial = $subscription->status === SubscriptionState::STATUS_TRIAL && ! SubscriptionState::isExpired($subscription);
-        $maxServices = PlanCapability::getServiceLimit($subscription->plan, $isTrial);
-        $isUnlimited = $maxServices <= 0;
-
-        if (! $isUnlimited && $currentServicesCount >= $maxServices) {
-            return [
-                'allowed' => false,
-                'maxServices' => $maxServices,
-                'isUnlimited' => false,
-                'message' => 'Batas maksimum layanan ('.$maxServices.') telah tercapai. Silakan upgrade paket Anda.',
-            ];
-        }
+        $max = self::limit($subscription, 'services');
+        $allowed = $max === 0 || $currentServicesCount < $max;
 
         return [
-            'allowed' => true,
-            'maxServices' => $maxServices,
-            'isUnlimited' => $isUnlimited,
-            'message' => null,
+            'allowed' => $allowed,
+            'maxServices' => $max,
+            'isUnlimited' => $max === 0,
+            'message' => $allowed ? null : 'Batas maksimum layanan ('.$max.') telah tercapai. Silakan upgrade paket Anda.',
         ];
     }
 
     /**
-     * Check if a tenant can accept a new booking without exceeding monthly quota.
+     * Check if a tenant can accept new online bookings without exceeding the monthly quota.
      *
      * @return array{allowed: bool, maxBooking: int, remaining: int, isUnlimited: bool, message: ?string}
      */
-    public static function canCreateBooking(?Subscription $subscription, int $totalMonthlyBookings, int $requestedSlots = 1): array
+    public static function canCreateBooking(?Subscription $subscription, int $onlineBookingsThisMonth, int $requestedSlots = 1): array
     {
-        if (! self::hasEffectivePlan($subscription)) {
-            return [
-                'allowed' => false,
-                'maxBooking' => 0,
-                'remaining' => 0,
-                'isUnlimited' => false,
-                'message' => 'Bisnis ini belum menerima booking online saat ini.',
-            ];
+        $max = self::limit($subscription, 'bookings');
+        if ($max === 0) {
+            return ['allowed' => true, 'maxBooking' => 0, 'remaining' => 999999, 'isUnlimited' => true, 'message' => null];
         }
 
-        $isTrial = $subscription->status === SubscriptionState::STATUS_TRIAL && ! SubscriptionState::isExpired($subscription);
-        $maxBooking = PlanCapability::getBookingLimit($subscription->plan, $isTrial);
-        $isUnlimited = $maxBooking <= 0;
-
-        if (! $isUnlimited) {
-            $remaining = max(0, $maxBooking - $totalMonthlyBookings);
-            if (($totalMonthlyBookings + $requestedSlots) > $maxBooking) {
-                return [
-                    'allowed' => false,
-                    'maxBooking' => $maxBooking,
-                    'remaining' => $remaining,
-                    'isUnlimited' => false,
-                    'message' => 'Kapasitas kuota booking bulanan bisnis ini tidak mencukupi (tersisa '.$remaining.' dari '.$maxBooking.'). Silakan kurangi jumlah slot atau hubungi pemilik bisnis.',
-                ];
-            }
-
-            return [
-                'allowed' => true,
-                'maxBooking' => $maxBooking,
-                'remaining' => $remaining,
-                'isUnlimited' => false,
-                'message' => null,
-            ];
-        }
+        $remaining = max(0, $max - $onlineBookingsThisMonth);
+        $allowed = $onlineBookingsThisMonth + $requestedSlots <= $max;
 
         return [
-            'allowed' => true,
-            'maxBooking' => 0,
-            'remaining' => 999999,
-            'isUnlimited' => true,
-            'message' => null,
+            'allowed' => $allowed,
+            'maxBooking' => $max,
+            'remaining' => $remaining,
+            'isUnlimited' => false,
+            'message' => match (true) {
+                $allowed => null,
+                $remaining === 0 => 'Booking online bulan ini sudah penuh. Hubungi bisnis ini lewat WhatsApp untuk memesan.',
+                default => 'Bisnis ini hanya bisa menerima '.$remaining.' booking online lagi bulan ini. Kurangi jumlah sesi atau hubungi bisnis lewat WhatsApp.',
+            },
         ];
     }
 
     public static function isUnlimitedBooking(?Subscription $subscription): bool
     {
-        if (! self::hasEffectivePlan($subscription)) {
-            return false;
+        return self::limit($subscription, 'bookings') === 0;
+    }
+
+    /** Active bookable staff the plan allows. */
+    public static function staffLimit(?Subscription $subscription): int
+    {
+        return self::limit($subscription, 'staff');
+    }
+
+    /**
+     * How many of the active staff customers can book now. Subscribers of a retired plan keep everyone they
+     * have; the limit then counts only for new staff (D-032 point 15).
+     */
+    public static function bookableStaff(?Subscription $subscription, int $active): int
+    {
+        return in_array(self::planKey($subscription), PlanCapability::sold(), true) ? min($active, self::staffLimit($subscription)) : $active;
+    }
+
+    /**
+     * Whether one more staff member can be switched on. People above the limit stay, nobody is added to them.
+     *
+     * @return array{allowed: bool, max: int, message: ?string}
+     */
+    public static function canActivateStaff(?Subscription $subscription, int $active): array
+    {
+        $max = self::staffLimit($subscription);
+
+        return [
+            'allowed' => $active < $max,
+            'max' => $max,
+            'message' => $active < $max ? null : 'Paket Anda memuat '.$max.' staf aktif. Nonaktifkan staf lain atau naikkan paket.',
+        ];
+    }
+
+    /** Platform fee in rupiah per online booking payment (D-032 point 8). */
+    public static function platformFee(?Subscription $subscription): int
+    {
+        return (int) config('plans.'.self::planKey($subscription).'.platform_fee', 0);
+    }
+
+    /** Accounts of one role besides the Pemilik; null means unlimited. */
+    public static function roleLimit(?Subscription $subscription, string $role): ?int
+    {
+        $team = (array) config('plans.'.self::planKey($subscription).'.team', []);
+
+        return array_key_exists($role, $team) ? $team[$role] : 0;
+    }
+
+    /** Retired plans limit all roles together instead of per role. */
+    public static function hasSharedTeamLimit(?Subscription $subscription): bool
+    {
+        return config('plans.'.self::planKey($subscription).'.team_total') !== null;
+    }
+
+    /** All team accounts besides the Pemilik; null means unlimited. */
+    public static function teamLimit(?Subscription $subscription): ?int
+    {
+        $plan = (array) config('plans.'.self::planKey($subscription), []);
+        if (isset($plan['team_total'])) {
+            return (int) $plan['team_total'];
         }
+        $limits = array_values((array) ($plan['team'] ?? []));
 
-        $isTrial = $subscription->status === SubscriptionState::STATUS_TRIAL && ! SubscriptionState::isExpired($subscription);
-
-        return PlanCapability::getBookingLimit($subscription->plan, $isTrial) <= 0;
+        return in_array(null, $limits, true) ? null : (int) array_sum($limits);
     }
 
-    public static function isUnlimitedStaff(?Subscription $subscription): bool
+    /** Whether a running trial or paid plan stands behind the entitlement, not the free Basic plan. */
+    public static function hasPaidPlan(?Subscription $subscription): bool
     {
-        if (! self::hasEffectivePlan($subscription)) {
-            return false;
-        }
-
-        $isTrial = $subscription->status === SubscriptionState::STATUS_TRIAL && ! SubscriptionState::isExpired($subscription);
-        $planName = strtolower(trim((string) ($subscription->plan->namapaket ?? PlanCapability::PLAN_SMALL)));
-        $isUnlimited = (bool) ($subscription->plan->isunlimited ?? false);
-
-        return PlanCapability::getStaffLimit($planName, $isTrial, $isUnlimited) <= 0;
-    }
-
-    public static function isUnlimitedServices(?Subscription $subscription): bool
-    {
-        if (! self::hasEffectivePlan($subscription)) {
-            return false;
-        }
-
-        $isTrial = $subscription->status === SubscriptionState::STATUS_TRIAL && ! SubscriptionState::isExpired($subscription);
-
-        return PlanCapability::getServiceLimit($subscription->plan, $isTrial) <= 0;
-    }
-
-    /** Whether dates, state and a plan provide an effective entitlement. */
-    public static function hasEffectivePlan(?Subscription $subscription): bool
-    {
-        return SubscriptionState::isActive($subscription) && $subscription?->plan !== null;
-    }
-
-    public static function isPro(?Subscription $subscription): bool
-    {
-        return self::hasEffectivePlan($subscription)
-            && ($subscription->status === SubscriptionState::STATUS_TRIAL
-                || strtolower(trim((string) $subscription->plan?->namapaket)) === PlanCapability::PLAN_PRO);
-    }
-
-    public static function teamLimit(?Subscription $subscription): int
-    {
-        $plan = self::isPro($subscription) ? PlanCapability::PLAN_PRO : self::activePaidPlanName($subscription);
-
-        return $plan === null ? 0 : (int) config('plans.'.$plan.'.team_limit', 0);
+        return self::planKey($subscription) !== PlanCapability::BASIC;
     }
 
     public static function activePaidPlanName(?Subscription $subscription): ?string
     {
-        return self::hasEffectivePlan($subscription) && $subscription->status === SubscriptionState::STATUS_ACTIVE
-            ? strtolower(trim((string) $subscription->plan?->namapaket)) : null;
+        return self::hasPaidPlan($subscription) && $subscription?->status === SubscriptionState::STATUS_ACTIVE
+            ? self::planKey($subscription) : null;
     }
 
-    /** @return array<int|string, string> */
+    /** @return array<string, string> */
     public static function advertisedFeatures(string $key): array
     {
         $labels = config('plans.'.$key.'.features', []);
@@ -268,15 +195,8 @@ final class EntitlementRules
             || ModuleRelease::state($modules[$feature]) === 'released', ARRAY_FILTER_USE_KEY);
     }
 
-    public static function requiresActiveCreation(string $route): bool
+    private static function limit(?Subscription $subscription, string $name): int
     {
-        if (! str_starts_with($route, 'owner.')) {
-            return false;
-        }
-        if (str_starts_with($route, 'owner.payout-accounts.') || str_starts_with($route, 'owner.refunds.') || str_starts_with($route, 'owner.bookings.cancellation-requests.')) {
-            return false;
-        }
-
-        return str_ends_with($route, '.store') || in_array($route, ['owner.schedule.bulk-store', 'owner.bookings.walkin', 'owner.team.invite'], true);
+        return PlanCapability::limit(self::planKey($subscription), $name, $subscription?->plan instanceof Plan ? $subscription->plan : null);
     }
 }

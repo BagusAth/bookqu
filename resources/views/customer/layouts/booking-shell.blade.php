@@ -104,10 +104,12 @@
         @if ($immersive)
             <div class="flex flex-wrap justify-between gap-x-6 gap-y-2">
                 <span><a href="{{ $storefrontUrl ?? url('/') }}" class="font-semibold text-sf-text hover:underline">{{ $tenant->namabisnis ?? 'BookQu' }}</a>@if (filled($tenant->alamat ?? null)) · {{ $tenant->alamat }}@endif</span>
-                <span>Reservasi melalui BookQu</span>
+                @if ($showBadge)
+                    <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>
+                @endif
             </div>
         @else
-            © {{ date('Y') }} {{ $tenant->namabisnis ?? 'BookQu' }} · Didukung oleh BookQu
+            © {{ date('Y') }} {{ $tenant->namabisnis ?? 'BookQu' }}@if ($showBadge) · <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>@endif
         @endif
     </footer>
 

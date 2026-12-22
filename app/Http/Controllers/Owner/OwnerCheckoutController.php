@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Owner;
 use App\Actions\Payment\CreateSubscriptionPayment;
 use App\Actions\Payment\OutcomeIntakeResult;
 use App\Actions\Payment\PaymentOutcomeIntake;
+use App\Domain\Payment\PaymentRules;
+use App\Domain\Subscription\PlanCapability;
+use App\Domain\Subscription\PlanPricing;
 use App\Domain\Subscription\SubscriptionState;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Subscription\ProcessSubscriptionCheckoutRequest;
@@ -37,6 +40,8 @@ class OwnerCheckoutController extends Controller
                 ->with('pesan', 'Silakan lengkapi profil bisnis terlebih dahulu.');
         }
 
+        abort_unless(PlanCapability::isPurchasable((string) $plan->namapaket), 404);
+
         // Cek apakah sudah ada pending payment untuk plan ini
         $existingPayment = Payment::where('idtenant', $tenant->id)
             ->where('idplan', $plan->id)
@@ -44,7 +49,7 @@ class OwnerCheckoutController extends Controller
             ->where('expired_at', '>', now())
             ->first();
 
-        $current = Subscription::where('idtenant', $tenant->id)->latest('id')->first();
+        $current = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
         $paidAt = now();
         $periodEnd = SubscriptionState::paidPeriodEnd($current, (int) $plan->id, $paidAt);
 
@@ -55,9 +60,10 @@ class OwnerCheckoutController extends Controller
             'periodEnd' => $periodEnd,
             'extendsCurrentPeriod' => $periodEnd->copy()->subMonthNoOverflow()->greaterThan($paidAt),
             'plan' => $plan,
+            'price' => PlanPricing::monthly($tenant, $plan, $current),
             'user' => $user,
             'existingPayment' => $existingPayment,
-            'biayaPlatform' => 0, // Biaya layanan platform, bisa diubah nanti
+            'biayaPlatform' => PaymentRules::providerFee(PlanPricing::monthly($tenant, $plan, $current)),
         ]);
     }
 

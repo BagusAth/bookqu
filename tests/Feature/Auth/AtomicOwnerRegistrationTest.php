@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Auth;
 
 use App\Actions\Subscription\CreateTrialSubscription;
+use App\Models\EarlyAccessSignup;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -42,6 +43,7 @@ class AtomicOwnerRegistrationTest extends TestCase
     public function test_a_failing_trial_rolls_back_the_user_and_tenant(): void
     {
         Notification::fake();
+        EarlyAccessSignup::factory()->create(['email' => 'owner@example.com']);
         $this->mock(CreateTrialSubscription::class)
             ->shouldReceive('execute')
             ->once()
@@ -56,7 +58,7 @@ class AtomicOwnerRegistrationTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_successful_registration_creates_user_tenant_and_trial_and_sends_verification(): void
+    public function test_successful_registration_creates_user_and_basic_tenant_and_sends_verification(): void
     {
         Notification::fake();
 
@@ -65,7 +67,7 @@ class AtomicOwnerRegistrationTest extends TestCase
         $user = User::query()->where('email', 'owner@example.com')->firstOrFail();
         $tenant = Tenant::withoutGlobalScopes()->where('iduser', $user->id)->firstOrFail();
         $this->assertSame('klinik-sehat', $tenant->slug);
-        $this->assertDatabaseHas('subscriptions', ['idtenant' => $tenant->id]);
+        $this->assertDatabaseCount('subscriptions', 0);
         $this->assertAuthenticatedAs($user);
         $this->assertSame($tenant->id, session('current_tenant_id'));
         Notification::assertSentTo($user, VerifyEmail::class);

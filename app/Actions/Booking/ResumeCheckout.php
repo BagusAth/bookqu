@@ -25,7 +25,9 @@ final class ResumeCheckout
             }
             $ids = $pending['payment']->bookings->pluck('idschedule')->map(fn ($id) => (int) $id)->sort()->values()->all();
             $selectedIds = collect($selection['schedule_ids'] ?? [])->map(fn ($id) => (int) $id)->sort()->values()->all();
-            if ($ids !== $selectedIds) {
+            $chosenStaff = $selection['staff_id'] ?? null;
+            if ($ids !== $selectedIds
+                || ($chosenStaff !== null && $pending['payment']->bookings->contains(fn ($booking): bool => (int) $booking->idstaff !== (int) $chosenStaff))) {
                 return null;
             }
         }

@@ -18,7 +18,7 @@ final class ValidateBookingDate
 {
     public function __construct(private GetAvailableSchedules $availability) {}
 
-    public function execute(Tenant $tenant, Service $service, mixed $date, bool $simulate = false): string
+    public function execute(Tenant $tenant, Service $service, mixed $date, bool $simulate = false, ?int $staffId = null): string
     {
         Validator::make(['tanggal' => $date], ['tanggal' => ['required', 'date_format:Y-m-d']])->validate();
         $selected = Carbon::parse($date, 'Asia/Jakarta');
@@ -31,21 +31,18 @@ final class ValidateBookingDate
             return $selected->toDateString();
         }
         $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
-        if (! EntitlementRules::hasEffectivePlan($subscription)) {
-            throw ValidationException::withMessages(['tanggal' => 'Bisnis ini belum menerima booking online saat ini.']);
-        }
         if (! EntitlementRules::isUnlimitedBooking($subscription)) {
-            $count = SubscriptionUsage::countMonthlyBookings((int) $tenant->id, $selected);
+            $count = SubscriptionUsage::countOnlineBookings((int) $tenant->id, withHolds: true);
             $quota = EntitlementRules::canCreateBooking($subscription, $count, 1);
             if (! $quota['allowed']) {
-                throw ValidationException::withMessages(['tanggal' => 'Kapasitas kuota booking bulanan bisnis ini telah penuh (maksimal '.$quota['maxBooking'].' booking/bulan). Silakan hubungi pemilik bisnis.']);
+                throw ValidationException::withMessages(['tanggal' => (string) $quota['message']]);
             }
         }
         $iso = $selected->toDateString();
         if (DB::table('owner_blocked_dates')->where('idtenant', $tenant->id)->whereDate('tanggal', $iso)->exists()) {
             throw ValidationException::withMessages(['tanggal' => 'Tanggal ini sedang ditutup oleh pemilik bisnis.']);
         }
-        if ($this->availability->countAvailableSlotsOnDate($tenant, $service, $iso) < 1) {
+        if ($this->availability->countAvailableSlotsOnDate($tenant, $service, $iso, $staffId) < 1) {
             throw ValidationException::withMessages(['tanggal' => 'Tanggal ini sudah penuh. Silakan pilih tanggal lain.']);
         }
 

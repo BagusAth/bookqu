@@ -118,7 +118,7 @@
                             $service = $booking->layanan?->namalayanan ?? 'Layanan dihapus';
                             [$statusLabel, $statusTone] = \App\Support\StatusBadge::for('booking', $booking->status);
                             $statusText = $actionTab ? ($row['reasons'][0] ?? $statusLabel) : $statusLabel;
-                            $context = ($actionTab ? $booking->tanggalbooking?->locale('id')->translatedFormat('j M').' · ' : '').$row['time'].' · '.$service.($actionTab ? ' · '.$statusText : '');
+                            $context = ($actionTab ? $booking->tanggalbooking?->locale('id')->translatedFormat('j M').' · ' : '').$row['time'].' · '.$service.($row['staff'] ? ' · '.$row['staff'] : '').($actionTab ? ' · '.$statusText : '');
                             $panel = route('owner.bookings.panel', $booking);
                         @endphp
                         <x-ui.table.row :two-lines="true" :muted="$booking->status === 'cancelled'">
@@ -140,8 +140,9 @@
                                 </button>
                                 <x-slot:subtitle :title="$context"><span class="block truncate md:hidden">{{ $context }}</span></x-slot:subtitle>
                             </x-ui.table.cell>
-                            <x-ui.table.cell :title="$service">
+                            <x-ui.table.cell :title="$service.($row['staff'] ? ' · '.$row['staff'] : '')">
                                 {{ $service }}
+                                @if ($row['staff'])<span class="text-bq-text-muted"> · {{ $row['staff'] }}</span>@endif
                                 @include('owner.partials.bookings.participants')
                             </x-ui.table.cell>
                             <x-ui.table.cell :phone="$actionTab ? null : 'end'" :title="$statusText" wrap>

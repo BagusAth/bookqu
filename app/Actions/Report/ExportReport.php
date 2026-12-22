@@ -60,6 +60,7 @@ class ExportReport
             'pendapatan' => $this->revenue($put, $report['revenue'] ?? [], $tenant, $period),
             'okupansi' => $this->occupancy($put, $report['occupancy'] ?? []),
             'layanan' => $this->services($put, $report['services'] ?? []),
+            'staf' => $this->staff($put, $report['staff'] ?? []),
             'pelanggan' => $this->customers($put, $report['customers'] ?? [], $tenant, $period),
             default => $this->summary($put, $report['summary']),
         };
@@ -160,6 +161,18 @@ class ExportReport
         $put(['Layanan', 'Booking', 'Pendapatan bersih']);
         foreach ($services as $row) {
             $put([$row['name'], $row['bookings'], $row['revenue']]);
+        }
+    }
+
+    /**
+     * @param  callable(array<int, mixed>): void  $put
+     * @param  list<array<string, mixed>>  $staff
+     */
+    private function staff(callable $put, array $staff): void
+    {
+        $put(['Staf', 'Booking selesai', 'Pendapatan bersih', 'Menit terisi', 'Menit kerja', 'Okupansi (%)']);
+        foreach ($staff as $row) {
+            $put([$row['name'], $row['completed'], $row['revenue'], $row['usedMinutes'], $row['offeredMinutes'], $row['rate'] ?? '']);
         }
     }
 

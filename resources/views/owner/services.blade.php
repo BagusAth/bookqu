@@ -91,7 +91,7 @@
         </x-slot:action>
     </x-owner.page-header>
 
-    <x-owner.tabs :tabs="['layanan' => 'Layanan', 'kategori' => 'Kategori'] + (($showAddOns ?? false) ? ['add-ons' => 'Tambahan'] : [])" :active="$activeTab" :counts="$tabCounts ?? []" label="Bagian halaman Layanan" />
+    @include('owner.services.tabs', ['active' => $activeTab])
 
     @include($isServicesTab ? 'owner.services.layanan' : 'owner.services.kategori')
 </div>

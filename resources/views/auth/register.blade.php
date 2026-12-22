@@ -30,13 +30,9 @@
                 @if (filled($planParam))
                     @php
                         $selectedPlan = strtolower(trim((string) $planParam));
-                        $planDisplayNames = [
-                            'small' => 'Small',
-                            'medium' => 'Medium',
-                            'pro' => 'Pro',
-                        ];
-                        $planLabel = $planDisplayNames[$selectedPlan] ?? ucfirst($selectedPlan);
+                        $planLabel = \App\Domain\Subscription\PlanCapability::exists($selectedPlan) ? \App\Domain\Subscription\PlanCapability::label($selectedPlan) : null;
                     @endphp
+                    @if ($planLabel !== null)
                     <div class="mb-6 rounded-xl border border-indigo-200 bg-indigo-50/90 p-3.5 text-xs sm:text-sm text-indigo-900 flex items-center gap-3 shadow-xs animate-fade-in">
                         <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#4F46E5] text-white">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -45,9 +41,10 @@
                         </div>
                         <div>
                             <p class="font-bold text-indigo-950">Paket Terpilih: <span class="text-[#4F46E5]">{{ $planLabel }}</span></p>
-                            <p class="text-indigo-700 text-[11px] sm:text-xs">Nikmati uji coba gratis 7 hari semua fitur lengkap tanpa kartu kredit.</p>
+                            <p class="text-indigo-700 text-[11px] sm:text-xs">Akun Anda mulai di paket Basic yang gratis. Paket lain bisa dipilih kapan saja di Paket & Tagihan.</p>
                         </div>
                     </div>
+                    @endif
                 @endif
 
                 @if ($errors->any())

@@ -9,7 +9,7 @@
     $serviceMeta = ($service->durasi ?? 60).' '.($service->satuan_durasi ?: 'menit').' per sesi';
     $priceLine = $servicePayload['price_label'].' per '.($service->satuan_harga ?: 'sesi');
     $scheduleConfig = [
-        'slotsUrl' => \App\Support\CustomerBookingRoutes::url('customer.booking.schedule-slots', $tenant->slug),
+        'slotsUrl' => \App\Support\CustomerBookingRoutes::url('customer.booking.schedule-slots', $tenant->slug).($selectedStaffId ? '?staff='.$selectedStaffId : ''),
         'initialDate' => $selectedDate,
         'initialDateLabel' => $selectedDateLabel,
         'dates' => $dates,
@@ -19,6 +19,10 @@
         'selectedTimes' => $selectedTimes,
         'selectedScheduleIds' => $selectedScheduleIds,
     ];
+    $scheduleUrl = \App\Support\CustomerBookingRoutes::url('customer.booking.schedule', $tenant->slug);
+    // D-032 point 5: with one person there is nothing to choose.
+    $staffOptions = count($staffChoices) > 1 ? [['id' => 0, 'name' => 'Siapa saja', 'image_url' => null], ...$staffChoices] : [];
+    $selectedStaffName = collect($staffChoices)->firstWhere('id', $selectedStaffId)['name'] ?? 'Siapa saja';
     $groups = [
         ['items' => 'morningSlots', 'label' => 'Pagi'],
         ['items' => 'afternoonSlots', 'label' => 'Siang dan sore'],
@@ -37,6 +41,7 @@
             class="relative mx-auto grid max-w-[1240px] gap-4 px-4 md:grid-cols-[330px_minmax(0,1fr)] md:items-start md:px-8 lg:grid-cols-[320px_minmax(0,1fr)_340px] lg:px-14">
             @csrf
             <input type="hidden" name="tanggal" :value="selectedDate" value="{{ $selectedDate }}">
+            <input type="hidden" name="staff_id" value="{{ $selectedStaffId }}">
             <div hidden>
                 <template x-for="slot in sortedSelectedSlots" :key="slot.id">
                     <div>
@@ -78,6 +83,21 @@
                     <h2 id="judul-jam" class="text-[17px] font-bold" x-text="selectedDateFormatted">{{ $selectedDateLabel }}</h2>
                     <span class="text-[13px] text-sf-muted">Waktu WIB</span>
                 </div>
+                @if ($staffOptions)
+                    {{-- Links, not buttons: the server reads the free times of the chosen person. --}}
+                    <p id="judul-staf" class="mt-3 text-sm text-sf-muted">Pilih staf</p>
+                    <div role="group" aria-labelledby="judul-staf" class="mt-2 mb-4 flex flex-wrap gap-2">
+                        @foreach ($staffOptions as $option)
+                            @php $isChosen = (int) $selectedStaffId === $option['id']; @endphp
+                            <a class="sf-chip" @if ($isChosen) aria-current="true" @endif
+                                href="{{ $scheduleUrl }}?staff={{ $option['id'] }}&amp;tanggal={{ $selectedDate }}"
+                                x-bind:href="@js($scheduleUrl.'?staff='.$option['id'].'&tanggal=') + selectedDate">
+                                @if ($option['image_url'])<img src="{{ $option['image_url'] }}" alt="" class="size-7 rounded-full object-cover">@endif
+                                {{ $option['name'] }}
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
                 <p class="mt-1 text-sm text-sf-muted">Pilih waktu</p>
                 <p class="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-sf-muted">
                     <span class="sf-num">{{ $priceLine }}</span>
@@ -140,6 +160,12 @@
 
             {{-- Desktop: sticky summary. --}}
             <x-customer.summary-panel class="relative hidden lg:-mt-12 lg:block" :title="$service->namalayanan">
+                @if ($staffOptions)
+                    <div class="flex justify-between gap-4">
+                        <dt class="text-sf-muted">Staf</dt>
+                        <dd class="text-right font-bold">{{ $selectedStaffName }}</dd>
+                    </div>
+                @endif
                 <div class="flex justify-between gap-4">
                     <dt class="text-sf-muted">Tanggal</dt>
                     <dd class="text-right font-bold" x-text="selectedDayShort"></dd>

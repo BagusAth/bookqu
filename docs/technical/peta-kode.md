@@ -35,6 +35,7 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 | Pelanggan | `Owner/OwnerCustomerController` | `Actions/Customer`, `Domain/Customer` | `owner/customers` | [customers-reviews](domains/customers-reviews.md) |
 | Layanan dan kategori | `Owner/OwnerProgramController`, `Owner/OwnerCategoryController` | `Actions/Service`, `Actions/Category` | `owner/services` | [catalog](domains/catalog.md) |
 | Tambahan (add-on) | `Owner/OwnerAdditionalItemController` | `Actions/AdditionalItem`, `Domain/Booking/BookingPricing` | `owner/additional-items` | [catalog](domains/catalog.md) |
+| Staf (tab di Layanan) | `Owner/OwnerStaffController` | `Actions/Staff`, `Domain/Booking/StaffRoster` | `owner/staff` | [booking](domains/booking.md) |
 | Unit | `Owner/OwnerUnitController` | `Actions/Unit` | `owner/units` | [booking](domains/booking.md) |
 | Jam Buka & Harga | `Owner/OwnerScheduleController`, `Owner/OwnerPriceRuleController` | `Actions/Schedule`, `Domain/Schedule` | `owner/schedule` | [schedule](domains/schedule.md) |
 | Halaman Booking | `Owner/OwnerBookingPageController` | `Actions/Tenant`, `Actions/Media` | `owner/booking-page` | [public-site](domains/public-site.md) |

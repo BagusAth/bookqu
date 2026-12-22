@@ -11,7 +11,10 @@
         default => 'bq-block-past',
     };
     $detail = $slot['capacity'] !== null ? $slot['capacity'].' peserta' : ($booking ? $slot['service'] : null);
-    $title = $start.' · '.($booking ? $booking['customer'] : $slot['state']).' · '.$slot['service'];
+    if ($booking && $booking['staff'] && count($slot['bookings']) === 1) {
+        $detail = $booking['staff'].' · '.$detail;
+    }
+    $title = $start.' · '.($booking ? $booking['customer'] : $slot['state']).' · '.$slot['service'].($booking && $booking['staff'] ? ' · '.$booking['staff'] : '');
 @endphp
 @if ($booking && count($slot['bookings']) === 1)
     <button type="button" class="bq-block {{ $tone }}" title="{{ $title }}"

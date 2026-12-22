@@ -254,11 +254,13 @@ Every tenant can copy, open and share its booking link (including a WhatsApp sha
 
 ### FR-PUBLIC-007 — Landing Page (Accepted 2026-11-04, D-009, D-017)
 
-A Pro tenant can publish a landing page built from a template (Modern Business, Creative Studio, Minimalist Clinic), with selected sections, a headline and a banner from the media gallery, after a preview. Below Pro the feature is refused on the server.
+A tenant whose plan includes the landing page (`product.md` §7) can publish one built from a template (Modern Business, Creative Studio, Minimalist Clinic), with selected sections, a headline and a banner from the media gallery, after a preview. Without that plan the feature is refused on the server.
 
 ### FR-PUBLIC-008 — Ended Subscription Storefront (Accepted 2026-11-04, D-002)
 
 When the tenant's trial or subscription has ended, the public page stays visible but accepts no new booking and shows: "Bisnis ini belum menerima booking online saat ini." Paid bookings keep their customer access.
+
+Replaced 2026-12-22 (D-032 points 12 and 16): an ended plan becomes Basic, so the page keeps taking bookings. When the monthly quota of Basic is used up, the page stays open, shows "Booking online bulan ini sudah penuh" and offers a WhatsApp chat with the business. A Basic page carries the badge "Dibuat dengan BookQu".
 
 ### FR-PUBLIC-009 — Early Access Sign-up (Accepted 2026-11-23, D-030)
 
@@ -706,6 +708,8 @@ Amended 2026-11-04 (D-001): a refund record holds the amount to return, which is
 
 Under the platform escrow model, each tenant has a platform balance. When a booking payment succeeds through the provider, the full amount is credited exactly once (fee 0% for v1). Owner-settled, free and walk-in payments credit nothing. A refund owed on a credited payment debits the balance (BQ-015).
 
+Amended 2026-12-22 (D-032 points 8 and 18): the credited amount is the paid amount minus the provider fee (0,7%, rounded up to whole rupiah) and minus the platform fee of the plan (Rp1.000 on Basic, once per payment). Both fees are stored on the payment and shown to the owner. The customer pays the service price only. A refund returns the full amount to the customer from the owner's balance; the fees come back to the owner only when BookQu caused the refund.
+
 ### FR-PAYOUT-002 — Payout Request (Accepted 2026-11-01)
 
 An owner can request a payout to one of the tenant's saved payout accounts. The amount is a whole number of rupiah, at least `payouts.min_amount` (Rp 10.000) and at most the available balance and any configured per-request cap. The request and the balance hold happen atomically, and a repeated request key creates no second payout.
@@ -860,7 +864,7 @@ On Medium and Pro, a promo can be limited to chosen days of the week and a time 
 
 ### FR-STAFF-001 — Staff Management (Withdrawn 2026-11-04, D-011)
 
-Replaced by FR-TEAM. "Staff" now means team members who sign in, not service providers.
+Replaced by FR-TEAM. Amended 2026-12-22 (D-032 points 9, 13 and 15): bookable staff are back as people customers can book, separate from team accounts. Each has the services they do and weekly working hours, and serves one booking at a time across all services. Adding or activating staff above the plan limit is refused; staff already above it are kept.
 
 ### FR-RESOURCE-001 — Resource Management (Withdrawn 2026-11-04, D-012)
 
@@ -876,7 +880,7 @@ Replaced by FR-UNIT-003.
 
 ### FR-STAFFRESOURCE-003 — Customer Selection Boundary (Withdrawn 2026-11-04, D-011)
 
-Customers never choose a staff member or a unit while booking.
+Customers never choose a unit while booking. Amended 2026-12-22 (D-032 points 5, 9 and 13): on Basic+ and Premium a customer may choose a staff member. A staff member is a person who can be booked, not a team account; the owner may be one. The number of active staff is limited by plan.
 
 ## Team Requirements
 
@@ -884,12 +888,15 @@ Customers never choose a staff member or a unit while booking.
 
 The Pemilik can invite a person by email with a role (Manajer or Kasir), change the role, and revoke access at any time. A revoked member loses access at their next request. The number of team accounts is limited by plan (FR-SUB-010, `docs/product/product.md` §7).
 
+Amended 2026-12-22 (D-032 point 13): the plan decides which roles exist and how many accounts each may have. An account outside the plan keeps its membership but cannot open the portal until the plan includes it again; when a role is above its limit, the accounts that joined first stay active.
+
 ### FR-TEAM-002 — Role Permissions (Accepted 2026-11-04, D-011)
 
 | Capability | Pemilik | Manajer | Kasir |
 |---|---|---|---|
 | Today's bookings, calendar, bookings, customers | Yes | Yes | Yes, without revenue figures and spending totals |
 | Walk-in, mark complete, mark no-show, reschedule | Yes | Yes | Yes |
+| Mark a booking "Lunas" at the business (FR-SUB-017) | Yes | Yes | Yes |
 | Cancel a booking, decide a refund request | Yes | Yes | Request cancellation only (FR-TEAM-006) |
 | Services, units, opening hours and prices | Yes | Yes | No |
 | Booking page, promos, reviews, reports | Yes | Yes | No |
@@ -1146,6 +1153,8 @@ Each user chooses per event (new booking, payment success, cancellation, resched
 
 The Pemilik is reminded 3 days and 1 day before the trial or subscription ends, and on the day it ends, in-app and by email.
 
+Amended 2026-12-22 (D-032 point 12): the reminders are sent 7, 3 and 1 days before the end and say what changes on Basic. On Basic the Pemilik is told when 40 of the 50 online bookings are used, and when all are.
+
 ### FR-NOTIFICATION-008 — Weekly Summary (Accepted 2026-11-17, D-025, D-026)
 
 Every Monday morning the Pemilik receives an email summarising the previous Monday-to-Sunday week: net revenue, number of bookings, share of slots filled, the date until which slots are open, and the items waiting for them (refund requests, ended sessions not yet closed). It is on by default and is switched off in the notification preferences (FR-NOTIFICATION-006). Other team roles do not receive it. Every figure comes from the same calculations as the owner portal.
@@ -1167,6 +1176,8 @@ A tenant shall have a subscription state associated with a plan.
 The platform may provide a trial period for eligible new tenants according to the accepted subscription policy.
 
 Amended 2026-11-04 (D-002): one owner account receives at most one trial.
+
+Amended 2026-12-22 (D-032 points 11 and 19): the trial gives Premium and is no longer automatic. See FR-SUB-015.
 
 ### FR-SUB-004 — Subscription Status
 
@@ -1207,6 +1218,8 @@ Where a plan includes usage limits, the system shall prevent the tenant from exc
 
 Amended 2026-11-04 (D-017): the limits are services, bookings per month and team accounts, with the values in `docs/product/product.md` §7.
 
+Amended 2026-12-22 (D-032 points 2, 9, 13 and 16): the limits are services, online bookings per month, bookable staff and team accounts per role. The booking quota counts online bookings created in the current calendar month (WIB) that are paid, completed or no-show; cancelled bookings and walk-ins do not count, and walk-ins are never refused by it. Records above a limit stay usable, only adding is refused.
+
 ### FR-SUB-011 — Usage Tracking
 
 The system shall maintain the information necessary to evaluate supported usage limits.
@@ -1215,6 +1228,8 @@ The system shall maintain the information necessary to evaluate supported usage 
 
 When the trial or subscription has ended, the owner and team can still sign in, manage existing bookings (complete, reschedule, cancel, refund), see payments and balance, and buy a plan. Creating services, slots, units, promos, team members and walk-ins is refused on the server. There is no grace period. Paid bookings are served as usual. The public page follows FR-PUBLIC-008.
 
+Replaced 2026-12-22 (D-032 point 12): when a trial or paid plan ends, the business continues on Basic the same moment. Features outside Basic are refused on the server and their content is kept; the owner chooses the one staff member who stays bookable. Buying a plan again brings everything back as it was.
+
 ### FR-SUB-013 — Renewal and Plan Change (Accepted 2026-11-04, D-002)
 
 Buying a plan during the trial starts the paid period that day and ends the trial. Renewing the same plan extends from the current end date, so no paid day is lost. Changing to another plan starts on the payment date.
@@ -1222,6 +1237,20 @@ Buying a plan during the trial starts the paid period that day and ends the tria
 ### FR-SUB-014 — Plan Contents (Accepted 2026-11-04, D-017)
 
 What each plan contains is defined in `docs/product/product.md` §7. The plan comparison shown to owners and on the platform landing page lists only features that exist for that plan.
+
+Amended 2026-12-22 (D-032 points 7 and 14): planned features may be listed with the label "Segera hadir". Small, Medium and Pro can no longer be bought (FR-SUB-016).
+
+### FR-SUB-015 — Trial Eligibility (Accepted 2026-12-15, D-032)
+
+A new account gets one 30-day Premium trial, counted from the creation of the account, when its email signed up for early access before sign-ups closed and the account is created while early access is open or within 14 days after the invitation was sent. Every other new account starts on Basic. The platform admin can create promo codes that give a trial of a chosen length; a code has an expiry date and a maximum number of uses, and an account that already had a trial cannot use one. Codes are not mentioned on public pages.
+
+### FR-SUB-016 — Retired Plans (Accepted 2026-12-15, D-032)
+
+Small, Medium and Pro subscribers keep their plan until the announced move, are told 30 days ahead, and need to do nothing. Small moves to Basic+ at Rp149.000, Pro to Premium at Rp349.000, and Medium to Premium at Rp299.000 for 12 months and Rp349.000 after that. The end date does not change.
+
+### FR-SUB-017 — Payment at the Business and Reminders (Accepted 2026-12-15, D-032)
+
+On every plan, a team member who may settle bookings can mark a booking "Lunas" when the customer pays cash or by direct transfer. It is refused while an online payment for that booking is waiting, so nobody pays twice. "Kirim pengingat" opens WhatsApp with a prepared message to the customer; the owner sends it.
 
 ## Platform Administration Requirements
 
@@ -1926,7 +1955,7 @@ Unspecified external integrations
 Unspecified multi-location management
 Unspecified advanced payment automation
 Tenant-owned payment gateways (D-016)
-Customers choosing a staff member or unit
+Customers choosing a unit
 ```
 
 Deferred until after the first production release (D-021): automatic slot opening from opening hours, automatic closing on national holidays, automatic suggestions in reports, down payments, WhatsApp reminders and the WhatsApp Business integration, and custom roles.

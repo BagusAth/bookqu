@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Owner;
 
 use App\Actions\Owner\GetHelpPage;
 use App\Http\Controllers\Controller;
+use App\Traits\ResolvesOwnerTenant;
 use Illuminate\View\View;
 
 /**
@@ -14,8 +15,10 @@ use Illuminate\View\View;
  */
 class OwnerHelpController extends Controller
 {
+    use ResolvesOwnerTenant;
+
     public function index(GetHelpPage $getHelpPage): View
     {
-        return view('owner.help', $getHelpPage->execute());
+        return view('owner.help', $getHelpPage->execute($this->resolveTenant()));
     }
 }

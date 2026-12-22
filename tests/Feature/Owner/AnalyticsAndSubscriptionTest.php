@@ -121,7 +121,7 @@ class AnalyticsAndSubscriptionTest extends TestCase
         ]);
 
         // BQ-147: Small sees a preview without data; the export is refused (AC-LAP-03).
-        $this->actingAs($this->user)->get('/owner/analytics')->assertOk()->assertSee('Laporan tersedia di paket Medium');
+        $this->actingAs($this->user)->get('/owner/analytics')->assertOk()->assertSee('Laporan tersedia di paket Basic+');
         $response = $this->actingAs($this->user)->get('/owner/analytics/export');
         $response->assertRedirect('/owner/subscription');
         $response->assertSessionHas('error');

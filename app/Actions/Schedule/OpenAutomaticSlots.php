@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Actions\Schedule;
 
 use App\Domain\Booking\BookingRules;
-use App\Domain\Subscription\EntitlementRules;
 use App\Models\OpeningHour;
 use App\Models\Service;
-use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Support\TenantContext;
 use Carbon\Carbon;
@@ -42,10 +40,6 @@ final class OpenAutomaticSlots
     private function open(Tenant $tenant, ?Carbon $today): int
     {
         $today = ($today ?? Carbon::today('Asia/Jakarta'))->copy()->startOfDay();
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
-        if (! EntitlementRules::hasEffectivePlan($subscription)) {
-            return 0;
-        }
 
         $services = Service::query()->where('idtenant', $tenant->id)
             ->where('auto_open_slots', true)->where('is_active', true)->get();

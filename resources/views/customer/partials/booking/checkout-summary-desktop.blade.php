@@ -1,4 +1,10 @@
 {{-- Price lines of the checkout (design A §7.3), used inside a <dl>. Amounts come from the server quote. --}}
+@if ($checkoutSummary['staff'])
+    <div class="flex justify-between gap-4">
+        <dt class="text-sf-muted">Staf</dt>
+        <dd class="text-right font-bold">{{ $checkoutSummary['staff'] }}</dd>
+    </div>
+@endif
 <div class="flex justify-between gap-4">
     <dt class="text-sf-muted">Tanggal</dt>
     <dd class="text-right font-bold">{{ $checkoutSummary['date'] }}</dd>

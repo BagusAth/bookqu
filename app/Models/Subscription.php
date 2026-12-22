@@ -18,6 +18,7 @@ class Subscription extends Model
 
     protected $fillable = [
         'source_payment_id',
+        'trial_code_id',
         'idtenant',
         'idplan',
         'status',
