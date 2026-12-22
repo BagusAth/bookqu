@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Route;
 /**
  * What waits for a decision of the member on Beranda, by role (AC-BRD-04).
  */
-final class GetBerandaActions
+final class GetDashboardActions
 {
     /**
      * "Perlu tindakan" (AC-BRD-04): only items with a count, each linking to where it is resolved.

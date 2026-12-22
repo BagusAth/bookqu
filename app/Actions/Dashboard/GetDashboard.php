@@ -25,19 +25,19 @@ use Illuminate\Support\Facades\Route;
  * prepared here as plain values; the view and the live refresh render them as text only (BQ-089).
  * No charts or trends (AC-BRD-07): those belong to Laporan.
  */
-class GetBeranda
+class GetDashboard
 {
     /** The status banner, in priority order; only the first that applies is shown (AC-BRD-01). */
-    public const BANNERS = GetBerandaBanner::BANNERS;
+    public const BANNERS = GetDashboardBanner::BANNERS;
 
     public function __construct(
         private GetBookingTimeRanges $getBookingTimeRanges,
         private GetOwnerNavigation $getOwnerNavigation,
-        private GetBerandaBanner $banner,
-        private GetBerandaGuide $guide,
-        private GetBerandaFigures $figures,
-        private GetBerandaActions $actions,
-        private GetBerandaAgenda $agenda,
+        private GetDashboardBanner $banner,
+        private GetDashboardGuide $guide,
+        private GetDashboardFigures $figures,
+        private GetDashboardActions $actions,
+        private GetDashboardAgenda $agenda,
     ) {}
 
     /**

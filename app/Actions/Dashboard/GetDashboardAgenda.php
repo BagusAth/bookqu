@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Route;
  * The sessions Beranda lists: the bookings and free slots of today, tomorrow, and the next booking when
  * today is empty.
  */
-final class GetBerandaAgenda
+final class GetDashboardAgenda
 {
     /**
      * @param  Collection<int, Booking>  $bookings

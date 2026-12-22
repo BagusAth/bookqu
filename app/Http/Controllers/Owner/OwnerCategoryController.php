@@ -8,7 +8,7 @@ use App\Actions\Category\CreateCategory;
 use App\Actions\Category\DeleteCategory;
 use App\Actions\Category\ToggleCategoryStatus;
 use App\Actions\Category\UpdateCategory;
-use App\Actions\Service\GetLayananPage;
+use App\Actions\Service\GetServicesPage;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Category\StoreCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
@@ -25,13 +25,13 @@ class OwnerCategoryController extends Controller
     /**
      * The Layanan page opened on its Kategori tab (owner-portal.md §8.6).
      */
-    public function index(Request $request, GetLayananPage $getLayananPage): View
+    public function index(Request $request, GetServicesPage $getServicesPage): View
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
-        $tab = $request->query('tab') === GetLayananPage::TAB_SERVICES ? GetLayananPage::TAB_SERVICES : GetLayananPage::TAB_CATEGORIES;
+        $tab = $request->query('tab') === GetServicesPage::TAB_SERVICES ? GetServicesPage::TAB_SERVICES : GetServicesPage::TAB_CATEGORIES;
 
         return view('owner.services', array_merge(
-            $getLayananPage->execute($tenant, $request->only(['katakunci', 'category', 'search', 'status', 'sort'])),
+            $getServicesPage->execute($tenant, $request->only(['katakunci', 'category', 'search', 'status', 'sort'])),
             ['tenant' => $tenant, 'activeTab' => $tab],
         ));
     }

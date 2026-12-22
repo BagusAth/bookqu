@@ -14,7 +14,7 @@ use Carbon\Carbon;
 /**
  * The new owner guide of Beranda, shown in place of the day until it is done (AC-BRD-05).
  */
-final class GetBerandaGuide
+final class GetDashboardGuide
 {
     /**
      * The new owner guide (AC-BRD-05): null once all four steps were true, recorded so it never returns.

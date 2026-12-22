@@ -6,7 +6,7 @@ namespace Tests\Feature\Actions;
 
 use App\Actions\Customer\GetCustomerDetail;
 use App\Actions\Customer\SaveCustomerNote;
-use App\Actions\Dashboard\GetBeranda;
+use App\Actions\Dashboard\GetDashboard;
 use App\Actions\Owner\DeleteOwnerAccount;
 use App\Actions\Owner\RequestOwnerPayout;
 use App\Actions\Owner\UpdateOwnerAccount;
@@ -142,7 +142,7 @@ class OwnerApplicationActionsTest extends TestCase
     public function test_get_beranda_action(): void
     {
         // BQ-136: Beranda (owner-portal.md §8.1) replaced the old dashboard overview.
-        $action = app(GetBeranda::class);
+        $action = app(GetDashboard::class);
 
         $page = $action->execute($this->tenant, $this->tenant->user);
         $this->assertSame(['banner', 'guide', 'live', 'link', 'quickActions'], array_keys($page));

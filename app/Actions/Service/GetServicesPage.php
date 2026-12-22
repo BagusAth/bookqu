@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
  * Prepares the Layanan page (owner-portal.md §8.6): the service list with its usage meter and the
  * category list. The view only renders what this returns.
  */
-class GetLayananPage
+class GetServicesPage
 {
     public const TAB_SERVICES = 'layanan';
 

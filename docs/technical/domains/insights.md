@@ -6,7 +6,7 @@ Read-only views that aggregate booking, payment and schedule data for the owner.
 
 | Route | Code | Release tier |
 |---|---|---|
-| `owner.dashboard` (Beranda), `owner.dashboard.polling`, `owner.dashboard.link-shared` | `Owner/OwnerDashboardController` → `Actions/Dashboard/GetBeranda` | Tier 1 |
+| `owner.dashboard` (Beranda), `owner.dashboard.polling`, `owner.dashboard.link-shared` | `Owner/OwnerDashboardController` → `Actions/Dashboard/GetDashboard` | Tier 1 |
 | `owner.calendar` | `Owner/OwnerCalendarController` → `Actions/Calendar/GetOwnerCalendarData` | Tier 1 |
 | `owner.analytics` (Laporan), `owner.analytics.export` (`subscription:analytics`) | `Owner/OwnerAnalyticsController` → `Actions/Report/GetReport`, `ExportReport`, period `Support/ReportPeriod` | Redesign module `reports` (hidden until released, ADR-0021) |
 | `owner.schedule-report`, `owner.schedule-report.export` | 301 to Laporan → Okupansi and its export | Module `reports` |
@@ -19,14 +19,14 @@ BQ-089: the dashboard live refresh clones `<template>` rows and fills them with 
 
 BQ-111: the analytics series come from grouped queries (period computed in a derived table for MariaDB's ONLY_FULL_GROUP_BY); since BQ-147 they are part of `GetReport`. The analytics CSV re-applies the tenant context inside the stream (`TenantMiddleware` clears it before a streamed body runs, which had left the export empty), writes a multi-session transaction's amount once with a `Keterangan Harga` note (no invented per-session amount, BQ-121), and both CSV exports pass every cell through `App\Support\CsvCell` (CWE-1236). Exports answer 404 while their module is hidden (ADR-0021). Evidence: `Owner/AnalyticsExportAndAggregationTest`.
 
-BQ-136: Beranda (owner-portal.md §8.1, FR-DASH-008) replaces the old dashboard and its charts (AC-BRD-07); trends belong to Laporan (BQ-147). `GetBeranda` prepares:
+BQ-136: Beranda (owner-portal.md §8.1, FR-DASH-008) replaces the old dashboard and its charts (AC-BRD-07); trends belong to Laporan (BQ-147). `GetDashboard` prepares:
 
 - one banner by priority (AC-BRD-01): subscription ended, trial ending within 3 days, slot runway warning (`GetSlotRunway`), no payout account (`payouts.manage`), monthly bookings at 80% or more;
 - today's figures. Waiting for payment uses `BookingRules::applyOccupiesSlotCondition`. Revenue is successful booking payments created today (AC-BRD-02), hidden without `revenue.view` (AC-BRD-03). Occupancy is today's slots holding an occupying booking;
 - "Perlu tindakan" with counts and links (AC-BRD-04);
 - today's schedule with "Sedang berlangsung" (`GetBookingTimeRanges`), tomorrow's summary and the next booking on an empty day;
 - the booking link card and the role- and plan-aware quick actions;
-- the new owner guide. Its steps come from data. `tenants.booking_link_shared_at` is recorded by `owner.dashboard.link-shared`, and `tenants.owner_guide_completed_at` is set once all steps are true or the business has a booking (`GetBerandaGuide`, T-04), so the guide never returns (AC-BRD-05).
+- the new owner guide. Its steps come from data. `tenants.booking_link_shared_at` is recorded by `owner.dashboard.link-shared`, and `tenants.owner_guide_completed_at` is set once all steps are true or the business has a booking (`GetDashboardGuide`, T-04), so the guide never returns (AC-BRD-05).
 
 Sections 2–4 refresh every 60 seconds only while the tab is visible (`ownerBeranda` in `resources/js/owner/ui.js`) and render with `x-text` (AC-BRD-06). Evidence: `Owner/DashboardPageTest`, `Owner/OwnerDashboardPollingTest`.
 

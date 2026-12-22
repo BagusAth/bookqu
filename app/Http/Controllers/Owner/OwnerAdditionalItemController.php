@@ -21,7 +21,7 @@ class OwnerAdditionalItemController extends Controller
 {
     use ResolvesOwnerTenant;
 
-    /** Rendered by OwnerProgramController for the add-ons tab of Layanan. */
+    /** Rendered by OwnerServiceController for the add-ons tab of Layanan. */
     public function index(Request $request): View
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');

@@ -33,7 +33,7 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 | Kalender | `Owner/OwnerCalendarController` | `Actions/Calendar` | `owner/calendar` | [schedule](domains/schedule.md) |
 | Booking | `Owner/OwnerBookingController`, `Owner/BookingCancellationController` | `Actions/Booking`, `Domain/Booking` | `owner/bookings` | [booking](domains/booking.md) |
 | Pelanggan | `Owner/OwnerCustomerController` | `Actions/Customer`, `Domain/Customer` | `owner/customers` | [customers-reviews](domains/customers-reviews.md) |
-| Layanan dan kategori | `Owner/OwnerProgramController`, `Owner/OwnerCategoryController` | `Actions/Service`, `Actions/Category` | `owner/services` | [catalog](domains/catalog.md) |
+| Layanan dan kategori | `Owner/OwnerServiceController`, `Owner/OwnerCategoryController` | `Actions/Service`, `Actions/Category` | `owner/services` | [catalog](domains/catalog.md) |
 | Tambahan (add-on) | `Owner/OwnerAdditionalItemController` | `Actions/AdditionalItem`, `Domain/Booking/BookingPricing` | `owner/additional-items` | [catalog](domains/catalog.md) |
 | Unit | `Owner/OwnerUnitController` | `Actions/Unit` | `owner/units` | [booking](domains/booking.md) |
 | Jam Buka & Harga | `Owner/OwnerScheduleController`, `Owner/OwnerPriceRuleController` | `Actions/Schedule`, `Domain/Schedule` | `owner/schedule` | [schedule](domains/schedule.md) |

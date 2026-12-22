@@ -16,7 +16,7 @@ use Carbon\Carbon;
 /**
  * The figures of today on Beranda; the amount only for roles that may see revenue (AC-BRD-02, AC-BRD-03).
  */
-final class GetBerandaFigures
+final class GetDashboardFigures
 {
     /**
      * @return list<array<string, string>>

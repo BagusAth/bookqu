@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Owner;
 
 use App\Actions\Service\CreateService;
 use App\Actions\Service\DeleteService;
-use App\Actions\Service\GetLayananPage;
-use App\Actions\Service\GetLayananTabCounts;
+use App\Actions\Service\GetServicesPage;
+use App\Actions\Service\GetServiceTabCounts;
 use App\Actions\Service\ToggleServiceStatus;
 use App\Actions\Service\UpdateService;
 use App\Domain\Modules\ModuleRelease;
@@ -20,14 +20,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-class OwnerProgramController extends Controller
+class OwnerServiceController extends Controller
 {
     use ResolvesOwnerTenant;
 
     /**
      * The Layanan page (owner-portal.md §8.6): tab Layanan by default, tab Kategori with `?tab=kategori`.
      */
-    public function index(Request $request, GetLayananPage $getLayananPage, OwnerAdditionalItemController $addOns): View|RedirectResponse
+    public function index(Request $request, GetServicesPage $getServicesPage, OwnerAdditionalItemController $addOns): View|RedirectResponse
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $showAddOns = ModuleRelease::state('add-ons') === 'released'
@@ -41,11 +41,11 @@ class OwnerProgramController extends Controller
             return $addOns->index($request);
         }
 
-        $tab = $request->query('tab') === GetLayananPage::TAB_CATEGORIES ? GetLayananPage::TAB_CATEGORIES : GetLayananPage::TAB_SERVICES;
+        $tab = $request->query('tab') === GetServicesPage::TAB_CATEGORIES ? GetServicesPage::TAB_CATEGORIES : GetServicesPage::TAB_SERVICES;
 
         return view('owner.services', array_merge(
-            $getLayananPage->execute($tenant, $request->only(['katakunci', 'category', 'search', 'status', 'sort'])),
-            ['tenant' => $tenant, 'activeTab' => $tab, 'showAddOns' => $showAddOns, 'tabCounts' => app(GetLayananTabCounts::class)->execute($tenant)],
+            $getServicesPage->execute($tenant, $request->only(['katakunci', 'category', 'search', 'status', 'sort'])),
+            ['tenant' => $tenant, 'activeTab' => $tab, 'showAddOns' => $showAddOns, 'tabCounts' => app(GetServiceTabCounts::class)->execute($tenant)],
         ));
     }
 

@@ -6,13 +6,13 @@ Owns what customers can book: services and their categories.
 
 | Route | Controller |
 |---|---|
-| `owner.services*` (Layanan page, tabs Layanan and Kategori); the `/owner/programs` bookmark redirects permanently to `owner.services` with its query string | `Owner/OwnerProgramController` |
+| `owner.services*` (Layanan page, tabs Layanan and Kategori); the `/owner/programs` bookmark redirects permanently to `owner.services` with its query string | `Owner/OwnerServiceController` |
 | `owner.categories*` (`GET` renders the Layanan page on its Kategori tab) | `Owner/OwnerCategoryController` |
 | Storefront `customer.booking.*program` | `Customer/BookingController::showProgramSelection`, `selectProgram` |
 
 ## Operations
 
-`Actions/Service/CreateService` (checks `EntitlementRules::canCreateService`), `UpdateService`, `DeleteService` (refuses when the service has any booking, cancelled ones included: FR-SERVICE-006, AC-LYN-02), `ToggleServiceStatus`, `GetLayananPage` (page data and the usage meter from `EntitlementRules::canCreateService`).
+`Actions/Service/CreateService` (checks `EntitlementRules::canCreateService`), `UpdateService`, `DeleteService` (refuses when the service has any booking, cancelled ones included: FR-SERVICE-006, AC-LYN-02), `ToggleServiceStatus`, `GetServicesPage` (page data and the usage meter from `EntitlementRules::canCreateService`).
 
 `Actions/Category/CreateCategory`, `UpdateCategory`, `DeleteCategory` (refuses while any service uses the category), `ToggleCategoryStatus`. Category colours come from `App\Support\CategoryColor`.
 

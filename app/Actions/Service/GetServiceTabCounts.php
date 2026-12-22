@@ -13,7 +13,7 @@ use App\Support\TenantContext;
 /**
  * Counts beside the Layanan, Kategori and Tambahan tabs (BQ-162, Papan Jadwal prototype).
  */
-class GetLayananTabCounts
+class GetServiceTabCounts
 {
     /** @return array{layanan: int, kategori: int, add-ons: int} */
     public function execute(Tenant $tenant): array

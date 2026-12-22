@@ -4,7 +4,7 @@
 
 {{--
     Layanan (BQ-132, owner-portal.md §8.6): tab Layanan (services, usage meter) and tab Kategori.
-    Data comes from App\Actions\Service\GetLayananPage; this view only renders it.
+    Data comes from App\Actions\Service\GetServicesPage; this view only renders it.
 --}}
 
 @php

@@ -11,7 +11,7 @@ use App\Models\Payment;
 use App\Models\Scopes\TenantScope;
 use Illuminate\Support\Facades\Log;
 
-class ProcessPaymentWebhook
+class ProcessMidtransWebhook
 {
     public function __construct(
         protected MidtransPaymentGateway $gateway,
@@ -45,10 +45,10 @@ class ProcessPaymentWebhook
                 : null,
         ], static fn ($value) => $value !== null && $value !== '');
 
-        Log::info('ProcessPaymentWebhook Received', $safeLogContext);
+        Log::info('ProcessMidtransWebhook Received', $safeLogContext);
 
         if (! $orderId || ! $statusCode || ! $grossAmount || ! $signatureKey) {
-            Log::warning('ProcessPaymentWebhook: Missing required fields', $safeLogContext);
+            Log::warning('ProcessMidtransWebhook: Missing required fields', $safeLogContext);
 
             return [
                 'success' => false,
@@ -64,7 +64,7 @@ class ProcessPaymentWebhook
             ->first();
 
         if (! $payment) {
-            Log::warning('ProcessPaymentWebhook: Payment not found', ['order_id' => $orderId]);
+            Log::warning('ProcessMidtransWebhook: Payment not found', ['order_id' => $orderId]);
 
             return WebhookResponse::forUnverified();
         }
@@ -73,7 +73,7 @@ class ProcessPaymentWebhook
         // SingaPay. Keep legacy Midtrans rows resolvable even if their `metode`
         // was replaced by Midtrans's payment-type value after settlement.
         if (PaymentRules::providerOf($payment) !== PaymentState::METODE_MIDTRANS) {
-            Log::warning('ProcessPaymentWebhook: Provider mismatch', [
+            Log::warning('ProcessMidtransWebhook: Provider mismatch', [
                 'payment_id' => $payment->id,
                 'order_id' => $orderId,
                 'provider' => $payment->provider,
@@ -84,7 +84,7 @@ class ProcessPaymentWebhook
 
         // Validate webhook signature
         if (! $this->gateway->verifyWebhookSignature($payload, $payment)) {
-            Log::warning('ProcessPaymentWebhook: Signature mismatch', [
+            Log::warning('ProcessMidtransWebhook: Signature mismatch', [
                 'order_id' => $orderId,
             ]);
 

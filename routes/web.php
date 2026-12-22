@@ -40,10 +40,10 @@ use App\Http\Controllers\Owner\OwnerNotificationController;
 use App\Http\Controllers\Owner\OwnerPasswordSetupController;
 use App\Http\Controllers\Owner\OwnerPayoutAccountController;
 use App\Http\Controllers\Owner\OwnerPriceRuleController;
-use App\Http\Controllers\Owner\OwnerProgramController;
 use App\Http\Controllers\Owner\OwnerRefundController;
 use App\Http\Controllers\Owner\OwnerReviewController;
 use App\Http\Controllers\Owner\OwnerScheduleController;
+use App\Http\Controllers\Owner\OwnerServiceController;
 use App\Http\Controllers\Owner\OwnerSettingController;
 use App\Http\Controllers\Owner\OwnerShellController;
 use App\Http\Controllers\Owner\OwnerSubscriptionController;
@@ -171,7 +171,7 @@ Route::prefix('owner')
         Route::get('/checkout/{payment:order_id}/invoice', [OwnerCheckoutController::class, 'showInvoice'])->name('owner.checkout.invoice');
 
         Route::middleware('owner.profile')->group(function () {
-            Route::get('/programs', [OwnerProgramController::class, 'legacyIndex'])->name('owner.services.legacy-programs');
+            Route::get('/programs', [OwnerServiceController::class, 'legacyIndex'])->name('owner.services.legacy-programs');
             Route::get('/schedule', [OwnerScheduleController::class, 'index'])->name('owner.schedule');
             Route::post('/schedule/bulk-slots', [OwnerScheduleController::class, 'bulkStore'])->name('owner.schedule.bulk-store');
             Route::post('/schedule/selected-slots', [OwnerScheduleController::class, 'changeSelectedSlots'])->name('owner.schedule.slots.bulk');
@@ -221,11 +221,11 @@ Route::prefix('owner')
             Route::get('/schedule-report/export', [OwnerAnalyticsController::class, 'legacyScheduleReportExport'])->middleware('module:reports')->name('owner.schedule-report.export');
 
             // Services & Programs
-            Route::get('/services', [OwnerProgramController::class, 'index'])->name('owner.services');
-            Route::post('/services', [OwnerProgramController::class, 'store'])->name('owner.services.store');
-            Route::put('/services/{program}', [OwnerProgramController::class, 'update'])->name('owner.services.update');
-            Route::delete('/services/{program}', [OwnerProgramController::class, 'destroy'])->name('owner.services.destroy');
-            Route::match(['post', 'patch'], '/services/{id}/toggle', [OwnerProgramController::class, 'toggleStatus'])->name('owner.services.toggle');
+            Route::get('/services', [OwnerServiceController::class, 'index'])->name('owner.services');
+            Route::post('/services', [OwnerServiceController::class, 'store'])->name('owner.services.store');
+            Route::put('/services/{program}', [OwnerServiceController::class, 'update'])->name('owner.services.update');
+            Route::delete('/services/{program}', [OwnerServiceController::class, 'destroy'])->name('owner.services.destroy');
+            Route::match(['post', 'patch'], '/services/{id}/toggle', [OwnerServiceController::class, 'toggleStatus'])->name('owner.services.toggle');
 
             // Categories
             Route::get('/categories', [OwnerCategoryController::class, 'index'])->name('owner.categories');

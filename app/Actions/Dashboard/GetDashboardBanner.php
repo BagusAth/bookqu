@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 /**
  * The one status banner of Beranda (owner-portal.md §8.1, AC-BRD-01).
  */
-final class GetBerandaBanner
+final class GetDashboardBanner
 {
     /** The status banner, in priority order; only the first that applies is shown (AC-BRD-01). */
     public const BANNERS = ['subscription-ended', 'trial-ending', 'slot-runway', 'payout-account', 'booking-limit'];

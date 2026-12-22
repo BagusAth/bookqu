@@ -5,7 +5,7 @@
 {{--
     Beranda (BQ-136, owner-portal.md §8.1): one banner, today in four figures, "Perlu tindakan",
     today's schedule with tomorrow's summary, the booking link card, quick actions, and the new
-    owner guide in place of sections 2–4 until it is done. Data from App\Actions\Dashboard\GetBeranda;
+    owner guide in place of sections 2–4 until it is done. Data from App\Actions\Dashboard\GetDashboard;
     sections 2–4 refresh while the page is visible and render as text only. No charts (AC-BRD-07).
     BQ-161: today's schedule is the day rail with the marigold "now" line; the first figure is the hero.
 --}}

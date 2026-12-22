@@ -85,7 +85,7 @@ class ArchitectureRulesTest extends TestCase
             'app/Http/Controllers/Admin/AdminRefundController.php' => 1,
             // Tenant discovery before scoped work can start.
             'app/Actions/Payment/PaymentOutcomeIntake.php' => 1,
-            'app/Actions/Payment/ProcessPaymentWebhook.php' => 1,
+            'app/Actions/Payment/ProcessMidtransWebhook.php' => 1,
             'app/Actions/Team/ResolveTenantMembership.php' => 3,
             'app/Http/Middleware/AuthenticateOwnerApiKey.php' => 1,
             'app/Support/TenantDiscovery.php' => 4,
