@@ -4,6 +4,7 @@ namespace App\Actions\Booking;
 
 use App\Actions\Schedule\GetAvailableSchedules;
 use App\Domain\Booking\BookingTimeRange;
+use App\Domain\Booking\StaffRoster;
 use App\Models\Booking;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -22,7 +23,8 @@ final class ListOwnerRescheduleSlots
     public function execute(Tenant $tenant, Booking $booking, string $date): array
     {
         $service = $booking->layanan;
-        $slots = $this->availability->getSlotsForReschedule($tenant, (int) $booking->idlayanan, $date, (int) $booking->id, (int) $booking->peserta);
+        $slots = $this->availability->getSlotsForReschedule($tenant, (int) $booking->idlayanan, $date, (int) $booking->id, (int) $booking->peserta,
+            StaffRoster::forBooking($booking, $date, $date));
         $prices = $service instanceof Service
             ? $this->quote->execute($booking, $tenant, $service, $date, $slots->pluck('schedule')) : [];
 

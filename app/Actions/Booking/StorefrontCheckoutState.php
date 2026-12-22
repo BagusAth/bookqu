@@ -27,18 +27,18 @@ final class StorefrontCheckoutState
      *
      * @param  iterable<Schedule>  $schedules
      */
-    public function fingerprint(Service $service, string $date, iterable $schedules): string
+    public function fingerprint(Service $service, string $date, iterable $schedules, ?int $staffId = null): string
     {
         $schedules = collect($schedules)->sortBy('id')->values()->all();
         $day = Carbon::parse($date)->toDateString();
         $tenant = $service->tenant;
         $rules = $tenant instanceof Tenant ? PriceRules::forTenant($tenant, $day, $day) : PriceRules::none();
 
-        return $this->fingerprintOfQuote($service, $day, BookingPricing::quote($service, $schedules, $rules));
+        return $this->fingerprintOfQuote($service, $day, BookingPricing::quote($service, $schedules, $rules), $staffId);
     }
 
     /** @param array<string, mixed> $quote */
-    public function fingerprintOfQuote(Service $service, string $day, array $quote): string
+    public function fingerprintOfQuote(Service $service, string $day, array $quote, ?int $staffId = null): string
     {
         $lines = $quote['lines'];
         usort($lines, fn (array $a, array $b): int => $a['schedule_id'] <=> $b['schedule_id']);
@@ -50,13 +50,17 @@ final class StorefrontCheckoutState
             $parts[] = json_encode([$lines[0]['participants'] ?? 1, $quote['add_ons'], $quote['promo']], JSON_THROW_ON_ERROR);
         }
 
+        if ($staffId !== null) {
+            $parts[] = 'staff:'.$staffId;
+        }
+
         return hash_hmac('sha256', implode('|', $parts), (string) config('app.key'));
     }
 
     /**
      * @param  list<int>  $scheduleIds
      */
-    public function fingerprintFor(Tenant $tenant, Service $service, string $date, array $scheduleIds): ?string
+    public function fingerprintFor(Tenant $tenant, Service $service, string $date, array $scheduleIds, ?int $staffId = null): ?string
     {
         $schedules = Schedule::query()
             ->where('idtenant', $tenant->id)
@@ -65,7 +69,7 @@ final class StorefrontCheckoutState
             ->whereIn('id', array_map('intval', $scheduleIds))
             ->get();
 
-        return $schedules->count() === count(array_unique($scheduleIds)) ? $this->fingerprint($service, $date, $schedules) : null;
+        return $schedules->count() === count(array_unique($scheduleIds)) ? $this->fingerprint($service, $date, $schedules, $staffId) : null;
     }
 
     public function remember(Payment $payment, ?string $fingerprint = null): void

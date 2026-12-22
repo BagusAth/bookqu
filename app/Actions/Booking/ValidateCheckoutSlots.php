@@ -3,6 +3,7 @@
 namespace App\Actions\Booking;
 
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\StaffRoster;
 use App\Models\Service;
 use App\Models\Tenant;
 use Carbon\Carbon;
@@ -16,7 +17,7 @@ final class ValidateCheckoutSlots
      * @param  list<int|string>  $scheduleIdArray
      * @return array{ids: list<int>, times: list<string>}
      */
-    public function execute(Tenant $tenant, Service $service, string $selectedDate, array $jamArray, array $scheduleIdArray, int $participants = 1): array
+    public function execute(Tenant $tenant, Service $service, string $selectedDate, array $jamArray, array $scheduleIdArray, int $participants = 1, ?int $staffId = null): array
     {
         $selectedDate = Carbon::parse($selectedDate)->toDateString();
         $wib = 'Asia/Jakarta';
@@ -69,6 +70,13 @@ final class ValidateCheckoutSlots
                 throw ValidationException::withMessages(['jam' => 'Jadwal tidak memenuhi kebijakan pemesanan bisnis.']);
             }
             $validatedSchedules[] = $schedule;
+        }
+
+        $staff = StaffRoster::forService((int) $tenant->id, (int) $service->id, $selectedDate, $selectedDate, staffId: $staffId);
+        if ($staff->required && $staff->pick($validatedSchedules) === null) {
+            throw ValidationException::withMessages(['jam' => count($validatedSchedules) > 1
+                ? 'Tidak ada staf yang bisa melayani semua sesi itu. Kurangi sesi atau pilih waktu lain.'
+                : 'Staf pada jam itu sudah terisi. Silakan pilih jam lain.']);
         }
 
         // Contiguous sequence check from the stored slot boundaries.

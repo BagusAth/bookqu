@@ -25,6 +25,7 @@ class Booking extends Model
         'idtenant',
         'idlayanan',
         'idschedule',
+        'idstaff',
         'namapelanggan',
         'nomorhp',
         'email',
@@ -76,6 +77,12 @@ class Booking extends Model
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(Schedule::class, 'idschedule');
+    }
+
+    /** The person who serves this booking (D-032 point 9); null when the service needs none. */
+    public function staff(): BelongsTo
+    {
+        return $this->belongsTo(Staff::class, 'idstaff');
     }
 
     public function payment(): BelongsTo

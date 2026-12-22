@@ -8,6 +8,7 @@ use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Tenant\GetStorefrontTenant;
 use App\Models\Asset;
 use App\Models\Service;
+use App\Models\Staff;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
 use App\Models\Unit;
@@ -48,6 +49,7 @@ class DeleteMediaAsset
             Service::where('idtenant', $tenant->id)->where('image_url', $asset->file_path)->update(['image_url' => null]);
             TenantLandingPage::where('idtenant', $tenant->id)->where('banner_asset_id', $asset->id)->update(['banner_asset_id' => null]);
             Unit::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->update(['image_path' => null]);
+            Staff::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->update(['image_path' => null]);
             $asset->delete();
 
             return $asset;
@@ -84,6 +86,10 @@ class DeleteMediaAsset
 
         if (Unit::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->exists()) {
             $usage[] = 'gambar unit';
+        }
+
+        if (Staff::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->exists()) {
+            $usage[] = 'foto staf';
         }
 
         return $usage;

@@ -116,6 +116,15 @@ final class EntitlementRules
         return self::limit($subscription, 'staff');
     }
 
+    /**
+     * How many of the active staff customers can book now. Subscribers of a retired plan keep everyone they
+     * have; the limit then counts only for new staff (D-032 point 15).
+     */
+    public static function bookableStaff(?Subscription $subscription, int $active): int
+    {
+        return in_array(self::planKey($subscription), PlanCapability::sold(), true) ? min($active, self::staffLimit($subscription)) : $active;
+    }
+
     /** Platform fee in rupiah per online booking payment (D-032 point 8). */
     public static function platformFee(?Subscription $subscription): int
     {
