@@ -19,33 +19,21 @@
     <input type="hidden" name="{{ $name }}" x-bind:value="chosen">
 
     @if (count($images) === 0)
-        <x-owner.empty-state
-            title="Galeri masih kosong"
-            description="Unggah gambar ke galeri bisnis, lalu pilih di sini."
-            :action-label="$galleryUrl ? 'Buka galeri' : null"
-            :action-href="$galleryUrl"
-        />
+        <p class="text-bq-text-muted">Galeri masih kosong. Unggah gambar ke galeri bisnis, lalu pilih di sini. @if ($galleryUrl)<a href="{{ $galleryUrl }}" id="{{ $pickerId }}-gallery" class="bq-link">Buka galeri</a>@endif</p>
     @else
-        <div role="radiogroup" aria-label="{{ $label }}" class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <div role="radiogroup" aria-label="{{ $label }}" class="-m-1 flex max-h-56 flex-wrap gap-2.5 overflow-y-auto p-1">
+            <button type="button" role="radio" class="bq-thumb bq-thumb-none" x-bind:aria-checked="chosen === '' ? 'true' : 'false'" x-on:click="chosen = ''">Tanpa gambar</button>
             @foreach ($images as $image)
                 <button
                     type="button"
                     role="radio"
+                    class="bq-thumb"
                     aria-label="{{ filled($image['alt'] ?? null) ? $image['alt'] : 'Gambar '.$loop->iteration }}"
                     x-bind:aria-checked="chosen === @js((string) $image['id']) ? 'true' : 'false'"
                     x-on:click="chosen = @js((string) $image['id'])"
-                    class="overflow-hidden rounded-bq-control border-2 border-transparent focus:outline-none focus:ring-2 focus:ring-bq-primary/40"
-                    x-bind:class="chosen === @js((string) $image['id']) ? 'border-bq-primary' : 'border-transparent'"
-                >
-                    <img src="{{ $image['url'] }}" alt="{{ $image['alt'] ?? '' }}" class="aspect-square w-full object-cover" loading="lazy">
-                </button>
+                ><img src="{{ $image['url'] }}" alt="" loading="lazy"></button>
             @endforeach
         </div>
-        <div class="flex items-center gap-3 text-sm">
-            <button type="button" x-show="chosen !== ''" x-on:click="chosen = ''" class="text-bq-text-muted hover:text-bq-text">Hapus pilihan</button>
-            @if ($galleryUrl)
-                <a href="{{ $galleryUrl }}" id="{{ $pickerId }}-gallery" class="bq-link">Kelola galeri</a>
-            @endif
-        </div>
+        @if ($galleryUrl)<a href="{{ $galleryUrl }}" id="{{ $pickerId }}-gallery" class="bq-link inline-flex min-h-8 items-center">Unggah gambar ke galeri</a>@endif
     @endif
 </div>

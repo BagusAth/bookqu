@@ -142,7 +142,7 @@ class GetBeranda
             $actions[] = ['key' => 'walkin', 'label' => 'Catat booking', 'event' => '', 'url' => route('owner.bookings.create')];
         }
         if (TenantPermission::allowsRole($role, 'services.manage')) {
-            $actions[] = ['key' => 'service', 'label' => 'Layanan', 'event' => '', 'url' => route('owner.services', ['buat' => 1])];
+            $actions[] = ['key' => 'service', 'label' => 'Layanan', 'event' => '', 'url' => route('owner.services.create')];
         }
         $promos = $navigation->firstWhere('id', 'promos');
         if ($promos !== null && ! $promos['locked']) {

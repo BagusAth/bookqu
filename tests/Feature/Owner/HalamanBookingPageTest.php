@@ -306,7 +306,7 @@ class HalamanBookingPageTest extends TestCase
         $uploaded = Service::withoutGlobalScopes()->where('namalayanan', 'Unggah baru')->firstOrFail();
         $this->assertDatabaseHas('assets', ['idtenant' => $this->tenant->id, 'category' => 'service', 'file_path' => $uploaded->image_url]);
 
-        $this->get(route('owner.services'))->assertSee('name="image_asset_id"', false);
+        $this->get(route('owner.services.create'))->assertSee('name="image_asset_id"', false);
     }
 
     public function test_old_appearance_and_assets_paths_redirect(): void

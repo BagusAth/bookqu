@@ -11,7 +11,7 @@ namespace App\Support;
 final class ServiceArtwork
 {
     /** Scene file in public/images/layanan => word stems that select it. The first match wins. */
-    private const array SCENES = [
+    public const array SCENES = [
         'wisuda' => ['wisuda', 'graduation', 'pernikahan', 'wedding', 'prewed', 'pesta', 'ulang tahun', 'birthday'],
         'podcast' => ['podcast', 'voice', 'dubbing', 'siaran', 'radio', 'rekaman', 'recording', 'vocal', 'vokal'],
         'video' => ['video', 'green screen', 'film', 'streaming', 'broadcast', 'syuting', 'shooting'],

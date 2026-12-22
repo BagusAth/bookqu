@@ -8,6 +8,7 @@ use App\Actions\Service\CreateService;
 use App\Actions\Service\DeleteService;
 use App\Actions\Service\GetLayananPage;
 use App\Actions\Service\GetLayananTabCounts;
+use App\Actions\Service\GetServiceForm;
 use App\Actions\Service\ToggleServiceStatus;
 use App\Actions\Service\UpdateService;
 use App\Domain\Modules\ModuleRelease;
@@ -15,6 +16,7 @@ use App\Domain\Subscription\EntitlementRules;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Service\StoreServiceRequest;
 use App\Http\Requests\Service\UpdateServiceRequest;
+use App\Models\Service;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +46,9 @@ class OwnerProgramController extends Controller
         if ($request->query('tab') === 'staf') {
             return $staff->index($showAddOns);
         }
+        if ($request->boolean('buat')) {
+            return redirect()->route('owner.services.create');
+        }
 
         $tab = $request->query('tab') === GetLayananPage::TAB_CATEGORIES ? GetLayananPage::TAB_CATEGORIES : GetLayananPage::TAB_SERVICES;
 
@@ -51,6 +56,18 @@ class OwnerProgramController extends Controller
             $getLayananPage->execute($tenant, $request->only(['katakunci', 'category', 'search', 'status', 'sort'])),
             ['tenant' => $tenant, 'activeTab' => $tab, 'showAddOns' => $showAddOns, 'tabCounts' => app(GetLayananTabCounts::class)->execute($tenant)],
         ));
+    }
+
+    public function create(GetServiceForm $getServiceForm): View
+    {
+        return view('owner.service-form', $getServiceForm->execute($this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.')));
+    }
+
+    public function edit(int $program, GetServiceForm $getServiceForm): View
+    {
+        $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
+
+        return view('owner.service-form', $getServiceForm->execute($tenant, Service::where('idtenant', $tenant->id)->findOrFail($program)));
     }
 
     /**

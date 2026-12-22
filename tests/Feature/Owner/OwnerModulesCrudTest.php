@@ -220,7 +220,7 @@ class OwnerModulesCrudTest extends TestCase
             ]);
         }
         $this->actingAs($this->userA)->get(route('owner.services', ['tab' => 'add-ons']))
-            ->assertOk()->assertSeeText('Terjual 3');
+            ->assertOk()->assertSeeText('3 terjual');
     }
 
     // ──────────────────────────────────────────

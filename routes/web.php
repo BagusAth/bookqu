@@ -233,6 +233,8 @@ Route::prefix('owner')
 
             // Services & Programs
             Route::get('/services', [OwnerProgramController::class, 'index'])->name('owner.services');
+            Route::get('/services/create', [OwnerProgramController::class, 'create'])->name('owner.services.create');
+            Route::get('/services/{program}/edit', [OwnerProgramController::class, 'edit'])->whereNumber('program')->name('owner.services.edit');
             Route::post('/services', [OwnerProgramController::class, 'store'])->name('owner.services.store');
             Route::put('/services/{program}', [OwnerProgramController::class, 'update'])->name('owner.services.update');
             Route::delete('/services/{program}', [OwnerProgramController::class, 'destroy'])->name('owner.services.destroy');

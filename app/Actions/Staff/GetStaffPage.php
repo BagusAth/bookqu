@@ -6,14 +6,17 @@ namespace App\Actions\Staff;
 
 use App\Actions\Service\GetLayananTabCounts;
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\BookingState;
 use App\Domain\Booking\StaffRoster;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Subscription\EntitlementRules;
 use App\Models\Asset;
+use App\Models\OpeningHour;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use Carbon\Carbon;
 
 /** Prepares Layanan → Staf (owner-portal.md §8.6): the people customers can book, in the owner's order. */
 final class GetStaffPage
@@ -26,14 +29,19 @@ final class GetStaffPage
     public function execute(Tenant $tenant): array
     {
         $tenantId = (int) $tenant->id;
-        $staff = Staff::where('idtenant', $tenantId)->with('services:id,namalayanan')->withCount('bookings')->orderBy('position')->orderBy('id')->get();
+        $today = Carbon::today('Asia/Jakarta');
+        $openDays = OpeningHour::where('idtenant', $tenantId)->distinct()->pluck('day_of_week')->map(fn ($day): int => (int) $day)->all();
+        $staff = Staff::where('idtenant', $tenantId)->with('services:id,namalayanan')->withCount(['bookings', 'bookings as coming_count' => fn ($query) => $query
+            ->whereIn('status', [BookingState::STATUS_PAID, BookingState::STATUS_PENDING])
+            ->whereBetween('tanggalbooking', [$today->toDateString(), $today->copy()->addDays(6)->endOfDay()->toDateTimeString()])])
+            ->orderBy('position')->orderBy('id')->get();
         $bookable = array_map(fn (Staff $member): int => (int) $member->id, StaffRoster::bookable($tenantId));
         $active = $staff->where('is_active', true)->count();
         $services = Service::where('idtenant', $tenantId)->orderBy('namalayanan')->get();
         $assets = Asset::where('idtenant', $tenantId)->latest('id')->get()->keyBy('file_path');
 
         return [
-            'staff' => $staff->map(function (Staff $member) use ($assets, $bookable): array {
+            'staff' => $staff->map(function (Staff $member) use ($assets, $bookable, $openDays): array {
                 $image = $assets->get((string) $member->image_path);
 
                 return [
@@ -47,6 +55,8 @@ final class GetStaffPage
                     'service_ids' => array_map('intval', array_values($member->services->modelKeys())),
                     'service_names' => $member->services->pluck('namalayanan')->all(),
                     'working_hours' => $member->working_hours,
+                    'work_days' => $member->working_hours === null ? $openDays : array_map(intval(...), array_keys($member->working_hours)),
+                    'coming' => (int) $member->getAttribute('coming_count'),
                     'hours_label' => $this->hoursLabel($member->working_hours),
                 ];
             })->values()->all(),

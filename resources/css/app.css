@@ -242,6 +242,9 @@
     .bq-chip-on {
         @apply bg-bq-primary text-white hover:bg-bq-primary-hover;
     }
+    .bq-choice {
+        @apply relative inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-bq-control border border-bq-border-strong bg-bq-surface px-4 py-2 text-bq-body font-semibold text-bq-ink transition-colors duration-150 hover:bg-bq-primary-light has-checked:border-bq-primary has-checked:bg-bq-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bq-primary has-disabled:cursor-not-allowed has-disabled:opacity-60;
+    }
     .bq-link {
         @apply font-semibold text-bq-primary underline-offset-2 hover:underline;
     }
@@ -343,8 +346,52 @@
     .bq-inline {
         @apply scroll-mt-20 overflow-clip rounded-bq-panel border-2 border-bq-primary bg-bq-surface shadow-bq-card;
     }
+    .bq-thumb {
+        @apply size-20 shrink-0 cursor-pointer overflow-hidden rounded-bq-control bg-bq-primary-light outline-offset-2 hover:opacity-90 aria-pressed:outline-3 aria-pressed:outline-bq-primary aria-checked:outline-3 aria-checked:outline-bq-primary;
+    }
+    .bq-thumb-none {
+        @apply border border-dashed border-bq-selected-border bg-transparent px-1 text-bq-small font-semibold text-bq-text-muted;
+    }
+    .bq-thumb img {
+        @apply size-full object-cover;
+    }
+    .bq-thumb-upload {
+        @apply relative grid size-20 shrink-0 cursor-pointer place-items-center content-center gap-1 rounded-bq-control border border-dashed border-bq-selected-border text-bq-small font-semibold text-bq-primary hover:bg-bq-primary-light has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bq-primary;
+    }
+    .bq-picture-badge {
+        @apply absolute top-3 left-3 rounded-lg bg-bq-surface px-2.5 py-1 text-bq-small font-bold text-bq-ink;
+    }
     .bq-inline-footer {
         @apply flex flex-wrap items-center justify-end gap-2 border-t border-bq-border bg-bq-background px-4 py-3.5 sm:px-6;
+    }
+
+    .bq-menu-up {
+        top: auto;
+        bottom: 100%;
+        margin: 0 0 4px;
+    }
+    .bq-page {
+        @apply mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4;
+    }
+    /* A list of things the owner manages: one card, a line between rows. */
+    .bq-rows {
+        @apply min-w-0 rounded-bq-panel bg-bq-surface shadow-bq-card;
+    }
+    .bq-row {
+        @apply flex min-w-0 items-center gap-3 px-3.5 py-3 text-bq-body not-first:border-t not-first:border-bq-border sm:gap-4 sm:px-5;
+    }
+    /* The form of one row, open under it. */
+    .bq-row-form {
+        @apply rounded-none border-0 border-t border-bq-border bg-bq-surface-2 shadow-none;
+    }
+    .bq-swatch {
+        @apply relative size-11 cursor-pointer rounded-bq-control outline-offset-2 has-checked:outline-3 has-checked:outline-bq-primary has-focus-visible:outline-3 has-focus-visible:outline-bq-accent;
+    }
+    .bq-file {
+        @apply block w-full text-bq-small text-bq-text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-bq-control file:border file:border-solid file:border-bq-border-strong file:bg-bq-surface file:px-4 file:font-semibold file:text-bq-ink;
+    }
+    .bq-switch {
+        @apply relative h-11 w-12 shrink-0 cursor-pointer before:absolute before:inset-x-0 before:top-2 before:h-7 before:rounded-full before:bg-bq-disabled before:transition-colors before:duration-150 after:absolute after:top-[11px] after:left-[3px] after:size-5.5 after:rounded-full after:bg-bq-surface after:transition-transform after:duration-150 aria-checked:before:bg-bq-primary aria-checked:after:translate-x-5;
     }
 
     /* Rows of records that open in the dock (x-owner.booking-row, the customer list). */
@@ -447,6 +494,13 @@
         }
         .bq-page-header-lift + * {
             position: relative;
+        }
+        /* The active tab lies half on the band of the same colour. */
+        .bq-page-header-lift + [role='tablist'] {
+            @apply -my-0.5 py-0.5;
+        }
+        .bq-page-header-lift + [role='tablist'] .bq-chip-on {
+            box-shadow: 0 0 0 2px #fff;
         }
         .bq-page-purpose {
             @apply text-bq-body text-white/80;

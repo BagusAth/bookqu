@@ -1,16 +1,33 @@
-{{-- BQ-162: one row per conflict, as in the prototype (#/unit): date and unit, both bookings, a link to the first. --}}
-<div class="divide-y divide-bq-border">
-    @foreach ($conflicts as $index => $conflict)
-        @php $details = collect($conflict['booking_ids'])->map(fn ($id) => $bookingDetails[$id] ?? null)->filter()->values(); @endphp
-        @if ($details->isNotEmpty())
-            <div class="flex min-w-0 items-center gap-3 px-5 py-3">
-                @if ($upcoming ?? false)<span class="bq-count">{{ $index + 1 }}</span>@endif
-                <div class="min-w-0 flex-1">
-                    <p class="truncate font-semibold text-bq-ink">{{ $details->first()['date_label'] }} · {{ $conflict['unit_name'] }}</p>
-                    <p class="truncate text-bq-small text-bq-text-muted" title="{{ $details->map(fn ($d) => $d['time'].' '.$d['customer'])->join(' dan ') }}">{{ $details->map(fn ($d) => $d['time'].' '.$d['customer'])->join(' dan ') }}</p>
-                </div>
-                <x-ui.button size="sm" x-data @click="$dispatch('open-booking-panel', { url: {{ \Illuminate\Support\Js::from($details->first()['url']) }}, trigger: $el })">Lihat booking</x-ui.button>
+{{-- Two bookings on one unit at the same time, drawn on one line so the overlap is visible (Variation 4). --}}
+@foreach ($conflicts as $conflict)
+    @php
+        $details = collect($conflict['booking_ids'])->map(fn ($id) => $bookingDetails[$id] ?? null)->filter()->sortBy('start')->values();
+        $from = $details->min('start') ?? 0;
+        $length = max(1, ($details->max('end') ?? 1) - $from);
+    @endphp
+    @if ($details->count() === 2)
+        <article class="grid gap-3 not-first:border-t not-first:border-bq-warning-border not-first:pt-4">
+            <div>
+                <h3 class="font-semibold text-bq-ink">{{ $conflict['unit_name'] }} dipakai dua booking, {{ $details[0]['day_label'] }}</h3>
+                <p class="text-bq-small text-bq-warning-copy">{{ ($upcoming ?? false) ? 'Pindahkan salah satunya sebelum hari itu.' : 'Sesi sudah lewat.' }}</p>
             </div>
-        @endif
-    @endforeach
-</div>
+            <div class="grid gap-1.5 rounded-bq-control bg-bq-surface p-2.5">
+                @foreach ($details as $booking)
+                    <button type="button" x-data x-on:click="$dispatch('open-booking-panel', { url: @js($booking['url']), trigger: $el })"
+                        @class(['flex min-h-11 min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-left font-semibold', 'bg-bq-primary text-white' => $loop->first, 'bg-bq-accent text-bq-ink' => ! $loop->first])
+                        style="margin-left: {{ min(45, round(($booking['start'] - $from) / $length * 100, 1)) }}%; width: {{ max(55, round(($booking['end'] - $booking['start']) / $length * 100, 1)) }}%"
+                        title="{{ $booking['customer'] }}, {{ $booking['time'] }}">
+                        <span class="truncate">{{ $booking['customer'] }}</span><span class="shrink-0 text-bq-small tabular-nums">{{ $booking['time'] }}</span>
+                    </button>
+                @endforeach
+            </div>
+            @if ($upcoming ?? false)
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($details as $booking)
+                        <x-ui.button size="sm" x-data x-on:click="$dispatch('open-booking-panel', { url: {{ \Illuminate\Support\Js::from($booking['url']) }}, trigger: $el })">Buka booking {{ \Illuminate\Support\Str::before($booking['customer'], ' ') }}</x-ui.button>
+                    @endforeach
+                </div>
+            @endif
+        </article>
+    @endif
+@endforeach

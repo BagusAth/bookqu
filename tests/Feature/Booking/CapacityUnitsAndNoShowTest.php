@@ -127,7 +127,7 @@ class CapacityUnitsAndNoShowTest extends TestCase
         $service = $this->service();
         $unit = $this->shareUnit();
         $foreign = Unit::factory()->create(['idtenant' => Tenant::factory()->create()->id]);
-        $this->actingAs($this->owner)->get(route('owner.services'))
+        $this->actingAs($this->owner)->get(route('owner.services.edit', $service->id))
             ->assertOk()->assertSee('name="kapasitas"', false)->assertSee('name="unit_ids[]"', false);
 
         $payload = ['namalayanan' => $service->namalayanan, 'harga' => 0, 'durasi' => 60, 'kapasitas' => 3, 'is_active' => true];
@@ -373,9 +373,8 @@ class CapacityUnitsAndNoShowTest extends TestCase
         $html = (string) $response->getContent();
         $this->assertTrue(str_contains($html, 'value="Nama dari form"'), 'The submitted name should be restored.');
         $this->assertTrue(str_contains($html, 'id="unit-edit-'.$unit->id.'-kapasitas-error"'));
-        // BQ-162: unit forms open in side panels; only the failed edit panel reopens after the redirect.
-        $reopen = '/x-init="\$nextTick\(\(\) => \$dispatch\(\'open-dialog\', \{ id: \'([a-z0-9-]+)\' \}\)\)"/';
-        preg_match_all($reopen, html_entity_decode($html, ENT_QUOTES), $reopened);
+        // Unit forms open in their place in the list; only the refused one is open after the redirect.
+        preg_match_all('/ownerInline\(\'([a-z0-9-]+)\', true\)/', html_entity_decode($html, ENT_QUOTES), $reopened);
         $this->assertSame(['unit-edit-'.$unit->id], $reopened[1]);
     }
 

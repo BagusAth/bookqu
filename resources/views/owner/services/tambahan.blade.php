@@ -1,145 +1,150 @@
+{{-- ── Tab Tambahan ── small goods and extras a customer can add while booking; the form opens in its place. --}}
 @php
     $oldForm = $errors->any() && is_string(old('_form')) ? old('_form') : '';
     $editingId = preg_match('/^addon-edit-([1-9][0-9]*)$/', $oldForm, $match) ? (int) $match[1] : null;
     $restore = ($oldForm === 'addon-create' || $editingId !== null)
         ? \Illuminate\Support\Arr::only(old(), ['name', 'description', 'price', 'stock', 'is_active', 'service_ids']) + ['id' => $editingId]
         : null;
-    $input = 'mt-1 w-full bq-input';
+    $never = $items->isEmpty() && $search === '';
 @endphp
-<div class="mx-auto max-w-7xl space-y-5" x-data="{
+<div class="bq-page" x-data="{
     item: {},
     formKey: '',
     edit(data, trigger) {
         this.item = { name: '', price: '', description: '', stock: '', is_active: '1', service_ids: [], ...data };
         this.item.service_ids = Array.isArray(this.item.service_ids) ? this.item.service_ids.map(String) : [];
+        this.item.is_active = String(this.item.is_active) === '1';
         this.formKey = this.item.id ? 'addon-edit-' + this.item.id : 'addon-create';
         $dispatch('open-dialog', { id: 'addon-form', trigger });
     },
+    refused() { return this.formKey === @js($oldForm); },
     init() {
         const old = @js($restore);
         if (old) this.$nextTick(() => this.edit(old));
     }
 }">
-    <x-owner.page-header title="Layanan" purpose="Yang Anda jual: harga, durasi, kapasitas dan tambahan.">
-        <x-slot:action>
-            <button id="btn-add-addon" type="button" @click="edit(null, $el)" class="bq-btn bq-btn-primary">Tambah tambahan</button>
-        </x-slot:action>
+    <x-owner.page-header lift title="Tambahan" purpose="Barang atau jasa kecil yang bisa dipilih saat memesan.">
+        @unless ($never)
+            <x-slot:action><x-ui.button id="btn-add-addon" variant="primary" icon="plus" x-on:click="edit(null, $el)">Tambah tambahan</x-ui.button></x-slot:action>
+        @endunless
     </x-owner.page-header>
 
     @include('owner.services.tabs', ['active' => 'add-ons', 'showAddOns' => true])
 
-    <form method="GET" action="{{ route('owner.services') }}" role="search" class="flex flex-wrap items-end gap-2">
-        <input type="hidden" name="tab" value="add-ons">
-        <label class="text-sm">Cari tambahan
-            <input name="search" value="{{ $search }}" class="{{ $input }}" type="search">
-        </label>
-        <button class="bq-btn bq-btn-secondary">Cari</button>
-    </form>
-
-    @if ($items->isNotEmpty())
-    <x-ui.table :columns="['Tambahan', 'Harga', 'Stok', 'Dipakai di', 'Terjual']" label="Daftar tambahan" actions>
-        @foreach ($items as $item)
-            @php
-                $payload = $item->only(['id', 'name', 'description', 'price', 'stock']) + [
-                    'is_active' => $item->is_active ? '1' : '0',
-                    'service_ids' => $item->services->modelKeys(),
-                ];
-            @endphp
-            <div role="row" class="bq-table-row bq-table-double">
-                <div role="cell" class="bq-table-cell bq-table-main min-w-0">
-                    <span class="block truncate font-semibold" title="{{ $item->name }}">{{ $item->name }}</span>
-                    <span class="bq-table-caption block truncate text-bq-small text-bq-text-muted md:hidden">
-                        @if ((string) $item->stock === '0') Habis · @endif
-                        {{ $item->services->count() }} layanan · {{ $sales[$item->id] ?? 0 }} terjual{{ $item->is_active ? '' : ' · Nonaktif' }}
-                    </span>
-                    @unless ($item->is_active)<span class="hidden text-bq-small text-bq-text-muted md:block">Nonaktif</span>@endunless
-                </div>
-                <div role="cell" class="bq-table-cell bq-table-end bq-num">Rp {{ number_format((float) $item->price, 0, ',', '.') }}</div>
-                <div role="cell" class="bq-table-cell text-bq-small">
-                    @if ((string) $item->stock === '0')
-                        <x-ui.status-dot tone="danger">Habis</x-ui.status-dot>
-                    @else
-                        {{ $item->stock === null ? 'Tanpa batas' : $item->stock.' tersisa' }}
-                    @endif
-                </div>
-                <div role="cell" class="bq-table-cell text-bq-small" title="{{ $item->services->pluck('namalayanan')->implode(', ') }}">{{ $item->services->count() }} layanan</div>
-                <div role="cell" class="bq-table-cell bq-num"><span class="sr-only">Terjual </span>{{ $sales[$item->id] ?? 0 }}</div>
-                <div role="cell" class="bq-table-action">
-                    <x-ui.menu :id="'addon-actions-'.$item->id" :label="'Tindakan '.$item->name">
-                    <button role="menuitem" tabindex="-1" type="button" @click="edit(@js($payload), $el)" class="text-bq-primary">Ubah</button>
-                    <form method="POST" action="{{ route($itemRoute.'.toggle', $item->id) }}">
-                        @csrf
-                        @method('PATCH')
-                        <button role="menuitem" tabindex="-1" type="submit" class="text-bq-primary">{{ $item->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
-                    </form>
-                    <form id="delete-addon-{{ $item->id }}" method="POST" action="{{ route($itemRoute.'.destroy', $item->id) }}">
-                        @csrf
-                        @method('DELETE')
-                        <button role="menuitem" tabindex="-1" type="button" class="text-bq-danger"
-                            @click="$dispatch('open-confirm', { title: 'Hapus tambahan?', message: 'Yakin ingin menghapus ' + @js($item->name) + '?', formId: $el.form.id, tone: 'danger' })">Hapus</button>
-                    </form>
-                    </x-ui.menu>
-                </div>
-            </div>
-        @endforeach
-    </x-ui.table>
-    <p class="text-bq-small text-bq-text-muted">Stok berkurang saat booking dibayar. Tambahan yang habis tidak bisa dipilih pelanggan.</p>
-    @else
-            <x-owner.empty-state :title="$search !== '' ? 'Tambahan tidak ditemukan' : 'Belum ada tambahan'"
-                :description="$search !== '' ? 'Coba kata kunci lain.' : 'Tambahkan produk yang dapat dipilih saat pelanggan memesan layanan.'" />
-    @endif
-
-    <x-owner.dialog id="addon-form" title="Tambahan" size="lg">
-        <form method="POST" class="space-y-4"
-            :action="item.id ? @js(route($itemRoute.'.update', ['id' => '__ID__'])).replace('__ID__', encodeURIComponent(item.id)) : @js(route($itemRoute.'.store'))">
+    <x-owner.inline-form id="addon-form" title="Tambah tambahan" title-expr="item.id ? 'Ubah tambahan' : 'Tambah tambahan'" description="Muncul saat pelanggan memesan layanan yang dipilih di sini.">
+        <form id="addon-form-fields" method="POST" class="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-4 lg:grid-cols-2"
+            x-bind:action="item.id ? @js(route($itemRoute.'.update', ['id' => '__ID__'])).replace('__ID__', encodeURIComponent(item.id)) : @js(route($itemRoute.'.store'))">
             @csrf
-            <input type="hidden" name="_method" value="PUT" :disabled="!item.id">
-            <input type="hidden" name="_form" :value="formKey">
-            <div>
-                <label for="addon-name" class="font-medium">Nama tambahan</label>
-                <input id="addon-name" name="name" x-model="item.name" required maxlength="150" class="{{ $input }}">
-                <x-owner.field-error name="name" x-cloak x-show="formKey === {{ \Illuminate\Support\Js::from($oldForm) }}" />
-            </div>
-            <div>
-                <label for="addon-description" class="font-medium">Deskripsi</label>
-                <textarea id="addon-description" name="description" x-model="item.description" maxlength="500" rows="2" class="{{ $input }}"></textarea>
-                <x-owner.field-error name="description" x-cloak x-show="formKey === {{ \Illuminate\Support\Js::from($oldForm) }}" />
-            </div>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                    <label for="addon-price" class="font-medium">Harga (Rp)</label>
-                    <input id="addon-price" name="price" type="number" x-model="item.price" step="0.01" min="0" required class="{{ $input }}">
-                    <x-owner.field-error name="price" x-cloak x-show="formKey === {{ \Illuminate\Support\Js::from($oldForm) }}" />
+            <input type="hidden" name="_method" value="PUT" x-bind:disabled="!item.id">
+            <input type="hidden" name="_form" x-bind:value="formKey">
+            <div class="grid content-start gap-4">
+                <div class="grid gap-1.5">
+                    <label for="addon-name" class="bq-label">Nama</label>
+                    <x-ui.input id="addon-name" name="name" x-model="item.name" required maxlength="150" placeholder="Misalnya Cetak foto 4R" />
+                    <x-owner.field-error name="name" x-show="refused()" />
                 </div>
-                <div>
-                    <label for="addon-stock" class="font-medium">Stok</label>
-                    <input id="addon-stock" name="stock" type="number" x-model="item.stock" min="0" placeholder="Tanpa batas" class="{{ $input }}">
-                    <p class="mt-1 text-xs text-bq-text-muted">Kosongkan untuk stok tanpa batas. Stok berkurang setelah pembayaran booking berhasil.</p>
-                    <x-owner.field-error name="stock" x-cloak x-show="formKey === {{ \Illuminate\Support\Js::from($oldForm) }}" />
+                <div class="grid gap-1.5">
+                    <label for="addon-description" class="bq-label">Keterangan (opsional)</label>
+                    <x-ui.textarea id="addon-description" name="description" x-model="item.description" maxlength="500" rows="2" />
+                    <x-owner.field-error name="description" x-show="refused()" />
+                </div>
+                <div class="grid grid-cols-2 items-start gap-4">
+                    <div class="grid gap-1.5">
+                        <label for="addon-price" class="bq-label">Harga (Rp)</label>
+                        <x-ui.input id="addon-price" name="price" type="number" inputmode="numeric" x-model="item.price" step="0.01" min="0" required />
+                        <x-owner.field-error name="price" x-show="refused()" />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <label for="addon-stock" class="bq-label">Stok</label>
+                        <x-ui.input id="addon-stock" name="stock" type="number" inputmode="numeric" x-model="item.stock" min="0" placeholder="Tanpa batas" />
+                        <p class="bq-hint">Kosongkan bila tidak terbatas.</p>
+                        <x-owner.field-error name="stock" x-show="refused()" />
+                    </div>
                 </div>
             </div>
-            <fieldset class="space-y-2">
-                <legend class="font-medium">Layanan yang ditautkan</legend>
-                @forelse ($services as $service)
-                    <label class="flex items-center gap-2">
-                        <input type="checkbox" name="service_ids[]" value="{{ $service->id }}" x-model="item.service_ids">
-                        {{ $service->namalayanan }}
-                    </label>
-                @empty
-                    <p class="text-sm text-bq-text-muted">Tambahkan layanan untuk menautkannya ke tambahan ini.</p>
-                @endforelse
-                <x-owner.field-error name="service_ids" x-cloak x-show="formKey === {{ \Illuminate\Support\Js::from($oldForm) }}" />
-                <x-owner.field-error name="service_ids.*" x-cloak x-show="formKey === {{ \Illuminate\Support\Js::from($oldForm) }}" />
-            </fieldset>
-            <div>
-                <label for="addon-active" class="font-medium">Status</label>
-                <select id="addon-active" name="is_active" x-model="item.is_active" class="{{ $input }}">
-                    <option value="1">Aktif</option>
-                    <option value="0">Nonaktif</option>
-                </select>
-                <x-owner.field-error name="is_active" x-cloak x-show="formKey === {{ \Illuminate\Support\Js::from($oldForm) }}" />
+            <div class="grid content-start gap-4">
+                <fieldset class="grid gap-2">
+                    <legend class="bq-label mb-2">Ditawarkan di</legend>
+                    <div class="flex flex-wrap gap-2">
+                        @forelse ($services as $service)
+                            <x-ui.choice-chip name="service_ids[]" :value="$service->id" :label="$service->namalayanan" x-model="item.service_ids" />
+                        @empty
+                            <p class="text-bq-text-muted">Belum ada layanan. <a class="bq-link" href="{{ route('owner.services.create') }}">Tambah layanan</a></p>
+                        @endforelse
+                    </div>
+                    <p x-show="(item.service_ids || []).length === 0" x-cloak class="bq-hint">Tanpa layanan, tambahan ini belum terlihat pelanggan.</p>
+                    <x-owner.field-error name="service_ids" x-show="refused()" />
+                    <x-owner.field-error name="service_ids.*" x-show="refused()" />
+                </fieldset>
+                <div class="border-t border-bq-border pt-1">
+                    <input type="hidden" name="is_active" value="0">
+                    <x-ui.switch end name="is_active" value="1" label="Bisa dipilih pelanggan" x-model="item.is_active" />
+                    <x-owner.field-error name="is_active" x-show="refused()" />
+                </div>
             </div>
-            <button type="submit" class="bq-btn bq-btn-primary">Simpan tambahan</button>
         </form>
-    </x-owner.dialog>
+        <x-slot:footer>
+            <x-ui.button x-on:click="hide()">Batal</x-ui.button>
+            <x-ui.button type="submit" variant="primary" form="addon-form-fields">Simpan tambahan</x-ui.button>
+        </x-slot:footer>
+    </x-owner.inline-form>
+
+    @if ($never)
+        <x-owner.first-time title="Tambah penghasilan dari tiap booking" scene="podcast"
+            description="Tawarkan cetak foto, sewa properti, atau minuman. Pelanggan memilihnya saat memesan dan harganya langsung masuk total.">
+            <x-slot:action><x-ui.button id="btn-add-addon" variant="primary" icon="plus" x-on:click="edit(null, $el)">Tambah tambahan</x-ui.button></x-slot:action>
+        </x-owner.first-time>
+    @else
+        @if ($search !== '' || $items->count() > 5)
+            <form method="GET" action="{{ route('owner.services') }}" role="search">
+                <input type="hidden" name="tab" value="add-ons">
+                <x-ui.search name="search" label="Cari tambahan" :value="$search" />
+            </form>
+        @endif
+
+        @if ($items->isEmpty())
+            <x-ui.empty title="Tambahan tidak ditemukan" description="Coba kata kunci lain.">
+                <x-slot:action><x-ui.button :href="route('owner.services', ['tab' => 'add-ons'])">Tampilkan semua</x-ui.button></x-slot:action>
+            </x-ui.empty>
+        @else
+            <ul class="bq-rows" aria-label="Daftar tambahan">
+                @foreach ($items as $item)
+                    @php
+                        $payload = ['price' => (float) $item->price] + $item->only(['id', 'name', 'description', 'stock']) + ['is_active' => $item->is_active ? '1' : '0', 'service_ids' => $item->services->modelKeys()];
+                        $offered = $item->services->pluck('namalayanan')->join(', ');
+                        $stock = $item->stock === null ? 'Tanpa batas' : ((int) $item->stock === 0 ? 'Habis' : $item->stock.' tersisa');
+                    @endphp
+                    <li class="bq-row flex-wrap">
+                        <span class="min-w-0 flex-1">
+                            <b class="line-clamp-2 text-bq-ink" title="{{ $item->name }}">{{ $item->name }}</b>
+                            <span class="block truncate text-bq-small text-bq-text-muted" title="{{ $item->description }}">{{ $item->is_active ? $item->description : 'Tidak bisa dipilih pelanggan' }}</span>
+                            <span class="block text-bq-small text-bq-text-muted md:hidden">{{ $stock }}, {{ $sales[$item->id] ?? 0 }} terjual</span>
+                        </span>
+                        <strong class="bq-num text-right md:w-28">Rp {{ number_format((float) $item->price, 0, ',', '.') }}</strong>
+                        <span @class(['w-28 max-md:hidden', 'font-semibold text-bq-danger' => $stock === 'Habis', 'text-bq-text-muted' => $item->stock === null])>{{ $stock }}</span>
+                        <span class="flex w-28 -space-x-2.5 max-lg:hidden" title="{{ $offered }}">
+                            @forelse ($item->services->take(3) as $service)<x-ui.service-image :src="$service->picture_url" class="size-9 rounded-lg ring-2 ring-bq-surface" />@empty<span class="text-bq-small text-bq-text-muted">Belum ditawarkan</span>@endforelse
+                            @if ($item->services->count() > 3)<span class="grid size-9 place-items-center rounded-lg bg-bq-primary-light text-bq-small font-bold text-bq-primary ring-2 ring-bq-surface">+{{ $item->services->count() - 3 }}</span>@endif
+                        </span>
+                        <span class="w-24 text-right tabular-nums max-md:hidden">{{ $sales[$item->id] ?? 0 }} terjual</span>
+                        <x-ui.menu :id="'addon-actions-'.$item->id" :label="'Tindakan '.$item->name">
+                            <button role="menuitem" tabindex="-1" type="button" x-on:click="edit(@js($payload), $el)">Ubah</button>
+                            <form method="POST" action="{{ route($itemRoute.'.toggle', $item->id) }}" class="grid">
+                                @csrf
+                                @method('PATCH')
+                                <button role="menuitem" tabindex="-1" type="submit">{{ $item->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                            </form>
+                            <form id="delete-addon-{{ $item->id }}" method="POST" action="{{ route($itemRoute.'.destroy', $item->id) }}" class="grid">
+                                @csrf
+                                @method('DELETE')
+                                <button role="menuitem" tabindex="-1" type="button" class="text-bq-danger"
+                                    x-on:click="$dispatch('open-confirm', { title: 'Hapus tambahan?', message: 'Yakin ingin menghapus ' + @js($item->name) + '?', formId: $el.form.id, tone: 'danger' })">Hapus</button>
+                            </form>
+                        </x-ui.menu>
+                    </li>
+                @endforeach
+            </ul>
+            <p class="flex items-start gap-2.5 rounded-bq-panel bg-bq-primary-light px-4 py-3.5 sm:px-5"><x-owner.icon name="info" class="mt-0.5 size-4.5 text-bq-primary" />Stok berkurang saat booking dibayar. Tambahan yang habis tidak bisa dipilih pelanggan.</p>
+        @endif
+    @endif
 </div>

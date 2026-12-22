@@ -62,7 +62,7 @@ class LayananPageTest extends TestCase
         $this->actingAs($this->owner)->post(route('owner.services.store'), $this->payload(['additional_item_ids' => [$item->id]]))
             ->assertForbidden();
         $this->plan('medium', 5);
-        $this->get(route('owner.services'))->assertOk()->assertSee('name="additional_item_ids[]"', false);
+        $this->get(route('owner.services.create'))->assertOk()->assertSee('name="additional_item_ids[]"', false);
         $this->post(route('owner.services.store'), $this->payload(['additional_item_ids' => [$foreign->id]]))
             ->assertSessionHasErrors('additional_item_ids.0');
         $this->post(route('owner.services.store'), $this->payload(['additional_item_ids' => [$item->id]]))
@@ -98,7 +98,7 @@ class LayananPageTest extends TestCase
             ->assertSee('tab=kategori', false)
             ->assertSee('1 dari 5')
             ->assertSee('Pas Foto')
-            ->assertSee('id="service-form-dialog"', false);
+            ->assertSee(route('owner.services.create'), false);
     }
 
     public function test_new_service_fields_are_saved(): void
@@ -165,7 +165,18 @@ class LayananPageTest extends TestCase
         $this->assertSame('100000.00', (string) $payment->fresh()->jumlah);
         $this->assertSame('10:00:00', $booking->fresh()->jam);
         $this->assertSame('10:59:00', $slot->fresh()->jam_selesai);
-        $this->get(route('owner.services'))->assertSee('hanya berlaku untuk booking baru');
+        $this->get(route('owner.services.edit', $service->id))->assertSee('hanya berlaku untuk booking baru');
+    }
+
+    public function test_the_edit_page_opens_only_the_business_own_service(): void
+    {
+        $own = $this->service(['namalayanan' => 'Foto Bayi', 'harga' => 125000]);
+        $foreign = Service::factory()->create(['idtenant' => Tenant::factory()->create()->id]);
+
+        $this->actingAs($this->owner)->get(route('owner.services.edit', $own->id))
+            ->assertOk()->assertSee('Foto Bayi')->assertSee('value="125000"', false);
+        $this->get(route('owner.services.edit', $foreign->id))->assertNotFound();
+        $this->get(route('owner.services', ['buat' => 1]))->assertRedirect(route('owner.services.create'));
     }
 
     public function test_old_programs_page_redirects_permanently_to_layanan(): void
