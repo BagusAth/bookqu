@@ -852,22 +852,23 @@ The one feature deliberately dropped is "Salin URL" for assets, because images a
 | Duplicate routes (`owner.programs.*`, `owner.settings.payment-setting`) | One path per page (§10.2) |
 | "Salin URL" in assets | §11.2 |
 
-## 12. When the subscription has ended (D-002)
+## 12. When the paid period has ended (D-002, amended by D-032)
 
-Applies to every page from the moment the trial or paid period ends, until a new payment succeeds:
+The business continues on Basic from the moment the trial or paid period ends. Nothing is closed and nothing is deleted.
 
 | Area | Behaviour |
 |---|---|
-| Sign-in, Beranda, Kalender, Booking, Pelanggan, Ulasan, Pembayaran, Notifikasi, Bantuan | Available. Existing bookings can be completed, rescheduled, cancelled and refunded |
-| Creating anything new: services, slots, units, promos, team members, walk-ins, + Booking | Refused on the server; buttons show the "Paket berakhir" prompt |
-| Paket & Tagihan | Available; the main call to action on Beranda |
-| Public booking page | Shown, without booking buttons: "Bisnis ini belum menerima booking online saat ini." |
-| Paid bookings | Served as usual |
-| Reminders | 3 days and 1 day before the end, and on the day it ends (in-app and email) |
+| Every page of Basic | Works as usual, including walk-ins, new slots and the public booking page |
+| Features above Basic | Shown with a lock and refused on the server; their content stays stored and returns with the plan |
+| Services above 5, team accounts, staff above 1 | Kept. Services keep working, only adding is refused. Team accounts and extra staff are paused |
+| Online bookings | 50 each calendar month. The owner is told at 40 and at 50; walk-ins never count |
+| Public booking page | Carries the "Dibuat dengan BookQu" badge |
+| Reminders | 7, 3 and 1 days before the end (in-app and email) |
 
 Acceptance criteria:
-- **AC-END-01:** Every create route listed above is refused for an ended subscription, while the listed available routes keep working.
-- **AC-END-02:** The storefront refuses checkout for an ended subscription, and shows the neutral message.
+- **AC-END-01:** After the end, every address above Basic is refused on the server, and every page of Basic keeps working.
+- **AC-END-02:** The storefront keeps taking bookings within the monthly quota, and shows a neutral message once it is full.
+- **AC-END-03:** Buying a plan again brings back every paused account, staff member and setting without re-entering anything.
 
 ## 13. Build order
 
