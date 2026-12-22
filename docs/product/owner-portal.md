@@ -507,7 +507,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - three ready-made templates (D-028): Modern (pill, elevated, Plus Jakarta Sans), Rapi (rounded, outline, Inter), Tegas (square, soft, Outfit); choosing one fills button style, card style and font, the owner still saves, and the label shows the matching template or "Kustom";
   - logo, cover image, theme colour;
   - button style (pill, rounded, square), card style (elevated, outline, soft), font;
-  - description;
+  - the description is shown in the preview and edited in Pengaturan → Profil Bisnis;
   - live phone-sized preview built from the customer page components.
 - **Section Galeri media:**
   - all images of the business: upload (image up to 10 MB), title, category (`logo`, `cover`, `service`, `gallery`, `other`), delete;

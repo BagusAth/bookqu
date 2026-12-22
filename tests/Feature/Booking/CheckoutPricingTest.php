@@ -138,4 +138,31 @@ class CheckoutPricingTest extends TestCase
 
         return $data;
     }
+
+    /** AC-LYN-05 */
+    public function test_an_add_on_without_stock_is_refused_and_an_unlimited_one_never_runs_out(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-13 10:00', 'Asia/Jakarta'));
+        config(['modules.add-ons' => 'released']);
+        $tenant = Tenant::factory()->create();
+        app(CreateTrialSubscription::class)->execute($tenant);
+        $service = Service::factory()->create(['idtenant' => $tenant->id, 'harga' => 100000, 'is_active' => true, 'durasi' => 60, 'kapasitas' => 1]);
+        $slot = Schedule::factory()->create(['idtenant' => $tenant->id, 'idlayanan' => $service->id, 'tanggal' => '2026-11-20',
+            'jam_mulai' => '10:00', 'jam_selesai' => '10:59', 'status' => 'tersedia', 'harga_override' => null]);
+        [$empty, $unlimited] = collect([false, true])->map(function (bool $isUnlimited) use ($tenant, $service): AdditionalItem {
+            $item = AdditionalItem::create(['idtenant' => $tenant->id, 'name' => $isUnlimited ? 'Air' : 'Raket', 'price' => 5000,
+                'stock' => 0, 'is_unlimited' => $isUnlimited, 'is_active' => true]);
+            $item->services()->attach($service->id);
+
+            return $item;
+        })->all();
+        $this->withSession(['booking' => ['tenant_id' => $tenant->id, 'service_id' => $service->id, 'tanggal' => '2026-11-20',
+            'jam' => ['10:00'], 'schedule_ids' => [$slot->id]]]);
+        $url = '/'.$tenant->slug.'/booking/validate-voucher';
+
+        $this->postJson($url, ['selected_addons' => [['id' => $empty->id, 'quantity' => 1]]])
+            ->assertUnprocessable()->assertJsonValidationErrors('selected_addons');
+        $this->postJson($url, ['selected_addons' => [['id' => $unlimited->id, 'quantity' => 50]]])
+            ->assertOk()->assertJsonPath('quote.total', 350000);
+    }
 }
