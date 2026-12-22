@@ -147,10 +147,10 @@ class OwnerApplicationActionsTest extends TestCase
         $action = app(GetBeranda::class);
 
         $page = $action->execute($this->tenant, $this->tenant->user);
-        $this->assertSame(['banner', 'guide', 'live', 'link', 'quickActions'], array_keys($page));
+        $this->assertSame(['banner', 'guide', 'live', 'link', 'quickActions', 'guidePicture'], array_keys($page));
 
         $live = $action->live($this->tenant, $this->tenant->user);
-        $this->assertSame(['empty_slots', 'figures', 'actions', 'today', 'tomorrow', 'next'], array_keys($live));
+        $this->assertSame(['empty_slots', 'figures', 'actions', 'today', 'board', 'tomorrow', 'next'], array_keys($live));
         $this->assertContains('revenue', array_column($live['figures'], 'key'));
     }
 

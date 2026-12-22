@@ -28,6 +28,10 @@
         </x-slot:action>
     </x-owner.page-header>
 
+    @if (session('locked_feature'))
+        @include('owner.partials.locked-feature', ['feature' => session('locked_feature'), 'message' => session('error')])
+    @endif
+
     @if ($isFree && $left !== null && $quota['limit'] > 0)
         @php $quotaPercent = min(100, (int) round($quota['used'] / $quota['limit'] * 100)); @endphp
         <section @class(['flex flex-wrap items-center gap-x-8 gap-y-4 rounded-bq-panel p-4 sm:p-5', 'bg-bq-warning-bg' => $quotaPercent >= 80, 'bg-bq-primary-light' => $quotaPercent < 80]) aria-labelledby="quota-title">

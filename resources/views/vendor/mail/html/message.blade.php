@@ -17,7 +17,7 @@ BookQu
 
 <x-slot:footer>
 <x-mail::footer>
-BookQu · Booking online untuk bisnis jasa
+© {{ date('Y') }} BookQu. {{ __('All rights reserved.') }}
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

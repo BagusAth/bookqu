@@ -8,7 +8,7 @@
     $initialToasts = array_values(array_filter([
         session('sukses') && ! session('walkin_booking') ? ['type' => 'success', 'message' => (string) session('sukses')] : null,
         session('pesan') ? ['type' => 'warning', 'message' => (string) session('pesan')] : null,
-        session('error') ? ['type' => 'error', 'message' => (string) session('error')] : null,
+        session('error') && ! session('locked_feature') ? ['type' => 'error', 'message' => (string) session('error')] : null,
         isset($errors) && $errors->any() ? ['type' => 'error', 'message' => (string) $errors->first()] : null,
     ]));
 @endphp

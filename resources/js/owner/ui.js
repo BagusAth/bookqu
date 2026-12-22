@@ -450,6 +450,9 @@
                     else if (this.open) this.hide(null, true);
                 };
                 window.addEventListener('popstate', this.onHistory);
+                // A record the page opened by itself must not take the place of the list when the window narrows.
+                this.onNarrow = () => { if (!besidePage.matches && this.selfOpened) this.hide(); };
+                besidePage.addEventListener('change', this.onNarrow);
                 // An action inside the dock reloads the page: the same record opens again.
                 this.$el.addEventListener('submit', () => sessionStorage.setItem('bq-dock', window.location.pathname + window.location.hash));
                 const kept = sessionStorage.getItem('bq-dock');
@@ -462,6 +465,7 @@
             },
 
             destroy() {
+                besidePage.removeEventListener('change', this.onNarrow);
                 window.removeEventListener('popstate', this.onHistory);
             },
 
@@ -538,6 +542,7 @@
                 this.failed = false;
                 this.loading = true;
                 this.show(trigger, { quiet });
+                this.selfOpened = quiet;
                 markOpenRow(url);
                 const hash = this.hashFor(url);
                 if (hash && !quiet && !fromHistory && window.location.hash !== hash) history.pushState({ dock: true }, '', hash);
