@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Booking;
 
 use App\Models\Booking;
 use App\Models\Payment;

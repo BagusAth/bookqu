@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
+namespace Tests\Feature\PublicSite;
 
 use App\Domain\Subscription\SubscriptionState;
 use App\Models\Plan;

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Operations;
 
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\CallbackEvent;

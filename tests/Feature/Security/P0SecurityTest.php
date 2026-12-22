@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Security;
 
 use App\Actions\Payment\PaymentOutcomeIntake;
 use App\Domain\CustomerAccess\AccessProfile;

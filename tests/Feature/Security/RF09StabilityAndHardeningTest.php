@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Security;
 
 use App\Actions\Booking\CancelBooking;
 use App\Actions\Payment\PaymentLifecycle;

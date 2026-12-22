@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Ops;
+namespace Tests\Feature\Operations;
 
 use Illuminate\Filesystem\Filesystem;
 use PHPUnit\Framework\Attributes\DataProvider;
