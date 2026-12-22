@@ -56,17 +56,17 @@ use App\Http\Controllers\Webhook\SingaPayWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('public.welcome');
 });
 
 Route::get('/kebijakan-privasi', function () {
-    return view('privacy-policy');
+    return view('public.privacy-policy');
 })->name('privacy-policy');
 
 Route::permanentRedirect('/privacy-policy', '/kebijakan-privasi');
 
 Route::get('/syarat-ketentuan', function () {
-    return view('terms-conditions');
+    return view('public.terms-conditions');
 })->name('terms-conditions');
 
 Route::permanentRedirect('/terms-conditions', '/syarat-ketentuan');

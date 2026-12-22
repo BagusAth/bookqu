@@ -157,7 +157,7 @@ class ArchitectureRulesTest extends TestCase
     public function test_owner_views_never_use_native_browser_dialogs(): void
     {
         $this->assertRule('native-dialogs', $this->countCallback(
-            ['resources/views/owner', 'resources/views/components/owner', 'resources/views/layouts'],
+            ['resources/views/owner', 'resources/views/components/owner', 'resources/views/admin/layouts'],
             function (string $source): int {
                 $code = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source);
 

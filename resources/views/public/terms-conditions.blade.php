@@ -1,5 +1,5 @@
-<x-landing.layout title="Syarat & Ketentuan - BookQu">
-    <x-landing.navbar />
+<x-public.landing.layout title="Syarat & Ketentuan - BookQu">
+    <x-public.landing.navbar />
 
     <main class="min-h-screen pb-20 pt-8 lg:pt-12">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -656,5 +656,5 @@
         </div>
     </main>
 
-    <x-landing.footer />
-</x-landing.layout>
+    <x-public.landing.footer />
+</x-public.landing.layout>

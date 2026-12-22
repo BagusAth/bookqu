@@ -46,7 +46,7 @@ class SitemapController extends Controller
             ->orderBy('updated_at', 'desc')
             ->get(['id', 'namabisnis', 'slug', 'updated_at']);
 
-        $content = view('sitemap', [
+        $content = view('public.sitemap', [
             'tenants' => $tenants,
         ])->render();
 

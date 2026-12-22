@@ -51,14 +51,14 @@
         : null;
 @endphp
 
-<x-landing.layout :title="$pageTitle" :description="$pageDescription" :canonical="$pageUrl" :og-image="asset('images/booking.png')">
+<x-public.landing.layout :title="$pageTitle" :description="$pageDescription" :canonical="$pageUrl" :og-image="asset('images/booking.png')">
     <x-slot:head>
         {{-- AOS may hide [data-aos] only when JavaScript runs; resources/css/public/landing/early-access.css --}}
         <script>document.documentElement.classList.add('js-aos');</script>
         <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
     </x-slot:head>
 
-    <x-landing.navbar />
+    <x-public.landing.navbar />
 
     <main class="font-owner text-bq-text">
         {{-- Hero --}}
@@ -91,7 +91,7 @@
 
             <h2 class="sr-only">Kenapa BookQu</h2>
             <ul class="mx-auto mt-16 grid max-w-5xl gap-6 md:grid-cols-3 lg:mt-24 lg:gap-8">
-                <x-early-access.feature-card eyebrow="Kami bikin gampang" tilt="left" data-aos="fade-up" data-aos-delay="0">
+                <x-public.early-access.feature-card eyebrow="Kami bikin gampang" tilt="left" data-aos="fade-up" data-aos-delay="0">
                     <x-slot:illustration>
                         <p class="text-xs text-bq-text-muted">Pilih jam</p>
                         <div class="mt-2 flex gap-2 text-xs font-semibold">
@@ -102,9 +102,9 @@
                         <div class="mt-3 rounded-full bg-bq-primary/70 py-1.5 text-center text-xs font-semibold text-white">Booking Sekarang</div>
                     </x-slot:illustration>
                     <strong>Bagikan link.</strong> Customer pilih jam. <strong>Booking langsung masuk.</strong>
-                </x-early-access.feature-card>
+                </x-public.early-access.feature-card>
 
-                <x-early-access.feature-card eyebrow="Kami dengerin kamu" data-aos="fade-up" data-aos-delay="150">
+                <x-public.early-access.feature-card eyebrow="Kami dengerin kamu" data-aos="fade-up" data-aos-delay="150">
                     <x-slot:illustration>
                         <div class="ml-auto w-4/5 rounded-xl bg-white p-2.5 text-xs shadow-sm">
                             <p class="text-bq-text-muted">Booking baru</p>
@@ -116,9 +116,9 @@
                         </div>
                     </x-slot:illustration>
                     Dibangun dari obrolan langsung dengan <strong>owner bisnis di Semarang</strong>
-                </x-early-access.feature-card>
+                </x-public.early-access.feature-card>
 
-                <x-early-access.feature-card eyebrow="Kami kasih datanya" tilt="right" data-aos="fade-up" data-aos-delay="300">
+                <x-public.early-access.feature-card eyebrow="Kami kasih datanya" tilt="right" data-aos="fade-up" data-aos-delay="300">
                     <x-slot:illustration>
                         <p class="text-xs text-bq-text-muted">Jam paling ramai</p>
                         <div class="mt-2 flex h-16 items-end gap-1.5">
@@ -128,19 +128,19 @@
                         </div>
                     </x-slot:illustration>
                     Biar kamu tahu <strong>pelanggan setia &amp; jam paling ramai</strong>
-                </x-early-access.feature-card>
+                </x-public.early-access.feature-card>
             </ul>
         </section>
 
         {{-- Steps --}}
         <section id="langkah" aria-labelledby="langkah-title" class="px-6 py-16 lg:py-24">
             <div class="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2">
-                <x-early-access.section-heading id="langkah-title" align="left" data-aos="fade-right" title="Mulai dalam tiga langkah"
+                <x-public.early-access.section-heading id="langkah-title" align="left" data-aos="fade-right" title="Mulai dalam tiga langkah"
                     lead="Gabung bersama BookQu dengan 3 langkah mudah, cepat, dan simpel." />
                 <ol class="grid gap-5">
-                    <x-early-access.step-card :number="1" title="Daftar early access" data-aos="fade-left" data-aos-delay="0">Isi form di bawah, cuma 1 menit.</x-early-access.step-card>
-                    <x-early-access.step-card :number="2" title="Kami bantu setup" data-aos="fade-left" data-aos-delay="150">Layanan, jam buka, dan staff kamu kami masukkan bareng-bareng.</x-early-access.step-card>
-                    <x-early-access.step-card :number="3" title="Bagikan link-nya" accent data-aos="fade-left" data-aos-delay="300">Pasang di bio Instagram atau status WhatsApp, booking langsung masuk.</x-early-access.step-card>
+                    <x-public.early-access.step-card :number="1" title="Daftar early access" data-aos="fade-left" data-aos-delay="0">Isi form di bawah, cuma 1 menit.</x-public.early-access.step-card>
+                    <x-public.early-access.step-card :number="2" title="Kami bantu setup" data-aos="fade-left" data-aos-delay="150">Layanan, jam buka, dan staff kamu kami masukkan bareng-bareng.</x-public.early-access.step-card>
+                    <x-public.early-access.step-card :number="3" title="Bagikan link-nya" accent data-aos="fade-left" data-aos-delay="300">Pasang di bio Instagram atau status WhatsApp, booking langsung masuk.</x-public.early-access.step-card>
                 </ol>
             </div>
         </section>
@@ -148,19 +148,19 @@
         {{-- Benefits --}}
         <section id="benefit" aria-labelledby="benefit-title" class="px-6 py-16 lg:py-24">
             <div class="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2">
-                <x-early-access.section-heading id="benefit-title" align="left" data-aos="fade-right" title="Yang kamu dapatkan sebagai Early Access" />
+                <x-public.early-access.section-heading id="benefit-title" align="left" data-aos="fade-right" title="Yang kamu dapatkan sebagai Early Access" />
                 <ul class="grid gap-4">
-                    <x-early-access.benefit-card :number="1" data-aos="fade-left" data-aos-delay="0" title="Gratis 1 bulan penuh">Coba semua fitur tanpa bayar.</x-early-access.benefit-card>
-                    <x-early-access.benefit-card :number="2" data-aos="fade-left" data-aos-delay="100" title="Setup dibantu langsung">Kami bantu bikin halaman booking kamu sampai siap pakai.</x-early-access.benefit-card>
-                    <x-early-access.benefit-card :number="3" data-aos="fade-left" data-aos-delay="200" title="Suaramu didengar">Masukan kamu langsung jadi bahan perbaikan fitur.</x-early-access.benefit-card>
-                    <x-early-access.benefit-card :number="4" data-aos="fade-left" data-aos-delay="300" title="Harga spesial setelah uji coba">Khusus untuk pendaftar early access.</x-early-access.benefit-card>
+                    <x-public.early-access.benefit-card :number="1" data-aos="fade-left" data-aos-delay="0" title="Gratis 1 bulan penuh">Coba semua fitur tanpa bayar.</x-public.early-access.benefit-card>
+                    <x-public.early-access.benefit-card :number="2" data-aos="fade-left" data-aos-delay="100" title="Setup dibantu langsung">Kami bantu bikin halaman booking kamu sampai siap pakai.</x-public.early-access.benefit-card>
+                    <x-public.early-access.benefit-card :number="3" data-aos="fade-left" data-aos-delay="200" title="Suaramu didengar">Masukan kamu langsung jadi bahan perbaikan fitur.</x-public.early-access.benefit-card>
+                    <x-public.early-access.benefit-card :number="4" data-aos="fade-left" data-aos-delay="300" title="Harga spesial setelah uji coba">Khusus untuk pendaftar early access.</x-public.early-access.benefit-card>
                 </ul>
             </div>
         </section>
 
         {{-- Sign-up form --}}
         <section id="daftar" aria-labelledby="daftar-title" class="scroll-mt-24 px-6 py-16 lg:py-24">
-            <x-early-access.section-heading id="daftar-title" data-aos="fade-up" title="Jadi yang Pertama Coba BookQu"
+            <x-public.early-access.section-heading id="daftar-title" data-aos="fade-up" title="Jadi yang Pertama Coba BookQu"
                 lead="Isi data di bawah. Tim BookQu akan menghubungi kamu lewat WhatsApp untuk mulai setup." />
 
             <div class="mx-auto mt-10 max-w-2xl">
@@ -173,15 +173,15 @@
 
                     <form method="POST" action="{{ route('early-access.store') }}" class="relative grid gap-5">
                         @csrf
-                        <x-early-access.form-field name="full_name" animation="fade-up" :animation-delay="0" label="Nama Lengkap" placeholder="Contoh: Bowo"
+                        <x-public.early-access.form-field name="full_name" animation="fade-up" :animation-delay="0" label="Nama Lengkap" placeholder="Contoh: Bowo"
                             autocomplete="name" minlength="3" maxlength="100" />
-                        <x-early-access.form-field name="business_name" animation="fade-up" :animation-delay="100" label="Nama Bisnis" placeholder="Contoh: Bowo Barbershop"
+                        <x-public.early-access.form-field name="business_name" animation="fade-up" :animation-delay="100" label="Nama Bisnis" placeholder="Contoh: Bowo Barbershop"
                             autocomplete="organization" minlength="2" maxlength="150" />
-                        <x-early-access.form-field name="business_type" animation="fade-up" :animation-delay="200" label="Jenis Bisnis" placeholder="Contoh: Barbershop"
+                        <x-public.early-access.form-field name="business_type" animation="fade-up" :animation-delay="200" label="Jenis Bisnis" placeholder="Contoh: Barbershop"
                             minlength="2" maxlength="100" />
-                        <x-early-access.form-field name="email" animation="fade-up" :animation-delay="300" type="email" label="Email" placeholder="nama@email.com"
+                        <x-public.early-access.form-field name="email" animation="fade-up" :animation-delay="300" type="email" label="Email" placeholder="nama@email.com"
                             autocomplete="email" maxlength="150" />
-                        <x-early-access.form-field name="whatsapp_number" animation="fade-up" :animation-delay="400" type="tel" label="Nomor WhatsApp" placeholder="0812 3456 7890"
+                        <x-public.early-access.form-field name="whatsapp_number" animation="fade-up" :animation-delay="400" type="tel" label="Nomor WhatsApp" placeholder="0812 3456 7890"
                             autocomplete="tel" inputmode="tel" maxlength="20" hint="Nomor HP Indonesia yang aktif di WhatsApp." />
 
                         {{-- Honeypot: hidden from people and assistive technology, filled only by bots --}}
@@ -205,10 +205,10 @@
 
         {{-- FAQ --}}
         <section id="faq" aria-labelledby="faq-title" class="px-6 py-16 lg:py-24">
-            <x-early-access.section-heading id="faq-title" title="Yang Sering Ditanyakan" data-aos="fade-up" />
+            <x-public.early-access.section-heading id="faq-title" title="Yang Sering Ditanyakan" data-aos="fade-up" />
             <div class="mx-auto mt-10 grid max-w-2xl gap-4">
                 @foreach ($faqs as $faq)
-                    <x-early-access.faq-item :question="$faq['question']" data-aos="fade-up" :data-aos-delay="$loop->index * 100">{{ $faq['answer'] }}</x-early-access.faq-item>
+                    <x-public.early-access.faq-item :question="$faq['question']" data-aos="fade-up" :data-aos-delay="$loop->index * 100">{{ $faq['answer'] }}</x-public.early-access.faq-item>
                 @endforeach
             </div>
         </section>
@@ -246,5 +246,5 @@
         </noscript>
     @endif
 
-    <x-early-access.footer />
-</x-landing.layout>
+    <x-public.early-access.footer />
+</x-public.landing.layout>

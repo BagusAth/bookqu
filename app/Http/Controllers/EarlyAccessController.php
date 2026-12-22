@@ -17,7 +17,7 @@ class EarlyAccessController extends Controller
 {
     public function show(): View
     {
-        return view('early-access', [
+        return view('public.early-access', [
             'supportWhatsapp' => config('support.whatsapp'),
         ]);
     }

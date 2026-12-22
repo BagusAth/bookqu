@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 @section('title', 'Paket berakhir')
 @section('content')
 <section role="status" class="rounded-xl border border-bq-warning/30 bg-bq-warning-bg p-6">
