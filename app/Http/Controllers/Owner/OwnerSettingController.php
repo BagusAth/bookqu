@@ -34,7 +34,7 @@ class OwnerSettingController extends Controller
         return view('owner.settings', $settings->execute(
             $this->resolveTenant() ?? new Tenant,
             $request->user(),
-            $request->string('tab')->toString(),
+            is_string($request->query('tab')) ? $request->query('tab') : '',
         ));
     }
 

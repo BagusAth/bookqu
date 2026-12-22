@@ -104,6 +104,7 @@ class RescheduleBooking
                         $targetDate ? Carbon::parse($targetDate)->toDateString() : null,
                         (int) $booking->id,
                         max(1, (int) $booking->peserta),
+                        customerReschedule: $actor === 'customer',
                     )->first();
                 } catch (SlotClaimRefused $refused) {
                     throw new Exception(in_array($refused->refusal, [SlotRefusal::Occupied, SlotRefusal::NotEnoughRoom, SlotRefusal::UnitBusy], true) ? 'SLOT_TAKEN' : 'SLOT_NOT_FOUND');
@@ -166,9 +167,12 @@ class RescheduleBooking
 
                 app(RequestManagementDelivery::class)->execute($booking, 'rescheduled', $access);
 
-                // Clear caches for old and new dates
-                $this->clearBookingAvailabilityCache((int) $tenant->id, (int) $booking->idlayanan, $oldDate);
-                $this->clearBookingAvailabilityCache((int) $tenant->id, (int) $booking->idlayanan, $newDate);
+                // Clear caches for old and new dates once the move is visible to other readers
+                $serviceId = (int) $booking->idlayanan;
+                DB::afterCommit(function () use ($tenant, $serviceId, $oldDate, $newDate): void {
+                    $this->clearBookingAvailabilityCache((int) $tenant->id, $serviceId, $oldDate);
+                    $this->clearBookingAvailabilityCache((int) $tenant->id, $serviceId, $newDate);
+                });
             });
 
             try {
