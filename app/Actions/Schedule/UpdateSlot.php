@@ -7,15 +7,11 @@ namespace App\Actions\Schedule;
 use App\Domain\Booking\BookingRules;
 use App\Models\Schedule;
 use App\Models\Tenant;
-use App\Support\ScheduleAvailabilityCache;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateSlot
 {
-    public function __construct(private ScheduleAvailabilityCache $availabilityCache) {}
-
     public function execute(Tenant $tenant, int $slotId, string $operation, ?int $price): void
     {
         DB::transaction(function () use ($tenant, $slotId, $operation, $price): void {
@@ -31,12 +27,6 @@ final class UpdateSlot
                 'price' => ['harga_override' => $price],
                 default => throw ValidationException::withMessages(['operation' => 'Perubahan slot tidak valid.']),
             });
-
-            DB::afterCommit(fn () => $this->availabilityCache->clearScheduleCache(
-                (int) $tenant->id,
-                (int) $slot->idlayanan,
-                [Carbon::parse($slot->tanggal)->toDateString()],
-            ));
         });
     }
 }

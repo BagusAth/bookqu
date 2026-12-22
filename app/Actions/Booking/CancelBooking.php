@@ -20,8 +20,6 @@ use App\Models\Payment;
 use App\Models\RefundRequest;
 use App\Support\TenantActor;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -29,8 +27,6 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class CancelBooking
 {
-    use ClearsBookingCache;
-
     public function __construct(
         protected PaymentLifecycle $paymentLifecycle
     ) {}
@@ -113,17 +109,6 @@ class CancelBooking
                                 'cancelled_at' => now()->toIso8601String(),
                             ]
                         );
-
-                        // Clear availability cache
-                        $dateStr = $target->tanggalbooking instanceof Carbon
-                            ? $target->tanggalbooking->toDateString()
-                            : Carbon::parse($target->tanggalbooking)->toDateString();
-
-                        DB::afterCommit(fn () => $this->clearBookingAvailabilityCache(
-                            (int) $target->idtenant,
-                            (int) $target->idlayanan,
-                            $dateStr
-                        ));
                     }
                 }
 

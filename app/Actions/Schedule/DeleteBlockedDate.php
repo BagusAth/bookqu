@@ -6,16 +6,11 @@ namespace App\Actions\Schedule;
 
 use App\Models\OwnerBlockedDate;
 use App\Models\Tenant;
-use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 class DeleteBlockedDate
 {
-    public function __construct(
-        protected ScheduleAvailabilityCache $availabilityCache
-    ) {}
-
     /**
      * Delete an owner blocked date.
      *
@@ -39,8 +34,6 @@ class DeleteBlockedDate
             ClaimSlots::lockTenant((int) $tenant->id);
             $target->delete();
         });
-
-        $this->availabilityCache->clearAllServicesAvailability((int) $tenant->id);
 
         return [
             'success' => true,

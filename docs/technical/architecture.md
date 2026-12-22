@@ -66,7 +66,7 @@ Validation is layered and every layer stays: client hints → Form Request → d
 
 ## 5. Booking and availability
 
-- The Slot bookability contract, transaction participation, tenant-first synchronization across relevant writers, closure policy and cache ownership are decided in [ADR-0005](adr/ADR-0005-slot-bookability-module.md); writes claim slots through `ClaimSlots` (BQ-012). Moving availability-cache ownership into the module remains open (BQ-075).
+- The Slot bookability contract, transaction participation, tenant-first synchronization across relevant writers, closure policy and cache ownership are decided in [ADR-0005](adr/ADR-0005-slot-bookability-module.md); writes claim slots through `ClaimSlots` (BQ-012). Availability is not cached (BQ-075).
 - **Occupancy** (`paid`, `completed`, or `pending` while its payment is within its deadline plus the settlement margin — ADR-0009) is defined only in `BookingRules`. **Availability** is decided only by `AvailabilityRules` / `GetAvailableSchedules`, which every entry point — storefront, owner booking, both reschedule flows, walk-in, calendar, reports — uses.
 - The storefront journey has three steps (service → schedule → checkout). Its selection lives in the session; the checkout page carries a fingerprint of service, date, slots and prices, and a stale fingerprint returns the customer to checkout (BQ-083), so the quote shown equals the amount charged. The typed Checkout draft of ADR-0008 is the accepted target and is **not implemented yet**.
 - A booking write is one transaction: lock tenant first → lock and validate owned schedules → request stale-pending group expiry through Payment lifecycle → re-check availability → write → commit → side effects. A rejected operation rolls back its mutations. The `unique_active_booking_slot` index is the final guard.
@@ -108,7 +108,7 @@ Public identifiers never authorize access (FR-MANAGE-008). Finite expiry, revoca
 
 - Every schema change is a new migration. Critical invariants also live in the database (FKs, unique indexes, NOT NULL).
 - Transactions wrap multi-record changes and contain no external calls.
-- Cache is derived state, never the source of truth for bookings, payments, authorization or tenant identity. Keys contain every isolating dimension (`tenant:{id}:service:{id}:…`); booking mutations clear affected availability keys; secrets are never cached.
+- Cache is derived state, never the source of truth for bookings, payments, authorization or tenant identity. Keys contain every isolating dimension (`tenant:{id}:service:{id}:…`); availability is never cached; secrets are never cached.
 
 ## 11. Errors, logging and security
 
@@ -134,7 +134,7 @@ Strategy: [ADR-0014](adr/ADR-0014-testing-strategy.md). Characterize poorly test
 
 Canonical English terms (`docs/product/glossary.md`) for all new code, tables and columns. Existing tables, columns, route URIs and views keep their legacy names; any schema rename is a post-launch item with an expand/contract plan ([ADR-0012](adr/ADR-0012-module-boundaries-and-naming.md)).
 
-Each state has one writer (ADR-0012): `payments.status` and refunds — Payment lifecycle; slot claims and availability cache — Slot bookability; customer grants — Management link; `bookings.status` — booking Actions via `BookingState`; `subscriptions.status` — subscription Actions via `SubscriptionState`.
+Each state has one writer (ADR-0012): `payments.status` and refunds — Payment lifecycle; slot claims — Slot bookability; customer grants — Management link; `bookings.status` — booking Actions via `BookingState`; `subscriptions.status` — subscription Actions via `SubscriptionState`.
 
 ## 14. Extending BookQu
 

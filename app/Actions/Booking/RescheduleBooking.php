@@ -22,7 +22,6 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\BookingStatusChangedOwnerNotification;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +30,6 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class RescheduleBooking
 {
-    use ClearsBookingCache;
-
     /**
      * Reschedule a booking to a new schedule slot.
      *
@@ -180,13 +177,6 @@ class RescheduleBooking
                 );
 
                 app(RequestManagementDelivery::class)->execute($booking, 'rescheduled', $access);
-
-                // Clear caches for old and new dates once the move is visible to other readers
-                $serviceId = (int) $booking->idlayanan;
-                DB::afterCommit(function () use ($tenant, $serviceId, $oldDate, $newDate): void {
-                    $this->clearBookingAvailabilityCache((int) $tenant->id, $serviceId, $oldDate);
-                    $this->clearBookingAvailabilityCache((int) $tenant->id, $serviceId, $newDate);
-                });
             });
 
             try {

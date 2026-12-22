@@ -28,7 +28,7 @@ use App\Models\Service;
 use App\Models\SpecialDatePrice;
 use App\Models\Tenant;
 use App\Support\Rupiah;
-use App\Support\ScheduleAvailabilityCache;
+use App\Support\ServiceCache;
 use App\Support\WeekdayRange;
 use App\Traits\ResolvesOwnerTenant;
 use Carbon\Carbon;
@@ -220,7 +220,7 @@ class OwnerScheduleController extends Controller
     /**
      * Perbarui harga default layanan.
      */
-    public function updateDefaultPricing(Request $request, ScheduleAvailabilityCache $cacheService): RedirectResponse
+    public function updateDefaultPricing(Request $request): RedirectResponse
     {
         $tenant = $this->resolveTenant();
         if (! $tenant) {
@@ -239,7 +239,7 @@ class OwnerScheduleController extends Controller
         Service::where('idtenant', $tenant->id)->findOrFail($data['idlayanan'])
             ->update(['harga' => $data['harga']]);
 
-        $cacheService->clearServiceCache((int) $tenant->id, (int) $data['idlayanan']);
+        ServiceCache::forget((int) $tenant->id, (int) $data['idlayanan']);
 
         return redirect('/owner/schedule')->with('sukses', 'Harga default berhasil diperbarui.');
     }

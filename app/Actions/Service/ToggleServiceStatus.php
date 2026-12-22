@@ -7,14 +7,12 @@ namespace App\Actions\Service;
 use App\Actions\Schedule\ClaimSlots;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\ServiceCache;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Support\Facades\DB;
 
 class ToggleServiceStatus
 {
-    use ClearsBookingCache;
-
     /**
      * Toggle active status of a service.
      */
@@ -36,7 +34,7 @@ class ToggleServiceStatus
             ]);
         });
 
-        $this->clearServiceCache($tenant->id, $layanan->id);
+        ServiceCache::forget($tenant->id, $layanan->id);
 
         return $layanan;
     }

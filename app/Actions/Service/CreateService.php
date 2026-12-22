@@ -10,8 +10,8 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\UsageLog;
+use App\Support\ServiceCache;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -19,8 +19,6 @@ use Illuminate\Validation\ValidationException;
 
 class CreateService
 {
-    use ClearsBookingCache;
-
     /**
      * Create a new service under tenant with limits, relationships, and cache invalidation.
      *
@@ -81,7 +79,7 @@ class CreateService
             ]);
         }
 
-        $this->clearServiceCache($tenant->id, $service->id);
+        ServiceCache::forget($tenant->id, $service->id);
 
         return $service;
     }

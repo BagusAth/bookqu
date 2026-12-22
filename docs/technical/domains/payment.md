@@ -23,7 +23,7 @@ CSRF is disabled only for the webhook paths (`bootstrap/app.php`).
 - `recordSettled(attributes)` for payments settled at creation (free `gratis`, walk-in).
 - `refundCancelledBooking(booking)` — at most one refund per payment, only when the payment succeeded.
 - `RefundCause` (`refunds.cause`) decides who pays the fees of a refunded payment (D-032 point 18): `business_cancel` and `customer_request` leave them with the owner; `late_success` and `double-payment` are caused by BookQu and return them.
-- Consequences go through an internal seam: `Lifecycle/BookingGroupConsequences` (whole group paid or cancelled, customer-access delivery intent, usage log, owner notification + invoice for provider success, cache) and `Lifecycle/SubscriptionConsequences` (activate the plan).
+- Consequences go through an internal seam: `Lifecycle/BookingGroupConsequences` (whole group paid or cancelled, customer-access delivery intent, usage log, owner notification + invoice for provider success) and `Lifecycle/SubscriptionConsequences` (activate the plan).
 - A provider success for a payment already `gagal`, or for a group with a cancelled booking, records one refund owed, keeps the bookings cancelled, notifies the owner (`PaymentRefundOwedOwnerNotification`) and logs `critical`.
 - Payer cancel, expiry and owner settlement request gateway cancellation after commit (`PaymentGatewayInterface::cancel`). Midtrans expires the Snap transaction; SingaPay has no cancel call and does nothing. A failure is logged and never reverses the local decision.
 

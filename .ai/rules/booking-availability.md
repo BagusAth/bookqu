@@ -9,7 +9,6 @@ paths:
   - app/Http/Controllers/Owner/OwnerBookingController.php
   - app/Http/Controllers/Owner/OwnerScheduleController.php
   - app/Http/Controllers/Owner/OwnerCalendarController.php
-  - app/Support/ScheduleAvailabilityCache.php
 ---
 
 # Booking and availability
@@ -35,4 +34,4 @@ The quote and the charged amount come only from the booking pricing rule (ADR-00
 Validate contiguity with `BookingRules::validateContiguousSlots()`; create every booking and the shared payment in the same transaction; reject partial cancel/reschedule (INV-BOOK-06).
 
 ## Side effects after commit
-Send mail and notifications and clear availability cache (`ClearsBookingCache::clearBookingAvailabilityCache`) after the transaction commits; a failure there must not undo the booking.
+Send mail and notifications after the transaction commits; a failure there must not undo the booking. Availability is not cached (BQ-075): never store free slots or counts.

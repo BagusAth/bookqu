@@ -12,8 +12,8 @@ use App\Models\Staff;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
 use App\Models\Unit;
+use App\Support\ServiceCache;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -24,8 +24,6 @@ use Illuminate\Validation\ValidationException;
  */
 class DeleteMediaAsset
 {
-    use ClearsBookingCache;
-
     /**
      * @throws ValidationException when the image is in use and the deletion is not confirmed
      */
@@ -57,7 +55,7 @@ class DeleteMediaAsset
 
         Storage::disk('public')->delete($asset->file_path);
         app(GetStorefrontTenant::class)->forget((int) $tenant->id);
-        $this->clearActiveServicesCache((int) $tenant->id);
+        ServiceCache::forget((int) $tenant->id);
 
         return (string) $asset->title;
     }

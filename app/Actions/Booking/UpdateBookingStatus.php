@@ -14,15 +14,11 @@ use App\Models\BookingLog;
 use App\Models\Payment;
 use App\Notifications\BookingStatusChangedOwnerNotification;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class UpdateBookingStatus
 {
-    use ClearsBookingCache;
-
     public function __construct(
         protected CancelBooking $cancelBooking,
         protected PaymentLifecycle $paymentLifecycle,
@@ -115,19 +111,6 @@ class UpdateBookingStatus
         }
 
         DB::afterCommit(function () use ($booking, $newStatus, $actor, $notify): void {
-            // Invalidate availability cache when a completion frees/affects a slot
-            if ($newStatus === BookingState::STATUS_COMPLETED && $booking->idlayanan && $booking->tanggalbooking) {
-                $tanggal = $booking->tanggalbooking instanceof Carbon
-                    ? $booking->tanggalbooking->toDateString()
-                    : Carbon::parse($booking->tanggalbooking)->toDateString();
-
-                $this->clearBookingAvailabilityCache(
-                    (int) $booking->idtenant,
-                    (int) $booking->idlayanan,
-                    $tanggal
-                );
-            }
-
             if (! $notify) {
                 return;
             }
