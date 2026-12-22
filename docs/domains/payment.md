@@ -25,6 +25,8 @@ CSRF is disabled only for the webhook paths (`bootstrap/app.php`).
 - A provider success for a payment already `gagal`, or for a group with a cancelled booking, records one refund owed, keeps the bookings cancelled, notifies the owner (`PaymentRefundOwedOwnerNotification`) and logs `critical`.
 - Payer cancel, expiry and owner settlement request gateway cancellation after commit (`PaymentGatewayInterface::cancel`). Midtrans expires the Snap transaction; SingaPay has no cancel call and does nothing. A failure is logged and never reverses the local decision.
 
+Subscription order ids come from `PaymentRules::generateSubscriptionOrderId()`: `BQ-YYYYMMDD-` plus 10 random characters (SEC-7). An earlier version took the next number of the day, so two checkouts at the same moment could collide on the unique `order_id` index and an id revealed its neighbours. Booking order ids come from `PaymentRules::generateOrderId()`.
+
 Callers: `PaymentOutcomeIntake` (provider outcomes), `CreateBookingPayment` (free / pending payment + gateway initialization), `CreateSubscriptionPayment`, `UpdateBookingStatus` (owner settlement), `CancelBooking` (refund), `EvictStalePendingBookings` and the payment pages (expiry, payer cancel).
 
 **Outcome intake** (`Actions/Payment/PaymentOutcomeIntake`, ADR-0007) validates every provider outcome once and hands `sukses`/`gagal` to the lifecycle. It never writes state.
