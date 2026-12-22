@@ -60,7 +60,7 @@ use Illuminate\Support\Facades\Route;
 // Record ids: digits only and short enough for an integer, so any other value is a plain 404.
 Route::patterns(array_fill_keys([
     'id', 'slot', 'blockedDate', 'peakRule', 'specialDate', 'booking', 'cancellationId', 'refundRequestId', 'unit',
-    'program', 'asset', 'payout', 'account', 'invitationId', 'memberId', 'refund',
+    'program', 'asset', 'payout', 'account', 'invitationId', 'memberId', 'refund', 'staff', 'signup', 'trialCode',
 ], '[0-9]{1,18}'));
 
 Route::get('/', function () {

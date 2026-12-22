@@ -6,6 +6,7 @@ namespace Tests\Feature\Security;
 
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Http\Middleware\EnsureAdminTwoFactor;
+use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -61,6 +62,14 @@ class MalformedInputTest extends TestCase
     public function test_owner_pages_ignore_a_filter_that_is_a_list(string $url): void
     {
         $this->actingAs($this->owner)->get($url)->assertOk();
+    }
+
+    public function test_the_plan_pages_do_not_open_a_booking_payment(): void
+    {
+        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'idplan' => null, 'status' => 'sukses']);
+
+        $this->actingAs($this->owner)->get(route('owner.checkout.invoice', $payment))->assertNotFound();
+        $this->get(route('owner.checkout.payment', $payment))->assertNotFound();
     }
 
     public function test_the_base_price_form_refuses_a_list_of_services(): void
