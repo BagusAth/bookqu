@@ -8,10 +8,10 @@
 
     @if ($newRecoveryCodes !== [])
         <x-ui.panel title="Kode cadangan Anda"
-            description="Simpan di tempat aman, misalnya pengelola password. Kode ini hanya ditampilkan sekali dan masing-masing hanya bisa dipakai sekali.">
+            description="Simpan di tempat aman, misalnya pengelola kata sandi. Kode ini hanya ditampilkan sekali dan masing-masing hanya bisa dipakai sekali.">
             <ul class="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Kode cadangan">
                 @foreach ($newRecoveryCodes as $recoveryCode)
-                    <li class="rounded-bq-control border border-bq-border bg-bq-background px-3 py-2 text-center font-mono text-bq-body text-bq-ink">{{ $recoveryCode }}</li>
+                    <li class="rounded-bq-control border border-bq-border bg-bq-background px-3 py-2 text-center font-mono text-bq-form font-bold text-bq-ink">{{ $recoveryCode }}</li>
                 @endforeach
             </ul>
         </x-ui.panel>

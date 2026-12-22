@@ -1,13 +1,11 @@
-{{--
-    Early access benefit (BQ-175). Render inside a <ul>.
---}}
+{{-- Early access benefit (BQ-175). Render inside a <ul>; `icon` is an x-owner.icon name. --}}
 @props([
-    'number',
+    'icon',
     'title',
 ])
 
-<li {{ $attributes->class('rounded-2xl border border-bq-border bg-white px-5 py-4 shadow-[6px_6px_0_0] shadow-bq-primary/15') }}>
-    <p class="text-xs font-semibold tracking-wide text-bq-warning">Benefit {{ str_pad((string) $number, 2, '0', STR_PAD_LEFT) }}</p>
-    <h3 class="mt-1 text-base font-semibold text-bq-ink">{{ $title }}</h3>
-    <p class="mt-0.5 text-sm text-bq-text-muted">{{ $slot }}</p>
+<li {{ $attributes->class('rounded-bq-panel bg-bq-surface p-5 shadow-bq-card') }}>
+    <span class="grid size-11 place-items-center rounded-bq-control bg-bq-accent-bg text-bq-ink"><x-owner.icon :name="$icon" class="size-5" /></span>
+    <h3 class="mt-3 text-lg font-bold">{{ $title }}</h3>
+    <p class="mt-0.5 text-bq-form text-bq-text-muted">{{ $slot }}</p>
 </li>

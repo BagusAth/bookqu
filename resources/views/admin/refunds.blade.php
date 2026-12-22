@@ -4,21 +4,21 @@
 
 @section('content')
     <x-owner.page-header title="Refund"
-        purpose="Transfer refund ke rekening pelanggan, lalu catat referensinya atau alasan jika gagal. Pelanggan dan owner diberi tahu otomatis." />
+        purpose="Transfer refund ke rekening pelanggan, lalu catat referensinya atau alasan jika gagal. Pelanggan dan pemilik diberi tahu otomatis." />
 
-    <x-ui.panel flush>
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
         @forelse ($refunds as $refund)
-            <article class="space-y-4 border-b border-bq-border p-4 last:border-b-0 md:p-5">
+            <article class="bq-panel space-y-4 p-4 md:p-6">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div class="min-w-0 space-y-1">
                         <h2 class="font-semibold text-bq-ink">Refund #{{ $refund->id }}</h2>
-                        <p class="bq-num font-bq-display text-bq-figure-medium font-semibold text-bq-ink">{{ $refund->jumlah_formatted }}</p>
+                        <p class="bq-num font-bq-display text-bq-figure-medium font-semibold text-bq-ink">{{ \App\Support\Rupiah::format($refund->jumlah) }}</p>
                         <p class="text-bq-small text-bq-text-muted">Pembayaran #{{ $refund->payment_id }}</p>
                     </div>
                     <x-owner.status-badge type="refund" :status="$refund->status" />
                 </div>
 
-                <dl class="grid gap-x-6 gap-y-2 text-bq-body sm:grid-cols-2">
+                <dl class="grid gap-x-6 gap-y-3 rounded-bq-panel bg-bq-background p-4 text-bq-form sm:grid-cols-2">
                     <div class="min-w-0">
                         <dt class="text-bq-small text-bq-text-muted">Rekening pelanggan</dt>
                         <dd class="bq-num">{{ $refund->refundRequest?->maskedAccount() ?? 'Belum tersedia' }}</dd>
@@ -70,9 +70,9 @@
                 @endif
             </article>
         @empty
-            <x-ui.empty icon="card" title="Belum ada refund" description="Refund yang disetujui owner akan muncul di sini untuk ditransfer." />
+            <x-ui.empty class="bq-panel" icon="card" title="Belum ada refund" description="Refund yang disetujui pemilik akan muncul di sini untuk ditransfer." />
         @endforelse
-    </x-ui.panel>
+    </div>
 
     {{ $refunds->links() }}
 @endsection

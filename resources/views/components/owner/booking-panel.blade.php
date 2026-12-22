@@ -16,7 +16,7 @@
       history: [{ at, text, actor }],                 // actor = "Nama (Peran)", §5.3
       actions: [{ label, url, method, tone, confirm: { title, message }|null,
                   fields: { name: value }, reason: { name, label }|null,
-                  group: "attendance"|"settle"|"link"|null, primary: bool }]   // only actions the server allows
+                  group: "attendance"|"settle"|"refund"|"link"|null, primary: bool }]   // only actions the server allows
     }
     Values are rendered as text only.
 --}}
@@ -91,7 +91,14 @@
             </section>
 
             <template x-if="data.refund_reason">
-                <div class="rounded-bq-control bg-bq-accent-bg px-4 py-3"><p class="font-bold">Alasan pelanggan</p><p class="mt-0.5 break-words" x-text="data.refund_reason"></p></div>
+                <section aria-labelledby="booking-panel-refund" class="rounded-bq-control bg-bq-accent-bg p-4">
+                    <h3 id="booking-panel-refund" class="font-bold text-bq-ink" x-text="of('refund').length ? 'Pelanggan minta uangnya kembali' : 'Alasan refund pelanggan'"></h3>
+                    <p class="mt-0.5 break-words" x-text="'“' + data.refund_reason + '”'"></p>
+                    <div x-show="of('refund').length" class="mt-3 grid grid-cols-2 gap-2">
+                        <template x-for="action in of('refund')" x-bind:key="action.index"><x-owner.booking-action :booking-form="$bookingForm" :reopen="$reopenBooking" /></template>
+                    </div>
+                    <p x-show="of('refund').length" class="mt-2 text-bq-small text-bq-text-muted">Bila dikembalikan, booking dibatalkan dan BookQu mentransfer uangnya ke pelanggan.</p>
+                </section>
             </template>
 
             <template x-if="of('attendance').length">
@@ -170,7 +177,7 @@
         <template x-if="data && (data.action_hint || data.customer.reminder_url || data.actions.some(action => !action.group))">
             <div class="grid gap-2">
                 <p x-show="data.action_hint" class="text-bq-text-muted" x-text="data.action_hint"></p>
-                <a x-show="data.customer.reminder_url" x-bind:href="data.customer.reminder_url" target="_blank" rel="noopener" title="Membuka WhatsApp Anda dengan pesan yang sudah siap" class="bq-btn bq-btn-primary"><x-owner.icon name="whatsapp" class="size-4.5" />Kirim pengingat</a>
+                <a x-show="data.customer.reminder_url" x-bind:href="data.customer.reminder_url" target="_blank" rel="noopener" title="Membuka WhatsApp Anda dengan pesan yang sudah siap" class="bq-btn" x-bind:class="data.actions.some(action => action.group === 'refund') ? 'bq-btn-secondary' : 'bq-btn-primary'"><x-owner.icon name="whatsapp" class="size-4.5" />Kirim pengingat</a>
                 <div class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
                     <template x-for="action in data.actions.map((action, index) => ({ ...action, index })).filter(action => !action.group)" x-bind:key="action.index"><x-owner.booking-action :booking-form="$bookingForm" :reopen="$reopenBooking" /></template>
                 </div>

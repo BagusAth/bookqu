@@ -1,14 +1,31 @@
+{{-- `short` shows only the first features and folds the rest, for pages that compare plans side by side. --}}
+@php($folds = $short !== null && count($features) + count($comingSoon) > $short + 2)
+
 <ul {{ $attributes->class(['space-y-2.5 text-sm']) }} data-plan-features="{{ $key }}">
-    @foreach ($features as $feature)
-        <li class="flex items-start gap-2.5">
-            <svg class="h-4 w-4 shrink-0 text-bq-success mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-            <span data-feature-label>{{ $feature }}</span>
-        </li>
+    @foreach ($folds ? array_slice($features, 0, $short) : $features as $feature)
+        <x-plan-feature>{{ $feature }}</x-plan-feature>
     @endforeach
-    @foreach ($comingSoon as $feature)
-        <li class="flex items-start gap-2.5" data-coming-soon>
-            <svg class="h-4 w-4 shrink-0 mt-0.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span>{{ $feature }} <span class="whitespace-nowrap font-semibold">(Segera hadir)</span></span>
+    @if ($folds)
+        <li>
+            <details class="group">
+                <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-bold text-bq-primary [&::-webkit-details-marker]:hidden">
+                    <span class="group-open:hidden">Lihat {{ count($features) + count($comingSoon) - $short }} fitur lain</span>
+                    <span class="hidden group-open:inline">Tampilkan lebih sedikit</span>
+                    <x-owner.icon name="chevron-down" class="size-4 group-open:rotate-180" />
+                </summary>
+                <ul class="space-y-2.5 pt-1">
+                    @foreach (array_slice($features, $short) as $feature)
+                        <x-plan-feature>{{ $feature }}</x-plan-feature>
+                    @endforeach
+                    @foreach ($comingSoon as $feature)
+                        <x-plan-feature soon>{{ $feature }}</x-plan-feature>
+                    @endforeach
+                </ul>
+            </details>
         </li>
-    @endforeach
+    @else
+        @foreach ($comingSoon as $feature)
+            <x-plan-feature soon>{{ $feature }}</x-plan-feature>
+        @endforeach
+    @endif
 </ul>

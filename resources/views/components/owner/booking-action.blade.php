@@ -37,7 +37,7 @@
                         }
                         if (!form.reportValidity()) return;
                         if (action.confirm) {
-                            $dispatch('open-confirm', { title: action.confirm.title, message: action.confirm.message, detail: data.customer.name + ' · ' + data.service, formId: form.id, confirmText: action.label, tone: action.tone === 'danger' ? 'danger' : 'primary' });
+                            $dispatch('open-confirm', { title: action.confirm.title, message: action.confirm.message, detail: data.customer.name + ' · ' + data.service, formId: form.id, confirmText: action.confirm.button || action.label, tone: action.tone === 'danger' ? 'danger' : 'primary' });
                         } else {
                             form.requestSubmit();
                         }

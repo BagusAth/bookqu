@@ -18,6 +18,7 @@
     --color-bq-primary-hover: #2A1869;    /* Aubergine deep */
     --color-bq-primary-light: #ECE8FA;    /* Lilac mist: selected rows, active tab underlay */
     --color-bq-primary-border: #D6CEF3;
+    --color-bq-primary-bright: #5A43B5;  /* The disc in the rings on aubergine bands */
     --color-bq-on-primary: #FFFFFF;
     --color-bq-accent: #FFB84D;           /* Marigold: "now" and "needs you" only; text on it is ink */
     --color-bq-accent-bg: #FFF1D6;
@@ -474,7 +475,7 @@
         @apply opacity-60;
     }
     .bq-entry-main {
-        @apply grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 p-3 text-left md:grid-cols-[5.5rem_auto_minmax(0,1fr)_minmax(7.5rem,auto)] md:items-center md:gap-x-4 md:px-5 md:hover:bg-bq-background;
+        @apply grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 p-3 text-left md:grid-cols-[5.5rem_auto_minmax(0,1fr)_fit-content(11rem)] md:items-center md:gap-x-4 md:px-5 md:hover:bg-bq-background;
     }
     .bq-entry-person {
         @apply md:grid-cols-[auto_minmax(0,1fr)_minmax(7rem,auto)_9.5rem];

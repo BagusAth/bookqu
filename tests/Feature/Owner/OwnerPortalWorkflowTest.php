@@ -83,9 +83,9 @@ class OwnerPortalWorkflowTest extends TestCase
         $actions = collect($response->json('actions'))->keyBy('label');
         $this->assertSame('reason', $actions['Batalkan booking']['reason']['name']);
         $this->assertSame('Pelanggan mendapat refund penuh Rp75.001.', $actions['Batalkan booking']['confirm']['message']);
-        $this->assertSame('accepted_half', $actions['Terima 50%']['fields']['decision']);
-        $this->assertSame(route('owner.refunds.decide', $refund->id), $actions['Terima 50%']['url']);
-        $this->assertStringContainsString('Rp37.500', $actions['Terima 50%']['confirm']['message']);
+        $this->assertSame('accepted_half', $actions['Kembalikan Rp37.500 (separuh)']['fields']['decision']);
+        $this->assertSame(route('owner.refunds.decide', $refund->id), $actions['Kembalikan Rp37.500 (separuh)']['url']);
+        $this->assertStringContainsString('Rp37.500', $actions['Kembalikan Rp37.500 (separuh)']['confirm']['message']);
         $this->actingAs(Tenant::factory()->create()->user)->getJson($panel)->assertNotFound();
     }
 

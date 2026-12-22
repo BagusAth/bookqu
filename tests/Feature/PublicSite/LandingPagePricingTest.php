@@ -36,7 +36,7 @@ class LandingPagePricingTest extends TestCase
         $response->assertSee(route('register', ['plan' => 'premium']), false);
 
         // Assert button labels
-        $response->assertSee('Mulai Gratis');
+        $response->assertSee('Mulai gratis');
         $response->assertSee('Pilih Basic+');
         $response->assertSee('Pilih Premium');
 
@@ -74,7 +74,7 @@ class LandingPagePricingTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee(route('admin.dashboard'));
-        $response->assertSee('Buka Dashboard Admin');
+        $response->assertSee('Buka dashboard admin');
         $response->assertDontSee('route(\'register\', [\'plan\' => \'premium\'])');
     }
 
@@ -89,7 +89,7 @@ class LandingPagePricingTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee(route('verification.notice'));
-        $response->assertSee('Verifikasi Email Anda');
+        $response->assertSee('Verifikasi email Anda');
     }
 
     public function test_verified_owner_with_active_subscription_sees_active_package_and_upgrade_links(): void
@@ -119,7 +119,7 @@ class LandingPagePricingTest extends TestCase
         $response->assertStatus(200);
 
         // Basic+ is the active plan
-        $response->assertSee('✓ Paket Aktif Anda');
+        $response->assertSee('Paket aktif Anda');
         $response->assertSee(route('owner.subscription'));
 
         // Premium is available for upgrade
@@ -205,7 +205,7 @@ class LandingPagePricingTest extends TestCase
         $response->assertStatus(200);
 
         // Pro is the active plan
-        $response->assertSee('✓ Paket Aktif Anda');
+        $response->assertSee('Paket aktif Anda');
 
         // Lower tiers should NOT say "Upgrade ke Basic"
         $response->assertDontSee('Upgrade ke Small');
@@ -251,7 +251,7 @@ class LandingPagePricingTest extends TestCase
 
         $response->assertStatus(200);
         // ADR-0016 permits one active membership; a session tenant ID cannot choose between ambiguous memberships.
-        $response->assertDontSee('✓ Paket Aktif Anda');
+        $response->assertDontSee('Paket aktif Anda');
         $this->get('/owner/bookings')->assertForbidden();
     }
 
@@ -302,15 +302,16 @@ class LandingPagePricingTest extends TestCase
         $response->assertSee(route('owner.checkout', $proPlan->id));
     }
 
-    public function test_mobile_segmented_tab_switcher_and_navbar_touch_target_rendered(): void
+    public function test_every_plan_is_shown_without_tabs_and_the_menu_button_is_large_enough(): void
     {
         $response = $this->get('/');
 
         $response->assertStatus(200);
 
-        // Assert mobile segmented switcher tabs exist
-        $response->assertSee('set-active-pricing');
-        $response->assertSee('activeMobileTab');
+        foreach (['basic', 'basic-plus', 'premium'] as $plan) {
+            $response->assertSee('data-plan="'.$plan.'"', false);
+        }
+        $response->assertDontSee('activeMobileTab');
 
         // Assert hamburger touch target minimum sizing class
         $response->assertSee('min-h-[44px]');

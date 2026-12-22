@@ -1,7 +1,7 @@
 <x-landing.layout>
     <x-landing.navbar />
 
-    <main>
+    <main id="konten">
         <x-landing.hero />
         <x-landing.features />
         <x-landing.pricing />

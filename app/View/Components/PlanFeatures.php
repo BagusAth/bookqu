@@ -19,7 +19,7 @@ class PlanFeatures extends Component
 
     public string $key;
 
-    public function __construct(public ?Plan $plan = null, public string $planKey = '')
+    public function __construct(public ?Plan $plan = null, public string $planKey = '', public ?int $short = null)
     {
         $this->key = strtolower(trim((string) ($plan->namapaket ?? $planKey)));
         $bookings = PlanCapability::limit($this->key, 'bookings', $plan);

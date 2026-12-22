@@ -19,21 +19,21 @@ html:not(.js-aos) [data-aos] {
    ========================================= */
 
 .ea-dialog[open] {
-    animation: ea-dialog-in 520ms var(--ea-ease) both;
+    animation: ea-dialog-in 200ms var(--ea-ease) both;
 }
 
 .ea-dialog[open]::backdrop {
     background: rgb(29 22 56 / 0.55);
     backdrop-filter: blur(4px);
-    animation: ea-backdrop-in 400ms ease-out both;
+    animation: ea-backdrop-in 200ms ease-out both;
 }
 
 .ea-dialog.is-closing {
-    animation: ea-dialog-out 260ms ease-in both;
+    animation: ea-dialog-out 150ms ease-in both;
 }
 
 .ea-dialog.is-closing::backdrop {
-    animation: ea-backdrop-out 260ms ease-in both;
+    animation: ea-backdrop-out 150ms ease-in both;
 }
 
 @keyframes ea-dialog-in {
@@ -63,7 +63,7 @@ html:not(.js-aos) [data-aos] {
 }
 
 .ea-dialog[open] .ea-dialog-icon {
-    animation: ea-check-pop 620ms var(--ea-ease) 160ms both;
+    animation: ea-check-pop 300ms var(--ea-ease) 80ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -39,7 +39,6 @@ final class GetPublicPlanCards
 
         $resolvePlanAction = function (string $planKey, string $defaultLabel) use ($user, $plans, $currentKey, $member, $isTrial) {
             $targetPlan = $plans->get($planKey);
-            $focusRingColor = 'focus:ring-[#4F46E5]';
 
             // 1. Guest (unauthenticated)
             if (! $user) {
@@ -48,7 +47,6 @@ final class GetPublicPlanCards
                     'label' => $defaultLabel,
                     'is_active_plan' => false,
                     'show_login' => true,
-                    'class' => "btn-paket w-full py-3.5 px-4 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm mt-auto focus:outline-none focus:ring-2 {$focusRingColor} text-center block",
                 ];
             }
 
@@ -56,10 +54,9 @@ final class GetPublicPlanCards
             if ($user->isAdmin()) {
                 return [
                     'url' => route('admin.dashboard'),
-                    'label' => 'Buka Dashboard Admin',
+                    'label' => 'Buka dashboard admin',
                     'is_active_plan' => false,
                     'show_login' => false,
-                    'class' => "btn-paket w-full py-3.5 px-4 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm mt-auto focus:outline-none focus:ring-2 {$focusRingColor} text-center block",
                 ];
             }
 
@@ -67,26 +64,23 @@ final class GetPublicPlanCards
             if ($user->isOwner() && ! $user->hasVerifiedEmail()) {
                 return [
                     'url' => route('verification.notice'),
-                    'label' => 'Verifikasi Email Anda',
+                    'label' => 'Verifikasi email Anda',
                     'is_active_plan' => false,
                     'show_login' => false,
-                    'class' => 'btn-paket w-full py-3.5 px-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 font-semibold text-sm mt-auto focus:outline-none focus:ring-2 focus:ring-amber-500 text-center block',
                 ];
             }
 
             if ($member !== null && ! TenantPermission::allowsRole((string) $member->role, 'subscription.manage')) {
-                return ['url' => route('owner.dashboard'), 'label' => 'Kembali ke bisnis', 'is_active_plan' => false, 'show_login' => false,
-                    'class' => 'btn-paket w-full py-3.5 px-4 rounded-xl border border-gray-200 text-gray-700 font-semibold text-center block'];
+                return ['url' => route('owner.dashboard'), 'label' => 'Kembali ke bisnis', 'is_active_plan' => false, 'show_login' => false];
             }
 
             // 4. Owner dengan paket ini sedang aktif
             if ($currentKey === $planKey && ! $isTrial) {
                 return [
                     'url' => route('owner.subscription'),
-                    'label' => '✓ Paket Aktif Anda',
+                    'label' => 'Paket aktif Anda',
                     'is_active_plan' => true,
                     'show_login' => false,
-                    'class' => 'btn-paket-current w-full py-3.5 px-4 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold text-sm mt-auto text-center block cursor-default shadow-xs',
                 ];
             }
 
@@ -102,7 +96,6 @@ final class GetPublicPlanCards
                     'label' => $label,
                     'is_active_plan' => false,
                     'show_login' => false,
-                    'class' => "btn-paket w-full py-3.5 px-4 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm mt-auto focus:outline-none focus:ring-2 {$focusRingColor} text-center block",
                 ];
             }
 
@@ -112,7 +105,6 @@ final class GetPublicPlanCards
                 'label' => $defaultLabel,
                 'is_active_plan' => false,
                 'show_login' => false,
-                'class' => "btn-paket w-full py-3.5 px-4 rounded-xl border border-gray-200 text-gray-700 font-semibold text-sm mt-auto focus:outline-none focus:ring-2 {$focusRingColor} text-center block",
             ];
         };
 
@@ -121,7 +113,7 @@ final class GetPublicPlanCards
             'label' => PlanCapability::label($key),
             'price' => $key === PlanCapability::BASIC ? 0 : (int) ($plans->get($key)->hargabulanan ?? 0),
             'recommended' => (bool) config('plans.'.$key.'.recommended', false),
-            'action' => $resolvePlanAction($key, $key === PlanCapability::BASIC ? 'Mulai Gratis' : 'Pilih '.PlanCapability::label($key)),
+            'action' => $resolvePlanAction($key, $key === PlanCapability::BASIC ? 'Mulai gratis' : 'Pilih '.PlanCapability::label($key)),
         ], PlanCapability::sold());
 
         return ['planCards' => $cards];

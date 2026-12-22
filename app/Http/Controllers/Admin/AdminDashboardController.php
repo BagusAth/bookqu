@@ -63,7 +63,7 @@ class AdminDashboardController extends Controller
         for ($i = 5; $i >= 0; $i--) {
             $awal = Carbon::now()->subMonths($i)->startOfMonth();
             $akhir = Carbon::now()->subMonths($i)->endOfMonth();
-            $labelBulan[] = $awal->format('M Y');
+            $labelBulan[] = $awal->translatedFormat('M');
             // scope-bypass: platform admin aggregates (role:admin route)
             $revenuePerBulan[] = round(Payment::withoutGlobalScopes()->where('tipe', 'subscription')
                 ->where('status', 'sukses')

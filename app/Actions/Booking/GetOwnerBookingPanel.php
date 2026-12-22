@@ -70,9 +70,7 @@ final class GetOwnerBookingPanel
             'payment' => [
                 'status' => self::badge('payment', $payment->status ?? 'Belum tercatat'),
                 'method' => PaymentMethodLabel::for($payment?->metode), 'amount' => $amount,
-                'breakdown' => isset($breakdown['base_subtotal']) ? [
-                    ['label' => 'Subtotal sesi', 'amount' => self::rupiah((float) $breakdown['base_subtotal'])],
-                ] : [],
+                'breakdown' => self::breakdownLines($breakdown),
                 // Only for the role that sees the balance; the panel shows the other roles the amount paid, as before.
                 'balance' => $payment && TenantPermission::allowsRole($member->role, 'payouts.manage') ? PaymentFeeLines::for($payment) : [],
                 'paid_at' => $payment?->balance_credited_at ? Carbon::parse($payment->balance_credited_at)->format('d/m/Y H:i') : null,
@@ -181,13 +179,14 @@ final class GetOwnerBookingPanel
         }
 
         if ($request?->status === RefundRequestState::Open && $allowed('refunds.decide')) {
-            foreach (['accepted_full' => 'Terima 100%', 'accepted_half' => 'Terima 50%', 'rejected' => 'Tolak refund'] as $decision => $label) {
+            foreach (['accepted_full', 'accepted_half', 'rejected'] as $decision) {
                 $refundAmount = RefundRequestState::from($decision)->amount((float) $payment?->jumlah);
+                $label = $refundAmount === null ? 'Tolak refund' : 'Kembalikan '.self::rupiah($refundAmount).($decision === 'accepted_half' ? ' (separuh)' : '');
                 $actions[] = [
                     'label' => $label, 'url' => route('owner.refunds.decide', $request->id), 'method' => 'PATCH',
-                    'fields' => ['decision' => $decision],
+                    'fields' => ['decision' => $decision], 'group' => 'refund', 'primary' => $decision === 'accepted_full', 'wide' => true,
                     'reason' => $decision === 'rejected' ? ['name' => 'reason', 'label' => 'Alasan penolakan'] : null,
-                    'confirm' => ['title' => $label.'?', 'message' => $refundAmount === null
+                    'confirm' => ['title' => $label.'?', 'button' => $refundAmount === null ? 'Tolak' : 'Kembalikan', 'message' => $refundAmount === null
                         ? 'Booking tetap berlaku.'
                         : 'Booking dibatalkan. Admin akan memproses refund '.self::rupiah($refundAmount).'.'.self::feeNote($payment)],
                 ];
@@ -223,7 +222,11 @@ final class GetOwnerBookingPanel
             $query->where('id', $tenant->iduser)->orWhereIn('id', TenantMember::where('idtenant', $tenant->id)->select('iduser'));
         })->pluck('namalengkap', 'id');
 
-        return collect($logs)->sortBy('created_at')->map(function (BookingLog $log) use ($names): array {
+        // Opening the link again and again is one line in the history: the last time before anything else happened.
+        $entries = collect($logs)->sortBy('created_at')->values();
+        $entries = $entries->reject(fn (BookingLog $log, int $index): bool => $log->event === 'viewed' && $entries->get($index + 1)?->event === 'viewed');
+
+        return $entries->map(function (BookingLog $log) use ($names): array {
             $metadata = $log->getAttribute('metadata');
             $role = $metadata['actor_role'] ?? null;
             $actor = match ($role) {
@@ -231,7 +234,7 @@ final class GetOwnerBookingPanel
                 default => ($names[$metadata['actor_iduser'] ?? 0] ?? 'Anggota tim').' ('.ucfirst((string) $role).')',
             };
 
-            $description = $log->description ?? $log->event_label;
+            $description = $log->event === 'viewed' ? 'Link booking dibuka.' : ($log->description ?? $log->event_label);
             if ($log->event === 'rescheduled' && ($metadata['role'] ?? null) === 'owner' && array_key_exists('reason', $metadata)) {
                 $description = 'Jadwal diubah oleh '.$actor.'. Alasan: '.($metadata['reason'] ?? '—');
             }
@@ -242,6 +245,33 @@ final class GetOwnerBookingPanel
 
             return ['at' => $log->created_at->timezone('Asia/Jakarta')->format('d/m/Y H:i'), 'text' => $description, 'actor' => $actor];
         })->values()->all();
+    }
+
+    /**
+     * What the customer paid for, line by line: the sessions, each add-on and the discount.
+     *
+     * @param  array<string, mixed>|null  $breakdown  the stored price breakdown of the payment
+     * @return list<array{label: string, amount: string}>
+     */
+    private static function breakdownLines(?array $breakdown): array
+    {
+        if (! isset($breakdown['base_subtotal'])) {
+            return [];
+        }
+
+        $subtotal = (float) $breakdown['base_subtotal'];
+        $lines = [['label' => 'Subtotal sesi', 'amount' => self::rupiah($subtotal)]];
+        foreach ((array) ($breakdown['add_ons'] ?? []) as $addOn) {
+            $quantity = (int) ($addOn['quantity'] ?? 1);
+            $subtotal += (float) ($addOn['amount'] ?? 0);
+            $lines[] = ['label' => ($addOn['name'] ?? 'Tambahan').($quantity > 1 ? ' × '.$quantity : ''), 'amount' => self::rupiah((float) ($addOn['amount'] ?? 0))];
+        }
+        $discount = $subtotal - (float) ($breakdown['total'] ?? $subtotal);
+        if ($discount > 0) {
+            $lines[] = ['label' => 'Potongan promo', 'amount' => '−'.self::rupiah($discount)];
+        }
+
+        return $lines;
     }
 
     /** @return array{label: string, tone: string} */

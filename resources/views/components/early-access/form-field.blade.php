@@ -20,7 +20,7 @@
 @endphp
 
 <div class="grid gap-1.5" @if ($animation) data-aos="{{ $animation }}" data-aos-delay="{{ $animationDelay }}" @endif>
-    <label for="{{ $inputId }}" class="text-sm font-semibold text-bq-ink">
+    <label for="{{ $inputId }}" class="bq-label">
         {{ $label }}<span class="text-bq-danger" aria-hidden="true">*</span>
     </label>
     <input
@@ -33,16 +33,12 @@
         aria-required="true"
         @if ($error) aria-invalid="true" @endif
         @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
-        {{ $attributes->class([
-            'w-full rounded-xl border bg-white px-4 py-3 text-base text-bq-ink placeholder:text-bq-text-muted/70 focus:outline-none focus:ring-2 focus:ring-bq-primary/30',
-            'border-bq-danger' => $error,
-            'border-bq-primary/40 focus:border-bq-primary' => ! $error,
-        ]) }}
+        {{ $attributes->class('bq-input min-h-13 w-full') }}
     >
     @if ($hint)
-        <p id="{{ $inputId }}-hint" class="text-sm text-bq-text-muted">{{ $hint }}</p>
+        <p id="{{ $inputId }}-hint" class="bq-hint">{{ $hint }}</p>
     @endif
     @if ($error)
-        <p id="{{ $inputId }}-error" class="text-sm font-medium text-bq-danger">{{ $error }}</p>
+        <p id="{{ $inputId }}-error" class="text-bq-small font-semibold text-bq-danger">{{ $error }}</p>
     @endif
 </div>

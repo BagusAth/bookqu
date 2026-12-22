@@ -42,31 +42,14 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     {{ $head ?? '' }}
-
-    <style>
-        @keyframes float-slow {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-8px); }
-        }
-        @keyframes fade-up {
-            0% { opacity: 0; transform: translateY(16px); }
-            100% { opacity: 1; transform: translateY(0); }
-        }
-    </style>
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased overflow-x-clip" style="font-family: 'Plus Jakarta Sans', sans-serif;">
-    <div class="relative">
-        <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            <div class="absolute -top-24 right-0 h-80 w-80 rounded-full bg-indigo-200/40 blur-3xl"></div>
-            <div class="absolute top-64 -left-16 h-72 w-72 rounded-full bg-indigo-100/40 blur-3xl"></div>
-        </div>
-
-        {{ $slot }}
-    </div>
+<body class="overflow-x-clip bg-bq-background font-owner text-bq-ink antialiased">
+    <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-bq-control focus:bg-bq-surface focus:px-4 focus:py-3 focus:font-bold">Langsung ke isi</a>
+    {{ $slot }}
 </body>
 </html>

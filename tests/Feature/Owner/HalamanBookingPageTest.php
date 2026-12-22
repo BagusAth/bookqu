@@ -186,7 +186,7 @@ class HalamanBookingPageTest extends TestCase
         auth()->logout();
         $this->get('/studio-cahaya')
             ->assertOk()
-            ->assertSee('--bq-primary: #0F766E', false)
+            ->assertSee('--sf-primary: #0F766E', false)
             ->assertSee('family=Poppins', false)
             ->assertSee('9999px', false)
             ->assertSee(Storage::url($logo->file_path), false)

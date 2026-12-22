@@ -5,7 +5,7 @@
 @php
     $adminNavigation = [
         ['label' => 'Ringkasan', 'href' => route('admin.dashboard'), 'icon' => 'dashboard', 'active' => request()->routeIs('admin.dashboard')],
-        ['label' => 'Withdraw', 'href' => route('admin.payouts'), 'icon' => 'wallet', 'active' => request()->routeIs('admin.payouts*')],
+        ['label' => 'Pencairan', 'href' => route('admin.payouts'), 'icon' => 'wallet', 'active' => request()->routeIs('admin.payouts*')],
         ['label' => 'Refund', 'href' => route('admin.refunds'), 'icon' => 'card', 'active' => request()->routeIs('admin.refunds*')],
         ['label' => 'Early access', 'href' => route('admin.early-access'), 'icon' => 'user', 'active' => request()->routeIs('admin.early-access')],
         ['label' => 'Kode uji coba', 'href' => route('admin.trial-codes'), 'icon' => 'tag', 'active' => request()->routeIs('admin.trial-codes*')],
@@ -25,49 +25,32 @@
     <link rel="icon" type="image/png" href="{{ asset('logo_icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bq-owner bg-bq-background font-owner text-bq-text antialiased">
-    <header class="border-b border-bq-border bg-bq-surface">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-6">
-            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2">
-                <img src="{{ asset('logo_icon.png') }}" alt="" class="size-7">
-                <span class="font-semibold text-bq-ink">BookQu</span>
-                <x-ui.badge tone="brand">Admin platform</x-ui.badge>
+    <header class="bg-bq-primary text-white">
+        <div class="mx-auto flex max-w-[1200px] items-center gap-x-6 px-4 pt-3 md:px-6 xl:h-[76px] xl:pt-0">
+            <a href="{{ route('admin.dashboard') }}" class="flex min-h-11 shrink-0 items-center gap-2.5 rounded-bq-control font-bold focus-visible:outline-white">
+                <span class="grid size-10 place-items-center rounded-bq-control bg-white"><img src="{{ asset('logo_icon.png') }}" alt="" class="size-7"></span>
+                <span>BookQu <span class="block text-bq-small font-medium text-white/85">Admin platform</span></span>
             </a>
-
-            <nav aria-label="Navigasi admin" class="order-last -mx-1 flex w-full gap-1 overflow-x-auto xl:order-none xl:w-auto xl:min-w-0 xl:flex-1 [scrollbar-width:none]">
-                @foreach ($adminNavigation as $item)
-                    <a
-                        href="{{ $item['href'] }}"
-                        @if ($item['active']) aria-current="page" @endif
-                        @class([
-                            'flex h-9 shrink-0 items-center gap-2 rounded-bq-control px-2.5 text-bq-body',
-                            'bg-bq-sidebar-active font-semibold text-bq-sidebar-active-text' => $item['active'],
-                            'font-medium text-bq-text-muted hover:bg-bq-background hover:text-bq-text' => ! $item['active'],
-                        ])
-                    >
-                        <x-owner.icon :name="$item['icon']" class="size-4 shrink-0" />
-                        {{ $item['label'] }}
-                    </a>
-                @endforeach
-            </nav>
-
+            <div class="hidden min-w-0 flex-1 xl:block">@include('layouts.partials.admin-navigation')</div>
             <form method="POST" action="{{ route('logout') }}" class="ml-auto">
                 @csrf
-                <x-ui.button type="submit" variant="ghost" size="sm" icon="logout">Keluar</x-ui.button>
+                <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-bq-control px-3 text-bq-body font-semibold text-white hover:bg-white/10 focus-visible:outline-white"><x-owner.icon name="logout" class="size-5" />Keluar</button>
             </form>
         </div>
+        <div class="px-4 pb-3 pt-2 md:px-6 xl:hidden">@include('layouts.partials.admin-navigation')</div>
     </header>
 
-    <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-6 md:py-8">
+    <main class="mx-auto max-w-[1200px] grid grid-cols-[minmax(0,1fr)] gap-5 px-3 pt-4 pb-10 md:px-6 md:py-8">
         @if (session('sukses'))
-            <x-ui.banner :title="session('sukses')" icon="check" />
+            <x-ui.banner tone="success" class="max-md:mb-4" :title="session('sukses')" />
         @endif
         @if ($errors->any())
-            <x-ui.banner tone="danger" title="Permintaan belum diproses" :description="$errors->first()" />
+            <x-ui.banner tone="danger" class="max-md:mb-4" title="Permintaan belum diproses" :description="$errors->first()" />
         @endif
 
         @yield('content')

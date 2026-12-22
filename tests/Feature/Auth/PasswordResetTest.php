@@ -22,7 +22,7 @@ class PasswordResetTest extends TestCase
         $response = $this->get('/forgot-password');
 
         $response->assertStatus(200);
-        $response->assertSee('Lupa Password');
+        $response->assertSee('Lupa kata sandi?');
     }
 
     public function test_reset_password_link_can_be_requested(): void
@@ -68,7 +68,7 @@ class PasswordResetTest extends TestCase
         $response = $this->get('/reset-password/'.$token.'?email='.urlencode($user->email));
 
         $response->assertStatus(200);
-        $response->assertSee('Atur Ulang Password');
+        $response->assertSee('Buat kata sandi baru');
         $response->assertSee($token);
         $response->assertSee($user->email);
     }
@@ -227,7 +227,7 @@ class PasswordResetTest extends TestCase
         $response = $this->get('/reset-password/sample-token-without-email');
 
         $response->assertStatus(200);
-        $response->assertSee('Atur Ulang Password');
+        $response->assertSee('Buat kata sandi baru');
         $response->assertSee('sample-token-without-email');
     }
 
