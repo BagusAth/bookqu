@@ -57,6 +57,196 @@ Owner sudah bisa memilih bentuk tombol (pil, membulat, kotak), gaya kartu (teran
 
 *Jawaban Product Lead:* Disetujui sesuai usulan (dikonfirmasi lewat Tech Lead, 21 Nov 2026).
 
+### D-032 · Paket langganan baru: Basic gratis, Basic+, dan Premium
+
+*Status:* Dijawab Product Lead, menunggu dicatat Tech Lead · *Diajukan:* 8 Des 2026 · *Dijawab:* 15 Des 2026 · *Menahan rilis:* ya (harga dan isi paket tampil di halaman utama, pendaftaran, dan checkout)
+
+*Masalah*
+Paket sekarang mengikuti D-017: Small Rp149.000, Medium Rp299.000, dan Pro Rp499.000 per bulan, semuanya berbayar setelah trial 7 hari. Saat langganan habis, bisnis tidak menerima booking baru (D-002). Product Lead menyusun struktur freemium baru di RAB BookQu (tab "Paket & Fitur", 7 Des 2026). Struktur ini menggantikan D-017, mengubah sebagian D-002, dan memuat beberapa fitur yang belum ada di BookQu. Dasar: temuan SUB-1 sampai SUB-7 audit 7 Des 2026.
+
+*Usulan keputusan*
+1. Ada tiga paket: **Basic** gratis, **Basic+** Rp149.000 per bulan, dan **Premium** Rp349.000 per bulan. Paket ini menggantikan Small, Medium, Pro, dan D-017.
+2. Batas per paket:
+
+   | Batas | Basic | Basic+ | Premium |
+   |---|---|---|---|
+   | Booking per bulan | 50 | tanpa batas | tanpa batas |
+   | Layanan | 5 | tanpa batas | tanpa batas |
+   | Staf | 1 | sampai 3 | sampai 10 |
+   | Lokasi | 1 | 1 | multi-cabang |
+
+3. Semua paket mendapat:
+   - sistem booking dengan kalender dan slot otomatis, dan halaman booking pelanggan;
+   - pembayaran online lewat SingaPay; customer membayar penuh atau DP sesuai pengaturan owner;
+   - tandai "Lunas" secara manual untuk pembayaran tunai atau transfer langsung;
+   - invoice atau bukti bayar otomatis;
+   - logo, warna merek, dan foto sampul di halaman booking (identitas merek, jawaban n);
+   - notifikasi email;
+   - tombol "Kirim pengingat" yang membuka WhatsApp milik owner sendiri (wa.me, dikirim manual).
+4. Basic: halaman booking menampilkan badge "Dibuat dengan BookQu", dashboard dasar (booking hari ini), bantuan lewat panduan dan FAQ.
+5. Basic+ mendapat semua isi Basic, ditambah:
+   - halaman booking tanpa badge
+   - pelanggan bisa memilih barber
+   - dashboard lengkap
+   - laporan jam ramai dan pelanggan setia
+   - ekspor Excel/CSV
+   - CRM (riwayat dan catatan pelanggan)
+   - promo dan voucher
+   - Kasir, maksimal 2 akun (poin 13)
+   - Google Calendar, Google Analytics, dan Meta Pixel (jawaban n)
+   - bantuan lewat WhatsApp
+6. Premium mendapat semua isi Basic+, ditambah:
+   - domain sendiri
+   - multi-cabang
+   - dashboard lanjutan
+   - laporan per staf dan per cabang
+   - Kasir dan Manajer tanpa batas jumlah akun (poin 13)
+   - landing page builder, white-label, dan automation
+   - bantuan WhatsApp prioritas
+   - pesan promo WhatsApp sebagai add-on berbayar terpisah (sekitar Rp650 per pesan, sudah termasuk PPN)
+7. Reminder WhatsApp otomatis (Basic+ 100 pesan per bulan, Premium 300 pesan per bulan, top-up Rp50.000 per 100 pesan) ditampilkan sebagai "Segera hadir". Fitur ini tidak dipasarkan sebagai fitur aktif sampai integrasinya ada. D-021 tetap berlaku untuk integrasi WhatsApp.
+8. **Pembayaran dan biaya** (jawaban b):
+   - Customer membayar sesuai harga layanan, tanpa biaya tambahan. Biaya tidak boleh dibebankan ke customer, karena aturan Bank Indonesia melarang biaya QRIS ditarik dari konsumen.
+   - Biaya SingaPay (0,7%, jawaban r) dan platform fee BookQu dipotong dari dana yang diterima owner. Rincian potongan tampil di dashboard owner.
+   - Platform fee per transaksi online: Basic Rp1.000. Basic+ dan Premium tanpa platform fee.
+   - Pembayaran langganan: biaya SingaPay ditanggung owner dan ditambahkan ke tagihan langganan.
+9. **Batas staf** (jawaban d):
+   - Batas staf (Basic 1, Basic+ 3, Premium 10) menghitung staf aktif yang bisa dibooking, yaitu staf yang punya jadwal dan bisa dipilih customer.
+   - Akun owner tidak dihitung, kecuali owner juga terdaftar sebagai staf yang bisa dibooking.
+   - Staf yang dinonaktifkan atau diarsipkan tidak dihitung.
+   - Akun yang tidak bisa dibooking (misalnya kasir) tidak dihitung. Akun seperti ini hanya tersedia di Basic+ dan Premium.
+10. **Fitur yang sudah ada tetapi tidak disebut di tabel** (jawaban g) dibagi dengan aturan ini:
+    - fitur inti alur booking (customer membuat, mengubah, atau membatalkan booking; owner melihat jadwal; pembayaran online) masuk semua paket;
+    - fitur operasional dan pengelolaan bisnis (laporan, data pelanggan, pengaturan per staf) masuk Basic+;
+    - fitur skala, branding, dan otomasi (multi-cabang, kustomisasi tampilan, integrasi) masuk Premium;
+    - kalau ragu, masuk Basic+;
+    - pengecualian (jawaban n): fitur yang berkaitan dengan identitas merek bisnis tetap tersedia di semua paket.
+
+    Pemetaan fitur yang sudah ada. Jawaban n mengoreksi baris tampilan dan integrasi; baris lain tidak dikoreksi Product Lead:
+
+    | Fitur yang sudah ada | Paket sekarang | Paket baru |
+    |---|---|---|
+    | Kapasitas per slot, walk-in, tidak datang, kebijakan booking, slot otomatis | semua | semua |
+    | Link, QR, dan materi promosi (D-010) | semua | semua |
+    | Ulasan pelanggan | semua | Basic+ (ragu) |
+    | Selesai otomatis, tandai selesai sekaligus, ringkasan mingguan email (D-026) | semua | Basic+ (ragu: bisa juga dianggap otomasi Premium) |
+    | Logo, warna merek, dan foto sampul (D-009) | semua | semua (identitas merek) |
+    | Menghilangkan badge "Dibuat dengan BookQu" | — | Basic+ |
+    | Template tampilan, bentuk tombol, gaya kartu, dan huruf (D-028) | semua | semua (jawaban s) |
+    | Domain sendiri dan landing page builder (D-005) | Pro | Premium |
+    | Google Calendar, Google Analytics, Meta Pixel (D-019) | semua | Basic+ |
+    | Add-on layanan (D-015) | Medium ke atas | Basic+ |
+    | Laporan dan ekspor | Medium ke atas | Basic+ |
+    | Unit (D-012) | Pro | Basic+ (ragu) |
+    | Landing page dan domain sendiri (D-005) | Pro | Premium |
+    | API dan webhook | Pro | Premium |
+
+11. **Akun baru** (jawaban h):
+    - Selama periode early access, akun yang mendaftar lewat halaman early access langsung mendapat Premium gratis 30 hari, tanpa kartu kredit. Setelah 30 hari berlaku poin 12.
+    - Selama trial, kuota reminder WhatsApp dibatasi 50 pesan. Kalau habis, owner bisa membeli top-up. Ini berlaku setelah reminder WhatsApp otomatis tersedia (poin 7).
+    - Setelah early access ditutup, akun baru mulai di Basic. Trial hanya bisa didapat lewat kode promo dari tim.
+12. **Saat paket berbayar atau trial berakhir** (jawaban i):
+    - Pengingat dikirim H-7, H-3, dan H-1 lewat email dan banner di dashboard. Isinya: tanggal berakhir, fitur yang akan nonaktif, jaminan bahwa semua data tetap aman, dan tombol untuk memilih Basic+ atau Premium.
+    - Saat berakhir, akun otomatis turun ke Basic. Semua fitur di luar Basic dinonaktifkan, tidak dihapus, dan semua data tetap tersimpan:
+      - booking yang sudah terjadwal tetap berlaku;
+      - hanya 1 staf yang tetap aktif (dipilih owner), staf lain dinonaktifkan;
+      - booking baru dibatasi 50 per bulan, badge "Dibuat dengan BookQu" muncul lagi, dan platform fee Rp1.000 berlaku untuk transaksi online;
+      - laporan, CRM, ekspor, promo, dan pengaturan Premium (multi-cabang, kustomisasi) terkunci dengan isinya tetap tersimpan, dan cabang selain cabang utama menjadi read-only;
+      - reminder WhatsApp otomatis berhenti, sedangkan top-up yang sudah dibeli tetap tersimpan.
+    - Saat owner upgrade lagi, semua fitur, staf, dan pengaturan aktif kembali persis seperti sebelumnya.
+
+13. **Peran per paket** (jawaban e):
+    - Basic: hanya Owner. Owner bisa sekaligus menjadi 1 staf yang bisa dibooking.
+    - Basic+: Owner, Staf (bisa dibooking, maksimal 3), dan Kasir (maksimal 2 akun). Kasir tidak bisa dibooking dan tidak dihitung dalam batas staf.
+    - Premium: Owner, Staf (maksimal 10), Kasir, dan Manajer, tanpa batas jumlah akun Kasir dan Manajer. Begitu multi-cabang rilis, akses Manajer bisa dibatasi per cabang.
+    - Alasan: Kasir dibutuhkan barbershop 1 lokasi yang ramai, sedangkan Manajer baru berguna kalau staf atau cabangnya banyak.
+14. **Rilis pertama atau "Segera hadir"** (jawaban f): fitur tidak dipasarkan sebagai aktif sebelum benar-benar rilis. Fitur yang belum ada diberi label "Segera hadir" di halaman harga dan di aplikasi.
+
+    | Fitur | Status | Alasan |
+    |---|---|---|
+    | Customer memilih staf/barber | Rilis pertama | Inti masalah di lapangan (booking ke barber tertentu), dan pembeda utama Basic+ |
+    | Badge "Dibuat dengan BookQu" | Rilis pertama | Sederhana dibuat, dan menjadi pembeda Basic dengan paket berbayar |
+    | Kode promo untuk trial | Rilis pertama, tanpa tampilan publik | Cukup dari panel admin internal |
+    | DP | Segera hadir (rilis kedua) | Pembayaran penuh lewat SingaPay sudah cukup untuk rilis pertama |
+    | Multi-cabang | Segera hadir | Paling rumit, dan belum ada pelanggan multi-cabang |
+    | White-label | Segera hadir | Prioritas rendah |
+    | Automation | Segera hadir | Lihat definisi di bawah |
+
+    "Automation" (Premium) berisi aturan siap pakai dengan template yang sudah disediakan, bukan workflow builder bebas:
+    - konfirmasi booking otomatis;
+    - pengingat follow-up setelah kunjungan, misalnya "Sudah 4 minggu, waktunya potong lagi" ke pelanggan setia;
+    - pembatalan otomatis untuk booking yang DP-nya tidak dibayar dalam batas waktu;
+    - pesan promo terjadwal, misalnya ucapan ulang tahun pelanggan.
+
+    Karena multi-cabang, white-label, automation, DP, dan reminder WhatsApp otomatis belum ada, Premium di rilis pertama tetap harus bernilai nyata. Minimal Premium sudah mencakup batas 10 staf, peran Manajer, laporan per staf, domain sendiri, dan landing page builder. Template dan pengaturan tampilan tetap di semua paket (jawaban s), jadi tidak menjadi bagian nilai Premium. Tanpa itu, trial Premium early access akan terasa kosong.
+15. **Pelanggan Small, Medium, dan Pro yang sudah ada** (jawaban j): semua dipindahkan otomatis. Tidak ada fitur yang hilang, dan tidak ada yang membayar lebih mahal dari sekarang.
+
+    | Paket lama | Pindah ke | Harga |
+    |---|---|---|
+    | Small (Rp149.000) | Basic+ | Rp149.000, sama dengan sekarang |
+    | Medium (Rp299.000) | Premium | Rp299.000 dikunci 12 bulan, lalu Rp349.000 |
+    | Pro (Rp499.000) | Premium | Rp349.000, langsung lebih murah |
+
+    - Pelanggan lama yang sudah punya staf melebihi batas paket barunya tetap bisa memakai semua stafnya. Batas hanya berlaku untuk penambahan staf baru.
+    - Pemberitahuan dikirim 30 hari sebelum perubahan. Pelanggan tidak perlu melakukan apa pun.
+    - Alasan: pelanggan awal adalah aset paling berharga. Menaikkan harga atau mengurangi fitur mereka berisiko kehilangan testimoni pertama.
+16. **Batas 50 booking di Basic** (jawaban k):
+    - Yang dihitung adalah booking yang dibuat customer lewat halaman booking dan berstatus terkonfirmasi atau selesai. Booking yang dibatalkan tidak dihitung.
+    - Walk-in dan booking yang diinput manual oleh owner di dashboard tidak dihitung dan tidak dibatasi. Owner didorong mencatat semua pelanggannya di BookQu.
+    - Saat batas tercapai, halaman booking tidak ditutup total. Halaman menampilkan pesan "Booking online bulan ini sudah penuh" dengan tombol Chat via WhatsApp (wa.me ke nomor bisnis).
+    - Booking yang sudah terjadwal tetap berlaku.
+    - Owner mendapat notifikasi saat kuota mencapai 40 (80%) dan saat habis, masing-masing dengan ajakan upgrade ke Basic+.
+    - Kuota direset setiap tanggal 1 pukul 00.00 WIB.
+17. **DP** (jawaban l; rilis kedua, lihat poin 14):
+    - Owner memilih satu mode di pengaturan bisnis: persentase 10–100% dari harga layanan, atau nominal tetap (misalnya Rp10.000 atau Rp20.000), paling besar sebesar harga layanan.
+    - Pengaturan berlaku untuk semua layanan. Pengaturan per layanan menyusul.
+    - Sisa pembayaran dibayar di tempat (tunai, transfer, atau QRIS milik bisnis), lalu owner menandai booking "Lunas".
+    - DP dihitung sebagai satu transaksi online, jadi platform fee Basic Rp1.000 berlaku sekali. Sisa pembayaran di tempat tidak kena biaya.
+    - Saat pembatalan, DP mengikuti D-001 tanpa aturan khusus (jawaban q):
+      - customer hanya bisa mengajukan refund DP bila owner menyalakan refund, sebelum batas waktu di Kebijakan Booking, dan owner memutuskan 100%, 50%, atau tolak;
+      - bila refund nonaktif, batas waktu sudah lewat, atau customer tidak datang, DP tetap menjadi milik owner;
+      - bisnis yang membatalkan: DP selalu dikembalikan penuh.
+18. **Biaya saat refund** (jawaban m): customer selalu menerima kembali 100% dari yang dibayarkan. Biaya ditanggung pihak yang menyebabkan pembatalan.
+
+    | Penyebab refund | Biaya SingaPay | Platform fee (Basic) |
+    |---|---|---|
+    | Bisnis membatalkan | Ditanggung owner | Tidak dikembalikan ke owner |
+    | Customer membatalkan sesuai D-001 | Ditanggung owner | Tidak dikembalikan ke owner |
+    | Kesalahan sistem BookQu (booking ganda, error pembayaran) | Ditanggung BookQu | Dikembalikan ke owner |
+
+    Biaya refund dipotong dari saldo owner di BookQu. Refund tetap ditransfer manual oleh admin platform dari rekening platform (FR-REFUND-007), karena dukungan refund QRIS lewat API SingaPay belum dikonfirmasi. Refund lewat API bisa diajukan lagi bila SingaPay mendukungnya.
+19. **Early access** (jawaban o):
+    - Early access ditutup otomatis pada **31 Januari 2027 pukul 23.59 WIB** (jawaban p). Tanggal dan jam diatur di panel admin, lalu diumumkan di halaman early access dan Instagram. Hanya Product Lead yang bisa mengubah tanggal itu atau menutup lebih awal.
+    - Yang berhak atas Premium gratis 30 hari adalah email yang terdaftar early access sebelum tanggal tutup, bukan berdasarkan tanggal pembuatan akun.
+    - Pendaftar punya 14 hari setelah undangan aktivasi dikirim untuk membuat akun. Selama masih dalam 14 hari itu, trial Premium tetap berlaku walaupun akun dibuat setelah early access ditutup.
+    - Masa 30 hari dihitung sejak akun dibuat, bukan sejak mendaftar early access.
+    - Lewat dari 14 hari, akun mulai di Basic. Tim tetap bisa memberi trial lewat kode promo.
+
+*Mengubah keputusan lain bila disetujui*
+- D-001: tidak berubah. DP mengikuti aturan refund D-001 (poin 17), ditambah pembagian biaya refund (poin 18).
+- D-002: langganan yang habis tidak lagi menghentikan booking baru, tetapi turun ke Basic. Pengingat menjadi H-7, H-3, dan H-1 (sebelumnya 3 hari, 1 hari, dan saat habis). Satu kali trial per akun tetap berlaku.
+- D-009 dan D-028: logo, warna merek, foto sampul, template tampilan, bentuk tombol, gaya kartu, dan huruf tetap di semua paket.
+- D-011: muncul konsep "staf yang bisa dibooking" (punya jadwal dan bisa dipilih customer), terpisah dari akun tim. Manajer hanya di Premium, Kasir mulai Basic+.
+- D-017 (dan tabel paket di `docs/product.md` §7): digantikan seluruhnya.
+- D-019: Google Calendar, Google Analytics, dan Meta Pixel pindah dari semua paket ke Basic+.
+- D-021: uang muka (DP), yang sebelumnya ditunda setelah rilis, dijadwalkan di rilis kedua.
+- D-026: selesai otomatis, tandai selesai sekaligus, dan ringkasan mingguan pindah ke Basic+ (poin 10).
+- D-030: pendaftar early access mendapat Premium 30 hari lewat sistem (poin 11 dan 19).
+- *Untuk diketahui, 1 Nov 2026:* biaya 0% untuk uang booking diganti dengan potongan biaya SingaPay dan platform fee (poin 8). Tombol "Tandai Lunas" kembali ada untuk pembayaran tunai atau transfer langsung. Booking yang masih menunggu pembayaran online tetap tidak boleh ditandai lunas, supaya customer tidak membayar dua kali.
+
+*Yang perlu dijawab atau dikonfirmasi sebelum dikerjakan*
+
+Semua pertanyaan sudah dijawab Product Lead. a sampai o dijawab pada 8 dan 11 Des 2026 (poin 1 sampai 19). p sampai s dijawab pada 15 Des 2026:
+
+p. ~~**Tanggal tutup early access.**~~ 31 Januari 2027 pukul 23.59 WIB (poin 19).
+q. ~~**DP dan D-001.**~~ DP mengikuti D-001 (poin 17).
+r. ~~**Konfirmasi ke SingaPay.**~~ Tarif SingaPay 0,7% (poin 8). Dukungan refund QRIS lewat API belum dikonfirmasi, jadi refund tetap manual oleh admin platform (poin 18).
+s. ~~**Kustomisasi tampilan lanjutan di Premium.**~~ Template tampilan, bentuk tombol, gaya kartu, dan huruf tetap di semua paket. Alasannya: fitur ini sudah dipakai pengguna, mengambilnya kembali terasa seperti hukuman, dan halaman Basic yang jelek ikut merusak citra BookQu karena memuat badge "Dibuat dengan BookQu".
+
+*Setelah disetujui:* Tech Lead membuat work item heavy lane, lalu memperbarui tabel paket di `docs/product.md` §7. Ruang lingkupnya: tabel `plans`, aturan langganan dan EntitlementRules, aktivasi Basic tanpa pembayaran, turun ke Basic, staf yang bisa dibooking, potongan biaya, kuota booking, migrasi pelanggan lama, trial early access, kode promo, dan halaman harga.
+
+*Jawaban Product Lead:* semua poin dijawab melalui developer: a, b, c, d, g, h, dan i pada 8 Des 2026; e, f, j, k, l, m, n, dan o pada 11 Des 2026; p, q, r, dan s pada 15 Des 2026. Jawabannya tertulis di poin 1 sampai 19. Tech Lead mencatat keputusan akhirnya dan membuat work item.
+
 ---
 
 ## Untuk diketahui (tidak perlu keputusan)
