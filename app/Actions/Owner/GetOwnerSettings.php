@@ -12,10 +12,12 @@ use App\Domain\Booking\BookingRules;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Subscription\EntitlementRules;
 use App\Infrastructure\Integrations\GoogleCalendar;
+use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Policies\TenantResourcePolicy;
 use App\Support\CustomerBookingRoutes;
+use Illuminate\Support\Facades\DB;
 
 final class GetOwnerSettings
 {
@@ -38,8 +40,12 @@ final class GetOwnerSettings
         $showApi = $canManageIntegrations && ModuleRelease::state('api') === 'released'
             && EntitlementRules::canAccessFeature($subscription, 'api')['allowed'];
 
-        if ($showIntegrations || $showApi) {
+        // A tab above the plan stays visible and holds the offer; its content is only read when the plan allows it.
+        if ($canManageIntegrations && ModuleRelease::state('integrations') === 'released') {
             $tabs['integrasi'] = 'Integrasi';
+        }
+        if ($canManageIntegrations && ModuleRelease::state('api') === 'released') {
+            $tabs['api'] = 'API';
         }
         $tabs['account'] = 'Akun';
         if ($canManageTeam && ModuleRelease::state('team') === 'released') {
@@ -49,9 +55,8 @@ final class GetOwnerSettings
             abort_unless($canManageTeam, 403);
             abort_unless(isset($tabs['tim']), 404);
         }
-        if ($requestedTab === 'integrasi') {
-            abort_unless($canManageIntegrations, 403);
-            abort_unless(isset($tabs['integrasi']), 403);
+        if (in_array($requestedTab, ['integrasi', 'api'], true)) {
+            abort_unless(isset($tabs[$requestedTab]), 403);
         }
         $tab = isset($tabs[$requestedTab]) ? $requestedTab : array_key_first($tabs);
         $storefrontUrl = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
@@ -66,10 +71,11 @@ final class GetOwnerSettings
             'auto_complete_bookings' => (bool) ($tenant->auto_complete_bookings ?? true),
         ];
         $notificationEvents = [
-            'new_booking' => 'Booking baru', 'payment_success' => 'Pembayaran berhasil',
-            'cancellation' => 'Pembatalan', 'reschedule' => 'Pindah jadwal',
-            'refund_request' => 'Pengajuan refund', 'new_review' => 'Ulasan baru',
-            'payout_status' => 'Status pencairan', 'plan_status' => 'Status paket', 'weekly_summary' => 'Ringkasan mingguan (Senin pagi)',
+            'new_booking' => ['Booking baru', null], 'payment_success' => ['Pembayaran berhasil', null],
+            'cancellation' => ['Pembatalan', null], 'reschedule' => ['Pindah jadwal', null],
+            'refund_request' => ['Pengajuan refund', 'Menunggu keputusan Anda'], 'new_review' => ['Ulasan baru', null],
+            'payout_status' => ['Status pencairan', 'Disetujui, ditransfer, atau ditolak'], 'plan_status' => ['Status paket', 'Sebelum paket berakhir'],
+            'weekly_summary' => ['Ringkasan mingguan', null],
         ];
         $hasAutomation = EntitlementRules::canAccessFeature($subscription, 'automation-basic')['allowed'];
         // Only the business owner account receives the weekly summary (FR-NOTIFICATION-008).
@@ -87,14 +93,38 @@ final class GetOwnerSettings
             $data += app(GetOwnerTeam::class)->execute($tenant, app(ManageTeam::class));
         }
         if ($tab === 'integrasi') {
-            if ($showIntegrations) {
-                $data += app(GetOwnerIntegrations::class)->execute($tenant, app(GoogleCalendar::class));
-            }
-            if ($showApi) {
-                $data += app(ManageOwnerApiCredentials::class)->overview($tenant);
-            }
+            $data['integrationsAllowed'] = $showIntegrations;
+            $data += $showIntegrations ? app(GetOwnerIntegrations::class)->execute($tenant, app(GoogleCalendar::class)) : [];
+        }
+        if ($tab === 'api') {
+            $data['apiAllowed'] = $showApi;
+            $data += $showApi ? app(ManageOwnerApiCredentials::class)->overview($tenant) : [];
+        }
+        if ($tab === 'profile') {
+            $data['profileImage'] = $tenant->exists
+                ? $tenant->banner_url ?? Service::where('idtenant', $tenant->id)->where('is_active', true)->orderBy('id')->first()?->picture_url
+                : null;
+        }
+        if ($tab === 'account' && $canDeleteBusiness) {
+            $data['deletion'] = $this->deletion($tenant);
         }
 
         return $data;
+    }
+
+    /**
+     * What deleting the business takes with it, so the owner sees it before confirming.
+     *
+     * @return array{customers: int, bookings: int, balance: float}
+     */
+    private function deletion(Tenant $tenant): array
+    {
+        $bookings = DB::table('bookings')->where('idtenant', $tenant->id);
+
+        return [
+            'customers' => (clone $bookings)->distinct()->count('email'),
+            'bookings' => $bookings->count(),
+            'balance' => (float) $tenant->saldo_platform,
+        ];
     }
 }

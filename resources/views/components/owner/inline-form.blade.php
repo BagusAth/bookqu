@@ -6,7 +6,7 @@
 --}}
 @props(['id', 'title', 'description' => null, 'reopenFor' => null, 'initiallyOpen' => false, 'as' => 'section', 'titleExpr' => null])
 
-@php $isOpen = $initiallyOpen || request()->query('buka') === $id || ($reopenFor !== null && $errors->any() && old('_form') === $reopenFor); @endphp
+@php $isOpen = $initiallyOpen || (request()->query('buka') === $id && ! session()->has('sukses')) || ($reopenFor !== null && $errors->any() && old('_form') === $reopenFor); @endphp
 
 <{{ $as }}
     id="{{ $id }}"

@@ -35,7 +35,7 @@
                     @php $tone = $row['status']['tone'] === 'danger' ? 'neutral' : $row['status']['tone']; @endphp
                     <li @class(['relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3.5 py-3 not-first:border-t not-first:border-bq-border sm:gap-x-4 sm:px-5 @3xl/page:grid-cols-[4.5rem_auto_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_11rem]', 'hover:bg-bq-background' => $row['bookingPanel']])>
                         <span class="hidden @3xl/page:block"><b class="bq-num block text-bq-ink">{{ $row['clock'] }}</b><span class="block text-bq-small text-bq-text-muted">{{ $row['day'] }}</span></span>
-                        <x-ui.service-image :src="$row['picture']" :name="$row['service']" class="size-11 rounded-bq-control max-@3xl/page:row-span-2 max-@3xl/page:self-start" />
+                        <x-ui.service-image :src="$row['picture']" :name="$row['service']" class="size-11 rounded-bq-control @max-3xl/page:row-span-2 @max-3xl/page:self-start" />
                         <span class="min-w-0">
                             @if ($row['bookingPanel'])
                                 <a href="{{ $row['bookingHref'] }}" x-data class="block truncate font-semibold text-bq-ink after:absolute after:inset-0" title="{{ $row['customer'] }}, {{ $row['bookingCode'] }}"

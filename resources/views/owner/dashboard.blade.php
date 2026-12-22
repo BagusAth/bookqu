@@ -268,7 +268,7 @@
     @endif
         {{-- Booking link --}}
         @if ($link)
-            <section aria-labelledby="link-title" class="bq-panel @2xl/page:max-@4xl/page:col-span-2 grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-5" x-data="ownerBookingLink(@js($link), @js(route('owner.dashboard.link-shared')))">
+            <section aria-labelledby="link-title" class="bq-panel @2xl/page:@max-4xl/page:col-span-2 grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-5" x-data="ownerBookingLink(@js($link), @js(route('owner.dashboard.link-shared')))">
                 <h2 id="link-title" class="text-bq-section text-bq-ink">Link booking Anda</h2>
                 <p class="rounded-bq-control bg-bq-background px-3.5 py-3 break-all text-bq-ink">{{ preg_replace('#^https?://#', '', $link['url']) }}</p>
                 <div class="flex flex-wrap gap-2">

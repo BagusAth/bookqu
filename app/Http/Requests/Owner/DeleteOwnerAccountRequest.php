@@ -32,7 +32,7 @@ class DeleteOwnerAccountRequest extends FormRequest
     {
         return [
             'delete_password.required' => 'Masukkan password Anda untuk menghapus akun.',
-            'delete_password.current_password' => 'Password salah.',
+            'delete_password.current_password' => 'Kata sandi salah.',
         ];
     }
 }

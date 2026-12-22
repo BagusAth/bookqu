@@ -346,6 +346,10 @@
     .bq-inline {
         @apply scroll-mt-20 overflow-clip rounded-bq-panel border-2 border-bq-primary bg-bq-surface shadow-bq-card;
     }
+    .bq-no-spin {
+        appearance: textfield;
+        &::-webkit-inner-spin-button { appearance: none; }
+    }
     .bq-thumb {
         @apply size-20 shrink-0 cursor-pointer overflow-hidden rounded-bq-control bg-bq-primary-light outline-offset-2 hover:opacity-90 aria-pressed:outline-3 aria-pressed:outline-bq-primary aria-checked:outline-3 aria-checked:outline-bq-primary;
     }

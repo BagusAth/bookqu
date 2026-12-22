@@ -38,8 +38,8 @@ class UpdatePayoutAccountRequest extends FormRequest
         return [
             'bank_kode.in' => 'Bank yang dipilih tidak valid.',
             'nomor_rekening.regex' => 'Nomor rekening harus berupa angka 5 hingga 30 digit.',
-            'current_password.current_password' => 'Password saat ini tidak sesuai.',
-            'current_password.required' => 'Password saat ini wajib diisi untuk verifikasi keamanan.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'current_password.required' => 'Kata sandi saat ini wajib diisi untuk verifikasi keamanan.',
         ];
     }
 }

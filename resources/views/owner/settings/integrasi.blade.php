@@ -1,54 +1,44 @@
-@isset($configured)
-    <x-ui.form-row title="Google Calendar" description="Booking terkonfirmasi dan perubahan jadwal dikirim ke kalender utama Google Anda.">
-        @error('calendar')<p class="text-sm text-bq-danger" role="alert">{{ $message }}</p>@enderror
+@if (! $integrationsAllowed)
+    <x-owner.upgrade-prompt stage feature="Integrasi" plan="Premium" title="Hubungkan alat yang sudah Anda pakai" :points="['Booking masuk ke Google Calendar', 'Google Analytics di halaman booking', 'Meta Pixel untuk iklan Anda']" />
+@else
+    <section class="bq-rows flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5" aria-labelledby="calendar-title">
+        <span @class(['grid size-12 shrink-0 place-items-center rounded-bq-control', 'bg-bq-success-bg text-bq-success' => $connected, 'bg-bq-primary-light text-bq-primary' => ! $connected]) aria-hidden="true"><x-owner.icon name="calendar" class="size-6" /></span>
+        <div class="min-w-0 flex-1 basis-60">
+            <h2 id="calendar-title" class="font-bold text-bq-ink">Google Calendar</h2>
+            <p class="text-bq-text-muted">{{ $connected ? 'Terhubung. Booking terkonfirmasi masuk ke kalender utama Anda.' : ($configured ? 'Booking terkonfirmasi dan perubahannya masuk ke kalender utama Anda.' : 'Google Calendar belum dikonfigurasi.') }}</p>
+            @error('calendar')<p class="font-medium text-bq-danger" role="alert">{{ $message }}</p>@enderror
+        </div>
         @if ($connected)
-            <p class="text-sm font-semibold text-bq-success">Terhubung</p>
-            <div class="flex flex-wrap gap-3">
-                <form method="POST" action="{{ route('owner.settings.integrations.calendar.test') }}">
-                    @csrf
-                    <button class="bq-btn bq-btn-secondary">Tes koneksi</button>
-                </form>
+            <div class="flex flex-wrap gap-2">
+                <form method="POST" action="{{ route('owner.settings.integrations.calendar.test') }}">@csrf<x-ui.button type="submit">Tes koneksi</x-ui.button></form>
                 <form method="POST" action="{{ route('owner.settings.integrations.calendar.disconnect') }}" id="disconnect-calendar" x-data>
-                    @csrf
-                    @method('DELETE')
-                    <button type="button" class="bq-btn bq-btn-danger" @click="$dispatch('open-confirm', { title: 'Putuskan Google Calendar?', message: 'Booking baru tidak akan disinkronkan ke Google Calendar.', formId: $el.form.id, tone: 'danger' })">Putuskan koneksi</button>
+                    @csrf @method('DELETE')
+                    <x-ui.button variant="danger" x-on:click="$dispatch('open-confirm', { title: 'Putuskan Google Calendar?', message: 'Booking baru tidak masuk lagi ke kalender Anda. Yang sudah ada tetap di sana.', formId: 'disconnect-calendar', confirmText: 'Putuskan', tone: 'danger', trigger: $el })">Putuskan</x-ui.button>
                 </form>
             </div>
         @elseif ($configured)
-            <form method="POST" action="{{ route('owner.settings.integrations.calendar.connect') }}">
-                @csrf
-                <button class="bq-btn bq-btn-primary">Hubungkan Google Calendar</button>
-            </form>
-        @else
-            <p class="text-sm text-bq-text-muted">Google Calendar belum dikonfigurasi.</p>
+            <form method="POST" action="{{ route('owner.settings.integrations.calendar.connect') }}">@csrf<x-ui.button type="submit" variant="primary">Hubungkan Google Calendar</x-ui.button></form>
         @endif
-    </x-ui.form-row>
+    </section>
 
-    <form method="POST" action="{{ route('owner.settings.integrations.tracking') }}">
+    <form method="POST" action="{{ route('owner.settings.integrations.tracking') }}" x-data="{ sending: false }" x-on:submit="sending = true" class="grid grid-cols-[minmax(0,1fr)] gap-4">
         @csrf
         @method('PUT')
-        <x-ui.form-row title="Pengukuran halaman booking">
-        <div class="grid gap-3 sm:grid-cols-2">
-            <label class="grid gap-1 text-sm">Google Analytics Measurement ID
-                <input name="google_analytics_id" maxlength="24" pattern="G-[A-Z0-9]+" value="{{ old('google_analytics_id', $googleAnalytics) }}" class="bq-input" placeholder="G-…">
-                @error('google_analytics_id')<span class="text-xs text-bq-danger">{{ $message }}</span>@enderror
-            </label>
-            <label class="grid gap-1 text-sm">Meta Pixel ID
-                <input name="meta_pixel_id" maxlength="24" inputmode="numeric" pattern="[0-9]{8,24}" value="{{ old('meta_pixel_id', $metaPixel) }}" class="bq-input">
-                @error('meta_pixel_id')<span class="text-xs text-bq-danger">{{ $message }}</span>@enderror
-            </label>
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-4 @3xl/page:grid-cols-2">
+            @foreach ([
+                ['chart', 'Google Analytics', 'Lihat dari mana pengunjung halaman booking datang.', 'google_analytics_id', 'Measurement ID', $googleAnalytics, 'G-[A-Z0-9]+', 'Contoh: G-ABC123XYZ', 'Diawali G- lalu huruf besar atau angka'],
+                ['globe', 'Meta Pixel', 'Ukur hasil iklan Instagram dan Facebook Anda.', 'meta_pixel_id', 'Pixel ID', $metaPixel, '[0-9]{8,24}', 'Hanya angka', '8 sampai 24 angka'],
+            ] as [$icon, $title, $description, $field, $label, $value, $pattern, $placeholder, $rule])
+                <section class="bq-rows grid content-start gap-4 p-4 sm:p-5" aria-labelledby="{{ $field }}-title">
+                    <div class="flex items-center gap-4">
+                        <span class="grid size-12 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary" aria-hidden="true"><x-owner.icon :name="$icon" class="size-6" /></span>
+                        <div class="min-w-0"><h2 id="{{ $field }}-title" class="font-bold text-bq-ink">{{ $title }}</h2><p class="text-bq-text-muted">{{ $description }}</p></div>
+                    </div>
+                    <x-ui.field :label="$label" :for="$field" :name="$field" hint="Kosongkan bila tidak dipakai."><x-ui.input :id="$field" :name="$field" maxlength="24" :pattern="$pattern" :title="$rule" :placeholder="$placeholder" :value="old($field, $value)" autocomplete="off" /></x-ui.field>
+                </section>
+            @endforeach
         </div>
-        </x-ui.form-row>
-        <x-ui.savebar class="!static flex-wrap">
-            <x-ui.button variant="ghost" :href="route('owner.settings', ['tab' => 'integrasi'])">Batal</x-ui.button>
-            <x-ui.button type="submit" variant="primary">Simpan</x-ui.button>
-        </x-ui.savebar>
+        @include('owner.settings.save', ['save' => 'Simpan'])
     </form>
-    @endisset
-    <x-ui.form-row title="Dikelola BookQu" description="Tidak perlu diatur.">
-        <x-ui.kv :items="['Pembayaran' => 'Pembayaran online pelanggan', 'Email' => 'Bukti booking dan pengingat']" />
-    </x-ui.form-row>
-
-    @isset($keys)
-        @include('owner.settings.api')
-    @endisset
+    <p class="flex items-center gap-3 rounded-bq-panel border border-bq-border px-4 py-3 text-bq-text-muted sm:px-5"><x-owner.icon name="check" class="size-5 shrink-0 text-bq-success" /><span><b class="text-bq-ink">Dikelola BookQu.</b> Pembayaran online, bukti booking, dan email pengingat tidak perlu dihubungkan.</span></p>
+@endif

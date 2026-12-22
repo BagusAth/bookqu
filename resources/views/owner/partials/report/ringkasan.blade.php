@@ -34,7 +34,7 @@
         </section>
     </div>
 
-    <aside class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:max-@4xl/page:grid-cols-2">
+    <aside class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:@max-4xl/page:grid-cols-2">
         @include('owner.partials.report.quiet-hour')
         <section class="bq-rows p-4 sm:p-5" aria-labelledby="earning-title">
             <h2 id="earning-title" class="text-bq-section text-bq-ink">Layanan paling menghasilkan</h2>

@@ -38,7 +38,7 @@ class AuthenticatedSessionController extends Controller
         if ($user instanceof User && $user->isAdmin()) {
             if (! Auth::validate($credentials)) {
                 return back()
-                    ->withErrors(['email' => 'Email atau password salah.'])
+                    ->withErrors(['email' => 'Email atau kata sandi salah.'])
                     ->onlyInput('email', 'remember');
             }
 
@@ -47,7 +47,7 @@ class AuthenticatedSessionController extends Controller
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
-                ->withErrors(['email' => 'Email atau password salah.'])
+                ->withErrors(['email' => 'Email atau kata sandi salah.'])
                 ->onlyInput('email', 'remember');
         }
 

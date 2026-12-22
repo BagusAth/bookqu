@@ -11,7 +11,7 @@
         <ul>
             @foreach ($services as $row)
                 @php $share = max(0, $row['revenue']) / $allRevenue * 100; $change = $delta($row['revenue'], $comparison['services'][$row['name']] ?? null); @endphp
-                <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t border-bq-border px-3.5 py-3 max-@2xl/page:first:border-t-0 sm:px-5 @2xl/page:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,2fr)_5rem]">
+                <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t border-bq-border px-3.5 py-3 @max-2xl/page:first:border-t-0 sm:px-5 @2xl/page:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,2fr)_5rem]">
                     <span class="flex min-w-0 items-center gap-3"><x-ui.service-image :src="$report['pictures'][$row['name']] ?? null" :name="$row['name']" /><span class="min-w-0"><b class="line-clamp-2 text-bq-ink">{{ $row['name'] }}</b><span class="text-bq-small text-bq-text-muted @2xl/page:hidden">{{ $number($row['bookings']) }} booking</span></span></span>
                     <span class="bq-num hidden text-right font-semibold text-bq-ink @2xl/page:block">{{ $number($row['bookings']) }}<span class="sr-only"> booking</span></span>
                     <span class="text-right"><b class="bq-num block text-bq-ink">{{ $rupiah($row['revenue']) }}</b>@if ($change !== null)<x-ui.delta :value="$change" class="@2xl/page:hidden" /> @endif</span>

@@ -71,9 +71,9 @@
         @endif
     </div>
 
-    <aside class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:max-@4xl/page:grid-cols-2">
+    <aside class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:@max-4xl/page:grid-cols-2">
         @if ($runningPayout)
-            <section class="bq-rows p-4 sm:p-5 max-@4xl/page:order-first" aria-labelledby="running-title">
+            <section class="bq-rows p-4 sm:p-5 @max-4xl/page:order-first" aria-labelledby="running-title">
                 <h2 id="running-title" class="text-bq-section text-bq-ink">Pencairan berjalan</h2>
                 <p class="bq-num mt-1 text-2xl font-bold text-bq-ink">{{ $runningPayout['amount'] }}</p>
                 <ol class="mt-3 grid grid-cols-3 gap-1.5" aria-label="Tahap pencairan">

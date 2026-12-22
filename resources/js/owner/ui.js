@@ -566,6 +566,24 @@
         const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const jsonHeaders = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 
+        // Pengaturan, Kebijakan booking: the picture of what a customer may still do follows the numbers below it.
+        window.Alpine.data('ownerPolicy', (start) => ({
+            ...start,
+            sending: false,
+            follow(field) {
+                if (field.name === 'refunds_enabled') this.refunds = field.checked;
+                else if (field.name in start) this[field.name] = Math.max(0, Number(field.value) || 0);
+            },
+            // The example is the next Saturday at 13.00, minus the hours of the rule.
+            when(hours) {
+                const moment = new Date();
+                moment.setDate(moment.getDate() + ((6 - moment.getDay() + 7) % 7 || 7));
+                moment.setHours(13 - hours, 0, 0, 0);
+                const day = moment.toLocaleDateString('id-ID', { weekday: 'long', ...(hours >= 144 ? { day: 'numeric', month: 'short' } : {}) });
+                return day + ' ' + String(moment.getHours()).padStart(2, '0') + '.00';
+            },
+        }));
+
         // Asking for a payout in three steps (amount, account, check). The server decides; this only explains
         // early why an amount is refused, and sends the same request key again after a lost connection.
         window.Alpine.data('ownerPayout', (start) => ({

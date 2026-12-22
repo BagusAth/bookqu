@@ -14,6 +14,23 @@ use Illuminate\Support\Facades\Lang;
 
 final class GetOwnerTeam
 {
+    /** One row per job the owner may want to hand over, answered by TenantPermission. */
+    private const JOBS = [
+        'Mencatat booking' => 'bookings.walkin',
+        'Memindahkan jadwal' => 'bookings.reschedule',
+        'Melihat pelanggan' => 'customers.view',
+        'Membatalkan dan refund' => 'bookings.cancel',
+        'Harga, jadwal, promo' => 'schedule.manage',
+        'Laporan' => 'reports.view',
+        'Mencairkan saldo' => 'payouts.manage',
+        'Paket dan tim' => 'team.manage',
+    ];
+
+    private const ROLE_SUMMARIES = [
+        'kasir' => 'Mencatat booking, menandai datang, dan melihat pelanggan.',
+        'manajer' => 'Semua kecuali uang, paket, dan tim.',
+    ];
+
     public function __construct(private ResolveTenantMembership $membership) {}
 
     /** @return array<string, mixed> */
@@ -24,12 +41,20 @@ final class GetOwnerTeam
         $invitations = $team->pending()->where('idtenant', $tenant->id)->get(['id', 'email', 'role', 'expires_at']);
 
         return [
+            'roleSummaries' => self::ROLE_SUMMARIES,
+            'roleTable' => [
+                'roles' => array_map(TenantPermission::label(...), TenantPermission::teamRoles()),
+                'rows' => array_map(fn (string $ability): array => array_map(
+                    fn (string $role): bool => TenantPermission::allowsRole($role, $ability),
+                    TenantPermission::teamRoles(),
+                ), self::JOBS),
+            ],
             'members' => $members,
             'invitations' => $invitations,
             'seatUsage' => $team->seatsUsed($tenant),
             'activity' => DB::table('tenant_activity_logs')->leftJoin('users', 'users.id', '=', 'tenant_activity_logs.iduser')
                 ->where('tenant_activity_logs.idtenant', $tenant->id)->orderByDesc('tenant_activity_logs.id')
-                ->paginate(20, ['tenant_activity_logs.*', 'users.namalengkap as actor_name'])
+                ->paginate(10, ['tenant_activity_logs.*', 'users.namalengkap as actor_name'])
                 ->through(function (object $entry): object {
                     $eventKey = 'tenant_activity.events.'.$entry->event;
                     [$subject, $verb] = array_pad(explode('.', $entry->event, 2), 2, '');

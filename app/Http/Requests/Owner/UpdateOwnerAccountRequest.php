@@ -38,7 +38,7 @@ class UpdateOwnerAccountRequest extends FormRequest
     {
         return [
             'current_password.required' => 'Masukkan kata sandi saat ini untuk menyimpan perubahan akun.',
-            'current_password.current_password' => 'Password saat ini salah.',
+            'current_password.current_password' => 'Kata sandi saat ini salah.',
         ];
     }
 

@@ -32,8 +32,8 @@ class DestroyPayoutAccountRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'current_password.current_password' => 'Password saat ini tidak sesuai.',
-            'current_password.required' => 'Password saat ini wajib diisi untuk verifikasi keamanan.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'current_password.required' => 'Kata sandi saat ini wajib diisi untuk verifikasi keamanan.',
         ];
     }
 }

@@ -27,11 +27,13 @@ class OwnerPortalWorkflowTest extends TestCase
 
         $team = route('owner.settings', ['tab' => 'tim']);
         $integrations = route('owner.settings', ['tab' => 'integrasi']);
+        $api = route('owner.settings', ['tab' => 'api']);
         $this->get(route('owner.team.index'))->assertRedirect($team);
         $this->get(route('owner.settings.integrations'))->assertRedirect($integrations);
-        $this->get(route('owner.api.index'))->assertRedirect($integrations.'#api');
+        $this->get(route('owner.api.index'))->assertRedirect($api);
         $this->get($team)->assertOk()->assertSeeText('Riwayat aktivitas');
-        $this->get($integrations)->assertOk()->assertSeeText('Google Calendar')->assertSeeText('Kunci API');
+        $this->get($integrations)->assertOk()->assertSeeText('Google Calendar');
+        $this->get($api)->assertOk()->assertSeeText('Kunci API');
     }
 
     public function test_schedule_tabs_show_live_preview_endpoints_and_runway(): void

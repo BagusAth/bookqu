@@ -97,7 +97,7 @@ class OwnerSettingController extends Controller
             $request->session()->regenerate();
         }
 
-        return redirect()->route('owner.settings')->with('sukses', $emailChanged
+        return redirect()->route('owner.settings', ['tab' => 'account'])->with('sukses', $emailChanged
             ? 'Akun berhasil diperbarui. Cek email baru Anda untuk verifikasi.'
             : 'Akun berhasil diperbarui.');
     }

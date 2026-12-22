@@ -41,7 +41,7 @@
         </section>
     </div>
 
-    <aside class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:max-@4xl/page:grid-cols-2">
+    <aside class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:@max-4xl/page:grid-cols-2">
         @if ($summary['noShowRate'] !== null)
             <section class="bq-rows p-4 sm:p-5" aria-labelledby="noshow-title"><h2 id="noshow-title" class="text-bq-section text-bq-ink">Tidak datang</h2><p class="bq-num text-4xl font-bold text-bq-ink">{{ $percent($summary['noShowRate']) }}</p><p class="text-bq-text-muted">dari {{ $number($summary['bookings']) }} booking di periode ini.</p></section>
         @endif
