@@ -112,7 +112,7 @@
                             </label>
                             <input type="text" name="nama_pembayar" id="nama_pembayar"
                                 value="{{ old('nama_pembayar', $user->namalengkap ?? $tenant->namaowner ?? '') }}"
-                                class="bq-input w-full" @error(\'nama_pembayar\') aria-invalid="true" @enderror
+                                class="bq-input w-full" @error('nama_pembayar') aria-invalid="true" @enderror
                                 placeholder="Contoh: John Doe" required>
                             <p class="mt-1.5 text-xs text-bq-text-subtle">Nama penanggung jawab yang tercantum pada faktur langganan.</p>
                             @error('nama_pembayar')
@@ -126,7 +126,7 @@
                             </label>
                             <input type="email" name="email_pembayar" id="email_pembayar"
                                 value="{{ old('email_pembayar', $user->email ?? '') }}"
-                                class="bq-input w-full" @error(\'email_pembayar\') aria-invalid="true" @enderror
+                                class="bq-input w-full" @error('email_pembayar') aria-invalid="true" @enderror
                                 placeholder="nama@perusahaan.com" required>
                             <p class="mt-1.5 text-xs text-bq-text-subtle">Faktur resmi & tanda terima pembayaran akan dikirim ke alamat email ini.</p>
                             @error('email_pembayar')
@@ -140,7 +140,7 @@
                             </label>
                             <input type="tel" name="hp_pembayar" id="hp_pembayar"
                                 value="{{ old('hp_pembayar', $user->nomorhp ?? $tenant->nomorhp ?? '') }}"
-                                class="bq-input w-full" @error(\'hp_pembayar\') aria-invalid="true" @enderror
+                                class="bq-input w-full" @error('hp_pembayar') aria-invalid="true" @enderror
                                 placeholder="081234567890" required>
                             <p class="mt-1.5 text-xs text-bq-text-subtle">Digunakan untuk konfirmasi aktivasi instan dan pengingat masa aktif langganan.</p>
                             @error('hp_pembayar')
@@ -240,6 +240,9 @@
                 {{-- Plan Features List --}}
                 <div class="space-y-2">
                     <p class="text-xs font-semibold uppercase tracking-wider text-bq-text-subtle">Fitur Utama Paket</p>
+                    @if ($includes = config('plans.'.$plan->namapaket.'.includes'))
+                        <p class="text-xs text-bq-text-muted">Semua di {{ $includes }}, ditambah:</p>
+                    @endif
                     <x-plan-features :plan="$plan" class="text-xs text-bq-text" />
                 </div>
 

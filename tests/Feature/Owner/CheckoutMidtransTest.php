@@ -381,6 +381,7 @@ class CheckoutMidtransTest extends TestCase
 
         // Double-submit protection
         $response->assertSee('isSubmitting', false);
+        $response->assertDontSee('aria-invalid="true"', false);
 
         // Must NOT have dummy countdown timer or notes textarea
         $response->assertDontSee('60:00');

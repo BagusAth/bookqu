@@ -1,6 +1,8 @@
+@if ($seatLimit !== 0 || $seatUsage > 0)
 <x-ui.form-row title="Kelola tim" :description="$seatLimit === null ? $seatUsage.' akun digunakan, tanpa batas.' : $seatUsage.' dari '.$seatLimit.' kursi digunakan, termasuk undangan menunggu.'">
     <div><x-ui.button :href="route('owner.team.index')">Kelola tim</x-ui.button></div>
 </x-ui.form-row>
+@endif
 @if ($availableRoles === [])
     <x-owner.upgrade-prompt feature="Akun tim" plan="Basic+" description="Tambahkan Kasir untuk mencatat booking di tempat. Manajer tersedia di Premium." />
 @elseif ($seatLimit !== 0)

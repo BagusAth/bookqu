@@ -53,7 +53,9 @@
                         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                             <dt class="text-sm text-bq-text-muted">{{ $title }}</dt>
                             <dd class="mt-0.5 text-sm font-medium bq-num text-bq-text">
-                                @if ($limit === null)
+                                @if ($limit === 0)
+                                    {{ $figure['used'] > 0 ? $figure['used'].' '.$unit.' dijeda' : 'Mulai Basic+' }}
+                                @elseif ($limit === null)
                                     {{ $figure['used'] }} {{ $unit }} · tanpa batas
                                 @else
                                     {{ $figure['used'] }} dari {{ $limit }} {{ $unit }}

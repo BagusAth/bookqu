@@ -61,6 +61,7 @@ return [
         'feature_modules' => $featureModules,
     ],
     'basic-plus' => [
+        'includes' => 'Basic',
         'label' => 'Basic+', 'level' => 1, 'sold' => true, 'platform_fee' => 0, 'recommended' => true,
         'limits' => ['bookings' => 0, 'services' => 0, 'staff' => 3],
         'team' => ['kasir' => 2, 'manajer' => 0],
@@ -78,6 +79,7 @@ return [
         'feature_modules' => $featureModules,
     ],
     'premium' => [
+        'includes' => 'Basic+',
         'label' => 'Premium', 'level' => 2, 'sold' => true, 'platform_fee' => 0,
         'limits' => ['bookings' => 0, 'services' => 0, 'staff' => 10],
         'team' => ['kasir' => null, 'manajer' => null],
