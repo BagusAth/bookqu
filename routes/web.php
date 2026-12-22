@@ -47,6 +47,7 @@ use App\Http\Controllers\Owner\OwnerReviewController;
 use App\Http\Controllers\Owner\OwnerScheduleController;
 use App\Http\Controllers\Owner\OwnerSettingController;
 use App\Http\Controllers\Owner\OwnerShellController;
+use App\Http\Controllers\Owner\OwnerStaffController;
 use App\Http\Controllers\Owner\OwnerSubscriptionController;
 use App\Http\Controllers\Owner\OwnerTeamController;
 use App\Http\Controllers\Owner\OwnerUnitController;
@@ -239,6 +240,11 @@ Route::prefix('owner')
 
             // Additional Items
             // ADR-0023: the former add-on page lives in Layanan → Add-on (owner-portal.md §8.6).
+            // BQ-181 part 5: Layanan → Staf; every plan has staff, EntitlementRules sets how many
+            Route::post('/services/staff', [OwnerStaffController::class, 'store'])->name('owner.services.staff.store');
+            Route::put('/services/staff/{staff}', [OwnerStaffController::class, 'update'])->name('owner.services.staff.update');
+            Route::patch('/services/staff/{staff}/first', [OwnerStaffController::class, 'first'])->name('owner.services.staff.first');
+            Route::delete('/services/staff/{staff}', [OwnerStaffController::class, 'destroy'])->name('owner.services.staff.destroy');
             Route::permanentRedirect('/additional-items', '/owner/services?tab=add-ons')->name('owner.additional-items');
             Route::post('/services/add-ons', [OwnerAdditionalItemController::class, 'store'])->middleware(['module:add-ons', 'subscription:add-ons'])->name('owner.services.add-ons.store');
             Route::put('/services/add-ons/{id}', [OwnerAdditionalItemController::class, 'update'])->middleware(['module:add-ons', 'subscription:add-ons'])->name('owner.services.add-ons.update');

@@ -26,7 +26,7 @@
         </x-slot:action>
     </x-owner.page-header>
 
-    <x-owner.tabs :tabs="['layanan' => 'Layanan', 'kategori' => 'Kategori', 'add-ons' => 'Tambahan']" active="add-ons" :counts="$tabCounts ?? []" label="Bagian halaman Layanan" />
+    @include('owner.services.tabs', ['active' => 'add-ons', 'showAddOns' => true])
 
     <form method="GET" action="{{ route('owner.services') }}" role="search" class="flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value="add-ons">

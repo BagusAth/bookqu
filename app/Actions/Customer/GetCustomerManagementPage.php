@@ -78,6 +78,7 @@ final class GetCustomerManagementPage
 
                 return [
                     'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
+                    'staff' => $item->staffName(),
                     'time' => $ranges['sessionRanges'][$item->id]->displayLabel(),
                     'minutes' => $ranges['sessionRanges'][$item->id]->durationMinutes(),
                 ];

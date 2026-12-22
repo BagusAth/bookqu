@@ -332,6 +332,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
     - deadline while pending;
     - refund status and amount;
   - the customer's note;
+  - the staff member, when the booking has one;
   - for walk-ins, the payment method (`cash`, `transfer`, `manual`, `qris`);
   - **history:** every event with actor (§5.3): created, paid, rescheduled from/to with price difference (D-006), refund requested/decided, cancelled with reason, completed, no-show.
 - **Actions.** Only actions that `BookingState::canTransition` allows for the current state are shown. None is offered while an online payment is open (BQ-087).
@@ -420,7 +421,13 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 - **Tab Add-on:**
   - **List:** name, description, price, stock (number or unlimited), linked services, active, sold count.
   - **Behaviour:** customers choose add-ons while booking. Stock decreases only when a booking is paid.
-- **Not here:** slots, slot prices and opening hours (Jam Buka & Harga); staff as service providers (removed, D-011).
+- **Tab Staf** (D-032 points 5, 9, 13 and 15; every plan, number of active staff limited by plan):
+  - **List:** name, services, working hours, state ("Bisa dibooking", "Di luar batas paket", "Nonaktif"), in the owner's order; "1 dari 3 staf aktif".
+  - **Actions:** add, edit, activate or deactivate, "Jadikan urutan pertama", delete (only without bookings).
+  - **Form fields:** name (required, up to 100), services, working hours (follow every open slot, or one time range per weekday), photo from the gallery, active.
+  - **Notices:** services nobody can serve now, and services whose capacity is smaller than their number of staff.
+  - **Rule:** a staff member serves one booking at a time across all services. A service without staff works as before.
+- **Not here:** slots, slot prices and opening hours (Jam Buka & Harga); team accounts (Pengaturan → Tim).
 - **Empty states:** the first-service guide continues to Jam Buka & Harga after saving.
 - **Source:**
   - inventory §2.5: services use `owner.services.*`. The old `/owner/programs` bookmark redirects to Layanan.
@@ -435,6 +442,9 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **AC-LYN-03:** Changing price or duration does not change existing bookings or their amounts.
   - **AC-LYN-04:** The Add-on tab and the add-on field are refused below Medium.
   - **AC-LYN-05:** An add-on with stock 0 cannot be chosen at checkout. An unlimited add-on never runs out.
+  - **AC-LYN-06:** Adding or activating a staff member above the plan limit is refused on the server; staff already above it are kept.
+  - **AC-LYN-07:** On a smaller plan only the first active staff in the owner's order can be booked, existing bookings stay, and an upgrade brings everyone back without a change by the owner.
+  - **AC-LYN-08:** One staff member cannot get two bookings that overlap in time, also for different services, at checkout, walk-in and reschedule.
 
 ### 8.7 Unit
 
@@ -641,6 +651,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - utilisation per unit (Pro).
 - **Tab Layanan:** ranking by bookings and revenue.
 - **Tab Pelanggan:** new versus returning customers; promo usage (Medium and up); **Belum jadi membayar** (C-11): bookings in the period whose payment the system closed as `gagal`, without an owner cancellation or a later paid booking by the same customer, newest first, each with a WhatsApp link.
+- **Tab Staf** (Premium, D-032 point 6): completed bookings, net revenue and occupancy per staff member. Money and bookings without a staff member are one row, "Tanpa staf". Below Premium the tab shows the upgrade prompt.
 - **Actions:** CSV export per tab. Formula-safe, refused below Medium, and computed without double counting (BQ-111).
 - **Not here:** today's operations (Beranda), individual bookings (Booking).
 - **Source:** inventory §2.12 (analytics, export), §2.13 (schedule report, export), and the charts removed from the dashboard (§2.1).
@@ -650,6 +661,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **AC-LAP-02:** A booking is counted once, even when it has several slots.
   - **AC-LAP-03:** Export and data routes are refused below Medium.
   - **AC-LAP-04:** The figures for one period are the same on every tab.
+  - **AC-LAP-05:** Below Premium no figure per staff member is read, and the Staf export is refused.
 
 ### 8.14 Pengaturan
 
@@ -743,7 +755,7 @@ Built once (epic E1) and used by every page above.
 | Tabs | Layanan, Jam Buka & Harga, Pembayaran, Laporan, Pengaturan, Booking | State in the URL |
 | Booking panel (§8.4) | Beranda, Kalender, Booking, Pelanggan, search, notifications | Rule 3 |
 | Customer panel (§8.5) | Pelanggan, booking panel, search | Rule 3 |
-| Walk-in form | + Booking, Kalender, Pelanggan | One server action (FR-BOOKING-010). Fields: slot, name (required, up to 150), phone (required, up to 30), email, note (up to 500), payment method (`cash`, `transfer`, `manual`, `qris`), participants, add-ons |
+| Walk-in form | + Booking, Kalender, Pelanggan | One server action (FR-BOOKING-010). Fields: slot, name (required, up to 150), phone (required, up to 30), email, note (up to 500), payment method (`cash`, `transfer`, `manual`, `qris`), participants, staff member (when the service has staff; empty means anyone who is free), add-ons |
 | Status badges (booking, payment, payout, refund) | everywhere | One label and colour per state |
 | Upgrade prompt | every plan-gated feature (§6) | Rule 6 |
 | Gallery image picker | Layanan, Unit, Halaman Booking | One gallery per business |
@@ -850,7 +862,7 @@ The one feature deliberately dropped is "Salin URL" for assets, because images a
 | Removed | Reason |
 |---|---|
 | Payment gateway selection and stored Midtrans credentials | D-016. The credentials are deleted from storage, not only hidden (inventory §5) |
-| Staff as service providers: staff fields, shifts, `staff_ids[]` on services | D-011. Existing staff rows are archived, and owners invite team members again (inventory §5) |
+| Staff as service providers in their old form: staff fields, shifts, `staff_ids[]` on services | D-011. Bookable staff came back in a new form with D-032 (§8.6 Tab Staf). Existing staff rows are archived, and owners invite team members again (inventory §5) |
 | Bulk price adjustment panel on Schedule | No backend |
 | Old withdrawal form on the payment settings page | Replaced by BQ-123 to BQ-125 |
 | Duplicate routes (`owner.programs.*`, `owner.settings.payment-setting`) | One path per page (§10.2) |

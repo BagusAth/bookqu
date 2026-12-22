@@ -71,6 +71,16 @@
             <p class="text-bq-small text-bq-text-muted">Jam yang dicoret sudah terisi atau sudah lewat.</p>
             <p x-show="errors.idschedule" x-text="errors.idschedule?.[0]" class="text-bq-danger" role="alert"></p>
         </fieldset>
+        <div x-show="picked?.staff?.length" x-cloak>
+            <label for="{{ $idPrefix }}-staff" class="bq-label">Staf</label>
+            <x-ui.select id="{{ $idPrefix }}-staff" name="idstaff" x-bind:disabled="!picked?.staff?.length" class="mt-1 w-full">
+                <option value="">Siapa saja yang kosong</option>
+                <template x-for="person in picked?.staff || []" :key="person.id">
+                    <option :value="person.id" x-text="person.name"></option>
+                </template>
+            </x-ui.select>
+            <p x-show="errors.idstaff" x-text="errors.idstaff?.[0]" class="text-bq-danger" role="alert"></p>
+        </div>
         <fieldset x-show="addOns.length" x-cloak class="space-y-2">
             <legend class="bq-label">Tambahan</legend>
             <template x-for="item in addOns" :key="item.id">

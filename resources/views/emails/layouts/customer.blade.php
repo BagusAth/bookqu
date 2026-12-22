@@ -33,6 +33,9 @@
                     @foreach ($sessions as $session)
                         <tr><td style="padding:10px 0;border-top:1px solid #E6E5EA;">
                             <strong>{{ $session['service'] }}</strong><br>
+                            @if ($session['staff'])
+                                Staf: {{ $session['staff'] }}<br>
+                            @endif
                             {{ $session['date'] }}<br>
                             {{ $session['time'] }}
                         </td></tr>

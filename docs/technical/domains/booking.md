@@ -26,13 +26,14 @@ The central domain: creating, changing and ending reservations, including multi-
 | `UpdateBookingStatus` | Owner status change through `BookingState::canTransition`; completion also requires `BookingRules::sessionHasStarted`, the same check used on Beranda and in the booking panel. `cancelled` delegates to `CancelBooking`, `no_show` to `MarkBookingNoShow`. |
 | `CancelBooking` | Actor `customer` or `owner`. Customers cannot cancel multi-slot bookings and must pass `BookingRules::canCancel` (paid, before `cancel_before_hours`). Owners cancel the whole payment group. Creates a `Refund` only for customer cancellation of a successful payment (one per payment). |
 | `RescheduleBooking` | Moves a single-slot booking to another available schedule; multi-slot is rejected. |
+| `Actions/Staff/ClaimStaff` | Runs after `ClaimSlots` in the same transaction: gives every slot of one checkout to one free staff member of `StaffRoster` (the chosen person, or the free one with the fewest bookings that day) and closes that person's expired holds at the same time on other slots. |
 | `EvictStalePendingBookings` | Inside the caller's transaction: request the stale pending booking's payment expiry from `PaymentLifecycle` and cancel the booking. |
 
 Unexpected checkout/reschedule failures return generic Indonesian messages to customers and owners. Provider initialization failures (Exception or Error) still transition through PaymentLifecycle and release the pending bookings. Explicit slot-refusal messages remain actionable. Related diagnostics log operation identifiers and exception type/location, without raw exception messages, objects or provider response bodies (BQ-005).
 
 ## Rules (authoritative)
 
-`App\Domain\Booking\BookingState` (states, transitions, labels) · `App\Domain\Booking\BookingRules` (pending hold from the payment deadline, occupancy condition, room for participants against the service capacity, unit conflicts, contiguity, cancel/reschedule policy, no-show time condition) · `App\Domain\Booking\BookingSeats` (seat rows that follow each booking).
+`App\Domain\Booking\BookingState` (states, transitions, labels) · `App\Domain\Booking\BookingRules` (pending hold from the payment deadline, occupancy condition, room for participants against the service capacity, unit conflicts, contiguity, cancel/reschedule policy, no-show time condition) · `App\Domain\Booking\StaffRoster` (who can serve a slot: does the service, active, inside the plan limit, at work, free) · `App\Domain\Booking\BookingSeats` (seat rows that follow each booking).
 
 ## Data
 
@@ -40,7 +41,7 @@ Unexpected checkout/reschedule failures return generic Indonesian messages to cu
 
 `BookingLog` writes `created_at` from the application clock and has no `updated_at`. Existing timestamps retain their stored representation because their source time zone is unknown.
 
-`bookings`: `idtenant`, `idlayanan`, `idschedule`, `namapelanggan`, `nomorhp`, `email`, `tanggalbooking`, `jam`, `status`, `idpayment`, `catatan`, `booking_code` (unique), `cancellation_token`, `reschedule_token`, `rescheduled_from_*`, `peserta` (participants, default 1). `booking_seats`: one row per participant (`idbooking`, `idschedule`, `seat_no` below the service capacity, `status` copied from the booking) with virtual `active_idschedule` (pending/paid/completed/no_show) and the unique seat index (`active_idschedule`, `seat_no`) that replaced `unique_active_booking_slot` (BQ-151). `services.kapasitas` is the capacity per slot (default 1). `units` and `service_unit` link services to shared units (BQ-152). `booking_logs` keeps an event trail.
+`bookings`: `idtenant`, `idlayanan`, `idschedule`, `namapelanggan`, `nomorhp`, `email`, `tanggalbooking`, `jam`, `status`, `idpayment`, `catatan`, `booking_code` (unique), `cancellation_token`, `reschedule_token`, `rescheduled_from_*`, `peserta` (participants, default 1), `idstaff` (nullable) with virtual `active_idstaff` and a unique index on (`active_idstaff`, `idschedule`). `booking_seats`: one row per participant (`idbooking`, `idschedule`, `seat_no` below the service capacity, `status` copied from the booking) with virtual `active_idschedule` (pending/paid/completed/no_show) and the unique seat index (`active_idschedule`, `seat_no`) that replaced `unique_active_booking_slot` (BQ-151). `services.kapasitas` is the capacity per slot (default 1). `units` and `service_unit` link services to shared units (BQ-152). `booking_logs` keeps an event trail.
 
 ## Invariants
 
@@ -48,8 +49,18 @@ Unexpected checkout/reschedule failures return generic Indonesian messages to cu
 - **INV-BOOK-02** — transitions only via `BookingState::canTransition`: pending→paid / cancelled / completed; paid→completed / cancelled / no_show (after the session ends). `no_show` is terminal. `pending→completed` is used when the owner completes an unpaid online booking (e.g. paid on site); the online payment stays `pending` until it expires (BQ-014).
 - **INV-BOOK-03** — occupying = `paid`, `completed`, `no_show`, or `pending` while its payment is `pending` and `now < payments.expired_at + settlement margin` (ADR-0009). The rule lives only in `BookingRules::applyOccupiesSlotCondition`.
 - **INV-BOOK-04** — the participants of occupying bookings of a schedule never exceed the service capacity, and two occupying bookings that use the same active unit never overlap in time (tenant lock + seat index on `booking_seats`).
+- **INV-BOOK-04 (staff)** — a staff member never has two occupying bookings that overlap in time, in any service (tenant lock; the unique index on `active_idstaff` and `idschedule` guards one slot).
 - **INV-BOOK-05** — stale pending is evicted inside the booking transaction.
 - **INV-BOOK-06** — multi-slot is contiguous, all-or-nothing, one payment; customers cannot cancel or reschedule it partially.
+
+## Bookable staff (BQ-181 part 5, D-032 points 5, 9, 13 and 15)
+
+- A service without linked staff needs nobody and behaves as before. A service with linked staff is bookable only while one of them can serve the slot, so capacity stays the ceiling and staff can only lower it: three people working at once need capacity 3.
+- A customer chooses a person only on a plan with `choose-staff` (`GetStaffChoices`); otherwise, and for "Siapa saja", the server assigns one. `CreateBooking` checks the choice again under the lock, and the checkout fingerprint contains it.
+- The plan limit is read, never written: `StaffRoster::bookable` takes the first active staff in `position` order up to `EntitlementRules::bookableStaff`. Subscribers of retired plans keep everyone.
+- A reschedule keeps the staff member, also when that person is no longer offered to new customers, or is refused (`STAFF_BUSY`).
+- A staff member with bookings can only be deactivated.
+- Evidence: `Booking/BookableStaffTest`, `Customer/ChooseStaffTest`, `Owner/StaffPageTest`.
 
 ## Evidence
 

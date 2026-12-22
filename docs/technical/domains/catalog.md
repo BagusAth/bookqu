@@ -7,6 +7,7 @@ Owns what customers can book: services and their categories.
 | Route | Controller |
 |---|---|
 | `owner.services*` (Layanan page, tabs Layanan and Kategori); the `/owner/programs` bookmark redirects permanently to `owner.services` with its query string | `Owner/OwnerProgramController` |
+| `owner.services?tab=staf` and `owner.services.staff.*` (Tab Staf, ability `services.manage`) | `Owner/OwnerStaffController` |
 | `owner.categories*` (`GET` renders the Layanan page on its Kategori tab) | `Owner/OwnerCategoryController` |
 | Storefront `customer.booking.*program` | `Customer/BookingController::showProgramSelection`, `selectProgram` |
 
@@ -16,11 +17,13 @@ Owns what customers can book: services and their categories.
 
 `Actions/Category/CreateCategory`, `UpdateCategory`, `DeleteCategory` (refuses while any service uses the category), `ToggleCategoryStatus`. Category colours come from `App\Support\CategoryColor`.
 
+`Actions/Staff/SaveStaff` (plan limit under the tenant lock through `EntitlementRules::canActivateStaff`), `PutStaffFirst`, `DeleteStaff` (refuses while the person has any booking), `GetStaffPage`. How staff take part in a booking: `booking.md`.
+
 ## Data
 
-`services`: `idtenant`, `namalayanan`, `harga`, `durasi`, `deskripsi`, `kapasitas`, `satuan_harga`, `satuan_durasi`, `idcategory`, `is_active`, `is_popular`, `image_url`. `categories`: `idtenant`, `name`, `slug`, `description`, `color`, `image_url` (public disk `categories/`), `sort_order` (storefront order, then name), `is_active`. Pivots to staff, resources, additional items (Tier 3).
+`services`: `idtenant`, `namalayanan`, `harga`, `durasi`, `deskripsi`, `kapasitas`, `satuan_harga`, `satuan_durasi`, `idcategory`, `is_active`, `is_popular`, `image_url`. `categories`: `idtenant`, `name`, `slug`, `description`, `color`, `image_url` (public disk `categories/`), `sort_order` (storefront order, then name), `is_active`. Pivots to units, staff and additional items. `staff`: `idtenant`, `name`, `image_path` (gallery file), `is_active`, `position` (owner's order), `working_hours` (JSON, ISO weekday => start and end; null follows every open slot).
 
-`Service::hasActiveFulfillment()` — if staff/resources are linked, at least one must be active, otherwise the service is not bookable.
+`Service::hasActiveFulfillment()` always answers true since BQ-157.
 
 ## Cache
 

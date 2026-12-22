@@ -68,6 +68,12 @@ class Service extends Model
         return $this->belongsToMany(Unit::class, 'service_unit', 'idservice', 'idunit');
     }
 
+    /** People who do this service (D-032 point 9). */
+    public function staff(): BelongsToMany
+    {
+        return $this->belongsToMany(Staff::class, 'service_staff', 'idservice', 'idstaff');
+    }
+
     public function additionalItems(): BelongsToMany
     {
         return $this->belongsToMany(AdditionalItem::class, 'additional_item_service', 'idservice', 'idadditional_item')->withTimestamps();

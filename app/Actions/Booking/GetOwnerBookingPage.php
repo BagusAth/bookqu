@@ -118,6 +118,7 @@ final class GetOwnerBookingPage
 
             return [$booking->id => [
                 'time' => $timeRanges[$booking->id]->label(),
+                'staff' => $booking->staffName(),
                 'participants' => $booking->peserta,
                 'capacity' => $service instanceof Service ? max(1, (int) $service->kapasitas) : 1,
                 'units' => $showUnits && $service instanceof Service ? $service->units->pluck('name')->implode(', ') : null,

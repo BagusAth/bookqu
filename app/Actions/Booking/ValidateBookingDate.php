@@ -18,7 +18,7 @@ final class ValidateBookingDate
 {
     public function __construct(private GetAvailableSchedules $availability) {}
 
-    public function execute(Tenant $tenant, Service $service, mixed $date, bool $simulate = false): string
+    public function execute(Tenant $tenant, Service $service, mixed $date, bool $simulate = false, ?int $staffId = null): string
     {
         Validator::make(['tanggal' => $date], ['tanggal' => ['required', 'date_format:Y-m-d']])->validate();
         $selected = Carbon::parse($date, 'Asia/Jakarta');
@@ -42,7 +42,7 @@ final class ValidateBookingDate
         if (DB::table('owner_blocked_dates')->where('idtenant', $tenant->id)->whereDate('tanggal', $iso)->exists()) {
             throw ValidationException::withMessages(['tanggal' => 'Tanggal ini sedang ditutup oleh pemilik bisnis.']);
         }
-        if ($this->availability->countAvailableSlotsOnDate($tenant, $service, $iso) < 1) {
+        if ($this->availability->countAvailableSlotsOnDate($tenant, $service, $iso, $staffId) < 1) {
             throw ValidationException::withMessages(['tanggal' => 'Tanggal ini sudah penuh. Silakan pilih tanggal lain.']);
         }
 

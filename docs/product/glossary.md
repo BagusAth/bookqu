@@ -12,7 +12,7 @@ Canonical BookQu terms and the legacy names that still appear in the code.
 | **Owner** | The authenticated user who runs a tenant. | `users.role = 'owner'`; `users.namalengkap`; `Tenant::user()` via `iduser` | Seller, Merchant |
 | **Customer** | Person who makes or receives a booking. Not a `User`; has no account. | `bookings.namapelanggan`, `bookings.nomorhp`, `bookings.email`; `payments.nama_pembayar`, `email_pembayar`, `hp_pembayar` | Customer-as-User, Member |
 | **Platform Admin** | BookQu staff with platform-wide oversight. | `users.role = 'admin'` | — |
-| **Team member** | A user invited by the owner to work in one tenant with a role (D-011, FR-TEAM). Not a service provider. | not implemented yet (BQ-126); the old `staff` table means something else and is archived | Staff (for a person who signs in), Employee, Agent |
+| **Team member** | A user invited by the owner to work in one tenant with a role (D-011, FR-TEAM). Not a service provider. | not implemented yet (BQ-126); the `staff` table holds bookable people (see Staff member) | Staff (for a person who signs in), Employee, Agent |
 | **Role** (Pemilik, Manajer, Kasir) | What a user may do inside one tenant: Pemilik = the owner; Manajer = operations and configuration without money, plan or team; Kasir = the counter, without revenue figures (FR-TEAM-002). | not implemented yet | custom role names |
 | **Service** | Something a customer can book (what). | `services` table; `idlayanan` FK; `namalayanan`, `harga`, `durasi`, `kapasitas`, `satuan_harga`, `satuan_durasi`; `Booking::layanan()`; routes/controller `OwnerProgramController`, `/owner/services`, `select-program`, `program-selection` | Program, Layanan (as a concept), Bookable Program |
 | **Category** | Grouping of services. | `categories`, `services.idcategory` | — |
@@ -40,7 +40,7 @@ Canonical BookQu terms and the legacy names that still appear in the code.
 | **Subscription** | A tenant's relationship to a plan and its state. | `subscriptions` table; `trial_berakhir`, `langganan_mulai`, `langganan_berakhir`; view variable `$langganan` | Membership |
 | **Entitlement** | What a subscription allows (features, limits). | `EntitlementRules`, `PlanCapability`; middleware `subscription:<feature>` | ad-hoc plan-name checks |
 | **Unit** | A court, room or tool used by one or more services; never booked twice at the same time (D-012, FR-UNIT). Pro. | `resources`, `service_resource` (to be renamed); `/owner/staff-resources` today | Resource (in new code), Asset, Room |
-| **Staff** (legacy) | Former "service provider" records; withdrawn (FR-STAFF-001). | `staff`, `service_staff`; archived | — |
+| **Staff member** | A person customers can book, with the services they do and their working hours; UI "Staf". Serves one booking at a time. Not a team member: a Kasir account does not count, the owner may be one (D-032 points 9 and 13). | `staff`, `service_staff`, `bookings.idstaff`; `App\Models\Staff`, `StaffRoster`; the tables of the same names dropped by BQ-157 were an older feature | Provider, Employee, Barber |
 | **Additional Item** | Optional extra sold with a service; UI label "Add-on". Counted in the payment amount (D-015). | `additional_items`, `additional_item_service` | Add-on domain |
 | **Voucher** | Promotional discount code; UI label "Promo". Counted in the payment amount (D-015). | `vouchers` | Coupon domain |
 | **Media gallery** | All images of one tenant, used by every image field (FR-ASSET-005). | `assets` table, `/owner/settings/assets` today | per-page image stores |

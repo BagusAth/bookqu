@@ -17,6 +17,7 @@ final class CheckoutDraftSession
             $draft['jam'] ?? null,
             $draft['schedule_id'] ?? null,
             $draft['schedule_ids'] ?? null,
+            isset($draft['staff_id']) ? (int) $draft['staff_id'] : null,
         );
     }
 
@@ -47,6 +48,12 @@ final class CheckoutDraftSession
         session()->put('booking.jam', $times);
         session()->put('booking.schedule_id', $ids[0] ?? null);
         session()->put('booking.schedule_ids', $ids);
+    }
+
+    /** The person the customer chose; null means anyone. */
+    public function selectStaff(?int $staffId): void
+    {
+        $staffId === null ? session()->forget('booking.staff_id') : session()->put('booking.staff_id', $staffId);
     }
 
     public function clear(): void

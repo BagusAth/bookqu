@@ -15,7 +15,7 @@ final class ResolveManagementTarget
         abort_unless($context->allows(AccessOperation::Manage, $context->payment), 404);
         abort_unless($context->payment->order_id === $orderId, 404);
         $payment = $context->payment;
-        $payment->setRelation('bookings', $context->bookings->load(['layanan', 'schedule', 'tenant.user', 'review', 'logs']));
+        $payment->setRelation('bookings', $context->bookings->load(['layanan', 'staff', 'schedule', 'tenant.user', 'review', 'logs']));
         $payment->load('tenant');
 
         return $payment;
@@ -26,7 +26,7 @@ final class ResolveManagementTarget
         $booking = $context->bookings->firstWhere('booking_code', $bookingCode);
         abort_unless($booking instanceof Booking, 404);
         abort_unless($context->allows($operation, booking: $booking), 404);
-        $booking->load(['tenant.user', 'layanan', 'payment', 'logs', 'refund', 'review']);
+        $booking->load(['tenant.user', 'layanan', 'staff', 'payment', 'logs', 'refund', 'review']);
 
         return $booking;
     }

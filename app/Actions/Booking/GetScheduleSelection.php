@@ -15,11 +15,11 @@ final class GetScheduleSelection
     public function __construct(private GetAvailableSchedules $availability) {}
 
     /** @return array<string, mixed> */
-    public function execute(Tenant $tenant, Service $service, ?string $date = null): array
+    public function execute(Tenant $tenant, Service $service, ?string $date = null, ?int $staffId = null): array
     {
         $min = Carbon::today('Asia/Jakarta');
         $max = $min->copy()->addDays(BookingRules::maximumAdvanceDays($tenant));
-        $availability = collect($this->availability->getDateAvailability($tenant, $service, $min, $max))->keyBy('date');
+        $availability = collect($this->availability->getDateAvailability($tenant, $service, $min, $max, $staffId))->keyBy('date');
         $dates = [];
         for ($day = $min->copy(); $day->lte($max); $day->addDay()) {
             $iso = $day->toDateString();
@@ -38,7 +38,7 @@ final class GetScheduleSelection
             $selected = collect($dates)->firstWhere('is_available', true) ?? $dates[0];
         }
         $date = $selected['date'];
-        $slots = $selected['is_blocked'] ? [] : $this->availability->getTimeSlots($tenant, $service, $date);
+        $slots = $selected['is_blocked'] ? [] : $this->availability->getTimeSlots($tenant, $service, $date, $staffId);
         $groups = collect($slots)->groupBy('session');
         $label = Carbon::parse($date, 'Asia/Jakarta')->locale('id')->translatedFormat('l, d M Y');
         $priceLabel = Rupiah::format($service->harga);

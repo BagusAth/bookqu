@@ -4,7 +4,7 @@
 
 {{--
     Laporan (BQ-147, owner-portal.md §8.13, FR-ANALYTICS-007): one period filter shared by the tabs
-    Ringkasan, Pendapatan, Okupansi, Layanan and Pelanggan, and a CSV export per tab. Figures come
+    Ringkasan, Pendapatan, Okupansi, Layanan, Pelanggan and Staf (Premium), and a CSV export per tab. Figures come
     from App\Actions\Report\GetReport; below Basic+ the page is a preview without data (AC-LAP-03).
     BQ-162: laid out as the Papan Jadwal prototype (#/laporan): period segments, a conclusion line,
     figure panels with the change against the previous period.
@@ -31,7 +31,10 @@
 <div class="mx-auto max-w-7xl space-y-5">
     <x-owner.page-header title="Laporan" purpose="Bagaimana bisnis Anda berjalan, dan apa yang bisa diperbaiki." />
 
-    @if ($report['locked'])
+    @if ($tab === 'staf' && $report['staffLocked'])
+        <x-owner.tabs :tabs="$report['tabs']" :active="$tab" label="Bagian laporan" />
+        <x-owner.upgrade-prompt feature="Laporan per staf" plan="Premium" description="Lihat booking selesai, pendapatan dan okupansi setiap staf." />
+    @elseif ($report['locked'])
         <x-owner.tabs :tabs="$report['tabs']" :active="$tab" label="Bagian laporan" />
         <x-owner.upgrade-prompt feature="Laporan" plan="Basic+" description="Lihat pendapatan, jam ramai dan layanan terlaris, dibanding bulan lalu." />
         {{-- A sample only: no figure of the business is read below Basic+. --}}
@@ -190,6 +193,32 @@
                                 <div class="grid grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_auto] items-center gap-3 text-bq-body">
                                     <span class="truncate" title="{{ $row['name'] }}">{{ $row['name'] }} <span class="text-bq-text-muted">· {{ $row['bookings'] }} booking</span></span>
                                     <span class="h-2 rounded-full bg-bq-surface-2"><span class="block h-full rounded-full bg-bq-primary" style="width: {{ round(max(0, $row['revenue']) / $maxRevenue * 100, 1) }}%"></span></span>
+                                    <span class="bq-num font-semibold whitespace-nowrap">{{ $rupiah($row['revenue']) }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </x-ui.panel>
+                @break
+
+            @case('staf')
+                <x-ui.panel title="Per staf" description="Booking selesai dan okupansi menurut tanggal sesi, pendapatan bersih menurut tanggal bayar. Okupansi adalah jam terisi dari jam kerja yang dibuka.">
+                    <h2 class="sr-only">Staf menurut booking, pendapatan dan okupansi</h2>
+                    @if ($report['staff'] === [])
+                        <p class="text-bq-small text-bq-text-muted">Belum ada staf. <a class="bq-link" href="{{ route('owner.services', ['tab' => 'staf']) }}">Tambah staf</a></p>
+                    @else
+                        <div class="grid gap-3">
+                            @foreach ($report['staff'] as $row)
+                                <div class="grid grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_auto] items-center gap-3 text-bq-body">
+                                    <span class="truncate" title="{{ $row['name'] }}">{{ $row['name'] }} <span class="text-bq-text-muted">· {{ $number($row['completed']) }} selesai</span></span>
+                                    @if ($row['rate'] === null)
+                                        <span class="text-bq-small text-bq-text-muted">Tidak ada jam kerja</span>
+                                    @else
+                                        <span class="flex items-center gap-2" title="{{ $row['usedMinutes'] }} dari {{ $row['offeredMinutes'] }} menit">
+                                            <span class="h-2 min-w-0 flex-1 rounded-full bg-bq-surface-2"><span class="block h-full rounded-full bg-bq-primary" style="width: {{ min(100, $row['rate']) }}%"></span></span>
+                                            <span class="bq-num text-bq-small text-bq-text-muted">{{ $percent($row['rate']) }}</span>
+                                        </span>
+                                    @endif
                                     <span class="bq-num font-semibold whitespace-nowrap">{{ $rupiah($row['revenue']) }}</span>
                                 </div>
                             @endforeach

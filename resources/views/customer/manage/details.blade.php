@@ -52,6 +52,9 @@
                         <h2 id="judul-jadwal" @class(['text-[17px] font-bold leading-[23px]', 'line-through decoration-sf-muted' => $state === 'cancelled'])>{{ $sessions[0]['service'] ?? 'Reservasi' }}</h2>
                         <p @class(['sf-num mt-1 text-[15px] font-bold text-sf-primary-text', 'line-through' => $state === 'cancelled'])>{{ $timeLabel }} WIB</p>
                         <p class="mt-0.5 text-[13px] text-sf-muted">{{ $sessionDate }} · {{ count($sessions) }} sesi</p>
+                        @if ($sessions[0]['staff'] ?? null)
+                            <p class="mt-0.5 text-[13px] text-sf-muted">Staf: {{ $sessions[0]['staff'] }}</p>
+                        @endif
                     </div>
                 </div>
 

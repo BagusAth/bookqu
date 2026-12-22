@@ -141,7 +141,7 @@ class PaymentRules
      */
     public static function generateOrderId(string $prefix, int $tenantId): string
     {
-        return sprintf('%s-%d-%d-%d', $prefix, $tenantId, time(), random_int(100, 999));
+        return sprintf('%s-%d-%d-%d', $prefix, $tenantId, time(), random_int(100000, 999999));
     }
 
     /**

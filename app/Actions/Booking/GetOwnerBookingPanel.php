@@ -34,7 +34,7 @@ final class GetOwnerBookingPanel
     /** @return array<string, mixed> */
     public function execute(Tenant $tenant, int $id, TenantMember $member): array
     {
-        $booking = Booking::where('idtenant', $tenant->id)->with(['layanan.units' => fn ($query) => $query->where('units.is_active', true)])->findOrFail($id);
+        $booking = Booking::where('idtenant', $tenant->id)->with(['staff', 'layanan.units' => fn ($query) => $query->where('units.is_active', true)])->findOrFail($id);
         $payment = Payment::where('idtenant', $tenant->id)->find($booking->idpayment);
         $family = $payment
             ? $payment->bookings()->where('idtenant', $tenant->id)->with(['logs', 'schedule'])->orderBy('tanggalbooking')->orderBy('jam')->get()
@@ -58,6 +58,7 @@ final class GetOwnerBookingPanel
             ])->values()->all(),
             'participants' => $booking->peserta,
             'unit' => $service instanceof Service ? $service->units->pluck('name')->implode(', ') : null,
+            'staff' => $booking->staffName(),
             'customer' => [
                 'name' => $booking->namapelanggan, 'phone' => $booking->nomorhp, 'email' => $booking->email,
                 'whatsapp_url' => GetCustomerPanel::whatsAppUrl((string) $booking->nomorhp),

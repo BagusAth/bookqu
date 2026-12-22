@@ -40,6 +40,18 @@ final class GetReportBookings
         return $counts;
     }
 
+    /** @return array<int, int> completed bookings per staff id; 0 is the work without a staff member */
+    public function completedPerStaff(int $tenantId, ReportPeriod $period): array
+    {
+        return $this->groupedBookings($tenantId, $period)
+            ->where('status', BookingState::STATUS_COMPLETED)
+            ->selectRaw('COALESCE(idstaff, 0) AS staff_id, COUNT(DISTINCT group_key) AS total')
+            ->groupBy('idstaff')
+            ->pluck('total', 'staff_id')
+            ->map(fn (mixed $total): int => (int) $total)
+            ->all();
+    }
+
     /**
      * @param  array<string, int>  $bookingsPerService
      * @param  array<string, mixed>  $revenue
@@ -110,7 +122,7 @@ final class GetReportBookings
     private function groupedBookings(int $tenantId, ReportPeriod $period): Builder
     {
         $rows = DB::table('bookings')
-            ->select(['idlayanan', 'status'])
+            ->select(['idlayanan', 'idstaff', 'status'])
             ->selectRaw("CASE WHEN idpayment IS NULL THEN CONCAT('b', id) ELSE CONCAT('p', idpayment) END AS group_key")
             ->where('idtenant', $tenantId)
             ->whereBetween('tanggalbooking', $period->dateTimeBounds());

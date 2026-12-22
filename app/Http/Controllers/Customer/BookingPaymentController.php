@@ -29,7 +29,7 @@ final class BookingPaymentController extends StorefrontBookingController
             return CustomerBookingRoutes::route('customer.booking.invoice', [$slug_usaha, $payment]);
         }
 
-        $payment->load(['bookings.layanan']);
+        $payment->load(['bookings.layanan', 'bookings.staff']);
         $remainingSeconds = max(0, $payment->expired_at ? (int) now()->diffInSeconds($payment->expired_at, false) : 900);
         $timeRanges = app(GetBookingTimeRanges::class)->execute($payment->bookings) + [
             'displayBookings' => $payment->bookings,
@@ -170,7 +170,7 @@ final class BookingPaymentController extends StorefrontBookingController
                 ->with('error', 'Invoice hanya dapat diakses untuk pembayaran yang telah berhasil.');
         }
 
-        $bookings = Booking::with('layanan')
+        $bookings = Booking::with(['layanan', 'staff'])
             ->where('idpayment', $payment->id)
             ->orderBy('tanggalbooking')
             ->orderBy('jam')

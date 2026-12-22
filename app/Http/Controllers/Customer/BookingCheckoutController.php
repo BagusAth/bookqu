@@ -8,6 +8,7 @@ use App\Actions\Booking\QuoteBooking;
 use App\Actions\Booking\ResumeCheckout;
 use App\Actions\Booking\StorefrontCheckoutState;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
+use App\Actions\Staff\GetStaffChoices;
 use App\Domain\Booking\BookingPricing;
 use App\Domain\Booking\BookingTimeRange;
 use App\Domain\Modules\ModuleRelease;
@@ -92,7 +93,7 @@ final class BookingCheckoutController extends StorefrontBookingController
         $selectedRanges = array_map(fn (Schedule $slot) => BookingTimeRange::forSlot($selectedDate, (string) $slot->jam_mulai, (string) $slot->jam_selesai), $schedules);
         $selectedMinutes = array_sum(array_map(fn (BookingTimeRange $range) => (int) $range->durationMinutes(), $selectedRanges));
         $checkoutState = app(StorefrontCheckoutState::class);
-        $checkoutFingerprint = $checkoutState->fingerprint($service, $selectedDate, $schedules);
+        $checkoutFingerprint = $checkoutState->fingerprint($service, $selectedDate, $schedules, $booking->staffId);
         $pendingCheckout = $checkoutState->pending($tenant);
 
         $subscription = $tenant->subscription()->with('plan')->first();
@@ -100,6 +101,8 @@ final class BookingCheckoutController extends StorefrontBookingController
             && EntitlementRules::canAccessFeature($subscription, 'promos')['allowed'];
         $addOnOptions = app(GetBookingAddOnOptions::class)->execute($tenant, [$service->id])[$service->id] ?? [];
 
+        $staffName = $booking->staffId === null ? null
+            : collect(app(GetStaffChoices::class)->execute($tenant, $service))->firstWhere('id', $booking->staffId)['name'] ?? null;
         $checkoutSummary = [
             'date' => Carbon::parse($selectedDate)->locale('id')->translatedFormat('l, d M Y'),
             'sessions' => array_map(fn (BookingTimeRange $range, $price): array => [
@@ -107,6 +110,7 @@ final class BookingCheckoutController extends StorefrontBookingController
                 'price' => Rupiah::format($price),
             ], $selectedRanges, $slotPrices),
             'total' => Rupiah::format($hargaAkhir),
+            'staff' => $staffName,
         ];
 
         return view('customer.booking.checkout', compact(
@@ -208,7 +212,7 @@ final class BookingCheckoutController extends StorefrontBookingController
         $voucherCode = $request->validated('voucher_code');
         $addOns = $request->validated('selected_addons') ?? [];
         if (blank($voucherCode) && $addOns === [] && (int) ($request->validated('peserta') ?? 1) === 1
-            && filled($fingerprint) && ! hash_equals((string) $checkoutState->fingerprintFor($tenant, $service, $selectedDate, $scheduleIds), $fingerprint)) {
+            && filled($fingerprint) && ! hash_equals((string) $checkoutState->fingerprintFor($tenant, $service, $selectedDate, $scheduleIds, $booking->staffId), $fingerprint)) {
             return CustomerBookingRoutes::route('customer.booking.checkout', $slug_usaha)
                 ->withInput($request->except('checkout_fingerprint'))
                 ->with('error', 'Pilihan jadwal atau harga berubah, misalnya karena diubah di tab lain. Periksa kembali ringkasan pesanan sebelum melanjutkan.');
@@ -233,6 +237,7 @@ final class BookingCheckoutController extends StorefrontBookingController
                 $voucherCode,
                 $addOns,
                 filled($fingerprint) ? $fingerprint : null,
+                $booking->staffId,
             );
         } catch (ValidationException $e) {
             return CustomerBookingRoutes::route('customer.booking.checkout', $slug_usaha)
@@ -298,7 +303,7 @@ final class BookingCheckoutController extends StorefrontBookingController
                 ])->all(),
                 'promo' => $quote['promo'] ? Rupiah::format(-$quote['promo']['discount']) : null,
             ],
-            'checkout_fingerprint' => $checkoutState->fingerprintOfQuote($service, $draft->date, $quote),
+            'checkout_fingerprint' => $checkoutState->fingerprintOfQuote($service, $draft->date, $quote, $draft->staffId),
         ]);
     }
 }

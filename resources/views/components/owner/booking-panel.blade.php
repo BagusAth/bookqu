@@ -7,7 +7,7 @@
       code, source, service,
       status: { label, tone },                       // App\Support\StatusBadge
       sessions: [{ date, time }],                     // every slot (BookingTimeRange labels)
-      participants: int|null, unit: string|null,
+      participants: int|null, unit: string|null, staff: string|null,
       customer: { name, phone, whatsapp_url, reminder_url, email, panel_url },
       payment: { status: { label, tone }, method, amount, breakdown: [{ label, amount }],
                  balance: [{ label, amount }],          // fees and "Masuk saldo", Pemilik only
@@ -73,6 +73,7 @@
                         </ul>
                         <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-bq-text-muted">
                             <span x-show="data.participants">Peserta: <span class="font-semibold text-bq-ink" x-text="data.participants"></span></span>
+                            <span x-show="data.staff">Staf: <span class="font-semibold text-bq-ink" x-text="data.staff"></span></span>
                             <span x-show="data.unit">Unit: <span class="font-semibold text-bq-ink" x-text="data.unit"></span></span>
                         </p>
                     </div>
