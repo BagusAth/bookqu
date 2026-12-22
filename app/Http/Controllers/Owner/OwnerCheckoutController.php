@@ -98,7 +98,7 @@ class OwnerCheckoutController extends Controller
                 'tenant_id' => $tenant->id, 'plan_id' => $plan->id,
             ]);
 
-            return redirect()->route('owner.subscription')
+            return redirect()->route('owner.checkout', $plan)->withInput()
                 ->with('pesan', 'Gagal memproses pembayaran. Silakan coba lagi.');
         }
 
@@ -123,8 +123,13 @@ class OwnerCheckoutController extends Controller
             return redirect()->route('owner.checkout.invoice', $payment);
         }
 
+        if ($payment->status === 'gagal') {
+            return redirect()->route('owner.subscription')
+                ->with('pesan', 'Pembayaran ini tidak selesai. Silakan buat pesanan baru.');
+        }
+
         // Jika expired, kembali ke subscription
-        if ($payment->isExpired() && $payment->status === 'pending') {
+        if ($payment->isExpired()) {
             // Reclaiming asks the provider first; a success in flight still activates the plan
             if (app(PaymentOutcomeIntake::class)->check($payment)->status() === 'sukses') {
                 return redirect()->route('owner.checkout.invoice', $payment);
@@ -176,11 +181,17 @@ class OwnerCheckoutController extends Controller
         }
         abort_unless($payment->tipe === PaymentState::TIPE_SUBSCRIPTION, 404);
 
-        // Load relations
+        // Only a paid order has an invoice.
+        if ($payment->status !== 'sukses') {
+            return redirect()->route('owner.checkout.payment', $payment);
+        }
+
         $payment->load('plan');
 
-        // Cari subscription yang diaktifkan
-        $subscription = Subscription::where('idtenant', $tenant->id)
+        // The running period belongs to the latest payment of this plan; an older invoice does not repeat it.
+        $isLatest = Payment::where('idtenant', $tenant->id)->where('idplan', $payment->idplan)
+            ->where('tipe', PaymentState::TIPE_SUBSCRIPTION)->where('status', 'sukses')->max('id') === $payment->id;
+        $subscription = ! $isLatest ? null : Subscription::where('idtenant', $tenant->id)
             ->where('idplan', $payment->idplan)
             ->where('status', 'active')
             ->latest('id')

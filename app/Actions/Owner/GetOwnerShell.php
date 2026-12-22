@@ -99,6 +99,7 @@ final class GetOwnerShell
             'unreadCount' => app(GetVisibleNotifications::class)->execute($user)->whereNull('read_at')->count(),
             'canWalkIn' => $canWalkIn,
             'canSearch' => TenantPermission::allowsRole($role, 'bookings.view'),
+            'canManagePlan' => TenantPermission::allowsRole($role, 'subscription.manage'),
             'canManageAccount' => TenantPermission::allowsRole($role, 'account.manage'),
         ];
     }

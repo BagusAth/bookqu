@@ -86,7 +86,7 @@ class PaketNotifikasiBantuanTest extends TestCase
             ->assertOk()
             ->assertSee('Paket &amp; Tagihan', false)
             ->assertSee('Medium')
-            ->assertSee('Aktif')
+            ->assertSee('Anda memakai Medium')
             ->assertSee('10 Des')
             ->assertSee('2 dari 10 layanan')
             ->assertSee('data-plan-features="basic"', false)
@@ -123,9 +123,20 @@ class PaketNotifikasiBantuanTest extends TestCase
             ->assertDontSee('Kode Booking')
             ->getContent();
 
-        $this->assertStringContainsString('Rp 199.000', $html);
-        $this->assertStringNotContainsString('Rp 299.000', $html);
+        $this->assertStringContainsString('Rp199.000', $html);
+        $this->assertStringNotContainsString('Rp299.000', $html);
         $this->assertStringNotContainsString('Biaya Layanan Platform', $html);
+    }
+
+    public function test_an_unpaid_order_has_no_invoice(): void
+    {
+        $open = $this->subscriptionPayment('pending', 199000, 'SUB-OPEN-2');
+        $open->update(['expired_at' => now()->addHour()]);
+        $failed = $this->subscriptionPayment('gagal', 199000, 'SUB-FAIL-2');
+
+        $this->actingAs($this->owner)->get(route('owner.checkout.invoice', $open->order_id))
+            ->assertRedirect(route('owner.checkout.payment', $open->order_id));
+        $this->get(route('owner.checkout.payment', $failed->order_id))->assertRedirect(route('owner.subscription'));
     }
 
     public function test_checkout_findings_of_bq_104(): void

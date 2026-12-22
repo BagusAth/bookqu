@@ -15,10 +15,15 @@ final class GetHelpPage
 {
     public function __construct(private TenantHasFeature $hasFeature) {}
 
+    private const ICONS = [
+        'Booking' => 'bookings', 'Jam buka dan slot' => 'clock', 'Pembayaran' => 'wallet', 'Beranda' => 'dashboard',
+        'Pelanggan' => 'customers', 'Layanan' => 'services', 'Paket & Tagihan' => 'card',
+    ];
+
     /** @var array<string, list<array{q: string, a: string}>> */
     private const FAQ = [
         'Booking' => [
-            ['q' => 'Bagaimana mencatat pelanggan yang datang langsung?', 'a' => 'Tekan "+ Booking" di bagian atas, pilih tanggal dan slot kosong, lalu isi nama dan nomor HP pelanggan.'],
+            ['q' => 'Bagaimana mencatat pelanggan yang datang langsung?', 'a' => 'Tekan "Catat booking" di bagian atas, pilih tanggal dan slot kosong, lalu isi nama dan nomor HP pelanggan.'],
             ['q' => 'Kapan booking ditandai selesai?', 'a' => 'Setelah jam booking lewat, tekan "Tandai selesai" di halaman Booking. Mulai paket Basic+, booking ditandai selesai otomatis 6 jam setelah sesi berakhir.'],
         ],
         'Jam buka dan slot' => [
@@ -45,7 +50,7 @@ final class GetHelpPage
     ];
 
     /**
-     * @return array{faq: array<string, list<array{q: string, a: string}>>, hasWhatsappSupport: bool, contacts: array{whatsapp: string|null, whatsappUrl: string|null, email: string|null, hours: string}, guideUrl: string}
+     * @return array{faq: array<string, list<array{q: string, a: string}>>, topics: list<array{name: string, icon: string, count: int}>, hasWhatsappSupport: bool, contacts: array{whatsapp: string|null, whatsappUrl: string|null, email: string|null, hours: string}, guideUrl: string}
      */
     public function execute(?Tenant $tenant): array
     {
@@ -56,6 +61,7 @@ final class GetHelpPage
 
         return [
             'faq' => self::FAQ,
+            'topics' => array_map(fn (string $name): array => ['name' => $name, 'icon' => self::ICONS[$name], 'count' => count(self::FAQ[$name])], array_keys(self::FAQ)),
             'hasWhatsappSupport' => $hasSupport,
             'contacts' => [
                 'whatsapp' => $whatsapp,

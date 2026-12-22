@@ -69,8 +69,9 @@
         {{-- The shared upgrade prompt a locked menu opens (owner-portal.md §3 rule 6) --}}
         <x-owner.dialog id="owner-upgrade-dialog" title="Fitur paket lebih tinggi" size="sm">
             <div x-data="{ feature: '' }" x-on:open-upgrade.window="feature = $event.detail.feature">
-                <p class="text-sm text-bq-text"><span class="font-semibold" x-text="feature"></span> belum termasuk paket Anda.</p>
-                <p class="mt-1 text-sm text-bq-text-muted">Naikkan paket untuk memakai fitur ini. Data dan pengaturan Anda yang lain tidak berubah.</p>
+                <span class="mb-3 grid size-12 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary" aria-hidden="true"><x-owner.icon name="lock" class="size-6" /></span>
+                <p class="text-bq-form text-bq-ink"><b x-text="feature"></b> belum termasuk paket Anda.</p>
+                <p class="mt-1 text-bq-text-muted">Naikkan paket untuk memakai fitur ini. Data dan pengaturan Anda yang lain tidak berubah.</p>
                 <a href="{{ route('owner.subscription') }}" class="bq-btn bq-btn-primary mt-4">Lihat paket</a>
             </div>
         </x-owner.dialog>

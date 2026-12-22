@@ -699,11 +699,11 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 - **Contents:**
   - current plan, status and end date;
   - **usage:** services, bookings this month, team accounts;
-  - an honest plan comparison generated from the plan list (§6, D-017);
+  - an honest plan comparison generated from the plan list (§6, D-017); a lower plan opens "Lihat yang berubah", a table of now and later built from the same list;
   - billing history with invoices.
 - **Actions:**
   - choose a plan, then checkout (payer name, email, phone, note), payment with countdown, invoice;
-  - "Bayar Sekarang" re-opens the provider page while the payment is pending;
+  - "Bayar sekarang" re-opens the provider page while the payment is pending; an unpaid order has no invoice page;
   - this is the only place to change plans.
   - **Renewal rules (D-002):** renewing the same plan extends from the current end date. Changing plans starts on the payment date. Buying during a trial ends the trial.
 - **Not here:** feature marketing beyond the comparison.
@@ -719,7 +719,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 
 - **Question:** "What happened that I should know about?"
 - **Path:** bell, and `/owner/notifications`. **Access:** every user sees notifications meant for their role. **Plan:** all.
-- **Contents:** the full list with filters (unread, type).
+- **Contents:** the full list by day, as chips: Semua, Belum dibaca, and one per type. Refund and plan notices are marked marigold because they wait for the owner. Each row names its action (Lihat refund, Buka booking, Lihat saldo, Lihat paket).
 - **Actions:**
   - clicking an item marks it read and opens its target (booking panel, review, payout, invoice);
   - mark all read;

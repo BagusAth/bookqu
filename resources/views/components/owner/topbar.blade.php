@@ -119,25 +119,29 @@
                 <span class="sr-only" x-text="unread + ' belum dibaca'"></span>
             </button>
 
-            <div id="owner-notification-list" x-show="open" x-cloak class="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] bq-panel shadow-bq">
-                <div class="flex items-center justify-between border-b border-bq-border px-4 py-3">
-                    <p class="text-sm font-semibold text-bq-text">Notifikasi</p>
-                    <button type="button" x-show="unread > 0" x-on:click="markAllRead()" class="text-bq-small font-medium bq-link">Tandai semua dibaca</button>
+            <div id="owner-notification-list" x-show="open" x-cloak class="bq-panel z-50 overflow-clip shadow-bq max-md:fixed max-md:inset-x-3 max-md:top-bq-topbar md:absolute md:right-0 md:top-full md:mt-2 md:w-104">
+                <div class="flex min-h-14 items-center justify-between gap-3 px-4">
+                    <p class="text-bq-section text-bq-ink">Notifikasi</p>
+                    <button type="button" x-show="unread > 0" x-on:click="markAllRead()" class="bq-link min-h-11 cursor-pointer">Tandai semua dibaca</button>
                 </div>
-                <p x-show="loading" class="px-4 py-6 text-center text-sm text-bq-text-muted" role="status">Memuat…</p>
-                <p x-show="!loading && items.length === 0" class="px-4 py-6 text-center text-sm text-bq-text-muted">Belum ada notifikasi.</p>
-                <ul class="max-h-80 overflow-y-auto">
+                <p x-show="loading" class="border-t border-bq-border px-4 py-6 text-center text-bq-text-muted" role="status">Memuat…</p>
+                <p x-show="!loading && items.length === 0" class="border-t border-bq-border px-4 py-6 text-center text-bq-text-muted">Belum ada notifikasi.</p>
+                <ul class="max-h-96 overflow-y-auto">
                     <template x-for="item in items" x-bind:key="item.id">
                         <li>
-                            <button type="button" x-on:click="openItem(item)" class="block w-full border-b border-bq-border px-4 py-3 text-left hover:bg-bq-surface-2" x-bind:class="item.is_read ? '' : 'bg-bq-primary-light'">
-                                <span class="block text-sm font-medium text-bq-text" x-text="item.title"></span>
-                                <span class="mt-0.5 block text-sm text-bq-text-muted" x-text="item.message"></span>
-                                <span class="mt-0.5 block text-xs text-bq-text-subtle" x-text="item.created_at"></span>
+                            <button type="button" x-on:click="openItem(item)" class="flex w-full cursor-pointer items-start gap-3 border-t border-bq-border px-4 py-3 text-left hover:bg-bq-background" x-bind:class="item.is_read ? '' : 'bg-bq-primary-light'">
+                                <span class="grid size-10 shrink-0 place-items-center rounded-bq-control" aria-hidden="true" x-bind:class="['refund', 'paket'].includes(item.category) ? 'bg-bq-warning-bg text-bq-warning' : (item.is_read ? 'bg-bq-background text-bq-primary' : 'bg-bq-surface text-bq-primary')">
+                                    @foreach (['booking' => 'calendar', 'refund' => 'card', 'pencairan' => 'wallet', 'paket' => 'tag', 'lain' => 'bell'] as $category => $icon)<x-owner.icon :name="$icon" class="size-5" x-show="item.category === '{{ $category }}'" />@endforeach
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="flex justify-between gap-3"><span class="font-bold text-bq-ink" x-text="item.title"></span><span class="shrink-0 text-bq-small text-bq-text-muted" x-text="item.created_at"></span></span>
+                                    <span class="line-clamp-2 text-bq-text-muted" x-text="item.message" x-bind:title="item.message"></span>
+                                </span>
                             </button>
                         </li>
                     </template>
                 </ul>
-                <a href="{{ route('owner.notifications') }}" class="block px-4 py-3 text-center text-sm font-medium bq-link">Lihat semua</a>
+                <a href="{{ route('owner.notifications') }}" class="bq-link flex min-h-12 items-center justify-center border-t border-bq-border">Lihat semua</a>
             </div>
         </div>
 
@@ -157,6 +161,9 @@
                 <div class="grid p-2">
                     @if ($shell['canManageAccount'])
                         <a href="{{ route('owner.settings', ['tab' => 'account']) }}" class="flex min-h-11 items-center gap-3 rounded-bq-control px-3 text-bq-ink hover:bg-bq-background"><x-owner.icon name="settings" class="size-5" />Pengaturan akun</a>
+                    @endif
+                    @if ($shell['canManagePlan'])
+                        <a href="{{ route('owner.subscription') }}" class="flex min-h-11 items-center gap-3 rounded-bq-control px-3 text-bq-ink hover:bg-bq-background"><x-owner.icon name="card" class="size-5" />Paket & Tagihan</a>
                     @endif
                     @if ($shell['storefrontUrl'])
                         <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="flex min-h-11 items-center gap-3 rounded-bq-control px-3 text-bq-ink hover:bg-bq-background"><x-owner.icon name="external" class="size-5" />Buka halaman booking<span class="sr-only"> (tab baru)</span></a>

@@ -46,32 +46,34 @@
 </nav>
 
 @if (count($shell['phoneMore']) > 0)
-    <x-ui.sheet id="owner-more-sheet" title="Lainnya" class="md:hidden">
-        <ul class="-mx-2 space-y-0.5">
-            @foreach ($shell['phoneMore'] as $item)
-                <li>
-                    @if ($item['locked'])
-                        <button type="button" x-on:click="hide(); $dispatch('open-upgrade', { feature: @js($item['label']) }); $dispatch('open-dialog', { id: 'owner-upgrade-dialog' })" class="flex w-full items-center gap-3 rounded-bq-control px-3 min-h-12 py-2 text-left text-bq-form text-bq-text-muted hover:bg-bq-surface-2">
-                            <x-owner.icon :name="$item['icon']" />
-                            <span class="flex-1">{{ $item['label'] }}</span>
-                            <x-owner.icon name="lock" class="h-4 w-4" />
-                        </button>
-                    @else
-                        <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif class="flex items-center gap-3 rounded-bq-control px-3 min-h-12 py-2 text-bq-form {{ $item['active'] ? 'bg-bq-primary-light font-semibold text-bq-primary' : 'text-bq-text hover:bg-bq-surface-2' }}">
-                            <x-owner.icon :name="$item['icon']" />
-                            <span class="flex-1">{{ $item['label'] }}</span>
-                            @if ($item['badge'])
-                                <span class="bq-count">{{ $item['badge']['text'] }}</span>
-                            @endif
-                        </a>
-                    @endif
-                </li>
+    <x-ui.sheet id="owner-more-sheet" :title="$shell['business']" :description="$shell['user']['role']" class="md:hidden">
+        <div class="grid gap-5">
+            @foreach (collect($shell['phoneMore'])->groupBy(fn (array $item): string => $item['group'] ?? 'Harian') as $group => $items)
+                <section aria-label="{{ $group }}">
+                    <h3 class="mb-2 text-bq-small font-bold text-bq-text-muted">{{ $group }}</h3>
+                    <ul class="grid grid-cols-4 gap-2 max-[374px]:grid-cols-3">
+                        @foreach ($items as $item)
+                            @php $tile = 'relative flex h-full min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-bq-control px-1 py-2.5 text-center text-bq-phone-nav leading-4 font-semibold'; @endphp
+                            <li>
+                                @if ($item['locked'])
+                                    <button type="button" x-on:click="hide(); $dispatch('open-upgrade', { feature: @js($item['label']) }); $dispatch('open-dialog', { id: 'owner-upgrade-dialog' })" class="{{ $tile }} bg-bq-background text-bq-text-muted">
+                                        <x-owner.icon :name="$item['icon']" />{{ $item['label'] }}
+                                        <x-owner.icon name="lock" class="absolute top-2 right-2 size-3.5" /><span class="sr-only">, paket lebih tinggi</span>
+                                    </button>
+                                @else
+                                    <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif class="{{ $tile }} {{ $item['active'] ? 'bg-bq-primary text-white' : 'bg-bq-primary-light text-bq-primary' }}">
+                                        <x-owner.icon :name="$item['icon']" />{{ $item['label'] }}
+                                        @if ($item['badge'])<span class="bq-count absolute top-1 right-1">{{ $item['badge']['text'] }}</span>@endif
+                                    </a>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
             @endforeach
-        </ul>
-        @if ($shell['storefrontUrl'])
-            <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="mt-3 flex items-center gap-2 border-t border-bq-border pt-3 text-sm text-bq-primary">
-                <x-owner.icon name="external" class="h-4 w-4" /> Buka halaman booking
-            </a>
-        @endif
+            @if ($shell['storefrontUrl'])
+                <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="bq-btn bq-btn-secondary w-full"><x-owner.icon name="external" class="size-5" />Buka halaman booking</a>
+            @endif
+        </div>
     </x-ui.sheet>
 @endif

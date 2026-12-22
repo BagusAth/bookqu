@@ -43,6 +43,7 @@ class OwnerNotificationController extends Controller
                         'read_at' => $notification->read_at,
                         'created_at' => $notification->created_at->locale('id')->diffForHumans(),
                         'created_at_dt' => $notification->created_at->locale('id')->translatedFormat('d M Y H:i'),
+                        'category' => GetNotificationsPage::category((string) $notification->type) ?? 'lain',
                         'event_type' => $data['event_type'] ?? 'info',
                         'title' => $data['title'] ?? 'Pemberitahuan',
                         'message' => $data['message'] ?? '',
@@ -121,7 +122,7 @@ class OwnerNotificationController extends Controller
             ]);
         }
 
-        return back()->with('sukses', 'Semua notifikasi berhasil ditandai sebagai dibaca.');
+        return back()->with('sukses', 'Semua notifikasi sudah dibaca.');
     }
 
     /**
@@ -143,7 +144,7 @@ class OwnerNotificationController extends Controller
             ]);
         }
 
-        return back()->with('sukses', 'Notifikasi berhasil dihapus.');
+        return back()->with('sukses', 'Notifikasi dihapus.');
     }
 
     /** @return MorphMany<DatabaseNotification, User> */

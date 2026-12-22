@@ -278,7 +278,7 @@ class CheckoutMidtransTest extends TestCase
             ->get("/owner/checkout/{$payment->order_id}/payment");
 
         $response->assertStatus(200);
-        $response->assertSee('Auto-detect aktif');
+        $response->assertSee('berganti sendiri begitu pembayaran masuk');
         $response->assertSee('BQ-OWNER-TEST-001');
         $response->assertSee("/owner/checkout/{$payment->order_id}/callback");
         $response->assertSee("/owner/checkout/{$payment->order_id}/check-status");
@@ -349,16 +349,15 @@ class CheckoutMidtransTest extends TestCase
         $response->assertSee($this->tenant->jenisbisnis);
         $response->assertSee($this->tenant->slug);
         $response->assertSee(url('/'.$this->tenant->slug));
-        $response->assertSee('Unit Bisnis Penerima Upgrade');
-        $response->assertSee('Mitra Terdaftar');
+        $response->assertSee('Untuk bisnis ');
 
         // Contact inputs and labels
         $response->assertSee('name="nama_pembayar"', false);
         $response->assertSee('name="email_pembayar"', false);
         $response->assertSee('name="hp_pembayar"', false);
-        $response->assertSee('Nama Lengkap');
-        $response->assertSee('Email Invoice');
-        $response->assertSee('Nomor WhatsApp');
+        $response->assertSee('Nama lengkap');
+        $response->assertSee('Kirim invoice ke');
+        $response->assertSee('WhatsApp');
 
         // Stepper
         $response->assertSee('Periksa pesanan');
@@ -367,18 +366,15 @@ class CheckoutMidtransTest extends TestCase
 
         // Plan details
         $response->assertSee('Paket Premium');
-        $response->assertSee('Rp 100.000');
-        $response->assertSee('Masa Aktif Langganan');
-        $response->assertSee('1 Bulan');
-        $response->assertSee('Total Pembayaran');
+        $response->assertSee('Rp100.000');
+        $response->assertSee('data-checkout-period');
+        $response->assertSee('Harga 1 bulan');
+        $response->assertSee('Total');
 
-        // Trust badges & buttons
-        $response->assertSee('Aktivasi Instan Otomatis');
-        $response->assertSee('Transaksi Aman & Terenkripsi 256-bit SSL');
+        // Buttons
         $response->assertSee('Lanjut ke pembayaran');
         $response->assertSee('id="btn-checkout-submit"', false);
         $response->assertSee('id="btn-checkout-submit-mobile"', false);
-        $response->assertSee('id="btn-back-subscription"', false);
         $response->assertSee('Kembali ke Paket & Tagihan');
 
         // Double-submit protection
@@ -408,9 +404,9 @@ class CheckoutMidtransTest extends TestCase
         $basicPlus = Plan::where('namapaket', 'basic-plus')->firstOrFail();
         $this->actingAs($this->user)->get(route('owner.checkout', $basicPlus))->assertOk()
             ->assertSee('Paket Basic+')->assertSee('Disarankan')->assertSee('Booking online tanpa batas')
-            ->assertSee('Rp 149.000')
+            ->assertSee('Rp149.000')
             // 0,7% of Rp149.000, rounded up (D-032 point 8).
-            ->assertSee('Rp 1.043')->assertSee('Rp 150.043');
+            ->assertSee('Rp1.043')->assertSee('Rp150.043');
 
         $small = Plan::create(['namapaket' => 'small', 'hargabulanan' => 149000, 'maxlayanan' => 5, 'maxbooking' => 300, 'isunlimited' => false]);
         $this->get(route('owner.checkout', $small))->assertNotFound();
@@ -427,8 +423,8 @@ class CheckoutMidtransTest extends TestCase
             'langganan_mulai' => now()->subDays(20), 'langganan_berakhir' => Carbon::parse('2026-11-26 10:00:00', 'Asia/Jakarta')]);
 
         $this->actingAs($this->user)->get(route('owner.checkout', $this->plan))->assertOk()
-            ->assertSeeText('1 Bulan (26 Nov 2026 – 26 Des 2026)')
-            ->assertSeeText('Perpanjangan disambung dari tanggal berakhir paket Anda sekarang.');
+            ->assertSeeText('26 Nov 2026 sampai 26 Des 2026')
+            ->assertSeeText('Masa aktif disambung dari tanggal berakhir paket Anda sekarang.');
     }
 
     public function test_checkout_shows_a_new_plan_starting_when_the_payment_succeeds(): void
@@ -439,7 +435,7 @@ class CheckoutMidtransTest extends TestCase
             'langganan_mulai' => now()->subDays(20), 'langganan_berakhir' => now()->addDays(10)]);
 
         $this->actingAs($this->user)->get(route('owner.checkout', $this->plan))->assertOk()
-            ->assertSeeText('1 Bulan (16 Nov 2026 – 16 Des 2026)')
+            ->assertSeeText('16 Nov 2026 sampai 16 Des 2026')
             ->assertSeeText('Mulai berlaku saat pembayaran berhasil.');
     }
 
@@ -461,7 +457,7 @@ class CheckoutMidtransTest extends TestCase
             ->get("/owner/checkout/{$this->plan->id}");
 
         $response->assertStatus(200);
-        $response->assertSee('Tagihan Sebelumnya Masih Aktif');
+        $response->assertSee('Tagihan sebelumnya belum dibayar');
         $response->assertSee('BQ-PENDING-BANNER-001');
         $response->assertSee(route('owner.checkout.payment', $existingPayment));
     }

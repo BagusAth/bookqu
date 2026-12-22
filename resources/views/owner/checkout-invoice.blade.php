@@ -1,178 +1,44 @@
 @extends('layouts.owner-layout')
 
-@section('title', 'Checkout — Invoice')
+@section('title', 'Invoice paket')
+
+@php
+    $paidAt = $payment->updated_at?->copy()->timezone('Asia/Jakarta')->locale('id');
+    $planLabel = \App\Domain\Subscription\PlanCapability::label($plan->namapaket);
+@endphp
 
 @section('content')
-<div class="mx-auto max-w-5xl space-y-6">
-
+<div class="bq-page">
     @include('owner.partials.checkout-steps', ['step' => 3])
-
-    <div class="rounded-bq-panel border border-bq-success bg-bq-success-bg p-6 text-center">
-        {{-- Animated Checkmark --}}
-        <div class="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-bq-success-bg shadow-bq shadow-bq-success/50">
-            <div class="invoice-checkmark">
-                <svg class="h-10 w-10 text-bq-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" class="checkmark-path"/>
-                </svg>
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section id="invoice-card" class="bq-rows order-2 p-5 sm:p-7 @4xl/page:order-1" aria-labelledby="invoice-title">
+            <header class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3"><img src="{{ asset('images/logo.png') }}" alt="BookQu" class="h-7 w-auto"><h2 id="invoice-title" class="text-xl font-bold text-bq-ink">Invoice</h2></div>
+                <x-ui.status-dot tone="success" class="font-bold">Lunas</x-ui.status-dot>
+            </header>
+            <dl class="mt-6 grid gap-4 sm:grid-cols-3">
+                <div class="min-w-0"><dt class="text-bq-text-muted">Nomor pesanan</dt><dd class="font-bold break-all text-bq-ink">{{ $payment->order_id }}</dd></div>
+                <div><dt class="text-bq-text-muted">Dibayar</dt><dd class="font-bold text-bq-ink">{{ $paidAt?->translatedFormat('j F Y, H.i') }}</dd><dd class="text-bq-text-muted">{{ $payment->metode === 'singapay' ? 'SingaPay' : \Illuminate\Support\Str::headline((string) $payment->metode) }}</dd></div>
+                <div class="min-w-0"><dt class="text-bq-text-muted">Kepada</dt><dd class="font-bold break-words text-bq-ink">{{ $payment->nama_pembayar }}</dd><dd class="break-words text-bq-text-muted">{{ $tenant->namabisnis }}</dd><dd class="break-all text-bq-text-muted">{{ $payment->email_pembayar }}</dd></div>
+            </dl>
+            {{-- AC-PKT-04: the invoice shows what was paid, never the plan's current price --}}
+            <table class="mt-6 w-full border-t border-bq-border">
+                <thead><tr class="text-bq-small text-bq-text-muted"><th class="py-3 text-left font-medium">Paket</th><th class="py-3 text-right font-medium">Jumlah</th></tr></thead>
+                <tbody><tr class="border-t border-bq-border"><td class="py-3.5"><b class="text-bq-ink">Paket {{ $planLabel }}, 1 bulan</b>@if ($subscription?->langganan_berakhir)<span class="block text-bq-text-muted">Aktif sampai {{ $subscription->langganan_berakhir->locale('id')->translatedFormat('j M Y') }}</span>@endif</td><td class="bq-num py-3.5 text-right font-semibold whitespace-nowrap text-bq-ink">{{ \App\Support\Rupiah::format($payment->jumlah) }}</td></tr></tbody>
+                <tfoot><tr class="border-t border-bq-border"><th class="pt-4 text-left text-bq-form font-bold text-bq-ink">Total</th><td class="bq-num pt-4 text-right text-3xl font-bold whitespace-nowrap text-bq-ink">{{ \App\Support\Rupiah::format($payment->jumlah) }}</td></tr></tfoot>
+            </table>
+            @if ($payment->catatan)<p class="mt-5 rounded-bq-control bg-bq-background px-4 py-3"><b class="text-bq-ink">Catatan.</b> {{ $payment->catatan }}</p>@endif
+        </section>
+        <section class="bq-ringed bq-ringed-success order-1 rounded-bq-panel bg-bq-success-bg p-5 sm:p-6 @4xl/page:order-2">
+            <span class="grid size-14 place-items-center rounded-bq-control bg-bq-success text-white" aria-hidden="true"><x-owner.icon name="check" class="size-7" /></span>
+            <h1 class="mt-4 text-2xl leading-8 font-bold text-balance text-bq-ink">{{ $subscription?->langganan_berakhir ? $planLabel.' aktif sampai '.$subscription->langganan_berakhir->locale('id')->translatedFormat('j F') : 'Pembayaran '.$planLabel.' berhasil' }}</h1>
+            <p class="mt-1.5">Invoice juga dikirim ke <span class="break-all">{{ $payment->email_pembayar }}</span>.</p>
+            <div class="mt-5 grid gap-2">
+                <x-ui.button variant="primary" icon="download" id="btn-download-invoice" x-data x-on:click="window.print()">Unduh invoice</x-ui.button>
+                <x-ui.button :href="route('owner.dashboard')" id="btn-back-dashboard">Kembali ke Beranda</x-ui.button>
+                <a href="{{ route('owner.subscription') }}" id="btn-back-subscription" class="bq-link inline-flex min-h-11 items-center justify-center font-semibold">Lihat Paket & Tagihan</a>
             </div>
-        </div>
-        <h1 class="text-2xl font-bold text-bq-success">Pembayaran Berhasil</h1>
-        <p class="mt-2 text-sm text-bq-success">Terima kasih! Langganan Anda telah aktif.</p>
-        <p class="mt-1 text-xs text-bq-success/70">Konfirmasi pembayaran dan invoice telah dikirim ke email Anda.</p>
-    </div>
-
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
-
-        {{-- Left Column: Invoice Detail --}}
-        <div class="lg:col-span-3 space-y-5">
-
-            {{-- Invoice Card --}}
-            <div class="bq-panel overflow-hidden" id="invoice-card">
-                {{-- Invoice Header --}}
-                <div class="bg-bq-primary px-4 sm:px-6 py-5 text-white">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <p class="text-xs font-medium text-white/70 uppercase tracking-wider">Invoice</p>
-                            <img src="{{ asset('images/logo.png') }}" alt="BookQu Logo" class="h-6 w-auto mt-1" />
-                        </div>
-                        <div class="min-w-0 sm:text-right">
-                            <p class="text-xs font-medium text-white/70 uppercase tracking-wider">Nomor pesanan</p>
-                            <p class="text-base sm:text-lg font-bold font-mono break-all">{{ $payment->order_id }}</p>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Invoice Body --}}
-                <div class="p-4 sm:p-6 space-y-5">
-
-                    {{-- Billing Info --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div class="min-w-0">
-                            <p class="text-xs font-medium text-bq-text-muted uppercase tracking-wider mb-1">Ditagihkan Kepada</p>
-                            <p class="text-sm font-semibold text-bq-text break-words">{{ $payment->nama_pembayar }}</p>
-                            <p class="text-xs text-bq-text-muted break-all">{{ $payment->email_pembayar }}</p>
-                            <p class="text-xs text-bq-text-muted">{{ $payment->hp_pembayar }}</p>
-                        </div>
-                        <div class="sm:text-right">
-                            <p class="text-xs font-medium text-bq-text-muted uppercase tracking-wider mb-1">Tanggal Pembayaran</p>
-                            <p class="text-sm font-semibold text-bq-text">{{ $payment->updated_at->translatedFormat('j M Y') }}</p>
-                            <p class="text-xs text-bq-text-muted">{{ $payment->updated_at->format('H:i') }} WIB</p>
-                        </div>
-                    </div>
-
-                    {{-- Status Badge --}}
-                    <div class="flex items-center gap-2">
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-bq-success-bg px-3 py-1.5 text-xs font-bold text-bq-success ring-1 ring-inset ring-bq-success/20">
-                            <svg class="h-3 w-3" fill="currentColor" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3"/></svg>
-                            LUNAS
-                        </span>
-                        <span class="text-xs text-bq-text-muted capitalize">via {{ str_replace('_', ' ', $payment->metode) }}</span>
-                    </div>
-
-                    {{-- Item Table --}}
-                    <div class="rounded-bq-control border border-bq-border overflow-x-auto">
-                        <table class="w-full text-sm">
-                            <thead>
-                                <tr class="bg-bq-background">
-                                    <th class="px-4 py-2.5 text-left text-xs font-semibold text-bq-text-muted uppercase tracking-wider">Item</th>
-                                    <th class="px-4 py-2.5 text-right text-xs font-semibold text-bq-text-muted uppercase tracking-wider">Harga</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-bq-border">
-                                <tr>
-                                    <td class="px-4 py-3">
-                                        <p class="font-medium text-bq-text">Paket {{ \App\Domain\Subscription\PlanCapability::label($plan->namapaket) }}</p>
-                                        <p class="text-xs text-bq-text-muted">Durasi 1 bulan</p>
-                                    </td>
-                                    {{-- AC-PKT-04: the invoice shows what was paid, never the plan's current price --}}
-                                    <td class="px-4 py-3 text-right font-medium text-bq-text whitespace-nowrap">Rp {{ number_format($payment->jumlah, 0, ',', '.') }}</td>
-                                </tr>
-                            </tbody>
-                            <tfoot>
-                                <tr class="bg-bq-background">
-                                    <td class="px-4 py-3 font-bold text-bq-text">Total Pembayaran</td>
-                                    <td class="px-4 py-3 text-right text-lg font-bold text-bq-primary whitespace-nowrap">Rp {{ number_format($payment->jumlah, 0, ',', '.') }}</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-
-                    {{-- Subscription Period --}}
-                    @if($subscription)
-                        <div class="rounded-bq-control border border-bq-primary/20 bg-bq-primary/5 p-4">
-                            <p class="text-xs font-semibold text-bq-primary uppercase tracking-wider mb-2">Periode Langganan</p>
-                            <div class="flex items-center gap-3">
-                                <div class="text-center">
-                                    <p class="text-xs text-bq-text-muted">Mulai</p>
-                                    <p class="text-sm font-bold text-bq-text">{{ $subscription->langganan_mulai->translatedFormat('j M Y') }}</p>
-                                </div>
-                                <div class="flex-1 border-t border-dashed border-bq-primary/30"></div>
-                                <div class="text-center">
-                                    <p class="text-xs text-bq-text-muted">Berakhir</p>
-                                    <p class="text-sm font-bold text-bq-text">{{ $subscription->langganan_berakhir->translatedFormat('j M Y') }}</p>
-                                </div>
-                            </div>
-                        </div>
-                    @endif
-
-                    {{-- Notes --}}
-                    @if($payment->catatan)
-                        <div class="rounded-bq-control bg-bq-warning-bg border border-bq-warning p-3">
-                            <p class="text-xs font-semibold text-bq-warning mb-1">Catatan:</p>
-                            <p class="text-xs text-bq-warning">{{ $payment->catatan }}</p>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        {{-- Right Column: Actions --}}
-        <div class="lg:col-span-2 space-y-4">
-
-            {{-- Quick Actions --}}
-            <div class="bq-panel p-5 space-y-3">
-                <h2 class="text-sm font-semibold text-bq-text border-b border-bq-border pb-3">Aksi Cepat</h2>
-
-                {{-- Save as Image --}}
-                <button type="button" id="btn-download-invoice" onclick="window.print()"
-                    class="w-full rounded-bq-control border border-bq-border bg-bq-background py-3 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface hover:border-bq-primary hover:text-bq-primary flex items-center justify-center gap-2">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                    Unduh invoice
-                </button>
-
-                {{-- Back to Dashboard --}}
-                <a href="{{ route('owner.dashboard') }}" id="btn-back-dashboard"
-                    class="bq-btn bq-btn-primary w-full">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                    Kembali ke Dashboard
-                </a>
-
-                {{-- Back to Subscription --}}
-                <a href="{{ route('owner.subscription') }}" id="btn-back-subscription"
-                    class="w-full rounded-bq-control border border-bq-border bg-bq-background py-3 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface flex items-center justify-center gap-2">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                    Lihat Paket &amp; Tagihan
-                </a>
-            </div>
-
-            {{-- Arrival Info --}}
-            <div class="rounded-bq-panel border border-bq-primary/20 bg-gradient-to-br from-bq-primary/5 to-bq-primary/5 p-5">
-                <div class="flex items-start gap-3">
-                    <div class="flex h-9 w-9 items-center justify-center rounded-bq-control bg-bq-primary/10 shrink-0">
-                        <svg class="h-5 w-5 text-bq-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                    <div>
-                        <p class="text-sm font-semibold text-bq-text">Informasi Penting</p>
-                        <ul class="mt-2 space-y-1.5 text-xs text-bq-text-muted">
-                            <li>• Langganan Anda langsung aktif setelah pembayaran diverifikasi.</li>
-                            <li>• Simpan kode booking <strong class="text-bq-primary font-mono">{{ $payment->order_id }}</strong> sebagai referensi.</li>
-                            <li>• Invoice juga dikirim ke <strong>{{ $payment->email_pembayar }}</strong>.</li>
-                            <li>• Hubungi support jika ada kendala.</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
+        </section>
     </div>
 </div>
 
@@ -180,42 +46,11 @@
 @media print {
     body:has(#invoice-card) *:not(:has(#invoice-card)):not(#invoice-card):not(#invoice-card *) { display: none !important; }
     body:has(#invoice-card), body:has(#invoice-card) *:has(#invoice-card) {
-        display: block !important;
-        position: static !important;
-        width: auto !important;
-        max-width: none !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-        transform: none !important;
-        background: white !important;
+        display: block !important; position: static !important; width: auto !important; max-width: none !important; min-height: 0 !important;
+        margin: 0 !important; padding: 0 !important; overflow: visible !important; transform: none !important; background: white !important;
     }
     #invoice-card { width: 100%; box-shadow: none !important; break-inside: avoid; }
     @page { margin: 12mm; }
-}
-
-/* Checkmark animation */
-.checkmark-path {
-    stroke-dasharray: 30;
-    stroke-dashoffset: 30;
-    animation: checkmark-draw 0.6s ease-out 0.3s forwards;
-}
-
-@keyframes checkmark-draw {
-    to {
-        stroke-dashoffset: 0;
-    }
-}
-
-.invoice-checkmark {
-    animation: checkmark-pop 0.4s ease-out 0.1s both;
-}
-
-@keyframes checkmark-pop {
-    0% { transform: scale(0); opacity: 0; }
-    50% { transform: scale(1.2); }
-    100% { transform: scale(1); opacity: 1; }
 }
 </style>
 @endsection

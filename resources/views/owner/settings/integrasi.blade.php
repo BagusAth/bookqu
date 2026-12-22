@@ -1,5 +1,5 @@
 @if (! $integrationsAllowed)
-    <x-owner.upgrade-prompt stage feature="Integrasi" plan="Premium" title="Hubungkan alat yang sudah Anda pakai" :points="['Booking masuk ke Google Calendar', 'Google Analytics di halaman booking', 'Meta Pixel untuk iklan Anda']" />
+    <x-owner.upgrade-prompt stage feature="Integrasi" plan="Basic+" title="Hubungkan alat yang sudah Anda pakai" :points="['Booking masuk ke Google Calendar', 'Google Analytics di halaman booking', 'Meta Pixel untuk iklan Anda']" />
 @else
     <section class="bq-rows flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5" aria-labelledby="calendar-title">
         <span @class(['grid size-12 shrink-0 place-items-center rounded-bq-control', 'bg-bq-success-bg text-bq-success' => $connected, 'bg-bq-primary-light text-bq-primary' => ! $connected]) aria-hidden="true"><x-owner.icon name="calendar" class="size-6" /></span>

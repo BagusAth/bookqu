@@ -34,6 +34,21 @@ final class GetNotificationsPage
         'paket' => ['label' => 'Paket', 'types' => [TrialExpiringNotification::class, SubscriptionReminderNotification::class, BookingQuotaNotification::class, PlanChangeNotification::class]],
     ];
 
+    /** Categories that wait for the owner, with the word on their button. */
+    private const ACTIONS = ['refund' => 'Lihat refund', 'paket' => 'Lihat paket', 'pencairan' => 'Lihat saldo', 'booking' => 'Buka booking'];
+
+    /** The category of a notification type, or null for one without a filter of its own. */
+    public static function category(string $type): ?string
+    {
+        foreach (self::CATEGORIES as $key => $category) {
+            if (in_array($type, $category['types'], true)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
     public function __construct(private GetVisibleNotifications $getVisibleNotifications) {}
 
     /**
@@ -79,7 +94,7 @@ final class GetNotificationsPage
     {
         /** @var array<string, mixed> $data */
         $data = (array) $notification->data;
-        $category = collect(self::CATEGORIES)->search(fn (array $item): bool => in_array($notification->type, $item['types'], true));
+        $category = self::category((string) $notification->type);
         $createdAt = $notification->created_at?->copy()->timezone('Asia/Jakarta')->locale('id');
         $day = match (true) {
             $createdAt === null => 'Tanpa tanggal',
@@ -104,6 +119,8 @@ final class GetNotificationsPage
                 'paket' => 'tag',
                 default => 'bell',
             },
+            'needsYou' => in_array($category, ['refund', 'paket'], true),
+            'actionLabel' => self::ACTIONS[$category] ?? 'Lihat',
             'unread' => $notification->read_at === null,
             'readUrl' => route('owner.notifications.read', $notification->id),
             'destroyUrl' => route('owner.notifications.destroy', $notification->id),

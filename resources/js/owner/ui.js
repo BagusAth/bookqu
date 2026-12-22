@@ -1236,8 +1236,11 @@
             add(type, message, action = null) {
                 if (!message) return;
                 const id = ++this.nextId;
-                this.toasts.push({ id, type: type || 'success', message: String(message), action });
-                setTimeout(() => this.remove(id), action ? 10000 : 5000);
+                const kind = type || 'success';
+                // The first sentence is the message; anything after it is the detail below.
+                const [, title, detail] = String(message).trim().match(/^(.+?[.!?])\s+(\S.*)$/s) || [null, String(message).trim(), ''];
+                this.toasts.push({ id, type: kind, title: title.replace(/\.$/, ''), detail: detail.replace(/\.$/, ''), action });
+                if (kind === 'success') setTimeout(() => this.remove(id), action ? 10000 : 6000);
             },
 
             remove(id) {
