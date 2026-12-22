@@ -80,7 +80,7 @@ final class KalenderPageTest extends TestCase
             'idtenant' => $tenant->id, 'idlayanan' => $service->id, 'idschedule' => $slot->id,
             'tanggalbooking' => $slot->tanggal, 'jam' => $slot->jam_mulai, 'status' => 'paid', 'peserta' => 3,
         ]);
-        Booking::factory()->create([
+        $cancelled = Booking::factory()->create([
             'idtenant' => $tenant->id, 'idlayanan' => $service->id, 'idschedule' => $slot->id,
             'tanggalbooking' => $slot->tanggal, 'jam' => $slot->jam_mulai, 'status' => 'cancelled', 'peserta' => 2,
         ]);
@@ -98,6 +98,9 @@ final class KalenderPageTest extends TestCase
             }
             $card = $page->viewData('days')['2028-01-31']['slots'][0];
             $this->assertContains(route('owner.bookings.panel', $booking->id), array_column($card['bookings'], 'url'));
+            $cancelledUrl = route('owner.bookings.panel', $cancelled->id);
+            $this->assertNotContains($cancelledUrl, array_column($card['bookings'], 'url'));
+            $this->assertContains($cancelledUrl, array_column($page->viewData('days')['2028-01-31']['bookings'], 'url'));
             $this->assertFalse($card['edit']);
         }
         $month = $this->get(route('owner.calendar', ['view' => 'month', 'date' => '2028-01-31']))->assertOk();

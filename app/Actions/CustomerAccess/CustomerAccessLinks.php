@@ -40,7 +40,7 @@ final class CustomerAccessLinks
     public function destination(AccessContext $context): string
     {
         if ($context->grant->profile === AccessProfile::Management) {
-            $path = $context->payment !== null
+            $path = $context->payment?->order_id !== null
                 ? route('booking.manage.payment', ['order_id' => $context->payment->order_id], false)
                 : route('booking.manage', ['booking_code' => $context->bookings->first()->booking_code], false);
 

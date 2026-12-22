@@ -58,7 +58,7 @@
                 <legend class="float-left text-[17px] font-bold">Tambahan</legend>
                 <span class="text-[13px] text-sf-muted">Opsional</span>
             </div>
-            <div class="clear-both mt-3 grid gap-2 md:grid-cols-2">
+            <div class="clear-both mt-3 grid gap-2 md:grid-cols-2 lg:grid-cols-1">
                 @foreach ($addOnOptions as $item)
                     <div class="flex items-center gap-2.5 rounded-sf-card-small bg-sf-page p-3">
                         <div class="min-w-0 grow">

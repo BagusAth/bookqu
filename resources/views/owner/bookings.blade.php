@@ -118,7 +118,7 @@
                             $service = $booking->layanan?->namalayanan ?? 'Layanan dihapus';
                             [$statusLabel, $statusTone] = \App\Support\StatusBadge::for('booking', $booking->status);
                             $statusText = $actionTab ? ($row['reasons'][0] ?? $statusLabel) : $statusLabel;
-                            $context = $row['time'].' · '.$service.($actionTab ? ' · '.$statusText : '');
+                            $context = ($actionTab ? $booking->tanggalbooking?->locale('id')->translatedFormat('j M').' · ' : '').$row['time'].' · '.$service.($actionTab ? ' · '.$statusText : '');
                             $panel = route('owner.bookings.panel', $booking);
                         @endphp
                         <x-ui.table.row :two-lines="true" :muted="$booking->status === 'cancelled'">

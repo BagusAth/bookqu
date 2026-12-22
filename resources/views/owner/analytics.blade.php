@@ -123,7 +123,7 @@
                         @if ($occupancy['total'] === 0)
                             <p class="text-bq-small text-bq-text-muted">Belum ada slot pada periode ini.</p>
                         @else
-                            <div class="overflow-x-auto">
+                            <div class="relative overflow-x-auto">
                                 <table class="w-full min-w-[480px] border-separate border-spacing-1 text-bq-small">
                                     <caption class="sr-only">Jumlah slot dengan booking per hari dan jam</caption>
                                     <thead>

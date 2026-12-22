@@ -20,6 +20,7 @@ use App\Support\CustomerBookingRoutes;
 use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 final class GetCustomerManagementPage
 {
@@ -28,6 +29,21 @@ final class GetCustomerManagementPage
         private GetCustomerRefundForm $refundForm,
         private CustomerAccessLinks $links,
     ) {}
+
+    /**
+     * One review per visit: the completed booking to review once no session is still to come.
+     *
+     * @param  Collection<int, Booking>  $bookings
+     */
+    private function reviewBooking(Collection $bookings): ?Booking
+    {
+        if ($bookings->contains(fn (Booking $row): bool => in_array($row->status, [BookingState::STATUS_PENDING, BookingState::STATUS_PAID], true))) {
+            return null;
+        }
+        $completed = $bookings->where('status', BookingState::STATUS_COMPLETED);
+
+        return $completed->first(fn (Booking $row): bool => $row->review !== null) ?? $completed->first();
+    }
 
     /**
      * @param  iterable<Booking>  $bookings  Bookings resolved from the management grant.
@@ -102,7 +118,7 @@ final class GetCustomerManagementPage
             'continuePaymentUrl' => $continuePaymentUrl,
             'mapsUrl' => $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($address) : null,
             'history' => $this->history($bookings->flatMap(fn (Booking $row) => $row->logs)->whereInstanceOf(BookingLog::class)->values()->all()),
-            'canReview' => ! $group && $booking->status === BookingState::STATUS_COMPLETED,
+            'reviewBooking' => $this->reviewBooking($bookings),
             'calendarUrl' => 'https://calendar.google.com/calendar/render?'.http_build_query([
                 'action' => 'TEMPLATE', 'text' => 'Reservasi '.$tenant->namabisnis, 'location' => $address, 'ctz' => 'Asia/Jakarta',
             ]).'&dates='.$ranges['timeRange']->googleCalendarDates(),

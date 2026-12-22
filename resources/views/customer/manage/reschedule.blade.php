@@ -90,7 +90,7 @@
                     <x-customer.time-grid label="Pilih jam baru" />
                 </div>
                 <div x-show="selectedDate && !loadingSlots && !timeSlots.length" x-cloak class="mt-4 space-y-3 rounded-sf-card-small bg-sf-page p-[22px] text-center">
-                    <p role="status" class="text-[15px] font-bold" x-text="slotMessage || 'Tidak ada sesi tersedia di tanggal ini. Pilih tanggal lain.'"></p>
+                    <p role="status" class="text-[15px] font-bold" x-text="slotMessage || 'Tidak ada sesi yang bisa dipilih di tanggal ini. Pilih tanggal lain.'"></p>
                     @if ($merchantWaUrl)
                         <a href="{{ $merchantWaUrl }}" target="_blank" rel="noopener noreferrer" class="sf-btn-secondary" x-show="slotMessage">Hubungi bisnis via WhatsApp</a>
                     @endif

@@ -23,7 +23,7 @@ final class GetOwnerTeam
         return [
             'members' => $members,
             'invitations' => $invitations,
-            'seatUsage' => $members->where('iduser', '!=', $tenant->iduser)->count() + $invitations->count(),
+            'seatUsage' => $team->seatsUsed($tenant),
             'activity' => DB::table('tenant_activity_logs')->leftJoin('users', 'users.id', '=', 'tenant_activity_logs.iduser')
                 ->where('tenant_activity_logs.idtenant', $tenant->id)->orderByDesc('tenant_activity_logs.id')
                 ->paginate(20, ['tenant_activity_logs.*', 'users.namalengkap as actor_name'])
