@@ -18,7 +18,7 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 | 3 | **Operations** | BQ-017 staging, BQ-019 backup and restore, BQ-020 scheduler and queue, BQ-021 mail and monitoring, BQ-022 production payment, BQ-074 step 2; TLS and `CUSTOM_DOMAIN_*` for own domains (`docs/operations/operations.md` §8); branch protection on `main` and `integration` | Tech Lead |
 | 4 | **Launch** | BQ-158: regression pass on staging against every `AC-*`, screen-reader pass, real mail clients | Tech Lead (execution), Product Lead (go) |
 | 5 | **Early access** | Page is live (BQ-175) and sign-ups close by themselves on 31 January 2027 (BQ-185); invitations wait for the Premium trial (BQ-181 part 9) | Tech Lead, Product Lead |
-| 6 | **After the launch** | BQ-075, [BQ-171](BQ-171-remaining-audit-polish.md) | Tech Lead |
+| 6 | **After the launch** | [BQ-171](BQ-171-remaining-audit-polish.md) | Tech Lead |
 | – | **Open product decisions** | D-003 (admin scope beyond payouts and refunds), D-021 items | Product Lead |
 
 ## Phases
@@ -31,7 +31,7 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 | **3 — Guardrails** | CI on MySQL/MariaDB, gated deploy, quality and architecture checks | Tech Lead | built; branch protection still open |
 | **4 — Build the redesign** | Every epic E0–E6 item done; every acceptance criterion of `owner-portal.md` passes | Tech Lead (PR audits) | done (2026-11-16, PR #39–#63) |
 | **5 — Launch** | Release v1.0.0 and stabilize (E7, D-018) | Product Lead (go/no-go), Tech Lead (execution) | next |
-| **6 — Architecture alignment** | Structural refactor toward the ADRs | Tech Lead (PR audits) | after launch: BQ-075 (BQ-016, BQ-034 and BQ-035 done) |
+| **6 — Architecture alignment** | Structural refactor toward the ADRs | Tech Lead (PR audits) | done (BQ-016, BQ-034, BQ-035, BQ-075) |
 | **7 — Cleanup** | Dead code, old branches | Tech Lead | withdrawn modules removed (BQ-157), legacy paths removed (ADR-0024); old branches per BQ-085 |
 | **8 — Continuous evolution** | New features and routine care | per decision table | BQ-171, D-003, D-021 items and future items |
 

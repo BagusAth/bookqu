@@ -16,15 +16,12 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CreateWalkInBooking
 {
-    use ClearsBookingCache;
-
     /**
      * Execute walk-in booking creation by owner.
      *
@@ -117,20 +114,6 @@ class CreateWalkInBooking
         } catch (SlotClaimRefused) {
             $booking = null;
         }
-
-        if (! $booking) {
-            return null;
-        }
-
-        $dateStr = $booking->tanggalbooking instanceof Carbon
-            ? $booking->tanggalbooking->toDateString()
-            : Carbon::parse($booking->tanggalbooking)->toDateString();
-
-        $this->clearBookingAvailabilityCache(
-            (int) $booking->idtenant,
-            (int) $booking->idlayanan,
-            $dateStr
-        );
 
         return $booking;
     }

@@ -10,7 +10,6 @@ use App\Domain\Booking\BookingState;
 use App\Models\Booking;
 use App\Models\BookingLog;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,8 +18,6 @@ use Illuminate\Support\Facades\DB;
  */
 class MarkBookingNoShow
 {
-    use ClearsBookingCache;
-
     /** @return array{success: bool, error?: string, booking?: Booking} */
     public function execute(Booking $booking): array
     {

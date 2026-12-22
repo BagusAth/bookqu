@@ -8,7 +8,6 @@ use App\Domain\Schedule\ScheduleConflictRules;
 use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
 use App\Models\Tenant;
-use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -17,10 +16,6 @@ use Illuminate\Support\Facades\DB;
 
 class UpdateScheduleAvailability
 {
-    public function __construct(
-        protected ScheduleAvailabilityCache $availabilityCache
-    ) {}
-
     /**
      * Update tenant weekend pricing and optionally add a blocked date.
      *
@@ -85,7 +80,6 @@ class UpdateScheduleAvailability
         }
 
         Cache::forget("tenant:slug:{$tenant->slug}");
-        $this->availabilityCache->clearAllServicesAvailability((int) $tenant->id);
 
         return [
             'success' => true,

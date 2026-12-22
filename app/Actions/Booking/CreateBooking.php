@@ -24,7 +24,6 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Notifications\NewBookingOwnerNotification;
-use App\Traits\ClearsBookingCache;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -32,8 +31,6 @@ use Illuminate\Validation\ValidationException;
 
 class CreateBooking
 {
-    use ClearsBookingCache;
-
     protected CreateBookingPayment $bookingPaymentAction;
 
     protected PaymentLifecycle $paymentLifecycle;
@@ -262,12 +259,6 @@ class CreateBooking
 
             }
 
-            $this->clearBookingAvailabilityCache(
-                $tenant->id,
-                $service->id,
-                Carbon::parse($selectedDate)->toDateString()
-            );
-
             return $result;
         }
 
@@ -294,25 +285,11 @@ class CreateBooking
             // Payment initialization failed — the payment fails and its bookings are cancelled
             $this->paymentLifecycle->transition($payment, PaymentTransition::InitiationFailed);
 
-            // Invalidate cache so slots are free again
-            $this->clearBookingAvailabilityCache(
-                $tenant->id,
-                $service->id,
-                Carbon::parse($selectedDate)->toDateString()
-            );
-
             return [
                 'error' => 'Gagal memproses pembayaran. Silakan coba lagi.',
                 'snap_error' => true,
             ];
         }
-
-        // Invalidate cache immediately so slots are marked unavailable on public calendar
-        $this->clearBookingAvailabilityCache(
-            $tenant->id,
-            $service->id,
-            Carbon::parse($selectedDate)->toDateString()
-        );
 
         return $result;
     }

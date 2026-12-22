@@ -18,8 +18,6 @@ use App\Models\UsageLog;
 use App\Models\User;
 use App\Notifications\NewBookingOwnerNotification;
 use App\Support\PaymentMethodLabel;
-use App\Traits\ClearsBookingCache;
-use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,8 +27,6 @@ use Illuminate\Support\Facades\Log;
  */
 class BookingGroupConsequences implements PaymentConsequences
 {
-    use ClearsBookingCache;
-
     public function accepts(PaymentTransition $transition): bool
     {
         return true;
@@ -88,7 +84,6 @@ class BookingGroupConsequences implements PaymentConsequences
                 $this->announce($payment, $paidBookings);
             }
 
-            $this->clearCaches($paidBookings);
         });
     }
 
@@ -106,7 +101,6 @@ class BookingGroupConsequences implements PaymentConsequences
         }
 
         if ($cancelledBookings !== []) {
-            DB::afterCommit(fn () => $this->clearCaches($cancelledBookings));
         }
     }
 
@@ -154,19 +148,5 @@ class BookingGroupConsequences implements PaymentConsequences
             }
         }
 
-    }
-
-    /**
-     * @param  array<int, Booking>  $bookings
-     */
-    private function clearCaches(array $bookings): void
-    {
-        foreach ($bookings as $booking) {
-            if ($booking->idlayanan && $booking->tanggalbooking) {
-                $tanggal = Carbon::parse($booking->tanggalbooking)->toDateString();
-                $this->clearScheduleCache($booking->idtenant, $booking->idlayanan, [$tanggal]);
-                $this->clearAvailabilityCache($booking->idtenant, $booking->idlayanan);
-            }
-        }
     }
 }

@@ -8,14 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\CustomerBookingRoutes;
+use App\Support\ServiceCache;
 use App\Support\TenantContext;
-use App\Traits\ClearsBookingCache;
 use Illuminate\Support\Facades\Cache;
 
 abstract class StorefrontBookingController extends Controller
 {
-    use ClearsBookingCache;
-
     public function __construct(protected CheckoutDraftSession $drafts) {}
 
     protected function restartBooking(string $slug_usaha)
@@ -34,7 +32,7 @@ abstract class StorefrontBookingController extends Controller
 
     protected function resolveService(int $tenantId, int $serviceId): ?Service
     {
-        $serviceData = Cache::remember($this->getServiceCacheKey($tenantId, $serviceId), now()->addSeconds(3600), function () use ($tenantId, $serviceId) {
+        $serviceData = Cache::remember(ServiceCache::serviceKey($tenantId, $serviceId), now()->addSeconds(3600), function () use ($tenantId, $serviceId) {
             return Service::query()
                 ->where('id', $serviceId)
                 ->where('idtenant', $tenantId)

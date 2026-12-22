@@ -9,7 +9,6 @@ use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
-use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -20,10 +19,6 @@ class BulkCreateSchedules
      * Longest `rentang` span, in days after the start date (BQ-107, NFR-PERF-002).
      */
     public const MAX_RANGE_DAYS = 90;
-
-    public function __construct(
-        protected ScheduleAvailabilityCache $availabilityCache
-    ) {}
 
     /**
      * Bulk create schedule slots for a tenant service.
@@ -82,10 +77,6 @@ class BulkCreateSchedules
 
             return $count;
         });
-
-        if ($createdCount > 0) {
-            $this->availabilityCache->clearScheduleCache($tenant->id, (int) $plan['service']->id, $plan['dates']);
-        }
 
         return [
             'success' => true,

@@ -181,3 +181,4 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-183 | Fix the defects found by an end-to-end check of released features | bug-fix | booking | selesai |
 | BQ-180 | Let an owner invalidate a leaked customer link | feature | customer-access | selesai |
 | BQ-184 | Apply the booking window to customer reschedules and keep availability fresh | bug-fix | booking | selesai |
+| BQ-075 | Stop caching slot availability | refactor | schedule | selesai |

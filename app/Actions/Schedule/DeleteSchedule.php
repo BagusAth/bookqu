@@ -8,7 +8,6 @@ use App\Actions\Booking\EvictStalePendingBookings;
 use App\Domain\Schedule\ScheduleConflictRules;
 use App\Models\Schedule;
 use App\Models\Tenant;
-use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 class DeleteSchedule
 {
     public function __construct(
-        protected ScheduleAvailabilityCache $availabilityCache,
         protected EvictStalePendingBookings $evictStalePendingBookings,
     ) {}
 
@@ -76,8 +74,6 @@ class DeleteSchedule
                 'code' => 403,
             ];
         }
-
-        DB::afterCommit(fn () => $this->availabilityCache->clearScheduleCache((int) $tenant->id, $idlayanan, [$tanggal]));
 
         return [
             'success' => true,

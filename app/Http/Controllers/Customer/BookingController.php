@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Support\CustomerBookingRoutes;
 use App\Support\Rupiah;
+use App\Support\ServiceCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
@@ -24,7 +25,7 @@ final class BookingController extends StorefrontBookingController
             abort(404);
         }
 
-        $servicesData = Cache::remember($this->getActiveServicesCacheKey($tenant->id), now()->addSeconds(3600), function () use ($tenant) {
+        $servicesData = Cache::remember(ServiceCache::listKey($tenant->id), now()->addSeconds(3600), function () use ($tenant) {
             return Service::query()
                 ->where('idtenant', $tenant->id)
                 ->where('is_active', true)

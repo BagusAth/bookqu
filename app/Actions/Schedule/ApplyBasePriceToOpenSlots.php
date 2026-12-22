@@ -8,7 +8,6 @@ use App\Domain\Booking\BookingRules;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
-use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +20,6 @@ use Illuminate\Support\Facades\DB;
  */
 class ApplyBasePriceToOpenSlots
 {
-    public function __construct(private ScheduleAvailabilityCache $availabilityCache) {}
-
     public function execute(Tenant $tenant, Service $service): int
     {
         if ((int) $service->idtenant !== (int) $tenant->id) {
@@ -32,7 +29,7 @@ class ApplyBasePriceToOpenSlots
         $now = Carbon::now('Asia/Jakarta');
         $today = $now->toDateString();
 
-        [$count, $dates] = app(TenantContext::class)->run((int) $tenant->id, fn (): array => DB::transaction(function () use ($tenant, $service, $now, $today): array {
+        return app(TenantContext::class)->run((int) $tenant->id, fn (): int => DB::transaction(function () use ($tenant, $service, $now, $today): int {
             ClaimSlots::lockTenant((int) $tenant->id);
 
             $slots = Schedule::query()
@@ -43,21 +40,15 @@ class ApplyBasePriceToOpenSlots
                 ->where(fn ($q) => $q->whereDate('tanggal', '>', $today)
                     ->orWhere(fn ($todayQ) => $todayQ->whereDate('tanggal', $today)->where('jam_mulai', '>', $now->format('H:i:s'))))
                 ->whereDoesntHave('bookings', fn ($q) => BookingRules::applyOccupiesSlotCondition($q, 'bookings.'))
-                ->get(['id', 'tanggal']);
+                ->get(['id']);
 
             if ($slots->isEmpty()) {
-                return [0, []];
+                return 0;
             }
 
             Schedule::whereIn('id', $slots->pluck('id'))->update(['harga_override' => null]);
 
-            return [$slots->count(), $slots->map(fn (Schedule $slot): string => Carbon::parse($slot->tanggal)->toDateString())->unique()->values()->all()];
+            return $slots->count();
         }));
-
-        if ($dates !== []) {
-            $this->availabilityCache->clearScheduleCache((int) $tenant->id, (int) $service->id, $dates);
-        }
-
-        return $count;
     }
 }
