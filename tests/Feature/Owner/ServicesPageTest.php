@@ -24,7 +24,7 @@ use Tests\TestCase;
 /**
  * BQ-132 (owner-portal.md §8.6): the Layanan page with tabs Layanan and Kategori.
  */
-class LayananPageTest extends TestCase
+class ServicesPageTest extends TestCase
 {
     use RefreshDatabase;
 

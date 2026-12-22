@@ -31,7 +31,7 @@ use Tests\TestCase;
  * BQ-147 (owner-portal.md §8.13, FR-ANALYTICS-007): Laporan with one period filter, the tabs
  * Ringkasan, Pendapatan, Okupansi, Layanan and Pelanggan, and a CSV export per tab.
  */
-class LaporanPageTest extends TestCase
+class ReportsPageTest extends TestCase
 {
     use RefreshDatabase;
 

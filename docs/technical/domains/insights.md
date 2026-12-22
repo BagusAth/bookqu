@@ -13,7 +13,7 @@ Read-only views that aggregate booking, payment and schedule data for the owner.
 
 ## Evidence
 
-`tests/Feature/Owner/OwnerDashboardPollingTest.php`, `Owner/AnalyticsAndSubscriptionTest.php`, `Owner/FiveModulesFullIntegrationTest.php`, `Owner/OwnerSidebarNavigationTest.php` (locked banners), `Owner/LaporanPageTest.php`.
+`tests/Feature/Owner/OwnerDashboardPollingTest.php`, `Owner/AnalyticsAndSubscriptionTest.php`, `Owner/OwnerModulesIntegrationTest.php`, `Owner/OwnerSidebarNavigationTest.php` (locked banners), `Owner/ReportsPageTest.php`.
 
 BQ-089: the dashboard live refresh clones `<template>` rows and fills them with `textContent`; the polling JSON stays raw data (`OwnerDashboardPollingTest`). `ArchitectureRulesTest::test_views_never_build_inner_html_from_data` (rule `inner-html-data`) fails on any view that assigns non-literal markup to `innerHTML`.
 
@@ -28,7 +28,7 @@ BQ-136: Beranda (owner-portal.md §8.1, FR-DASH-008) replaces the old dashboard 
 - the booking link card and the role- and plan-aware quick actions;
 - the new owner guide. Its steps come from data. `tenants.booking_link_shared_at` is recorded by `owner.dashboard.link-shared`, and `tenants.owner_guide_completed_at` is set once all steps are true or the business has a booking (`GetBerandaGuide`, T-04), so the guide never returns (AC-BRD-05).
 
-Sections 2–4 refresh every 60 seconds only while the tab is visible (`ownerBeranda` in `resources/js/owner/ui.js`) and render with `x-text` (AC-BRD-06). Evidence: `Owner/BerandaPageTest`, `Owner/OwnerDashboardPollingTest`.
+Sections 2–4 refresh every 60 seconds only while the tab is visible (`ownerBeranda` in `resources/js/owner/ui.js`) and render with `x-text` (AC-BRD-06). Evidence: `Owner/DashboardPageTest`, `Owner/OwnerDashboardPollingTest`.
 
 BQ-147: Laporan (owner-portal.md §8.13, FR-ANALYTICS-007) replaces the analytics page and the schedule report. Pemilik and Manajer (`reports.view`); Small, an ended plan or no plan sees the upgrade prompt over a sample, and no figure of the business is read (AC-LAP-03). One period filter (`ReportPeriod`: this month, last month, the last 3, 6 or 12 months, or a custom range of at most 366 days) applies to every tab and the export. `GetReport` holds the definitions, computed once per request so a period shows the same figures on every tab (AC-LAP-04):
 
@@ -42,7 +42,7 @@ BQ-147: Laporan (owner-portal.md §8.13, FR-ANALYTICS-007) replaces the analytic
 - **Days booked in advance:** the average calendar days from booking creation to the session date, counted once per checkout, using sessions in the selected period.
 - **Belum jadi membayar (BQ-162, C-11):** Pelanggan shows system-closed booking payments (`gagal` and the “Pembayaran ditutup” log) for sessions in the period, newest bookings first. Owner/manager cancellations and customers with a later-created `paid` or `completed` booking in the same tenant are excluded. Identity follows `CustomerIdentity`. The WhatsApp link opens the owner's app, with no automated message.
 
-Charts are CSS bars and a heat-map table, so no chart library loads. Each tab exports its own CSV (`ExportReport`): formula-safe cells, one row per payment in the Pendapatan transactions, tenant context restored inside the stream, refused below Medium by `subscription:analytics`. The no-show rate, unit metrics and promo usage follow their respective module release gates. Evidence: Owner/LaporanPageTest, Owner/AnalyticsExportAndAggregationTest.
+Charts are CSS bars and a heat-map table, so no chart library loads. Each tab exports its own CSV (`ExportReport`): formula-safe cells, one row per payment in the Pendapatan transactions, tenant context restored inside the stream, refused below Medium by `subscription:analytics`. The no-show rate, unit metrics and promo usage follow their respective module release gates. Evidence: Owner/ReportsPageTest, Owner/AnalyticsExportAndAggregationTest.
 
 ## Status
 

@@ -26,7 +26,7 @@ use Tests\TestCase;
 /**
  * BQ-136 (owner-portal.md §8.1, FR-DASH-008): Beranda shows today, what needs action and the guide.
  */
-class BerandaPageTest extends TestCase
+class DashboardPageTest extends TestCase
 {
     use RefreshDatabase;
 

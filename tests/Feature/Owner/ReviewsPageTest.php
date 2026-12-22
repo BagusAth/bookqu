@@ -19,7 +19,7 @@ use Tests\TestCase;
 /**
  * BQ-143 (owner-portal.md §8.11): the Ulasan page with tabs and suggested replies.
  */
-class UlasanPageTest extends TestCase
+class ReviewsPageTest extends TestCase
 {
     use RefreshDatabase;
 

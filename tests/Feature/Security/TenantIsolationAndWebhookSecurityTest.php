@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\UsesCustomerAccess;
 use Tests\TestCase;
 
-class P0SecurityTest extends TestCase
+class TenantIsolationAndWebhookSecurityTest extends TestCase
 {
     use RefreshDatabase;
     use UsesCustomerAccess;

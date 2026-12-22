@@ -1,1 +1,1 @@
-﻿import '../shared/alpine.js';
+import '../shared/alpine.js';

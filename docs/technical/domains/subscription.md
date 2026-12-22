@@ -35,7 +35,7 @@ Monthly booking limits apply to owner walk-ins as well as storefront bookings. `
 
 `tests/Unit/Domain/EntitlementRulesTest.php`, `PlanCapabilityTest.php`, `SubscriptionStateTest.php`, `tests/Feature/Subscription/SubscriptionActionTest.php`, `SubscriptionRulesAndMechanismsTest.php`, `Owner/AnalyticsAndSubscriptionTest.php`, `Owner/CheckoutMidtransTest.php`.
 
-BQ-145: Paket & Tagihan (owner-portal.md §8.15) is prepared by `GetSubscriptionOverview`: plan, status label, end date (`SubscriptionState::periodEnd`), usage of services, bookings this month and team accounts (`EntitlementRules::teamLimit`), the comparison from the plan list (`x-plan-features`), and billing rows with an invoice for paid plans or "Bayar sekarang" for an open payment. The invoice shows only the paid amount, never the plan's current price (AC-PKT-04). On phones the checkout shows the order summary before the form, and the Snap token is passed with `@js`. Pemilik only (AC-PKT-03). Evidence: `Owner/PaketNotifikasiBantuanTest`.
+BQ-145: Paket & Tagihan (owner-portal.md §8.15) is prepared by `GetSubscriptionOverview`: plan, status label, end date (`SubscriptionState::periodEnd`), usage of services, bookings this month and team accounts (`EntitlementRules::teamLimit`), the comparison from the plan list (`x-plan-features`), and billing rows with an invoice for paid plans or "Bayar sekarang" for an open payment. The invoice shows only the paid amount, never the plan's current price (AC-PKT-04). On phones the checkout shows the order summary before the form, and the Snap token is passed with `@js`. Pemilik only (AC-PKT-03). Evidence: `Owner/SubscriptionNotificationsAndHelpTest`.
 
 ## Status
 

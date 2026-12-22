@@ -28,7 +28,7 @@ use Tests\TestCase;
  * Galeri media. The page is behind the hidden `booking-page` module until the Tech Lead releases it
  * (ADR-0021), so these tests release it explicitly.
  */
-class HalamanBookingPageTest extends TestCase
+class BookingPageSettingsTest extends TestCase
 {
     use RefreshDatabase;
 

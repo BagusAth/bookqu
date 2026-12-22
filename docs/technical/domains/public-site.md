@@ -38,7 +38,7 @@ Every image lives in the tenant's media gallery under `tenants/{id}/assets` (FR-
 - `Actions/Media/StoreMediaAsset` adds images;
 - `Actions/Media/DeleteMediaAsset` asks for confirmation while an image is the logo, the cover, a service image or the landing page banner, then clears those references.
 
-Evidence: `Owner/HalamanBookingPageTest`.
+Evidence: `Owner/BookingPageSettingsTest`.
 
 ## Landing page and own domain for Pro (BQ-154)
 
@@ -53,7 +53,7 @@ Evidence: `Owner/LandingPageAndDomainTest`, `Customer/CustomDomainBookingTest`.
 
 Every customer page — storefront, schedule, checkout, waiting for payment, success and invoice, payment status, manage, reschedule, access link and errors — uses design A "Sampul Imersif" ([spec](../design/desain-a-sampul-imersif.md)) and follows the owner's appearance: colour, font, button style and card style. Phone, tablet and desktop have their own layouts. Views only display server data; availability, prices, payment status and access stay with the existing Actions. The service list is server-rendered and services can be chosen without JavaScript; the customer Vite bundle and the page scripts add search, filters, the calendar and the time picker. The checkout refreshes the server quote after changes. Saved contact details are scoped to the business on the device. BQ-164 brought the pages onto one shell first; BQ-165 replaced its look.
 
-Evidence: `Unit/StorefrontBrandingTest`, `Components/CustomerComponentsTest`, `Owner/HalamanBookingPageTest`, `Customer/CustomerFrontendSpecificationTest`, `Customer/ThreeStepBookingFlowTest`, `Customer/BookingManageTest`.
+Evidence: `Unit/Support/StorefrontBrandingTest`, `Components/CustomerComponentsTest`, `Owner/BookingPageSettingsTest`, `Customer/CustomerFrontendSpecificationTest`, `Customer/ThreeStepBookingFlowTest`, `Customer/BookingManageTest`.
 
 ## Customer navigation and error view data (BQ-166)
 

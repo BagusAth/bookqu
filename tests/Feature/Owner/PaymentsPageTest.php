@@ -29,7 +29,7 @@ use Tests\TestCase;
  * BQ-141 (owner-portal.md §8.12): the Pembayaran page with tabs Ringkasan, Transaksi,
  * Saldo & Pencairan, Rekening and Pengaturan.
  */
-class PembayaranPageTest extends TestCase
+class PaymentsPageTest extends TestCase
 {
     use RefreshDatabase;
 

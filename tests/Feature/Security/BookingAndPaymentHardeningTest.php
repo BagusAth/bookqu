@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Concerns\UsesCustomerAccess;
 use Tests\TestCase;
 
-class RF09StabilityAndHardeningTest extends TestCase
+class BookingAndPaymentHardeningTest extends TestCase
 {
     use RefreshDatabase;
     use UsesCustomerAccess;

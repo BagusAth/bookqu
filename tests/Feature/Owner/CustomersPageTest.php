@@ -20,7 +20,7 @@ use Tests\TestCase;
 /**
  * BQ-137 (owner-portal.md §8.5): the Pelanggan page and the customer panel.
  */
-class PelangganPageTest extends TestCase
+class CustomersPageTest extends TestCase
 {
     use RefreshDatabase;
 

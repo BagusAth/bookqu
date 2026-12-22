@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
-class ProgramManagementTest extends TestCase
+class ServiceManagementTest extends TestCase
 {
     use RefreshDatabase;
 

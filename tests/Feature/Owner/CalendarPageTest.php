@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-final class KalenderPageTest extends TestCase
+final class CalendarPageTest extends TestCase
 {
     use RefreshDatabase;
 

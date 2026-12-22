@@ -24,7 +24,7 @@ use Tests\TestCase;
 /**
  * BQ-145 (owner-portal.md §8.15 Paket & Tagihan, §8.16 Notifikasi, §8.17 Bantuan).
  */
-class PaketNotifikasiBantuanTest extends TestCase
+class SubscriptionNotificationsAndHelpTest extends TestCase
 {
     use RefreshDatabase;
 

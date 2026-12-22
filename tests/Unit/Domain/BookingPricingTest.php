@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\Unit\Domain;
 
 use App\Domain\Booking\BookingPricing;
 use App\Domain\Schedule\PriceRules;
