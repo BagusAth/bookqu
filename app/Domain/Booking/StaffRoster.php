@@ -34,17 +34,37 @@ final class StaffRoster
     /** @param ?int $staffId only this person, when the customer or the team chose one */
     public static function forService(int $tenantId, int $serviceId, string $firstDate, string $lastDate, ?int $excludeBookingId = null, ?int $staffId = null): self
     {
-        $linked = DB::table('service_staff')->join('staff', 'staff.id', '=', 'service_staff.idstaff')
-            ->where('service_staff.idservice', $serviceId)->where('staff.idtenant', $tenantId)
-            ->pluck('staff.id')->map(fn ($id): int => (int) $id)->all();
-        if ($linked === []) {
-            return new self($staffId !== null, [], []);
+        return self::forServices($tenantId, [$serviceId], $firstDate, $lastDate, $excludeBookingId, $staffId)[$serviceId];
+    }
+
+    /**
+     * The rosters of several services with one read of the staff and their bookings.
+     *
+     * @param  list<int>  $serviceIds
+     * @return array<int, self> keyed by service id
+     */
+    public static function forServices(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, ?int $excludeBookingId = null, ?int $staffId = null): array
+    {
+        $linked = [];
+        foreach (DB::table('service_staff')->join('staff', 'staff.id', '=', 'service_staff.idstaff')
+            ->whereIn('service_staff.idservice', $serviceIds)->where('staff.idtenant', $tenantId)
+            ->get(['service_staff.idservice', 'staff.id']) as $link) {
+            $linked[(int) $link->idservice][] = (int) $link->id;
         }
 
-        $members = array_values(array_filter(self::bookable($tenantId), fn (Staff $staff): bool => in_array((int) $staff->id, $linked, true)
-            && ($staffId === null || (int) $staff->id === $staffId)));
+        $bookable = $linked === [] ? [] : array_values(array_filter(self::bookable($tenantId),
+            fn (Staff $staff): bool => $staffId === null || (int) $staff->id === $staffId));
+        $ids = array_values(array_intersect(array_map(fn (Staff $staff): int => (int) $staff->id, $bookable), array_merge(...array_values($linked))));
+        $busy = BookingRules::staffBusyRanges($tenantId, $ids, $firstDate, $lastDate, $excludeBookingId);
 
-        return self::withBusy($tenantId, $members, $firstDate, $lastDate, $excludeBookingId);
+        $rosters = [];
+        foreach ($serviceIds as $serviceId) {
+            $rosters[$serviceId] = isset($linked[$serviceId])
+                ? new self(true, array_values(array_filter($bookable, fn (Staff $staff): bool => in_array((int) $staff->id, $linked[$serviceId], true))), $busy)
+                : new self($staffId !== null, [], []);
+        }
+
+        return $rosters;
     }
 
     /**

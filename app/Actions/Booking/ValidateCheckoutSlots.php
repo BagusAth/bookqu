@@ -66,7 +66,7 @@ final class ValidateCheckoutSlots
             }
 
             if (BookingRules::hasSlotPolicy($tenant)
-                && ! BookingRules::slotAllowedByPolicy($tenant, $selectedDate, $schedule->jam_mulai, $schedule->jam_selesai, $nowWib, $occupied)) {
+                && ! BookingRules::slotAllowedByPolicy($tenant, $selectedDate, $schedule->jam_mulai, $schedule->jam_selesai, $nowWib, $occupied, (int) $schedule->id)) {
                 throw ValidationException::withMessages(['jam' => 'Jadwal tidak memenuhi kebijakan pemesanan bisnis.']);
             }
             $validatedSchedules[] = $schedule;

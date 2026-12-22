@@ -113,7 +113,7 @@ class ClaimSlots
             );
 
             if ($refusal === null && $applyPolicy
-                && ! BookingRules::slotAllowedByPolicy($tenant, Carbon::parse($schedule->tanggal)->toDateString(), $schedule->jam_mulai, $schedule->jam_selesai, $now, $occupied, newBooking: ! $customerReschedule)) {
+                && ! BookingRules::slotAllowedByPolicy($tenant, Carbon::parse($schedule->tanggal)->toDateString(), $schedule->jam_mulai, $schedule->jam_selesai, $now, $occupied, (int) $schedule->id, newBooking: ! $customerReschedule)) {
                 $refusal = SlotRefusal::BookingPolicy;
             }
 
