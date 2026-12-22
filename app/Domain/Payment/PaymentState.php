@@ -24,6 +24,11 @@ class PaymentState
 
     public const METODE_CASH = 'cash';
 
+    public const METODE_TRANSFER = 'transfer';
+
+    /** Methods for money received at the business (FR-SUB-017). */
+    public const SETTLEMENT_METHODS = [self::METODE_CASH, self::METODE_TRANSFER];
+
     /**
      * Allowed status transitions mapped from current status to target statuses.
      */

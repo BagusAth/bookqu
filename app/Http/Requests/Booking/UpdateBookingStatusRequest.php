@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Booking;
 
 use App\Domain\Booking\BookingState;
+use App\Domain\Payment\PaymentState;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateBookingStatusRequest extends FormRequest
 {
@@ -22,6 +24,7 @@ class UpdateBookingStatusRequest extends FormRequest
     {
         return [
             'reason' => ['nullable', 'string', 'max:500'],
+            'metode' => ['nullable', 'string', Rule::in(PaymentState::SETTLEMENT_METHODS)],
             'status' => [
                 'required',
                 'string',

@@ -17,6 +17,7 @@ use App\Models\Tenant;
 use App\Models\UsageLog;
 use App\Models\User;
 use App\Notifications\NewBookingOwnerNotification;
+use App\Support\PaymentMethodLabel;
 use App\Traits\ClearsBookingCache;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -49,7 +50,9 @@ class BookingGroupConsequences implements PaymentConsequences
         foreach ($this->lockGroup($payment) as $booking) {
             if ($booking->status === BookingState::STATUS_PENDING) {
                 $booking->update(['status' => BookingState::STATUS_PAID]);
-                BookingLog::record($booking->id, 'payment_success', 'Pembayaran dicatat.');
+                BookingLog::record($booking->id, 'payment_success', $transition === PaymentTransition::SettledByOwner
+                    ? 'Ditandai lunas, dibayar di tempat ('.PaymentMethodLabel::for($payment->metode).').'
+                    : 'Pembayaran dicatat.');
 
                 if (! $booking->booking_code) {
                     $booking->assignBookingCode();
@@ -75,7 +78,7 @@ class BookingGroupConsequences implements PaymentConsequences
         }
 
         if ($transition === PaymentTransition::ProviderSucceeded) {
-            // Money collected by the platform becomes the owner's balance (BQ-015)
+            // Money collected by the platform becomes the owner's balance, minus the fees (BQ-015, ADR-0025)
             app(TenantBalanceLedger::class)->creditPaidBooking($payment);
             app(RequestManagementDelivery::class)->execute($payment, 'confirmed');
         }

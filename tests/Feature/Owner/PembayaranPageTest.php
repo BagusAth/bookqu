@@ -138,7 +138,8 @@ class PembayaranPageTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $saldo = (float) $this->tenant->fresh()->saldo_platform;
-        $this->assertSame(100000.0, $saldo);
+        // 150.000 minus the provider fees of both payments (1.050 + 560) and the held payout (D-032 points 8 and 18).
+        $this->assertSame(98390.0, $saldo);
 
         $response = $this->get(route('owner.payments', ['tab' => 'saldo']))->assertOk();
         $this->assertSame($saldo, (float) $response->viewData('ledger')['total']);

@@ -8,13 +8,16 @@ use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentState;
 use App\Domain\Payout\PayoutEligibility;
 use App\Domain\Payout\PayoutState;
+use App\Domain\Subscription\EntitlementRules;
 use App\Models\Booking;
 use App\Models\OwnerPayout;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantPayoutAccount;
 use App\Models\User;
+use App\Support\PaymentFeeLines;
 use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
 use App\Support\StatusBadge;
@@ -174,6 +177,7 @@ class GetPaymentsPage
                 'bookingPanel' => $first instanceof Booking && filled($first->booking_code) ? route('owner.bookings.panel', $first->id) : null,
                 'bookingHref' => $first instanceof Booking ? route('owner.bookings', ['panel' => $first->id]) : null,
                 'amount' => Rupiah::format($payment->jumlah),
+                'balance' => PaymentFeeLines::for($payment),
                 'method' => PaymentMethodLabel::for($payment->metode) ?? '-',
                 'status' => array_combine(['label', 'tone'], StatusBadge::for('payment', (string) $payment->status)),
                 'refund' => $refund > 0 ? 'Refund '.Rupiah::format($refund) : null,
@@ -224,7 +228,11 @@ class GetPaymentsPage
      */
     private function explanation(Tenant $tenant): array
     {
+        $platformFee = EntitlementRules::platformFee(Subscription::where('idtenant', $tenant->id)->with('plan')->latest('id')->first());
+
         return [
+            'providerFeePercent' => str_replace('.', ',', (string) config('payment.provider_fee_percent')),
+            'platformFee' => $platformFee > 0 ? Rupiah::format($platformFee).' per pembayaran online' : 'Tidak ada di paket Anda',
             'deadlineMinutes' => PaymentRules::deadlineMinutes(PaymentState::TIPE_BOOKING),
             'refundsEnabled' => (bool) $tenant->refunds_enabled,
             'cancelBeforeHours' => (int) $tenant->cancel_before_hours,

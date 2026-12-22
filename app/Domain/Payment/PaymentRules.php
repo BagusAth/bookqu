@@ -171,6 +171,35 @@ class PaymentRules
     }
 
     /**
+     * The fees of an online booking payment and what is left for the owner (ADR-0025 decision 6). A very small
+     * payment never makes the owner owe money: the provider fee is taken first, then as much of the platform
+     * fee as is left, so the net amount is at least 0.
+     *
+     * @return array{provider_fee: int, platform_fee: int, net_amount: float}
+     */
+    public static function bookingFees(float $amount, int $platformFee): array
+    {
+        $available = max(0, (int) floor($amount));
+        $providerFee = min(self::providerFee($amount), $available);
+        $platformFee = min(max(0, $platformFee), $available - $providerFee);
+
+        return [
+            'provider_fee' => $providerFee,
+            'platform_fee' => $platformFee,
+            'net_amount' => round($amount - $providerFee - $platformFee, 2),
+        ];
+    }
+
+    /**
+     * Whether the team may record this payment as received at the business: only a waiting payment that no
+     * provider can still collect (ADR-0023), so the customer never pays twice.
+     */
+    public static function canSettleAtBusiness(Payment $payment): bool
+    {
+        return $payment->status === PaymentState::STATUS_PENDING && ! self::hasProviderLink($payment);
+    }
+
+    /**
      * Calculate subscription total amount including platform fee.
      *
      * @return array{plan_price: float, platform_fee: float, total: float}

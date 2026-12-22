@@ -896,6 +896,7 @@ Amended 2026-12-22 (D-032 point 13): the plan decides which roles exist and how 
 |---|---|---|---|
 | Today's bookings, calendar, bookings, customers | Yes | Yes | Yes, without revenue figures and spending totals |
 | Walk-in, mark complete, mark no-show, reschedule | Yes | Yes | Yes |
+| Mark a booking "Lunas" at the business (FR-SUB-017) | Yes | Yes | Yes |
 | Cancel a booking, decide a refund request | Yes | Yes | Request cancellation only (FR-TEAM-006) |
 | Services, units, opening hours and prices | Yes | Yes | No |
 | Booking page, promos, reviews, reports | Yes | Yes | No |

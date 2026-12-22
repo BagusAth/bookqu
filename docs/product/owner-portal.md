@@ -103,6 +103,7 @@ The number of team accounts per plan and which roles exist follows `product.md` 
 |---|---|---|---|
 | Beranda, Kalender, Booking, Pelanggan | ✓ | ✓ | ✓ without revenue figures |
 | Record walk-in, mark complete, mark no-show, reschedule | ✓ | ✓ | ✓ |
+| Mark a booking "Lunas", send a reminder | ✓ | ✓ | ✓ |
 | Cancel a booking, decide a refund request | ✓ | ✓ | request cancellation only; Pemilik or Manajer decides |
 | Layanan, Unit, Jam Buka & Harga | ✓ | ✓ | — |
 | Halaman Booking, Promo, Ulasan | ✓ | ✓ | — |
@@ -220,7 +221,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
   2. **Today in four figures:**
      - bookings today (online and walk-in);
      - waiting for payment;
-     - revenue today from payments (hidden for Kasir);
+     - revenue today from payments, before fees (hidden for Kasir);
      - slot occupancy today.
   3. **Perlu tindakan.** A list with counts. Each item links to its place:
      - refund requests waiting for a decision (D-001);
@@ -325,6 +326,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **customer:** name, phone with a WhatsApp link, email, link to the customer panel;
   - **payment:**
     - status, method, amount paid;
+    - for the Pemilik, the fees taken and what entered the balance (SingaPay fee, platform fee, "Masuk saldo");
     - breakdown of base price, add-ons and promo discount;
     - paid at;
     - deadline while pending;
@@ -336,6 +338,8 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 
   | Action | Shown when | Behaviour |
   |---|---|---|
+  | Lunas (tunai or transfer bank) | `pending`, and the payment has no online provider | Records the payment at the business; no fee, no balance credit. While an online payment waits it is refused. After it ended the panel tells the team to record a walk-in (FR-SUB-017, ADR-0023) |
+  | Kirim pengingat | `pending` or `paid`, session in the future, valid phone number | In the customer section. Opens the owner's own WhatsApp with a prepared message (business, service, date, time, location); BookQu sends nothing and the message holds no link |
   | Tandai selesai | `paid` and the session has started | → `completed` |
   | Tandai tidak datang | `paid` and the session has ended | → `no_show`; no refund |
   | Pindah jadwal | `paid`, session in the future | Slot picker of the same service. Shows the price difference of the new slot and records it. Owner may pick any slot (D-006) |
@@ -591,9 +595,9 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - available balance, in process, total withdrawn;
   - successful, waiting, failed and refunded payments;
   - latest transactions.
-- **Tab Transaksi:** every customer payment with order id, time, customer, service, amount, method, status, and refund amount if any.
+- **Tab Transaksi:** every customer payment with order id, time, customer, service, amount paid by the customer, method, status, and refund amount if any. Below the amount: SingaPay fee, platform fee and what entered the balance.
 - **Tab Saldo & Pencairan:**
-  - **balance ledger:** every movement (booking payment in, refund out, payout out), with date, booking code and amount;
+  - **balance ledger:** every movement (booking payment in, refund out, payout out), with date, booking code and amount after fees; a payment row also names the amount paid and the fees;
   - **payout history:** paginated 15 per page; status as seen by the owner (Pending, Berhasil, Gagal) with stages diajukan → disetujui → ditransfer; rejection reason; transfer proof download;
   - **request dialog:**
     - steps: amount, then account, then confirmation;
@@ -606,7 +610,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - an account used by a payout in progress cannot be deleted.
 - **Tab Pengaturan:** explains how payments work. This tab has nothing to configure:
   - payments are processed by BookQu (QRIS, virtual account, e-wallet);
-  - platform fee 0%;
+  - SingaPay fee 0.7% and the platform fee of the plan (Rp1.000 on Basic), taken from the balance; who pays them on a refund;
   - payment deadline;
   - the refund rules of the business (read from Kebijakan Booking).
 - **Not here:** payment gateway selection or credentials (removed, D-016); revenue charts (Laporan).

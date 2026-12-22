@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * BQ-015: balance crediting (fee 0%), refund debit, payout request and admin review.
+ * BQ-015: balance crediting (after fees, BQ-181), refund debit, payout request and admin review.
  */
 class OwnerPayoutFlowTest extends TestCase
 {
@@ -60,14 +60,15 @@ class OwnerPayoutFlowTest extends TestCase
         ]);
     }
 
-    public function test_provider_success_credits_the_full_amount_once(): void
+    public function test_provider_success_credits_the_amount_after_fees_once(): void
     {
         $payment = $this->pendingBookingPayment(150000);
 
         app(PaymentLifecycle::class)->transition($payment, PaymentTransition::ProviderSucceeded);
         app(PaymentLifecycle::class)->transition($payment->fresh(), PaymentTransition::ProviderSucceeded);
 
-        $this->assertEquals(150000, (float) $this->tenant->fresh()->saldo_platform);
+        // D-032 point 8 on Basic: 0.7% for the provider (1.050) and 1.000 for the platform.
+        $this->assertEquals(147950, (float) $this->tenant->fresh()->saldo_platform);
         $this->assertNotNull($payment->fresh()->balance_credited_at);
     }
 
@@ -88,7 +89,8 @@ class OwnerPayoutFlowTest extends TestCase
 
         app(PaymentLifecycle::class)->refundCancelledBooking($booking->fresh());
 
-        $this->assertEquals(0, (float) $this->tenant->fresh()->saldo_platform);
+        // D-032 point 18: the customer gets the full amount, the fees (840 + 1.000) stay with the owner.
+        $this->assertEquals(-1840, (float) $this->tenant->fresh()->saldo_platform);
     }
 
     public function test_owner_request_holds_the_amount_and_stores_the_bank_account(): void
