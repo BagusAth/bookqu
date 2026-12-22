@@ -52,7 +52,8 @@ final class BookingCheckoutController extends StorefrontBookingController
 
         $service = $this->resolveService($tenant->id, (int) $serviceId);
         if (! $service || ! $service->hasActiveFulfillment()) {
-            return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha);
+            return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha)
+                ->with('error', 'Layanan yang Anda pilih sedang tidak tersedia. Pilih layanan lain.');
         }
 
         // Resolve schedules for each selected time
@@ -175,13 +176,15 @@ final class BookingCheckoutController extends StorefrontBookingController
         }
 
         if (! $serviceId || ! $selectedDate || empty($selectedTimes)) {
-            return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha);
+            return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha)
+                ->with('error', 'Layanan yang Anda pilih sedang tidak tersedia. Pilih layanan lain.');
         }
 
         $service = $this->resolveService($tenant->id, (int) $serviceId);
 
         if (! $service || ! $service->hasActiveFulfillment()) {
-            return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha);
+            return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha)
+                ->with('error', 'Layanan yang Anda pilih sedang tidak tersedia. Pilih layanan lain.');
         }
 
         if (empty($scheduleIds) || count($selectedTimes) !== count($scheduleIds)) {
