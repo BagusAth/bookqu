@@ -81,7 +81,8 @@ final class GetOwnerBookingPanel
                     : ($request ? ['status' => self::badge('refund_request', $request->status->value), 'amount' => null] : null),
             ],
             'refund_reason' => TenantPermission::allowsRole($member->role, 'refunds.decide') ? $request?->reason : null,
-            'note' => $booking->catatan,
+            // Older recorded bookings carry this fixed text; it was never written by the customer.
+            'note' => $booking->catatan === 'Walk-in booking via Owner Calendar' ? null : $booking->catatan,
             'walkin_method' => $walkIn ? PaymentMethodLabel::for($payment->metode) : null,
             'history' => $this->history($family->flatMap(fn (Booking $row) => $row->logs)->filter(fn ($log) => $log instanceof BookingLog)->values()->all(), $tenant),
             'actions' => $this->actions($booking, $payment, $request, $member, $timeRanges[$booking->id], $family),
@@ -161,7 +162,8 @@ final class GetOwnerBookingPanel
             ];
         }
 
-        if (collect($family)->every(fn (Booking $row): bool => BookingState::canTransition($row->status, BookingState::STATUS_CANCELLED))
+        if ($booking->status !== BookingState::STATUS_CANCELLED
+            && collect($family)->every(fn (Booking $row): bool => BookingState::canTransition($row->status, BookingState::STATUS_CANCELLED))
             && ($booking->status === BookingState::STATUS_PAID || ($payment && PaymentRules::providerOf($payment) === 'manual'))) {
             $reason = ['name' => 'reason', 'label' => 'Alasan pembatalan'];
             if ($allowed('bookings.cancel')) {

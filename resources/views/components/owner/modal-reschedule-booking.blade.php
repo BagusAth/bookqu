@@ -20,7 +20,7 @@
     requestNumber: 0,
     moved: false,
     get selectedSlot() {
-        return this.slots.find(slot => String(slot.id) === String(this.selected) && slot.is_available);
+        return this.slots.find(slot => String(slot.id) === String(this.selected) && slot.is_available && !slot.is_current);
     },
     endpoint(template) {
         return template.replace('__ID__', encodeURIComponent(this.booking?.id ?? ''));
@@ -163,11 +163,12 @@
                 <p x-show="loading" class="text-bq-text-muted" role="status">Memuat slot…</p>
                 <p x-show="failed" x-text="failed" class="text-bq-danger" role="alert"></p>
                 <p x-show="!loading && !failed && slots.length === 0" class="text-bq-text-muted">Belum ada slot pada tanggal ini. Pilih tanggal lain.</p>
+                <p x-show="!loading && slots.length > 0 && !slots.some(slot => slot.is_available && !slot.is_current)" class="text-bq-text-muted">Tidak ada jam lain yang kosong pada tanggal ini. Pilih tanggal lain.</p>
                 <p x-show="slots.some(slot => !slot.is_available)" class="text-bq-small text-bq-text-muted">Yang dicoret sudah terisi atau sudah lewat.</p>
                 <div class="grid grid-cols-3 gap-2">
                     <template x-for="slot in slots" :key="slot.id">
                         <label class="relative cursor-pointer has-[:disabled]:cursor-not-allowed">
-                            <input type="radio" name="schedule_id" x-model="selected" :value="slot.id" :disabled="!slot.is_available || saving" class="peer sr-only">
+                            <input type="radio" name="schedule_id" x-model="selected" :value="slot.id" x-bind:disabled="!slot.is_available || slot.is_current || saving" class="peer sr-only">
                             <span class="block rounded-bq-control bg-bq-background px-2 py-2 text-center peer-checked:bg-bq-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary peer-disabled:text-bq-text-muted" :title="slot.formatted_time">
                                 <span class="block font-bq-display text-bq-clock font-bold" :class="{ 'line-through': !slot.is_available }" x-text="slot.jam_mulai.slice(0, 5).replace(':', '.')"></span>
                                 <span class="block text-xs" x-text="slot.is_current ? 'Saat ini' : (slot.is_available ? slot.formatted_price : 'Terisi')"></span>

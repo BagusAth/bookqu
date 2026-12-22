@@ -313,6 +313,10 @@ class BookingManagementTest extends TestCase
         $this->assertSame('paid', $booking->status);
         $this->assertDatabaseMissing('customer_access_deliveries', ['payment_id' => $booking->idpayment]);
         $this->assertDatabaseHas('booking_logs', ['booking_id' => $booking->id, 'event' => 'walk_in_created']);
+        $panel = route('owner.bookings.panel', $booking->id);
+        $this->getJson($panel)->assertOk()->assertJsonPath('note', null)->assertJsonFragment(['label' => 'Batalkan booking']);
+        $booking->update(['status' => 'cancelled']);
+        $this->getJson($panel)->assertOk()->assertJsonMissing(['label' => 'Batalkan booking']);
     }
 
     public function test_owner_walk_in_booking_creates_payment_with_management_delivery_and_provider(): void
