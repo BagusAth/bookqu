@@ -1,7 +1,7 @@
 {{--
     Bottom sheet (design A §6, §8): handle, title, close button, body and an optional primary action (`footer`).
     `role="dialog"` + `aria-modal`; focus moves in, Tab stays inside, Esc closes and focus returns to the trigger.
-    Behaviour comes from `ownerDialog` in public/js/owner-ui.js, so the page loads that script.
+    Behaviour comes from `ownerDialog` in resources/js/owner/ui.js, so the page loads that script.
     Open with $dispatch('open-dialog', { id: '…', trigger: $el }); close with $dispatch('close-dialog', { id: '…' }).
 --}}
 @props(['id', 'title', 'description' => null])

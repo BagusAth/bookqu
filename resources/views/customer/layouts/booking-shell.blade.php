@@ -121,6 +121,7 @@
             });
         </script>
     @endunless
+    {{-- Page entries register their Alpine components, so they must come before customer.js starts Alpine --}}
     @yield('scripts')
     @unless (View::hasSection('minimal'))
         @vite('resources/js/customer.js')

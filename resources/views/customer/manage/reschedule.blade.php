@@ -132,6 +132,5 @@
 @endsection
 
 @section('scripts')
-    <script defer src="{{ asset('js/owner-ui.js') }}"></script>
-    <script defer src="{{ asset('js/booking-reschedule.js') }}?v={{ filemtime(public_path('js/booking-reschedule.js')) }}"></script>
+    @vite(['resources/js/owner/ui.js', 'resources/js/customer/reschedule.js'])
 @endsection

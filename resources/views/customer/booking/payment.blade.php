@@ -27,6 +27,6 @@
 @endsection
 
 @section('scripts')
-    <script defer src="{{ asset('js/owner-ui.js') }}"></script>
+    @vite('resources/js/owner/ui.js')
     @include('customer.partials.payment.scripts', ['currentState' => $paymentState])
 @endsection

@@ -1,7 +1,7 @@
 {{--
     Owner top bar (BQ-128, owner-portal.md §4.2): search, Catat booking, the public booking page link,
     the notification bell and the account menu. Data comes from GetOwnerShell; behaviour from
-    public/js/owner-ui.js (ownerSearch, ownerBell).
+    resources/js/owner/ui.js (ownerSearch, ownerBell).
 --}}
 <header class="sticky top-0 z-40 flex h-bq-topbar items-center gap-2 border-b border-bq-border bg-bq-surface px-3 md:gap-3 md:px-5 owner-wide:px-bq-edge">
     <a href="{{ route('owner.dashboard') }}" class="flex items-center gap-2 md:hidden" aria-label="Beranda {{ $shell['business'] }}">
