@@ -2,7 +2,7 @@
 id: BQ-179
 title: Restore laravel/public/build when a deploy is rolled back
 type: ops
-status: proposed
+status: in-progress
 priority: P1
 phase: 5
 domain: staged-modules
@@ -28,4 +28,4 @@ A failed deploy restores `public_html/build` from the backup, but not `laravel/p
 
 ## Tests
 
-Run the rollback block locally against a copy of the folders; confirm on staging (BQ-017).
+`DeployRollbackBuildTest` runs the rollback block against a copy of the folders with `php` and `composer` stubbed. Open: confirm on staging (BQ-017).
