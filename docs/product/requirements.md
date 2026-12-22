@@ -864,7 +864,7 @@ On Medium and Pro, a promo can be limited to chosen days of the week and a time 
 
 ### FR-STAFF-001 — Staff Management (Withdrawn 2026-11-04, D-011)
 
-Replaced by FR-TEAM. "Staff" now means team members who sign in, not service providers.
+Replaced by FR-TEAM. Amended 2026-12-22 (D-032 points 9, 13 and 15): bookable staff are back as people customers can book, separate from team accounts. Each has the services they do and weekly working hours, and serves one booking at a time across all services. Adding or activating staff above the plan limit is refused; staff already above it are kept.
 
 ### FR-RESOURCE-001 — Resource Management (Withdrawn 2026-11-04, D-012)
 
@@ -1954,7 +1954,7 @@ Unspecified external integrations
 Unspecified multi-location management
 Unspecified advanced payment automation
 Tenant-owned payment gateways (D-016)
-Customers choosing a staff member or unit
+Customers choosing a unit
 ```
 
 Deferred until after the first production release (D-021): automatic slot opening from opening hours, automatic closing on national holidays, automatic suggestions in reports, down payments, WhatsApp reminders and the WhatsApp Business integration, and custom roles.
