@@ -81,9 +81,4 @@ final class AdminTwoFactorSession
     {
         return (int) $request->session()->get(self::PASSED) === (int) $user->id;
     }
-
-    public static function forget(Request $request): void
-    {
-        $request->session()->forget([self::PENDING, self::PASSED, self::RECOVERY_CODES]);
-    }
 }

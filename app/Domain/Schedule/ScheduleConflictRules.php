@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Schedule;
 
 use App\Domain\Booking\BookingRules;
+use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -99,11 +100,36 @@ class ScheduleConflictRules
 
     /**
      * A slot can be deleted when no booking occupies it under the single occupancy rule
-     * (INV-BOOK-03): cancelled bookings and pending bookings past their payment deadline
-     * plus settlement margin do not block it.
+     * (INV-BOOK-03) and none of its bookings carries records to keep (INV-SCH-02).
+     * Unpaid cancelled bookings and pending bookings past their payment deadline plus
+     * settlement margin do not block it.
      */
     public static function canDeleteSchedule(Schedule $schedule): bool
     {
-        return ! BookingRules::isSlotOccupied((int) $schedule->id);
+        return ! BookingRules::isSlotOccupied((int) $schedule->id)
+            && ! self::hasRecordsToKeep($schedule);
+    }
+
+    /**
+     * Whether deleting the slot would erase money history (INV-SCH-02, BR-CORE-011): bookings,
+     * refunds and refund requests go with the slot. True when a booking of the slot belongs to
+     * a settled payment, a refund or a refund request, directly or through its payment group.
+     * Paid, completed and no-show bookings already block deletion through the occupancy rule.
+     */
+    public static function hasRecordsToKeep(Schedule $schedule): bool
+    {
+        return app(TenantContext::class)->run((int) $schedule->idtenant, fn (): bool => Booking::query()
+            ->where('bookings.idtenant', $schedule->idtenant)
+            ->where('bookings.idschedule', $schedule->id)
+            ->where(fn ($query) => $query
+                ->whereHas('payment', fn ($payment) => $payment->where('status', PaymentState::STATUS_SUKSES))
+                ->orWhereExists(fn ($refunds) => $refunds->selectRaw('1')->from('refunds')
+                    ->where(fn ($link) => $link->whereColumn('refunds.booking_id', 'bookings.id')
+                        ->orWhereColumn('refunds.payment_id', 'bookings.idpayment')))
+                ->orWhereExists(fn ($requests) => $requests->selectRaw('1')->from('refund_requests')
+                    ->whereColumn('refund_requests.idtenant', 'bookings.idtenant')
+                    ->where(fn ($link) => $link->whereColumn('refund_requests.booking_id', 'bookings.id')
+                        ->orWhereColumn('refund_requests.idpayment', 'bookings.idpayment'))))
+            ->exists());
     }
 }

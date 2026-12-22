@@ -127,6 +127,22 @@ class AvailabilityRules
     }
 
     /**
+     * Whether a pending booking that lost its hold can still take its own slot: the slot and
+     * date are open, the participants fit and no unit is in use elsewhere. The start time and
+     * later service changes do not count, because the customer already paid for this session.
+     */
+    public static function canStillHold(Booking $booking): bool
+    {
+        $schedule = Schedule::find($booking->idschedule);
+
+        return $schedule instanceof Schedule
+            && $schedule->status === 'tersedia'
+            && ! self::isDateBlocked((int) $schedule->idtenant, Carbon::parse($schedule->tanggal)->toDateString())
+            && BookingRules::hasRoomFor((int) $schedule->id, (int) $booking->peserta, $booking->id)
+            && ! BookingRules::unitConflict($schedule, $booking->id);
+    }
+
+    /**
      * Check if a specific date is blocked by the owner.
      */
     public static function isDateBlocked(int $tenantId, string $date): bool

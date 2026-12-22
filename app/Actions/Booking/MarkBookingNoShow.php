@@ -34,6 +34,9 @@ class MarkBookingNoShow
             if (! BookingRules::sessionHasEnded($group)) {
                 return ['success' => false, 'error' => 'Booking baru bisa ditandai tidak datang setelah sesinya selesai.'];
             }
+            if (BookingRules::hasUndecidedRequest($booking)) {
+                return ['success' => false, 'error' => 'Putuskan dulu permintaan refund atau pembatalan untuk booking ini.'];
+            }
 
             foreach ($group as $member) {
                 if ($member->status !== BookingState::STATUS_NO_SHOW) {

@@ -13,7 +13,7 @@ Owns what customers can book: services and their categories.
 
 ## Operations
 
-`Actions/Service/CreateService` (checks `EntitlementRules::canCreateService`), `UpdateService`, `DeleteService` (refuses when the service has any booking, cancelled ones included: FR-SERVICE-006, AC-LYN-02), `ToggleServiceStatus`, `GetLayananPage` (page data and the usage meter from `EntitlementRules::canCreateService`).
+`Actions/Service/CreateService` (checks `EntitlementRules::canCreateService`), `UpdateService`, `DeleteService` (refuses when the service has any booking, cancelled ones included, checked under the tenant lock: FR-SERVICE-006, AC-LYN-02), `ToggleServiceStatus`, `GetLayananPage` (page data and the usage meter from `EntitlementRules::canCreateService`).
 
 `Actions/Category/CreateCategory`, `UpdateCategory`, `DeleteCategory` (refuses while any service uses the category), `ToggleCategoryStatus`. Category colours come from `App\Support\CategoryColor`.
 

@@ -52,6 +52,7 @@ Unexpected checkout/reschedule failures return generic Indonesian messages to cu
 - **INV-BOOK-04 (staff)** — a staff member never has two occupying bookings that overlap in time, in any service (tenant lock; the unique index on `active_idstaff` and `idschedule` guards one slot). A booking without a staff member, made before the business had staff, counts too: `StaffRoster` keeps a person closed for new bookings while that booking cannot be served by someone else (BQ-190).
 - **INV-BOOK-05** — stale pending is evicted inside the booking transaction.
 - **INV-BOOK-06** — multi-slot is contiguous, all-or-nothing, one payment; customers cannot cancel or reschedule it partially.
+- **INV-BOOK-07** — a booking is not completed or marked no-show (single, bulk or automatic) while a refund request is open or a cancellation request is pending for it or for any booking of its payment (`BookingRules::hasUndecidedRequest`, checked under the tenant lock).
 
 ## Bookable staff (BQ-181 part 5, D-032 points 5, 9, 13 and 15)
 

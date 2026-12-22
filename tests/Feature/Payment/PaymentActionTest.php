@@ -179,7 +179,8 @@ class PaymentActionTest extends TestCase
         ]);
 
         $reportedAmount = '50000.00';
-        $serverKey = config('midtrans.server_key');
+        $serverKey = 'midtrans-test-key';
+        config(['payment.drivers.midtrans.server_key' => $serverKey]);
         $signature = hash('sha512', $payment->order_id.'200'.$reportedAmount.$serverKey);
         $result = app(ProcessPaymentWebhook::class)->execute([
             'order_id' => $payment->order_id,
@@ -210,7 +211,8 @@ class PaymentActionTest extends TestCase
         ]);
 
         $reportedAmount = '10000.00';
-        $serverKey = config('midtrans.server_key');
+        $serverKey = 'midtrans-test-key';
+        config(['payment.drivers.midtrans.server_key' => $serverKey]);
         $signature = hash('sha512', $payment->order_id.'200'.$reportedAmount.$serverKey);
 
         $result = app(ProcessPaymentWebhook::class)->execute([
@@ -266,7 +268,8 @@ class PaymentActionTest extends TestCase
         $this->assertSame($invalidSignature, $unknown);
 
         // Valid signature -> 200
-        $serverKey = config('midtrans.server_key');
+        $serverKey = 'midtrans-test-key';
+        config(['payment.drivers.midtrans.server_key' => $serverKey]);
         $validSignature = hash('sha512', 'BKG-WEBHOOK-123'.'200'.'50000.00'.$serverKey);
         $result = $webhookAction->execute([
             'order_id' => 'BKG-WEBHOOK-123',

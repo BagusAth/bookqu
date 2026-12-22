@@ -57,6 +57,15 @@ class ProcessPaymentWebhook
             ];
         }
 
+        // Malformed values can never carry a valid signature; answer before the lookup, so the
+        // response does not depend on whether the order exists (SEC-6).
+        if (! is_scalar($orderId) || ! is_scalar($statusCode) || ! is_scalar($grossAmount) || ! is_scalar($signatureKey)) {
+            Log::warning('ProcessPaymentWebhook: Malformed fields', $safeLogContext);
+
+            return WebhookResponse::forUnverified();
+        }
+        $orderId = (string) $orderId;
+
         /** @var Payment|null $payment */
         // scope-bypass: webhooks carry no tenant context; the tenant is derived from the payment before any write
         $payment = Payment::withoutGlobalScope(TenantScope::class)

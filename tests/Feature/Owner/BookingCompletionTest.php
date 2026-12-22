@@ -217,6 +217,92 @@ class BookingCompletionTest extends TestCase
         $this->assertSame(now()->format('Y-m-d H:i:s'), $log->fresh()->created_at->format('Y-m-d H:i:s'));
     }
 
+    public function test_bulk_completion_skips_every_session_of_a_group_with_a_pending_cancellation_request(): void
+    {
+        [$first, $second] = $this->paidGroup();
+        $this->pendingCancellation($first);
+
+        $result = app(CompleteBookings::class)->execute($this->tenant, [$first->id, $second->id], 'owner');
+
+        $this->assertSame(['completed' => 0, 'skipped' => 2], $result);
+        $this->assertSame('paid', $first->fresh()->status);
+        $this->assertSame('paid', $second->fresh()->status);
+    }
+
+    public function test_no_role_completes_or_marks_no_show_while_a_refund_request_is_open(): void
+    {
+        $booking = $this->paidBooking('2026-11-17', '09:00', '10:00');
+        $this->openRefund($booking);
+        $kasir = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
+        TenantMember::create(['idtenant' => $this->tenant->id, 'iduser' => $kasir->id, 'role' => 'kasir', 'accepted_at' => now()]);
+
+        foreach ([$this->owner, $kasir] as $member) {
+            foreach (['completed', 'no_show'] as $status) {
+                $this->actingAs($member)->patch(route('owner.bookings.status', $booking->id), ['status' => $status])
+                    ->assertSessionHasErrors();
+                $this->assertSame('paid', $booking->fresh()->status);
+            }
+        }
+
+        // The request can still be accepted, and that records the one refund.
+        $this->actingAs($this->owner)->patch(route('owner.refunds.decide', RefundRequest::withoutGlobalScopes()->sole()->id), ['decision' => 'accepted_full']);
+        $this->assertSame('cancelled', $booking->fresh()->status);
+        $this->assertDatabaseCount('refunds', 1);
+    }
+
+    public function test_a_cancellation_request_on_a_sibling_blocks_completion_and_no_show_until_it_is_rejected(): void
+    {
+        [$first, $second] = $this->paidGroup();
+        $this->pendingCancellation($first);
+        $update = app(UpdateBookingStatus::class);
+
+        foreach (['completed', 'no_show'] as $status) {
+            $result = $update->execute($second, $status);
+            $this->assertFalse($result['success'], $status);
+            $this->assertSame('Putuskan dulu permintaan refund atau pembatalan untuk booking ini.', $result['error']);
+            $this->assertSame('paid', $second->fresh()->status);
+        }
+
+        DB::table('booking_cancellation_requests')->update(['status' => 'rejected']);
+        $this->assertTrue($update->execute($second, 'completed')['success']);
+    }
+
+    public function test_the_panel_offers_completion_and_no_show_only_when_no_request_is_open(): void
+    {
+        $refunding = $this->paidBooking('2026-11-16', '09:00', '10:00');
+        $this->openRefund($refunding);
+        $cancelling = $this->paidBooking('2026-11-17', '09:00', '10:00');
+        $this->pendingCancellation($cancelling);
+        $free = $this->paidBooking('2026-11-17', '11:00', '12:00');
+        $labels = fn (Booking $booking): array => $this->actingAs($this->owner)
+            ->getJson(route('owner.bookings.panel', $booking->id))->assertOk()->collect('actions')->pluck('label')->all();
+
+        foreach ([$refunding, $cancelling] as $waiting) {
+            $this->assertSame([], array_intersect(['Tandai selesai', 'Tidak datang'], $labels($waiting)));
+        }
+        $this->assertContains('Terima 100%', $labels($refunding));
+        $this->assertCount(2, array_intersect(['Tandai selesai', 'Tidak datang'], $labels($free)));
+    }
+
+    /** @return array{0: Booking, 1: Booking} two ended sessions of one payment */
+    private function paidGroup(): array
+    {
+        $group = [$this->paidBooking('2026-11-17', '09:00', '10:00'), $this->paidBooking('2026-11-17', '10:00', '11:00')];
+        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'sukses']);
+        foreach ($group as $booking) {
+            $booking->update(['idpayment' => $payment->id]);
+        }
+
+        return $group;
+    }
+
+    private function pendingCancellation(Booking $booking): void
+    {
+        DB::table('booking_cancellation_requests')->insert([
+            'idtenant' => $this->tenant->id, 'booking_id' => $booking->id, 'reason' => 'Sakit', 'status' => 'pending', 'created_at' => now(),
+        ]);
+    }
+
     private function paidBooking(string $date, string $start, string $end, ?Tenant $tenant = null, ?Service $service = null): Booking
     {
         $tenant ??= $this->tenant;

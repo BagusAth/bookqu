@@ -30,8 +30,11 @@ final class ChangeSelectedSlots
             foreach ($slots as $slot) {
                 if ($operation === 'close') {
                     $this->update->execute($tenant, (int) $slot->id, $operation, null);
-                } elseif (! $this->delete->execute($tenant, $slot)['success']) {
-                    throw ValidationException::withMessages(['slot_ids' => 'Salah satu slot tidak dapat dihapus.']);
+                } else {
+                    $result = $this->delete->execute($tenant, $slot);
+                    if (! $result['success']) {
+                        throw ValidationException::withMessages(['slot_ids' => 'Salah satu slot tidak dapat dihapus. '.($result['error'] ?? '')]);
+                    }
                 }
             }
         });

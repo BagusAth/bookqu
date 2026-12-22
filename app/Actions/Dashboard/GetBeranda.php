@@ -55,7 +55,7 @@ class GetBeranda
 
         $role = $this->role($user);
         $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
-        $guide = $this->guide->execute($tenant);
+        $guide = $this->guide->execute($tenant, $user);
         $navigation = collect($this->getOwnerNavigation->execute($user));
         $storefront = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
 

@@ -97,6 +97,17 @@ class PaymentRulesTest extends TestCase
         $this->assertStringStartsWith('BKG-42-', $orderId);
     }
 
+    public function test_booking_order_ids_of_one_tenant_in_the_same_second_are_unique(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-08 09:30:00'));
+        $orderIds = array_map(fn (): string => PaymentRules::generateOrderId('BKG', 42), range(1, 2000));
+
+        $this->assertCount(2000, array_unique($orderIds));
+        $this->assertMatchesRegularExpression('/^BKG-42-20261208-[0-9A-HJKMNP-TV-Z]{10}$/', $orderIds[0]);
+        // `payments.order_id` holds 50 characters, also with the longest tenant id.
+        $this->assertLessThanOrEqual(50, strlen(PaymentRules::generateOrderId('FREE', PHP_INT_MAX)));
+    }
+
     public function test_subscription_order_id_has_date_prefix_and_random_suffix(): void
     {
         $this->travelTo(Carbon::parse('2026-12-08 09:30:00'));

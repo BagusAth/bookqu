@@ -181,7 +181,11 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-183 | Fix the defects found by an end-to-end check of released features | bug-fix | booking | selesai |
 | BQ-180 | Let an owner invalidate a leaked customer link | feature | customer-access | selesai |
 | BQ-184 | Apply the booking window to customer reschedules and keep availability fresh | bug-fix | booking | selesai |
+| BQ-182 | Deliver owner notifications, open saved price rules and keep members in one business | bug-fix | tenancy | selesai |
 | BQ-075 | Stop caching slot availability | refactor | schedule | selesai |
 | BQ-188 | Answer malformed input clearly, name the service and amount in queued mail and isolate failing businesses | bug-fix | — | selesai |
 | BQ-189 | Keep seats of a part-filled slot bookable under the booking window rules, and read slot dates of all services at once | bug-fix | booking, schedule | selesai |
 | BQ-190 | Count bookings made before the business had staff when offering staff | bug-fix | booking | selesai |
+| BQ-179 | Restore both build folders when a deploy is rolled back | ops | staged-modules | selesai |
+| BQ-186 | Keep payment, refund and balance records consistent when slots, services, bookings and accounts change | bug-fix | payment | selesai |
+| BQ-187 | Tidy sign-in, sessions, business domains, team invitations and owner mail | bug-fix | auth | selesai |

@@ -60,7 +60,9 @@ class AuthenticatedSessionController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         Auth::logout();
-        AdminTwoFactorSession::forget($request);
+        // Nothing of this account may stay for the next person on the same browser.
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect('/');
     }

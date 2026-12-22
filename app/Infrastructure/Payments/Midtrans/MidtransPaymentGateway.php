@@ -276,16 +276,22 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
      */
     public function verifyWebhookSignature(array $payload, Payment $payment): bool
     {
-        $orderId = (string) ($payload['order_id'] ?? '');
-        $statusCode = (string) ($payload['status_code'] ?? '');
-        $grossAmount = (string) ($payload['gross_amount'] ?? '');
-        $signatureKey = (string) ($payload['signature_key'] ?? '');
+        [$orderId, $statusCode, $grossAmount, $signatureKey] = array_map(
+            static fn (string $field): string => is_scalar($payload[$field] ?? null) ? (string) $payload[$field] : '',
+            ['order_id', 'status_code', 'gross_amount', 'signature_key'],
+        );
 
         if (! $orderId || ! $statusCode || ! $grossAmount || ! $signatureKey) {
             return false;
         }
 
         $serverKey = $this->resolveServerKey($payment);
+
+        if (trim($serverKey) === '') {
+            Log::error('Midtrans webhook refused: no server key configured', ['payment_id' => $payment->id]);
+
+            return false;
+        }
 
         return PaymentRules::verifySignature(
             $orderId,

@@ -2,7 +2,7 @@
 id: BQ-181
 title: Replace the plans with Basic, Basic+ and Premium
 type: product-change
-status: approved
+status: in-progress
 priority: P1
 phase: 5
 domain: subscription
@@ -17,7 +17,7 @@ depends-on: []
 
 # BQ-181: Freemium plans
 
-Umbrella item for [D-032](../product/product-decisions.md). The decision text is the specification; this item orders the work. Parts 1 to 10 are built on `agathan-paket-baru`; what is left is listed under "Before release".
+Umbrella item for [D-032](../product/product-decisions.md). The decision text is the specification; this item orders the work. Parts 1 to 10 are built and in `integration` (PR #101, 22 Dec 2026); what is left is listed under "Before release".
 
 ## Problem
 
@@ -25,7 +25,7 @@ D-032 replaces D-017 and changes D-002, D-011, D-019, D-021 and D-026. It touche
 
 ## Plan
 
-Each part becomes its own work item and PR into one branch, `agathan-paket-baru`. That branch enters `integration` once, when parts 1 to 10 are complete, so no half-built plan is ever deployed.
+The parts were built on one branch and entered `integration` together, so no half-built plan was ever deployed.
 
 1. **Requirements first.** Update `docs/product/requirements.md`, `docs/product/product.md` §7 and an ADR for fees and downgrade.
 2. **Plans and entitlement.** `plans` table, `config/plans.php`, `EntitlementRules`: limits, feature mapping (points 2 to 6 and 10), free Basic without payment.
@@ -38,7 +38,7 @@ Each part becomes its own work item and PR into one branch, `agathan-paket-baru`
 9. **Early access trial** of 30 days and promo codes for trials, managed in the admin panel (points 11 and 19).
 10. **Existing subscribers** move to the new plans after a 30-day notice (point 15), and **prices** on the landing page, registration and checkout, with "Segera hadir" labels (points 7 and 14).
 
-Done apart from this branch: early access closes by itself on 31 January 2027 (point 19, BQ-185).
+Done separately: early access closes by itself on 31 January 2027 (point 19, BQ-185).
 
 Second release: deposit payments (point 17). Later: branches, white-label, automation, automatic WhatsApp reminders.
 

@@ -42,7 +42,7 @@ class OwnerDashboardController extends Controller
 
         return view('owner.dashboard', $page + [
             'tenant' => $tenant,
-            'profileIncomplete' => $profileStep !== null && ! $profileStep['done'],
+            'profileIncomplete' => $profileStep !== null && ! $profileStep['done'] && $profileStep['event'] !== null,
         ]);
     }
 

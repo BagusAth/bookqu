@@ -139,7 +139,9 @@ final class GetOwnerBookingPanel
                 ];
             }
         }
-        if ($allowed('bookings.complete') && $booking->status === BookingState::STATUS_PAID && BookingRules::sessionHasStarted($range)
+        // An open refund or cancellation request is decided first (INV-BOOK-07).
+        $undecided = $booking->status === BookingState::STATUS_PAID && BookingRules::hasUndecidedRequest($booking);
+        if ($allowed('bookings.complete') && ! $undecided && $booking->status === BookingState::STATUS_PAID && BookingRules::sessionHasStarted($range)
             && BookingState::canTransition($booking->status, BookingState::STATUS_COMPLETED)) {
             $actions[] = [
                 'label' => 'Tandai selesai', 'url' => $statusUrl, 'method' => 'PATCH', 'fields' => ['status' => 'completed'],
@@ -147,7 +149,7 @@ final class GetOwnerBookingPanel
             ];
         }
 
-        if ($allowed('bookings.no_show') && $booking->status === BookingState::STATUS_PAID
+        if ($allowed('bookings.no_show') && ! $undecided && $booking->status === BookingState::STATUS_PAID
             && collect($family)->every(fn (Booking $row): bool => BookingState::canTransition($row->status, BookingState::STATUS_NO_SHOW))
             && BookingRules::sessionHasEnded(collect($family)->values()->all())) {
             $actions[] = [

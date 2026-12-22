@@ -156,7 +156,7 @@ Route::prefix('owner')
         Route::get('/settings', [OwnerSettingController::class, 'index'])->name('owner.settings');
         Route::prefix('settings/team')->middleware('module:team')->group(function () {
             Route::get('/', [OwnerTeamController::class, 'index'])->name('owner.team.index');
-            Route::post('/invitations', [OwnerTeamController::class, 'invite'])->name('owner.team.invite');
+            Route::post('/invitations', [OwnerTeamController::class, 'invite'])->middleware('throttle:10,60,owner-team-invite:')->name('owner.team.invite');
             Route::delete('/invitations/{invitationId}', [OwnerTeamController::class, 'revokeInvitation'])->name('owner.team.invitation-revoke');
             Route::patch('/members/{memberId}', [OwnerTeamController::class, 'change'])->name('owner.team.change');
             Route::delete('/members/{memberId}', [OwnerTeamController::class, 'revoke'])->name('owner.team.revoke');

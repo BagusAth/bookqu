@@ -321,7 +321,8 @@ class CoreFlowIntegrationTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $serverKey = config('midtrans.server_key');
+        $serverKey = 'midtrans-test-key';
+        config(['payment.drivers.midtrans.server_key' => $serverKey]);
         $grossAmount = '150000.00';
         $signature = hash('sha512', $orderId.'200'.$grossAmount.$serverKey);
 

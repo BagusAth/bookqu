@@ -76,6 +76,22 @@ class CustomDomainBookingTest extends TestCase
         $response->assertSee('Photoshoot Personal');
     }
 
+    public function test_a_business_domain_never_serves_sign_in_owner_or_admin_pages(): void
+    {
+        app(CreateTrialSubscription::class)->execute($this->tenant);
+
+        foreach (['/login', '/register', '/auth/undangan-tim', '/owner/dashboard', '/admin'] as $path) {
+            $this->get('http://studiobrama.com'.$path)->assertNotFound();
+        }
+        $this->post('http://studiobrama.com/login', ['email' => $this->user->email, 'password' => 'password'])->assertNotFound();
+        $this->assertGuest();
+
+        $this->actingAs($this->user)->get('http://studiobrama.com/owner/dashboard')->assertNotFound();
+        $this->get('http://studiobrama.com/')->assertOk();
+        $this->get('http://192.168.1.20/owner/dashboard')->assertOk();
+        $this->get('http://bookqu.my.id/owner/dashboard')->assertOk();
+    }
+
     public function test_platform_hosts_keep_the_landing_page_and_generate_slug_storefront_urls(): void
     {
         app(CreateTrialSubscription::class)->execute($this->tenant);

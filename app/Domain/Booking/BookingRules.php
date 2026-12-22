@@ -4,6 +4,7 @@ namespace App\Domain\Booking;
 
 use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentState;
+use App\Domain\Payment\RefundRequestState;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Schedule;
@@ -405,6 +406,32 @@ class BookingRules
         $end = BookingTimeRange::forSlots($date, array_map(fn (Booking $booking) => $booking->schedule, $group))->end;
 
         return $end !== null && Carbon::instance($end)->lte($now ?? Carbon::now('Asia/Jakarta'));
+    }
+
+    /**
+     * Whether a refund request is open or a cancellation request is pending for the booking or
+     * for any booking of the same payment (INV-BOOK-07). Such a group must stay `paid` until the
+     * request is decided, because `completed` and `no_show` can no longer be cancelled.
+     */
+    public static function hasUndecidedRequest(Booking $booking): bool
+    {
+        $openRefund = $booking->idpayment !== null && DB::table('refund_requests')
+            ->where('idtenant', $booking->idtenant)
+            ->where('idpayment', $booking->idpayment)
+            ->where('status', RefundRequestState::Open->value)
+            ->exists();
+
+        return $openRefund || DB::table('booking_cancellation_requests')
+            ->where('booking_cancellation_requests.idtenant', $booking->idtenant)
+            ->where('booking_cancellation_requests.status', 'pending')
+            ->whereIn('booking_cancellation_requests.booking_id', DB::table('bookings')->select('id')
+                ->where('idtenant', $booking->idtenant)
+                ->when(
+                    $booking->idpayment !== null,
+                    fn ($group) => $group->where('idpayment', $booking->idpayment),
+                    fn ($group) => $group->where('id', $booking->id),
+                ))
+            ->exists();
     }
 
     public static function maximumAdvanceDays(Tenant $tenant): int

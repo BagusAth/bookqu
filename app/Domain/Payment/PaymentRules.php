@@ -122,7 +122,7 @@ class PaymentRules
     }
 
     /**
-     * Verify Midtrans webhook SHA-512 signature.
+     * Verify Midtrans webhook SHA-512 signature. Without a server key nothing can be verified, so it fails.
      */
     public static function verifySignature(
         string $orderId,
@@ -131,17 +131,22 @@ class PaymentRules
         string $serverKey,
         string $signatureKey
     ): bool {
+        if (trim($serverKey) === '') {
+            return false;
+        }
+
         $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
 
         return hash_equals($expectedSignature, $signatureKey);
     }
 
     /**
-     * Generate unique BookQu Order ID with standard prefix.
+     * Generate a booking order id: `<prefix>-<tenant>-YYYYMMDD-` plus 10 random characters, so two
+     * checkouts of one tenant in the same second do not collide on the unique `payments.order_id`.
      */
     public static function generateOrderId(string $prefix, int $tenantId): string
     {
-        return sprintf('%s-%d-%d-%d', $prefix, $tenantId, time(), random_int(100000, 999999));
+        return sprintf('%s-%d-%s-%s', $prefix, $tenantId, now()->format('Ymd'), self::randomOrderSuffix());
     }
 
     /**
@@ -153,6 +158,11 @@ class PaymentRules
      */
     public static function generateSubscriptionOrderId(): string
     {
+        return 'BQ-'.now()->format('Ymd').'-'.self::randomOrderSuffix();
+    }
+
+    private static function randomOrderSuffix(): string
+    {
         $alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
         $suffix = '';
 
@@ -160,7 +170,7 @@ class PaymentRules
             $suffix .= $alphabet[random_int(0, 31)];
         }
 
-        return 'BQ-'.now()->format('Ymd').'-'.$suffix;
+        return $suffix;
     }
 
     /** Fee of the payment provider in whole rupiah, rounded up (ADR-0025 decision 6). */

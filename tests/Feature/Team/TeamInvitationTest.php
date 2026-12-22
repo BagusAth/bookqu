@@ -212,4 +212,29 @@ class TeamInvitationTest extends TestCase
 
         return (new \ReflectionProperty($job, 'credential'))->getValue($job);
     }
+
+    public function test_team_invitations_are_limited_to_ten_per_hour_for_each_user(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        config(['modules.team' => 'released']);
+        Queue::fake();
+        $tenant = Tenant::factory()->create();
+        app(CreateTrialSubscription::class)->execute($tenant);
+        $this->actingAs($tenant->user);
+        foreach (range(1, 10) as $number) {
+            $this->post(route('owner.team.invite'), ['email' => "member{$number}@example.com", 'role' => 'kasir'])->assertSessionHasNoErrors()->assertRedirect();
+            $this->delete(route('owner.team.invitation-revoke', DB::table('tenant_invitations')->max('id')))->assertRedirect();
+        }
+
+        $this->post(route('owner.team.invite'), ['email' => 'member11@example.com', 'role' => 'kasir'])->assertTooManyRequests();
+        $this->assertDatabaseCount('tenant_invitations', 10);
+        Queue::assertPushed(SendTeamInvitation::class, 10);
+
+        $other = Tenant::factory()->create();
+        app(CreateTrialSubscription::class)->execute($other);
+        $this->actingAs($other->user)->post(route('owner.team.invite'), ['email' => 'member11@example.com', 'role' => 'kasir'])->assertRedirect();
+        $this->travel(61)->minutes();
+        $this->actingAs($tenant->user)->post(route('owner.team.invite'), ['email' => 'member12@example.com', 'role' => 'kasir'])->assertRedirect();
+        $this->assertDatabaseCount('tenant_invitations', 12);
+    }
 }
