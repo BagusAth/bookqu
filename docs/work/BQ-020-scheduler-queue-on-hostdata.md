@@ -15,7 +15,7 @@ depends-on: []
 
 # BQ-020: Verify scheduler and queue execution on HostData
 
-Strategy decided in [ADR-0013](../adr/ADR-0013-background-work-on-shared-hosting.md): two cron entries every minute and in-process schedule entries (`Schedule::call()`/`job()`) because `proc_open` is disabled, 2026-10-30. Tech Lead checks the hosting cron panel.
+Strategy decided in [ADR-0013](../technical/adr/ADR-0013-background-work-on-shared-hosting.md): two cron entries every minute and in-process schedule entries (`Schedule::call()`/`job()`) because `proc_open` is disabled, 2026-10-30. Tech Lead checks the hosting cron panel.
 
 ## Problem
 

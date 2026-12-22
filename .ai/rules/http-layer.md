@@ -7,7 +7,7 @@ paths:
 
 # Controllers, requests and routes
 
-Context: `docs/architecture.md` → Layers.
+Context: `docs/technical/architecture.md` → Layers.
 
 ## Thin controllers
 A controller method validates (Form Request), authorizes, calls one Action, and returns a response. Business rules, queries for domain decisions and multi-step workflows belong in `app/Actions` and `app/Domain`.

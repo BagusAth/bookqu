@@ -27,47 +27,15 @@ Dengan BookQu, setiap pemilik bisnis (*Tenant/Owner*) memiliki halaman etalase p
 
 ---
 
-## ✨ Fitur-Fitur Utama
+## ✨ Fitur Utama
 
-### 1. 🏢 Portal Owner & Manajemen Bisnis (`/owner`)
-* **Dashboard Analitik**: Ringkasan omzet, rasio okupansi slot, grafik booking live harian, dan antrean reservasi masuk.
-* **Calendar Interaktif**: Tampilan kalender fleksibel (*Week*, *Month*, *Day*) dengan filter layanan, status pembayaran, dan visualisasi slot terisi.
-* **Schedule Management & Bulk Slots**:
-  - Generator slot jadwal massal (*harian* dan *rentang tanggal*).
-  - Pengecekan otomatis anti-tabrakan jadwal (*slot conflict prevention*).
-  - Pengaturan tarif khusus akhir pekan (*weekend surge pricing / discount*).
-  - Fitur blokir hari libur/maintenance toko (*Owner Blocked Dates*).
-* **Bookings Management**:
-  - Daftar lengkap transaksi reservasi dengan pencarian nama, kode booking, dan status.
-  - **Walk-in Booking**: Fitur kasir untuk mencatat pengunjung yang datang langsung di tempat dengan metode bayar Cash, QRIS, atau Transfer.
-  - **Direct Reschedule Khusus Owner**: Pemilik dapat memindahkan tanggal atau slot jam booking tamu *walk-in* secara langsung tanpa perlu token mandiri pelanggan dan tanpa terhalang batas jam minimal.
-  - **Modal Detail Terpusat**: Ringkasan data pemesan, rincian biaya, catatan khusus, konfirmasi lunas, tanda selesai, dan cetak invoice.
-* **Katalog Services (Layanan & Program)**:
-  - Pengaturan nama layanan, tarif, durasi menit, kapasitas, dan status aktif/nonaktif.
-  - Tampilan cover gambar persegi proporsional (rasio 1:1) dengan upload media otomatis.
-  - Proteksi hapus: mencegah penghapusan layanan jika masih ada reservasi aktif.
-* **Saldo & Withdraw**: Pembayaran booking yang sukses masuk ke saldo owner (fee 0%); owner mengajukan withdraw ke rekening bank, admin mereview dan mentransfer manual dengan bukti.
-* **Modul Bisnis Pendukung** (dirilis bertahap dan dikunci di server lewat `config/modules.php` — Tier 2 terkunci / Tier 3 tersembunyi (404), lihat `docs/product.md` §8):
-  - **Service Categories**: Pengelompokan jenis layanan.
-  - **Staff & Resources**: Penugasan staf dan aset/ruangan khusus pada layanan tertentu.
-  - **Additional Items (Add-ons)**: Upselling barang/jasa sewa tambahan pada booking.
-  - **Vouchers & Promo Discounts**: Pembuatan kupon diskon nominal atau persentase.
-  - **Assets Manager**: Pengelolaan media, logo bisnis, dan banner promosi.
-  - **Pusat Notifikasi**: Notifikasi *real-time* booking masuk dan perubahan jadwal.
-  - **Customers Directory**: Riwayat pemesan dan catatan loyalitas pelanggan.
-  - **Laporan & Ekspor**: Ekspor data laporan operasional dan jadwal ke format spreadsheet.
-  - **Landing Page & Branding Editor**: Kustomisasi tampilan halaman publik etalase bisnis.
+| Bagian | Untuk siapa | Isi |
+| :--- | :--- | :--- |
+| Portal owner (`/owner`) | Pemilik, manajer, kasir | Beranda, Kalender, Booking (termasuk walk-in), Pelanggan, Layanan, Unit, Jam Buka & Harga, Halaman Booking, Promo, Ulasan, Pembayaran, Laporan, Pengaturan, Paket & Tagihan, Bantuan |
+| Halaman pelanggan (`/{nama-bisnis}` atau domain sendiri) | Pelanggan, tanpa akun | Pilih layanan → pilih jadwal → isi data dan bayar. Ubah jadwal atau batal lewat tautan aman di email |
+| Admin platform (`/admin`) | Tim BookQu | Ringkasan tenant dan langganan, pencairan saldo, pengembalian dana, pendaftar early access |
 
-### 2. 🛍️ Portal Pelanggan Publik (`/{tenant-slug}`)
-* **Etalase Layanan Responsif**: Tampilan responsif di ponsel, tablet, maupun desktop.
-* **Alur Booking 3 Langkah**: Layanan → Jadwal (pilih tanggal lalu satu atau beberapa slot berurutan di satu halaman, slot dimuat langsung dari database) → Data & Pembayaran. Pelanggan yang meninggalkan pembayaran bisa melanjutkannya sebelum batas waktu.
-* **Checkout & Integrasi Pembayaran**: Gateway terpadu — SingaPay (payment link, QRIS, Virtual Account, e-wallet) atau Midtrans Snap, dipilih lewat `PAYMENT_GATEWAY_DRIVER`.
-* **Konfirmasi & Kode Booking Unik**: Generate kode booking terstruktur (contoh: `#BKQ-20260910-XYZ123`).
-* **Self-Service Customer Portal**: Halaman kelola reservasi mandiri lewat tautan akses aman untuk membatalkan atau menjadwalkan ulang sesuai kebijakan batas waktu bisnis.
-
-### 3. 🛡️ Admin Panel (`/admin`)
-* Dasbor platform: jumlah tenant, status langganan (*Small*, *Medium*, *Pro*), dan pendapatan langganan.
-* Review withdraw owner (`/admin/payouts`): setujui, catat transfer dan bukti, atau tolak dengan alasan.
+Semua modul sudah dirilis (ADR-0024). Fitur yang bisa dipakai sebuah bisnis ditentukan oleh paketnya: Small, Medium, atau Pro. Isi tiap paket ada di [`docs/product/product.md`](docs/product/product.md) §7.
 
 ---
 
@@ -168,12 +136,12 @@ php artisan db:seed --class=BramaStudioSeeder
 ```
 
 #### Langkah 8: Konfigurasi Payment Gateway (Opsional / Sandbox)
-Pilih driver dengan `PAYMENT_GATEWAY_DRIVER=singapay` (default) atau `midtrans`, lalu isi kredensial sandbox provider tersebut di `.env`. Daftar lengkap variabel ada di `docs/operations.md` §2. Kredensial sandbox dibagikan di luar repo (pesan langsung atau password manager) dan tidak pernah di-commit.
+Pilih driver dengan `PAYMENT_GATEWAY_DRIVER=singapay` (default) atau `midtrans`, lalu isi kredensial sandbox provider tersebut di `.env`. Daftar lengkap variabel ada di `docs/operations/operations.md` §2. Kredensial sandbox dibagikan di luar repo (pesan langsung atau password manager) dan tidak pernah di-commit.
 
 Untuk SingaPay sandbox:
 * Gunakan `SINGAPAY_BASE_URL=https://sandbox-payment-b2b.singapay.id` beserta kredensial dari dashboard **sandbox** (kredensial sandbox tidak berlaku di URL produksi).
 * Daftarkan IP publik laptop Anda di dashboard SingaPay (Credential → IP Address Configuration). IP yang dilihat SingaPay bisa berbeda dari situs cek IP; pesan error SingaPay di `storage/logs/laravel.log` menyebutkan IP yang harus didaftarkan.
-* SingaPay tidak bisa mengirim webhook ke laptop. Untuk menandai pembayaran uji sebagai lunas, jalankan `php artisan singapay:simulate-webhook <order_id>` (lihat `docs/operations.md` §1).
+* SingaPay tidak bisa mengirim webhook ke laptop. Untuk menandai pembayaran uji sebagai lunas, jalankan `php artisan singapay:simulate-webhook <order_id>` (lihat `docs/operations/operations.md` §1).
 
 #### Langkah 9: Email di Lokal
 Email (konfirmasi, link akses pelanggan, notifikasi owner) dikirim lewat antrean. Dengan `MAIL_MAILER=log` isi email ditulis ke `storage/logs/laravel.log`. `composer run dev` sudah menjalankan antrean; kalau memakai Laragon tanpa perintah itu, jalankan `php artisan queue:work --stop-when-empty` untuk memproses email yang menunggu.
@@ -232,42 +200,21 @@ Setelah menjalankan seeder, Anda dapat langsung masuk (*login*) menggunakan kred
 
 ---
 
-## 📁 Struktur Direktori Utama
+## 📁 Struktur Folder
 
-```text
-bookqu/
-├── AGENTS.md                      # Panduan kerja untuk agent AI & kontributor (wajib dibaca)
-├── .ai/rules/                     # Aturan per area kode untuk agent
-├── docs/                          # Dokumentasi produk, requirement, arsitektur, domain, operasional, backlog
-├── app/
-│   ├── Actions/                   # Operasi aplikasi (CreateBooking, ExpirePayment, …)
-│   ├── Domain/                    # Aturan bisnis murni (BookingRules, PaymentState, EntitlementRules, …)
-│   ├── Infrastructure/Payments/   # Driver SingaPay & Midtrans
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   │   ├── Admin/             # Controller khusus Superadmin
-│   │   │   ├── Customer/          # Controller etalase & booking customer
-│   │   │   └── Owner/             # Controller modul Owner (Schedule, Bookings, Calendar, dll)
-│   │   └── Middleware/            # Tenant scoping, subscription guards, auth middleware
-│   ├── Models/                    # Eloquent Models (Booking, Schedule, Service, Tenant, Payment, dll)
-│   └── Traits/                    # Reusable logic (ClearsBookingCache, ResolvesOwnerTenant)
-├── config/                        # File konfigurasi Laravel & Midtrans
-├── database/
-│   ├── migrations/                # Schema database terstruktur
-│   └── seeders/                   # Seeder data awal & demo
-├── public/                        # Entrypoint web & symlink storage
-├── resources/
-│   ├── css/                       # Konfigurasi Tailwind CSS v4
-│   ├── js/                        # Inisialisasi Alpine.js & script frontend
-│   └── views/
-│       ├── components/            # Blade UI components (header, modal, sidebar, topbar)
-│       ├── customer/              # Tampilan etalase publik & checkout
-│       ├── owner/                 # Halaman dasbor & manajemen owner
-│       └── layouts/               # Master layout aplikasi
-├── routes/
-│   └── web.php                    # Definisi routing aplikasi
-└── tests/                         # Automated unit & feature tests
-```
+| Folder | Isi |
+| :--- | :--- |
+| `app/` | Kode aplikasi. `Http/Controllers` menerima permintaan, `Actions` mengerjakan proses, `Domain` berisi aturan bisnis, `Models` adalah tabel database |
+| `resources/` | Tampilan (`views`), gaya (`css`), dan JavaScript (`js`) |
+| `routes/` | Alamat semua halaman |
+| `config/` | Pengaturan aplikasi, isi paket, dan menu owner |
+| `database/` | Struktur database dan data contoh |
+| `tests/` | Pengecekan otomatis |
+| `docs/` | Dokumentasi, mulai dari [`docs/README.md`](docs/README.md) |
+| `.github/` | Pengecekan dan deploy otomatis |
+| `AGENTS.md`, `.ai/`, `.agents/`, `.claude/` | Aturan kerja untuk developer dan alat AI |
+
+Fungsi tiap folder dan file untuk setiap fitur: [`docs/technical/peta-kode.md`](docs/technical/peta-kode.md).
 
 ---
 
@@ -288,30 +235,19 @@ php artisan test
 
 ## 📚 Dokumentasi
 
-Mulai dari [`AGENTS.md`](AGENTS.md) lalu [`docs/README.md`](docs/README.md). Ringkasnya:
-
-| Pertanyaan | Dokumen |
-| :--- | :--- |
-| Apa itu BookQu & fitur mana yang sudah rilis? | [`docs/product.md`](docs/product.md) |
-| Apa yang wajib dilakukan sistem? | [`docs/requirements.md`](docs/requirements.md) |
-| Bagaimana kode harus disusun? | [`docs/architecture.md`](docs/architecture.md) |
-| Bagaimana sebuah domain bekerja saat ini? | [`docs/domains/`](docs/domains/README.md) |
-| Arti istilah & nama kolom lama | [`docs/glossary.md`](docs/glossary.md) |
-| Cara kerja tim (rencana, persetujuan, PR) | [`docs/workflow.md`](docs/workflow.md) |
-| Deploy & operasional | [`docs/operations.md`](docs/operations.md) |
-| Rencana & backlog | [`docs/work/ROADMAP.md`](docs/work/ROADMAP.md) |
+Mulai dari [`docs/README.md`](docs/README.md): satu halaman yang menunjukkan file mana yang menjawab pertanyaan Anda. Aturan kerja ada di [`AGENTS.md`](AGENTS.md).
 
 ---
 
 ## 🤝 Kontribusi
 
-Peran dan siapa memutuskan apa ada di [`AGENTS.md`](AGENTS.md) → "Roles"; proses lengkap di [`docs/workflow.md`](docs/workflow.md).
+Peran dan siapa memutuskan apa ada di [`AGENTS.md`](AGENTS.md) → "Roles"; proses lengkap di [`docs/operations/workflow.md`](docs/operations/workflow.md).
 
 | Branch | Fungsi | Cara perubahan masuk |
 | :--- | :--- | :--- |
 | `main` | Produksi — setiap push langsung ter-deploy | Hanya PR rilis dari `integration` |
-| `integration` | Pusat penggabungan hasil kerja semua developer | PR + 4 cek CI hijau, diaudit dan di-merge Tech Lead |
-| `agathan`, `bagus` | Ruang eksplorasi masing-masing developer | Push bebas oleh pemiliknya |
+| `integration` | Pusat penggabungan hasil kerja semua developer | PR + 4 cek CI hijau; perubahan berisiko diaudit dan di-merge Tech Lead |
+| `<nama>` atau `<nama>/<topik>` | Ruang kerja masing-masing developer | Push bebas oleh pemiliknya |
 
 Aturan branch pribadi: tarik `integration` terbaru sebelum mulai tugas, ajukan satu tugas per PR, dan tarik `integration` lagi sebelum membuka PR. **Jangan push langsung ke `main` atau `integration`.**
 

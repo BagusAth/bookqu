@@ -17,7 +17,7 @@ paths:
 
 # Tenancy and security
 
-Context: `docs/domains/tenancy.md`, `docs/domains/customer-access.md`, `docs/domains/auth.md`.
+Context: `docs/technical/domains/tenancy.md`, `docs/technical/domains/customer-access.md`, `docs/technical/domains/auth.md`.
 
 ## Tenant context only from the middleware
 Use `TenantContext` / `ResolvesOwnerTenant::resolveTenant()`; never accept a tenant id from the request (INV-TEN-02). New tenant-owned models use `BelongsToTenant`.

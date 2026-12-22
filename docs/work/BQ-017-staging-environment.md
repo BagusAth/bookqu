@@ -15,11 +15,11 @@ depends-on: []
 
 # BQ-017: Create a staging environment
 
-Environment model decided in [ADR-0015](../adr/ADR-0015-environments-and-release.md): staging on a HostData subdomain, deployed from `integration` after CI (ADR-0015 amendment), 2026-10-30. Tech Lead provisions the subdomain and secrets.
+Environment model decided in [ADR-0015](../technical/adr/ADR-0015-environments-and-release.md): staging on a HostData subdomain, deployed from `integration` after CI (ADR-0015 amendment), 2026-10-30. Tech Lead provisions the subdomain and secrets.
 
 ## Problem
 
-There is no staging environment; every push to `main` deploys straight to `bookqu.my.id` (`docs/operations.md` §3).
+There is no staging environment; every push to `main` deploys straight to `bookqu.my.id` (`docs/operations/operations.md` §3).
 
 ## Plan
 

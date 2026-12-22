@@ -19,7 +19,7 @@ depends-on: []
 
 ## Problem
 
-The application sends no browser security headers except on private customer-access responses (`CustomerAccessHeaders`). Owner and admin pages can be framed by another site (clickjacking), responses carry no `nosniff`, and HTTPS is not pinned with HSTS. `docs/operations.md` does not say the server adds them either. Finding SEC-2 of the main-branch audit of 7 Dec 2026.
+The application sends no browser security headers except on private customer-access responses (`CustomerAccessHeaders`). Owner and admin pages can be framed by another site (clickjacking), responses carry no `nosniff`, and HTTPS is not pinned with HSTS. `docs/operations/operations.md` does not say the server adds them either. Finding SEC-2 of the main-branch audit of 7 Dec 2026.
 
 ## Plan
 
@@ -43,7 +43,7 @@ None. Headers only; no booking, payment or tenancy logic changes. Nothing in the
 
 ## Docs to update
 
-- `docs/operations.md` §8 checklist: verify the headers in production.
+- `docs/operations/operations.md` §8 checklist: verify the headers in production.
 
 ## Evidence (fill when done)
 
