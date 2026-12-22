@@ -59,7 +59,7 @@ Unexpected checkout/reschedule failures return generic Indonesian messages to cu
 
 BQ-162: `Owner/BookingCompletionTest` covers bulk completion with skipped refund and cancellation requests, the scheduler with the 6-hour cutoff and tenant switch, tenant isolation and the role mapping.
 
-BQ-084: `ThreeStepBookingFlowTest` covers the combined flow, AJAX validation/isolation, date refusals without session mutation, session-date authority, old GET redirects, unsafe characters and pinned Alpine. `BookingFlowHardeningTest` retains BQ-083 fingerprints, stale-CSRF feedback, pending banners and payment guards. Legacy date/time views and JS are removed after reference checks; routes keep their names for compatibility. Client JS lives in `public/js/booking-schedule.js`, rejects gaps inline and ignores stale/aborted AJAX responses.
+BQ-084: `ThreeStepBookingFlowTest` covers the combined flow, AJAX validation/isolation, date refusals without session mutation, session-date authority, old GET redirects, unsafe characters and pinned Alpine. `BookingFlowHardeningTest` retains BQ-083 fingerprints, stale-CSRF feedback, pending banners and payment guards. Legacy date/time views and JS are removed after reference checks; routes keep their names for compatibility. Client JS lives in `resources/js/booking-schedule.js`, rejects gaps inline and ignores stale/aborted AJAX responses.
 
 ## Status
 
