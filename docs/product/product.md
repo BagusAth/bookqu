@@ -45,10 +45,10 @@ Fifteen menus in five groups. The contents of each page, who may use it and its 
 | Group | Menus | Area |
 |---|---|---|
 | — | Beranda (today and needs action), Kalender, Booking (with the shared booking panel: complete, no-show, reschedule, cancel, refund decisions), Pelanggan | Core |
-| Bisnis saya | Layanan (services, categories, add-ons), Unit, Jam Buka & Harga (opening hours, price rules, closed dates, slots) | Core; Unit is Pro; add-ons Medium and up |
-| Pemasaran | Halaman Booking (link, QR, promotion materials, appearance, media gallery, landing page and custom domain for Pro), Promo, Ulasan | Core; Promo Medium and up |
-| Keuangan | Pembayaran (transactions, balance and payouts, payout accounts), Laporan | Platform; Laporan Medium and up |
-| Lainnya | Pengaturan (business profile, booking policy, notifications, integrations, account, team), Paket & Tagihan, Bantuan | Core; team Medium and up; API Pro |
+| Bisnis saya | Layanan (services, categories, add-ons), Unit, Jam Buka & Harga (opening hours, price rules, closed dates, slots) | Core; Unit and add-ons Basic+ and up |
+| Pemasaran | Halaman Booking (link, QR, promotion materials, appearance, media gallery, landing page and custom domain for Premium), Promo, Ulasan | Core; Promo Basic+ and up |
+| Keuangan | Pembayaran (transactions, balance and payouts, payout accounts), Laporan | Platform; Laporan Basic+ and up |
+| Lainnya | Pengaturan (business profile, booking policy, notifications, integrations, account, team), Paket & Tagihan, Bantuan | Core; team accounts Basic+ and up; API Premium |
 
 Every page has the notification bell, a "+ Booking" walk-in action and a search; phones use a bottom navigation bar.
 
