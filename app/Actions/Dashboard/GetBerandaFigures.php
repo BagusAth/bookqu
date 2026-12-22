@@ -43,13 +43,13 @@ final class GetBerandaFigures
         $figures[] = ['key' => 'waiting', 'label' => 'Menunggu pembayaran', 'value' => (string) $waiting, 'hint' => 'Booking yang slotnya masih ditahan'];
 
         if ($canViewRevenue) {
-            // AC-BRD-02: successful booking payments created today.
+            // AC-BRD-02: successful booking payments created today, gross: what customers paid, walk-ins included.
             $revenue = (float) Payment::where('idtenant', $tenant->id)
                 ->where('tipe', 'booking')
                 ->where('status', 'sukses')
                 ->whereBetween('created_at', [Carbon::today(), Carbon::today()->endOfDay()])
                 ->sum('jumlah');
-            $figures[] = ['key' => 'revenue', 'label' => 'Pendapatan hari ini', 'value' => Rupiah::format($revenue), 'hint' => 'Dari pembayaran berhasil'];
+            $figures[] = ['key' => 'revenue', 'label' => 'Pendapatan hari ini', 'value' => Rupiah::format($revenue), 'hint' => 'Dibayar pelanggan, sebelum biaya'];
         }
 
         $figures[] = [

@@ -15,6 +15,7 @@ use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentState;
 use App\Domain\Payment\PaymentTransition;
 use App\Domain\Payment\PaymentTransitionOutcome;
+use App\Domain\Payment\RefundCause;
 use App\Domain\Payment\RefundRequestState;
 use App\Infrastructure\Payments\PaymentGatewayManager;
 use App\Models\Booking;
@@ -51,7 +52,7 @@ class PaymentLifecycle
     /**
      * Request a status transition for an existing payment.
      *
-     * @param  string|null  $method  Payment method reported by the provider, or `cash` for owner settlement.
+     * @param  string|null  $method  Payment method reported by the provider, or `cash` / `transfer` for owner settlement.
      */
     public function transition(Payment $payment, PaymentTransition $transition, ?string $method = null, ?AccessContext $access = null): PaymentTransitionResult
     {
@@ -109,10 +110,14 @@ class PaymentLifecycle
             }
 
             if ($target === PaymentState::STATUS_SUKSES) {
-                $locked->update([
+                // Money received at the business belongs to no provider: it is never credited or refunded by BookQu.
+                $locked->update($transition === PaymentTransition::SettledByOwner ? [
                     'status' => PaymentState::STATUS_SUKSES,
-                    'metode' => $transition === PaymentTransition::SettledByOwner
-                        ? PaymentState::METODE_CASH : ($method ?? $locked->metode ?? PaymentState::METODE_MIDTRANS),
+                    'metode' => in_array($method, PaymentState::SETTLEMENT_METHODS, true) ? $method : PaymentState::METODE_CASH,
+                    'provider' => 'manual',
+                ] : [
+                    'status' => PaymentState::STATUS_SUKSES,
+                    'metode' => $method ?? $locked->metode ?? PaymentState::METODE_MIDTRANS,
                 ]);
                 $consequences->deliver($locked, $transition);
             } else {
@@ -172,11 +177,11 @@ class PaymentLifecycle
                 'payment_id' => $locked->id,
                 'jumlah' => $decision?->amount((float) $locked->jumlah) ?? $locked->jumlah,
                 'status' => 'pending',
-                'cause' => $businessCancellation ? 'business_cancel' : 'customer_request',
+                'cause' => ($businessCancellation ? RefundCause::BusinessCancel : RefundCause::CustomerRequest)->value,
                 'refund_request_id' => $request?->id,
                 'catatan' => $reason ?? 'Refund otomatis dari pembatalan booking oleh customer.',
             ]);
-            // The refunded amount leaves the owner's balance again (BQ-015)
+            // The full refunded amount leaves the owner's balance; the fees stay with the owner (D-032 point 18)
             app(TenantBalanceLedger::class)->debitRefund($locked, $refund);
 
             return $refund;
@@ -209,10 +214,12 @@ class PaymentLifecycle
             'payment_id' => $payment->id,
             'jumlah' => $payment->jumlah,
             'status' => 'pending',
-            'cause' => $reason === 'double-payment' ? $reason : 'late_success',
+            'cause' => ($reason === 'double-payment' ? RefundCause::DoublePayment : RefundCause::LateSuccess)->value,
             'catatan' => $reason === 'double-payment' ? 'Pembayaran online diterima setelah pelunasan tunai.'
                 : 'Pembayaran diterima setelah pesanan dibatalkan atau kedaluwarsa.',
         ]);
+        // This money normally never entered the balance, so nothing moves; if it did, its fees come back too.
+        app(TenantBalanceLedger::class)->debitRefund($payment, $refund);
 
         DB::afterCommit(function () use ($payment, $refund, $reason) {
             Log::critical('PaymentLifecycle: provider payment needs a refund', [

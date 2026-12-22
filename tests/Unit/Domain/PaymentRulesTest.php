@@ -35,6 +35,25 @@ class PaymentRulesTest extends TestCase
         $this->assertFalse(PaymentRules::isExpired($nullExpiredPayment));
     }
 
+    public function test_booking_fees_never_exceed_the_payment(): void
+    {
+        foreach ([0, 1, 142, 143, 500, 1007, 1008, 1009, 25000, 99999] as $amount) {
+            $fees = PaymentRules::bookingFees((float) $amount, 1000);
+
+            $this->assertGreaterThanOrEqual(0.0, $fees['net_amount']);
+            $this->assertSame((float) $amount, $fees['net_amount'] + $fees['provider_fee'] + $fees['platform_fee']);
+        }
+        $this->assertSame(['provider_fee' => 8, 'platform_fee' => 1000, 'net_amount' => 1.0], PaymentRules::bookingFees(1009.0, 1000));
+    }
+
+    public function test_only_a_waiting_payment_without_a_provider_can_be_settled_at_the_business(): void
+    {
+        $this->assertTrue(PaymentRules::canSettleAtBusiness(new Payment(['status' => 'pending'])));
+        $this->assertFalse(PaymentRules::canSettleAtBusiness(new Payment(['status' => 'pending', 'provider' => 'singapay'])));
+        $this->assertFalse(PaymentRules::canSettleAtBusiness(new Payment(['status' => 'pending', 'snap_token' => 'open'])));
+        $this->assertFalse(PaymentRules::canSettleAtBusiness(new Payment(['status' => 'gagal'])));
+    }
+
     public function test_can_process(): void
     {
         $pendingActive = new Payment([
