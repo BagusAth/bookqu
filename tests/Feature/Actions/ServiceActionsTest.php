@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Actions;
 
+use App\Actions\Schedule\GetAvailableSchedules;
 use App\Actions\Service\CreateService;
 use App\Actions\Service\DeleteService;
 use App\Actions\Service\ToggleServiceStatus;
@@ -124,6 +125,21 @@ class ServiceActionsTest extends TestCase
         $this->assertEquals('Refleksi Kaki Premium', $updated->namalayanan);
         $this->assertEquals(120000, $updated->harga);
         $this->assertEquals(60, $updated->durasi);
+    }
+
+    public function test_changing_the_capacity_refreshes_the_seats_customers_see(): void
+    {
+        $service = Service::factory()->create(['idtenant' => $this->tenant->id, 'kapasitas' => 5]);
+        $slot = Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $service->id]);
+        $date = $slot->tanggal->toDateString();
+        $seatsLeft = fn (): int => app(GetAvailableSchedules::class)->getTimeSlots($this->tenant, $service->fresh(), $date)[0]['seats_left'];
+        $this->assertSame(5, $seatsLeft());
+
+        app(UpdateService::class)->execute($this->tenant, $service, [
+            'namalayanan' => $service->namalayanan, 'harga' => $service->harga, 'durasi' => 60, 'kapasitas' => 1,
+        ]);
+
+        $this->assertSame(1, $seatsLeft());
     }
 
     public function test_toggle_service_status_action_switches_active_state(): void
