@@ -187,7 +187,7 @@ class PaymentsPageTest extends TestCase
 
         $views = collect(File::allFiles(resource_path('views/owner')))
             ->merge(File::allFiles(resource_path('views/components/owner')))
-            ->merge(File::allFiles(resource_path('views/layouts')));
+            ->merge(File::allFiles(resource_path('views/admin/layouts')));
         foreach ($views as $file) {
             $this->assertDoesNotMatchRegularExpression('/server_key|client_key|merchant_id|payment_mode/', $file->getContents(), $file->getRelativePathname());
         }

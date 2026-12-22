@@ -62,4 +62,24 @@ No business rules, schema columns, tenant scopes, payment states, or public rout
 
 ## Evidence (fill when done)
 
-_In progress on branch `bagus`._
+All 7 stages committed on branch `bagus` (PR into `integration` deferred to the developer):
+
+- Stage 1 (`3866232`): `chore(repo): remove boilerplate and open BQ-182`
+- Stage 2 (`9cd2dc5`): `refactor(views): standardize asset names and partials (BQ-182)`
+- Stage 3 (`71e7b80`): `refactor(frontend): split css, js, and vite entries by role (BQ-182)`
+- Stage 4 (`04d9a81`): `refactor(views): organize views, layouts, and components by role (BQ-182)`
+- Stage 5 (`b9e0960`): `refactor(tests): standardize test names and strip BOMs (BQ-182)`
+- Stage 6 (`e3cc57c`): `refactor(php): rename Indonesian and legacy classes (BQ-182)`
+- Stage 7 (`2f04229`): `refactor(app): restructure Actions and Requests by domain (BQ-182)`
+- Final fix: updated `PaymentsPageTest` layout scan path (`views/layouts` → `views/admin/layouts`; `views/owner/layouts` is already covered by `views/owner`).
+
+Verification results:
+
+- `php artisan route:list --except-vendor`: 231 lines, no broken bindings.
+- `php artisan view:cache && php artisan view:clear && php artisan optimize:clear`: passed.
+- `npm run build`: passed; all 19 `@vite()` references present in `public/build/manifest.json`.
+- `vendor/bin/phpstan analyse --memory-limit=1G`: `[OK] No errors` (465/465 files).
+- `vendor/bin/pint --dirty --format agent`: passed.
+- `php artisan test --compact`: 1,196/1,197 passed on the full run; fixed the single failure (`PaymentsPageTest`), re-ran `PaymentsPageTest` → 12 passed (169 assertions) — 1,197/1,197 passing.
+- Browser smoke check on `http://127.0.0.1:8099`: `/`, `/early-access`, `/kebijakan-privasi`, `/syarat-ketentuan`, `/login`, `/register` all returned HTTP 200 with 0 console/JS errors and 0 failed asset requests; `/owner` and `/admin` (no bare index route; routes live at `/owner/dashboard` and `/admin/dashboard`) rendered the styled 404 page with 0 console/JS errors and 0 bytes added to `storage/logs/laravel.log`.
+- Ready to open PR `bagus` → `integration` (and move this item to `docs/work/done.md` in that PR per `docs/operations/workflow.md` §4.7).
