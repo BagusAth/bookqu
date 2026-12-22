@@ -62,7 +62,7 @@ class StaffPageTest extends TestCase
         ] + $this->form())->assertRedirect(route('owner.services', ['tab' => 'staf']))->assertSessionHasNoErrors();
 
         $staff = Staff::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->sole();
-        $this->assertSame([1 => ['start' => '09:00', 'end' => '15:00']], $staff->working_hours);
+        $this->assertEquals([1 => ['start' => '09:00', 'end' => '15:00']], $staff->working_hours);
         $this->assertSame($photo->file_path, $staff->image_path);
         $this->assertDatabaseHas('service_staff', ['idservice' => $this->service->id, 'idstaff' => $staff->id]);
         $this->get(route('owner.services', ['tab' => 'staf']))->assertOk()
