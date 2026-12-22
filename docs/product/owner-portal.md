@@ -95,7 +95,7 @@ Home of the rule: FR-TEAM (D-011). This section is the page view of that rule.
 - **Manajer:** a team member who runs operations and configuration, without money, plan or team management.
 - **Kasir:** a team member at the counter: today's bookings, walk-ins, customers, without revenue figures.
 
-The number of team accounts per plan follows D-017: Small 0, Medium 2, Pro 10.
+The number of team accounts per plan and which roles exist follows `product.md` §7 (D-032): Basic none, Basic+ 2 Kasir, Premium Kasir and Manajer without a limit.
 
 ### 5.2 Matrix
 
@@ -126,21 +126,29 @@ Every create, change and state action records the user and role ("Walk-in dicata
 
 ## 6. Plans
 
-Home of the rule: `product.md` §7 (D-017). Entitlement is decided only by `EntitlementRules` (INV-SUB-01). This table lists where each gate shows.
+Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `EntitlementRules` (INV-SUB-01). This table lists where each gate shows.
 
-| Feature | Small | Medium | Pro | Where |
+**Reading older text in this document:** "Medium and up" now means Basic+ and Premium, "Pro" means Premium (units: Basic+ and up), and "Small" means Basic.
+
+| Feature | Basic | Basic+ | Premium | Where |
 |---|---|---|---|---|
-| Core pages (Beranda, Kalender, Booking, Pelanggan, Ulasan, Jam Buka & Harga, Pembayaran, Pengaturan, Paket & Tagihan, Bantuan) | ✓ | ✓ | ✓ | — |
+| Core pages (Beranda, Kalender, Booking, Jam Buka & Harga, Pembayaran, Pengaturan, Paket & Tagihan, Bantuan) | ✓ | ✓ | ✓ | — |
 | Booking page look, gallery, link, QR, promotion materials | ✓ | ✓ | ✓ | Halaman Booking (D-009, D-010) |
 | Services | 5 | unlimited | unlimited | Layanan, usage meter |
-| Bookings per month | 300 | 500 | unlimited | Beranda banner, Paket & Tagihan |
-| Laporan and export (Laporan, Booking list export) | blurred preview | ✓ | ✓ | Laporan, Booking |
+| Online bookings per month | 50 | unlimited | unlimited | Beranda banner, Paket & Tagihan, booking page |
+| Bookable staff | 1 | 3 | 10 | Layanan → Staf, booking page |
+| Pelanggan, Ulasan | — | ✓ | ✓ | menu with a lock |
+| Money cards, weekly comparison | — | ✓ | ✓ | Beranda |
+| Laporan and export | blurred preview | ✓ | ✓ | Laporan, Booking |
+| Reports per staff member | — | — | ✓ | Laporan → Staf |
 | Promo and add-on | — | ✓ | ✓ | Promo, Layanan → Add-on, checkout (D-015) |
-| Team accounts | 0 | 2 | 10 | Pengaturan → Tim (D-011) |
-| Unit | — | — | ✓ | Unit, Layanan field, Kalender filter (D-012) |
+| Unit | — | ✓ | ✓ | Unit, Layanan field, Kalender filter (D-012) |
+| Bulk and automatic completion, weekly summary | — | ✓ | ✓ | Booking, Pengaturan |
+| Kasir accounts | — | 2 | unlimited | Pengaturan → Tim (D-011) |
+| Manajer accounts | — | — | unlimited | Pengaturan → Tim (D-011) |
+| Google Calendar, Google Analytics, Meta Pixel | — | ✓ | ✓ | Pengaturan → Integrasi (D-019) |
 | Landing page and custom domain | — | — | ✓ | Halaman Booking (D-005) |
 | API and webhooks | — | — | ✓ | Pengaturan → Integrasi (D-019) |
-| Other integrations | ✓ | ✓ | ✓ | Pengaturan → Integrasi (D-019) |
 
 ## 7. Entity homes
 
