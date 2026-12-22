@@ -21,6 +21,25 @@ use stdClass;
 
 final class ListOwnerBookings
 {
+    /** The tabs of the owner Booking page; `paid` and `today` stay reachable by link only. */
+    public const TABS = [
+        'action' => 'Perlu tindakan', 'upcoming' => 'Mendatang', 'pending' => 'Menunggu bayar',
+        'completed' => 'Selesai', 'cancelled' => 'Dibatalkan', 'all' => 'Semua',
+    ];
+
+    /**
+     * Perlu tindakan opens first (BQ-162, prototype); a search or a filter without a tab looks in Semua.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function selectedTab(array $filters): string
+    {
+        $searching = collect(['katakunci', 'from', 'to', 'service', 'source'])->contains(fn (string $key): bool => filled($filters[$key] ?? null));
+        $tab = $filters['tab'] ?? $filters['status'] ?? ($searching ? 'all' : 'action');
+
+        return isset(self::TABS[$tab]) || in_array($tab, ['paid', 'today'], true) ? $tab : 'all';
+    }
+
     /** @param array<string, mixed> $filters
      * @return Builder<Booking>
      */
