@@ -202,26 +202,53 @@ class BookingRules
      */
     public static function unitBusyRanges(int $tenantId, int $serviceId, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
     {
-        $unitIds = self::activeUnitIds($tenantId, $serviceId);
-        if ($unitIds === []) {
+        return self::unitBusyRangesByService($tenantId, [$serviceId], $firstDate, $lastDate, $excludeBookingId)[$serviceId] ?? [];
+    }
+
+    /**
+     * `unitBusyRanges` of several services with one read of the bookings. A service without active units has no
+     * key; one whose units are free has an empty list.
+     *
+     * @param  list<int>  $serviceIds
+     * @return array<int, array<string, list<array{0: Carbon, 1: Carbon, 2: int}>>>
+     */
+    public static function unitBusyRangesByService(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
+    {
+        $unitsOf = [];
+        foreach (DB::table('service_unit')->join('units', 'units.id', '=', 'service_unit.idunit')
+            ->whereIn('service_unit.idservice', $serviceIds)->where('units.idtenant', $tenantId)->where('units.is_active', true)
+            ->get(['service_unit.idservice', 'service_unit.idunit']) as $link) {
+            $unitsOf[(int) $link->idservice][] = (int) $link->idunit;
+        }
+        if ($unitsOf === []) {
             return [];
+        }
+
+        $servicesOf = [];
+        foreach (DB::table('service_unit')->whereIn('idunit', array_unique(array_merge(...array_values($unitsOf))))->get(['idservice', 'idunit']) as $link) {
+            $servicesOf[(int) $link->idunit][] = (int) $link->idservice;
         }
 
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenantId)
-            ->whereIn('bookings.idlayanan', DB::table('service_unit')->whereIn('idunit', $unitIds)->select('idservice'))
+            ->whereIn('bookings.idlayanan', array_unique(array_merge(...array_values($servicesOf))))
             ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
             ->when($excludeBookingId !== null, fn ($q) => $q->where('bookings.id', '!=', $excludeBookingId));
 
-        return self::applyOccupiesSlotCondition($query)
-            ->get(['schedules.id', 'schedules.tanggal', 'schedules.jam_mulai', 'schedules.jam_selesai'])
-            ->unique('id')
-            ->map(function ($slot): array {
-                $date = Carbon::parse($slot->tanggal)->toDateString();
-                $range = BookingTimeRange::forSlot($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai);
+        $busyOf = [];
+        foreach (self::applyOccupiesSlotCondition($query)
+            ->get(['bookings.idlayanan', 'schedules.id', 'schedules.tanggal', 'schedules.jam_mulai', 'schedules.jam_selesai'])
+            ->unique('id') as $slot) {
+            $range = BookingTimeRange::forSlot(Carbon::parse($slot->tanggal)->toDateString(), (string) $slot->jam_mulai, (string) $slot->jam_selesai);
+            $start = Carbon::instance($range->start);
+            $busyOf[(int) $slot->idlayanan][$start->toDateString()][] = [$start, Carbon::instance($range->end ?? $range->start), (int) $slot->id];
+        }
 
-                return [Carbon::instance($range->start), Carbon::instance($range->end ?? $range->start), (int) $slot->id];
-            })->groupBy(fn (array $range) => $range[0]->toDateString())->map(fn ($ranges) => $ranges->values()->all())->all();
+        return array_map(function (array $units) use ($servicesOf, $busyOf): array {
+            $sharing = array_unique(array_merge(...array_map(fn (int $unit): array => $servicesOf[$unit] ?? [], $units)));
+
+            return array_merge_recursive(...array_map(fn (int $service): array => $busyOf[$service] ?? [], array_values($sharing)));
+        }, $unitsOf);
     }
 
     /**
@@ -250,6 +277,30 @@ class BookingRules
         }
 
         return $busy;
+    }
+
+    /**
+     * Occupying bookings of these services that have no staff member, such as those made before the business had
+     * staff (BQ-190).
+     *
+     * @param  list<int>  $serviceIds
+     * @return list<array{service: int, date: string, start: string, end: string}> the booked slot of each
+     */
+    public static function bookingsWithoutStaff(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
+    {
+        $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
+            ->where('bookings.idtenant', $tenantId)->whereNull('bookings.idstaff')->whereIn('bookings.idlayanan', $serviceIds)
+            ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
+            ->when($excludeBookingId !== null, fn ($q) => $q->where('bookings.id', '!=', $excludeBookingId));
+
+        return array_values(self::applyOccupiesSlotCondition($query)
+            ->get(['bookings.idlayanan', 'schedules.tanggal', 'schedules.jam_mulai', 'schedules.jam_selesai'])
+            ->map(fn (object $slot): array => [
+                'service' => (int) $slot->idlayanan,
+                'date' => Carbon::parse($slot->tanggal)->toDateString(),
+                'start' => (string) $slot->jam_mulai,
+                'end' => (string) $slot->jam_selesai,
+            ])->all());
     }
 
     /**
@@ -368,11 +419,12 @@ class BookingRules
 
     /**
      * The tenant's booking window (FR-BOOKING-022). The minimum lead time is a rule for new
-     * bookings only; a customer reschedule follows the maximum days ahead and the buffer.
+     * bookings only; a customer reschedule follows the maximum days ahead and the buffer. The buffer is
+     * kept between different slots: other participants of the same slot are capacity (FR-BOOKING-021).
      *
-     * @param  array<string, list<array{Carbon, Carbon}>>  $occupied
+     * @param  array<string, list<array{Carbon, Carbon, int}>>  $occupied
      */
-    public static function slotAllowedByPolicy(Tenant $tenant, string $date, string $start, string $end, Carbon $now, array $occupied, bool $newBooking = true): bool
+    public static function slotAllowedByPolicy(Tenant $tenant, string $date, string $start, string $end, Carbon $now, array $occupied, int $scheduleId, bool $newBooking = true): bool
     {
         $slotStart = Carbon::parse($date.' '.$start, 'Asia/Jakarta');
         if (($newBooking && $tenant->booking_min_lead_hours > 0 && $slotStart->lt($now->copy()->addHours($tenant->booking_min_lead_hours)))
@@ -387,8 +439,8 @@ class BookingRules
             $occupied[$date] ?? [],
             $occupied[$slotStart->copy()->addDay()->toDateString()] ?? [],
         );
-        foreach ($nearby as [$busyStart, $busyEnd]) {
-            if ($slotStart->lt($busyEnd->copy()->addMinutes($buffer))
+        foreach ($nearby as [$busyStart, $busyEnd, $busySchedule]) {
+            if ($busySchedule !== $scheduleId && $slotStart->lt($busyEnd->copy()->addMinutes($buffer))
                 && $slotEnd->gt($busyStart->copy()->subMinutes($buffer))) {
                 return false;
             }
@@ -397,7 +449,7 @@ class BookingRules
         return true;
     }
 
-    /** @return array<string, list<array{Carbon, Carbon}>> */
+    /** @return array<string, list<array{Carbon, Carbon, int}>> start, end and schedule id per date */
     public static function occupiedRanges(Tenant $tenant, int $serviceId, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
     {
         // The configured buffer is at most 24 hours, so include adjacent calendar dates.
@@ -410,13 +462,14 @@ class BookingRules
                 Carbon::parse($lastDate)->addDay()->toDateString(),
             ]);
 
-        return self::applyOccupiesSlotCondition($query)->get(['bookings.tanggalbooking', 'schedules.jam_mulai', 'schedules.jam_selesai'])
+        return self::applyOccupiesSlotCondition($query)->get(['bookings.tanggalbooking', 'schedules.id', 'schedules.jam_mulai', 'schedules.jam_selesai'])
             ->map(function ($slot): array {
                 $date = Carbon::parse($slot->tanggalbooking)->toDateString();
 
                 return [
                     Carbon::parse($date.' '.$slot->jam_mulai, 'Asia/Jakarta'),
                     Carbon::instance(BookingTimeRange::forSlot($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)->end ?? throw new \LogicException('Slot end is required.')),
+                    (int) $slot->id,
                 ];
             })->groupBy(fn (array $range) => $range[0]->toDateString())->map(fn ($ranges) => $ranges->values()->all())->all();
     }

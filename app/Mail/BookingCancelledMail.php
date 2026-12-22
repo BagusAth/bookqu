@@ -15,8 +15,12 @@ class BookingCancelledMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Booking $booking)
+    public Booking $booking;
+
+    public function __construct(Booking $booking)
     {
+        // Relations restored on the queue have no tenant and come back empty; GetCustomerEmailData loads them.
+        $this->booking = $booking->withoutRelations();
         $this->afterCommit();
     }
 

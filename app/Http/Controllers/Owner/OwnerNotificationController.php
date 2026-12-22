@@ -29,7 +29,7 @@ class OwnerNotificationController extends Controller
         $tenant = $this->resolveTenant() ?? new Tenant;
 
         if ($request->wantsJson() || $request->ajax()) {
-            $limit = (int) $request->input('limit', 10);
+            $limit = max(1, min(50, $request->integer('limit', 10)));
             $notifications = $this->visibleNotifications($user)
                 ->latest()
                 ->limit($limit)

@@ -18,7 +18,7 @@ class UpdateBusinessProfileRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('nomorhp') && $this->nomorhp !== null) {
+        if (is_scalar($this->nomorhp)) {
             $phone = preg_replace('/[^\d+]/', '', (string) $this->nomorhp);
             if (str_starts_with($phone, '+62')) {
                 $phone = substr($phone, 3);

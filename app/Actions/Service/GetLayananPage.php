@@ -54,6 +54,7 @@ class GetLayananPage
     {
         app(TenantContext::class)->setTenantId($tenant->id);
 
+        $filters = array_filter($filters, is_scalar(...));
         $katakunci = trim((string) ($filters['katakunci'] ?? ''));
         $categoryFilter = isset($filters['category']) && is_numeric($filters['category']) ? (int) $filters['category'] : null;
         $search = trim((string) ($filters['search'] ?? ''));

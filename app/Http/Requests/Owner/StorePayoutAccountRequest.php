@@ -26,7 +26,7 @@ class StorePayoutAccountRequest extends FormRequest
             'bank_kode' => ['required', 'string', Rule::in(array_keys((array) config('banks')))],
             'nomor_rekening' => ['required', 'string', 'regex:/^[0-9]{5,30}$/'],
             'nama_pemilik_rekening' => ['required', 'string', 'max:150'],
-            'current_password' => ['required', 'current_password'],
+            'current_password' => ['bail', 'required', 'string', 'current_password'],
         ];
     }
 

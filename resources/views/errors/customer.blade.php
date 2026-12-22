@@ -9,7 +9,7 @@
 {{-- Error page (design A §7.9): icon, small code, title, explanation and two actions. Never shows internal details. --}}
 @php
     $errorCode = (int) ($code ?? 0);
-    $canRetry = in_array($errorCode, [419, 500, 503], true);
+    $canRetry = in_array($errorCode, [419, 429, 500, 503], true);
 @endphp
 
 @section('content')

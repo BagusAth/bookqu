@@ -21,7 +21,7 @@ class DeleteOwnerAccountRequest extends FormRequest
         return [
             'confirm_account' => ['nullable', 'string', 'max:255'],
             // BQ-098: deleting the account and business needs the current password, not only on-screen text.
-            'delete_password' => ['required', 'string', 'current_password'],
+            'delete_password' => ['bail', 'required', 'string', 'current_password'],
         ];
     }
 

@@ -48,7 +48,7 @@ class OwnerCustomerController extends Controller
 
         return response()->json($getCustomerPanel->execute(
             $tenant,
-            (string) $request->query('identifier', ''),
+            is_string($request->query('identifier')) ? $request->query('identifier') : '',
             $request->attributes->get('can_view_revenue') !== false,
         ));
     }
@@ -61,7 +61,7 @@ class OwnerCustomerController extends Controller
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
 
-        $data = $getCustomerDetail->execute($tenant, (string) $request->input('identifier', ''));
+        $data = $getCustomerDetail->execute($tenant, is_string($request->input('identifier')) ? $request->input('identifier') : '');
 
         if ($request->attributes->get('can_view_revenue') === false) {
             $data = app(FilterRevenueFigures::class)->execute($data);

@@ -6,6 +6,7 @@ use App\Actions\Payment\CreateSubscriptionPayment;
 use App\Actions\Payment\OutcomeIntakeResult;
 use App\Actions\Payment\PaymentOutcomeIntake;
 use App\Domain\Payment\PaymentRules;
+use App\Domain\Payment\PaymentState;
 use App\Domain\Subscription\PlanCapability;
 use App\Domain\Subscription\PlanPricing;
 use App\Domain\Subscription\SubscriptionState;
@@ -115,6 +116,7 @@ class OwnerCheckoutController extends Controller
         if (! $tenant || $payment->idtenant !== $tenant->id) {
             abort(403, 'Unauthorized');
         }
+        abort_unless($payment->tipe === PaymentState::TIPE_SUBSCRIPTION, 404);
 
         // Jika sudah sukses, redirect ke invoice
         if ($payment->status === 'sukses') {
@@ -172,6 +174,7 @@ class OwnerCheckoutController extends Controller
         if (! $tenant || $payment->idtenant !== $tenant->id) {
             abort(403, 'Unauthorized');
         }
+        abort_unless($payment->tipe === PaymentState::TIPE_SUBSCRIPTION, 404);
 
         // Load relations
         $payment->load('plan');
