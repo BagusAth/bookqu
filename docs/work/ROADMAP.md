@@ -13,7 +13,7 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 
 | Order | Track | Items | Owner |
 |---|---|---|---|
-| 1 | **Deploy and link safety** | [BQ-179](BQ-179-rollback-restores-laravel-build.md), [BQ-180](BQ-180-revoke-leaked-management-link.md) | Tech Lead |
+| 1 | **Deploy safety** | [BQ-179](BQ-179-rollback-restores-laravel-build.md) | Tech Lead |
 | 2 | **New plans** | [BQ-181](BQ-181-freemium-plans.md) (D-032): Basic, Basic+, Premium | Tech Lead |
 | 3 | **Operations** | BQ-017 staging, BQ-019 backup and restore, BQ-020 scheduler and queue, BQ-021 mail and monitoring, BQ-022 production payment, BQ-074 step 2; TLS and `CUSTOM_DOMAIN_*` for own domains (`docs/operations/operations.md` §8); branch protection on `main` and `integration` | Tech Lead |
 | 4 | **Launch** | BQ-158: regression pass on staging against every `AC-*`, screen-reader pass, real mail clients | Tech Lead (execution), Product Lead (go) |

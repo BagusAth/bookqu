@@ -172,6 +172,10 @@ final class GetOwnerBookingPanel
 
         if ($allowed('bookings.view') && filled($payment ? $payment->email_pembayar : $booking->email)) {
             $actions[] = ['label' => 'Kirim ulang link booking', 'url' => route('owner.bookings.resend-link', $booking->id)];
+            $actions[] = [
+                'label' => 'Ganti link booking', 'url' => route('owner.bookings.replace-link', $booking->id),
+                'confirm' => ['title' => 'Ganti link booking?', 'message' => 'Pakai ini bila link pelanggan jatuh ke orang lain. Semua link lama langsung tidak berlaku, lalu link baru dikirim ke email pelanggan.'],
+            ];
         }
 
         return array_map(function (array $action) use ($booking): array {

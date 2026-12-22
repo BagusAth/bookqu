@@ -10,6 +10,7 @@ use App\Actions\Booking\GetOwnerBookingPanel;
 use App\Actions\Booking\ListOwnerRescheduleSlots;
 use App\Actions\Booking\RescheduleBooking;
 use App\Actions\Booking\UpdateBookingStatus;
+use App\Actions\CustomerAccess\ReplaceCustomerLink;
 use App\Actions\CustomerAccess\RequestManagementDelivery;
 use App\Actions\Owner\ListWalkInSlots;
 use App\Http\Controllers\Controller;
@@ -106,6 +107,20 @@ class OwnerBookingController extends Controller
         }
 
         return back()->with('sukses', 'Tautan booking dijadwalkan untuk dikirim ulang.');
+    }
+
+    /**
+     * Security replacement of a leaked link (FR-MANAGE-010).
+     */
+    public function replaceLink(Booking $booking, ReplaceCustomerLink $replaceLink): RedirectResponse
+    {
+        $tenant = $this->resolveTenant() ?? abort(404);
+        abort_unless((int) $booking->idtenant === (int) $tenant->id, 404);
+        if (! $replaceLink->execute($booking)) {
+            return back()->withErrors(['email' => 'Email pelanggan belum tercatat, jadi tautan baru tidak bisa dikirim.']);
+        }
+
+        return back()->with('sukses', 'Tautan lama sudah tidak berlaku. Tautan baru dijadwalkan untuk dikirim ke pelanggan.');
     }
 
     /**
