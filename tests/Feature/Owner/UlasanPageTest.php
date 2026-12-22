@@ -127,16 +127,15 @@ class UlasanPageTest extends TestCase
         $this->assertSame('Terima kasih banyak, Rani!', $review->fresh()->balasan);
     }
 
-    public function test_reply_dialog_offers_three_suggested_sentences_and_a_named_route_template(): void
+    public function test_each_review_can_be_answered_in_place_with_three_suggested_sentences(): void
     {
-        $this->review(['rating' => 5]);
+        $review = $this->review(['rating' => 5]);
 
         $response = $this->actingAs($this->owner)->get(route('owner.reviews'))->assertOk();
         $this->assertCount(3, $response->viewData('suggestions')['positive']);
         $this->assertCount(3, $response->viewData('suggestions')['negative']);
-        $response->assertSee('id="review-reply-dialog"', false)
-            ->assertSee('reviews\/__ID__\/reply', false)
-            ->assertDontSee('/owner/reviews/${', false);
+        $response->assertSee('id="review-reply-'.$review->id.'"', false)
+            ->assertSee(route('owner.reviews.reply', ['id' => $review->id]), false);
     }
 
     public function test_each_review_links_to_its_booking(): void

@@ -240,6 +240,32 @@
             },
         }));
 
+        // Create or change a promo: the ticket follows the fields.
+        window.Alpine.data('ownerPromoForm', (initial) => ({
+            ...initial,
+            rupiah: (amount) => 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(Number(amount) || 0)),
+            get discount() {
+                const amount = Number(this.amount) || 0;
+                if (!amount) return 'Isi nilainya';
+                return this.type === 'percentage' ? 'Diskon ' + new Intl.NumberFormat('id-ID').format(amount) + '%' : 'Potongan ' + this.rupiah(amount);
+            },
+            get when() {
+                const names = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+                const days = [...this.days].map(Number).sort((a, b) => a - b).map((day) => names[day]);
+                const parts = [days.length && days.length < 7 ? days.join(', ') : 'Setiap hari'];
+                if (this.from && this.until) parts.push(this.from.replace(':', '.') + ' sampai ' + this.until.replace(':', '.'));
+                return parts.join(', ');
+            },
+            // One service as an example of the price after the cut.
+            get example() {
+                const amount = Number(this.amount) || 0;
+                const service = this.prices.find((item) => this.services.includes(String(item.id))) ?? (this.services.length ? null : this.prices[0]);
+                if (!amount || !service || service.price < (Number(this.minimum) || 0)) return null;
+                const cut = this.type === 'percentage' ? Math.min(service.price * amount / 100, Number(this.maximum) || Infinity) : amount;
+                return { name: service.name, before: this.rupiah(service.price), after: this.rupiah(Math.max(0, service.price - cut)) };
+            },
+        }));
+
         // Add or change a service: the card customers see follows the fields.
         window.Alpine.data('ownerServiceForm', (initial) => ({
             ...initial,

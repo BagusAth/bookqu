@@ -19,6 +19,8 @@ use Carbon\Carbon;
  */
 class GetVouchersPage
 {
+    private const DAY_NAMES = ['Sen' => 'Senin', 'Sel' => 'Selasa', 'Rab' => 'Rabu', 'Kam' => 'Kamis', 'Jum' => 'Jumat', 'Sab' => 'Sabtu', 'Min' => 'Minggu'];
+
     public function __construct(
         private GetPromoFigures $promoFigures,
         private GetReport $report,
@@ -85,15 +87,18 @@ class GetVouchersPage
         });
 
         // Quiet-hour suggestion (D-026, prototype "Promo untuk jam sepi"): the quietest day and hour of the last 30 days.
-        $quiet = null;
-        if ($tab === 'active') {
-            $period = ReportPeriod::fromQuery(['periode' => 'kustom', 'dari' => Carbon::today()->subDays(29)->toDateString(), 'sampai' => $today]);
-            $occupancy = $this->report->execute($tenant, $period, 'okupansi')['occupancy'] ?? null;
-            if (($occupancy['quietestDay'] ?? null) !== null) {
-                $quiet = ['day' => $occupancy['quietestDay'], 'hour' => $occupancy['quietestHour']];
-            }
-        }
+        $quiet = $tab === 'active' ? $this->quietest($tenant) : null;
+        $shareUrl = $tenant->slug ? url('/'.$tenant->slug) : null;
 
-        return compact('vouchers', 'services', 'search', 'promoRoute', 'promoTabs', 'tab', 'tabCounts', 'promoFigures', 'cards', 'quiet');
+        return compact('vouchers', 'services', 'search', 'promoRoute', 'promoTabs', 'tab', 'tabCounts', 'promoFigures', 'cards', 'quiet', 'shareUrl');
+    }
+
+    /** @return array{day: string, dayName: string, hour: string}|null the quietest day and hour of the last 30 days */
+    public function quietest(Tenant $tenant): ?array
+    {
+        $period = ReportPeriod::fromQuery(['periode' => 'kustom', 'dari' => Carbon::today()->subDays(29)->toDateString(), 'sampai' => Carbon::today()->toDateString()]);
+        $occupancy = $this->report->execute($tenant, $period, 'okupansi')['occupancy'] ?? null;
+
+        return ($occupancy['quietestDay'] ?? null) !== null ? ['day' => (string) $occupancy['quietestDay'], 'dayName' => self::DAY_NAMES[$occupancy['quietestDay']], 'hour' => (string) $occupancy['quietestHour']] : null;
     }
 }

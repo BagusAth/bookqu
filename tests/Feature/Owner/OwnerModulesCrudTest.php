@@ -230,13 +230,13 @@ class OwnerModulesCrudTest extends TestCase
     {
         config(['modules.vouchers' => 'released']);
 
-        $html = (string) $this->actingAs($this->userA)->get(route('owner.promos'))->assertOk()->getContent();
-
-        $dom = new \DOMDocument;
-        @$dom->loadHTML('<?xml encoding="utf-8"?>'.$html);
-        $xpath = new \DOMXPath($dom);
-        $names = ['code', 'discount_type', 'discount_value', 'min_order_amount', 'usage_limit', 'start_date', 'end_date'];
-        foreach (['form-add-voucher', 'form-edit-voucher'] as $formId) {
+        $promo = Voucher::create(['idtenant' => $this->tenantA->id, 'code' => 'LABEL', 'discount_type' => 'fixed', 'discount_value' => 1000, 'min_order_amount' => 0, 'usage_limit' => 0, 'applicable_services' => 'all', 'is_active' => true]);
+        $names = ['code', 'discount_value', 'min_order_amount', 'max_discount_amount', 'usage_limit', 'start_date', 'end_date', 'valid_from_time', 'valid_until_time'];
+        foreach (['form-add-voucher' => route('owner.promos.create'), 'form-edit-voucher' => route('owner.promos.edit', $promo->id)] as $formId => $url) {
+            $dom = new \DOMDocument;
+            @$dom->loadHTML('<?xml encoding="utf-8"?>'.$this->actingAs($this->userA)->get($url)->assertOk()->getContent());
+            $xpath = new \DOMXPath($dom);
+            $this->assertSame(2, $xpath->query("//form[@id='{$formId}']//label//input[@name='discount_type']")->length);
             foreach ($names as $name) {
                 $control = $xpath->query("//form[@id='{$formId}']//*[@name='{$name}']")->item(0);
                 $this->assertInstanceOf(\DOMElement::class, $control, "{$formId} has no {$name}");
@@ -271,6 +271,11 @@ class OwnerModulesCrudTest extends TestCase
 
         $voucher = Voucher::withoutGlobalScopes()->where('idtenant', $this->tenantA->id)->first();
         $this->assertNotNull($voucher);
+
+        $this->get(route('owner.promos.edit', $voucher->id))->assertOk()->assertSee('PROMO50');
+        $foreign = Voucher::create(['idtenant' => $this->tenantB->id, 'code' => 'ASING', 'discount_type' => 'fixed', 'discount_value' => 1000]);
+        $this->get(route('owner.promos.edit', $foreign->id))->assertNotFound();
+        $this->get(route('owner.promos', ['buat' => 1]))->assertRedirect(route('owner.promos.create'));
 
         // Toggle Status
         $res = $this->actingAs($this->userA)->post(route('owner.promos.toggle', $voucher->id));
@@ -367,9 +372,9 @@ class OwnerModulesCrudTest extends TestCase
             'discount_value' => 15,
         ]);
 
-        $this->actingAs($this->userA)->get(route('owner.promos'))
+        $this->actingAs($this->userA)->get(route('owner.promos.edit', $voucher->id))
             ->assertOk()
-            ->assertSee("Yakin ingin menghapus promo ' + ".Js::from($voucher->code), false);
+            ->assertSee(Js::from('Hapus promo '.$voucher->code.'?'), false);
     }
 
     public function test_voucher_tenant_isolation(): void

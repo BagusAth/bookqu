@@ -390,6 +390,19 @@
     .bq-file {
         @apply block w-full text-bq-small text-bq-text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-bq-control file:border file:border-solid file:border-bq-border-strong file:bg-bq-surface file:px-4 file:font-semibold file:text-bq-ink;
     }
+    /* A promo as a ticket: the code on the stub, the rules beside the dashed line. */
+    .bq-ticket {
+        @apply grid rounded-bq-panel bg-bq-primary-light sm:grid-cols-2 sm:divide-x-2 sm:divide-dashed sm:divide-bq-surface;
+    }
+    .bq-promo {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-3 overflow-clip rounded-bq-panel bg-bq-surface shadow-bq-card @3xl/page:grid-cols-[15rem_minmax(0,1fr)_13rem_auto] @3xl/page:gap-0;
+    }
+    .bq-promo-stub {
+        @apply grid min-w-0 content-center px-5 py-4 @3xl/page:min-h-27;
+    }
+    .bq-promo-stub:not(.bg-bq-background) {
+        @apply bg-bq-primary-light;
+    }
     /* Slot tab: seven day columns; on a phone the days stack. */
     .bq-slot-board {
         @apply grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[repeat(7,minmax(7.75rem,1fr))] md:gap-2 md:overflow-x-auto md:pb-2;

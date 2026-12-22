@@ -159,7 +159,7 @@
                             @if (($occupancy['quietestDay'] ?? null) && \Illuminate\Support\Facades\Route::has('owner.promos'))
                                 <p class="mt-4 flex flex-wrap items-center gap-2 text-bq-small text-bq-text-muted">
                                     <span>Paling sepi: {{ $occupancy['quietestDay'] }}, sekitar pukul {{ $occupancy['quietestHour'] }}.</span>
-                                    <a href="{{ route('owner.promos', ['buat' => 1]) }}" class="bq-btn bq-btn-secondary bq-btn-sm"><x-owner.icon name="tag" class="h-4 w-4" />Buat promo untuk jam sepi</a>
+                                    <a href="{{ route('owner.promos.create', ['sepi' => 1]) }}" class="bq-btn bq-btn-secondary bq-btn-sm"><x-owner.icon name="tag" class="h-4 w-4" />Buat promo untuk jam sepi</a>
                                 </p>
                             @endif
                         @endif

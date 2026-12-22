@@ -234,7 +234,7 @@ Route::prefix('owner')
             // Services & Programs
             Route::get('/services', [OwnerProgramController::class, 'index'])->name('owner.services');
             Route::get('/services/create', [OwnerProgramController::class, 'create'])->name('owner.services.create');
-            Route::get('/services/{program}/edit', [OwnerProgramController::class, 'edit'])->whereNumber('program')->name('owner.services.edit');
+            Route::get('/services/{program}/edit', [OwnerProgramController::class, 'edit'])->name('owner.services.edit');
             Route::post('/services', [OwnerProgramController::class, 'store'])->name('owner.services.store');
             Route::put('/services/{program}', [OwnerProgramController::class, 'update'])->name('owner.services.update');
             Route::delete('/services/{program}', [OwnerProgramController::class, 'destroy'])->name('owner.services.destroy');
@@ -262,6 +262,8 @@ Route::prefix('owner')
 
             // Vouchers
             Route::get('/promos', [OwnerVoucherController::class, 'index'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos');
+            Route::get('/promos/create', [OwnerVoucherController::class, 'create'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos.create');
+            Route::get('/promos/{id}/edit', [OwnerVoucherController::class, 'edit'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos.edit');
             Route::get('/vouchers', [OwnerVoucherController::class, 'legacyIndex'])->middleware(['module:promos', 'subscription:promos'])->name('owner.vouchers');
             Route::post('/promos', [OwnerVoucherController::class, 'store'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos.store');
             Route::put('/promos/{id}', [OwnerVoucherController::class, 'update'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos.update');

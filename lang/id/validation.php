@@ -181,6 +181,9 @@ return [
         'ends_at' => ['after' => 'Jam selesai harus lebih lambat dari jam mulai.'],
         'jamselesai' => ['after' => 'Jam selesai harus lebih lambat dari jam mulai.'],
         'tanggal' => ['after_or_equal' => 'Tanggal ini sudah lewat. Pilih hari ini atau sesudahnya.'],
+        'end_date' => ['after_or_equal' => 'Tanggal berakhir tidak boleh sebelum tanggal mulai.'],
+        'valid_from_time' => ['required_with' => 'Isi juga jam mulainya.'],
+        'valid_until_time' => ['required_with' => 'Isi juga jam selesainya.', 'after' => 'Jam selesai harus lebih lambat dari jam mulai.'],
         'tanggalselesai' => ['after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.'],
     ],
 

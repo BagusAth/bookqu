@@ -146,7 +146,7 @@ class GetBeranda
         }
         $promos = $navigation->firstWhere('id', 'promos');
         if ($promos !== null && ! $promos['locked']) {
-            $actions[] = ['key' => 'promo', 'label' => 'Promo', 'event' => '', 'url' => route('owner.promos', ['buat' => 1])];
+            $actions[] = ['key' => 'promo', 'label' => 'Promo', 'event' => '', 'url' => route('owner.promos.create')];
         }
         if (TenantPermission::allowsRole($role, 'team.manage') && EntitlementRules::teamLimit($subscription) !== 0 && Route::has('owner.team.index')) {
             $actions[] = ['key' => 'team', 'label' => 'Anggota tim', 'event' => '', 'url' => route('owner.settings', ['tab' => 'tim'])];
