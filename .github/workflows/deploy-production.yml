@@ -214,9 +214,19 @@ jobs:
               done
               # Old code needs its own dependencies back
               (cd "$LARAVEL_DIR" && composer install --no-dev --no-scripts --optimize-autoloader) || true
-              rm -rf "$PUBLIC_DIR/build"
-              if [ -d "$BACKUP_DIR/public-build" ]; then
-                cp -a "$BACKUP_DIR/public-build" "$PUBLIC_DIR/build"
+              # The browser loads files from the web root while the old code reads the manifest from
+              # Laravel's public_path(), so both need the same old build (BQ-179).
+              mkdir -p "$LARAVEL_DIR/public"
+              for target in "$PUBLIC_DIR" "$LARAVEL_DIR/public"; do
+                rm -rf "$target/build"
+                if [ -d "$BACKUP_DIR/public-build" ]; then
+                  cp -a "$BACKUP_DIR/public-build" "$target/build"
+                fi
+              done
+              if cmp -s "$PUBLIC_DIR/build/manifest.json" "$LARAVEL_DIR/public/build/manifest.json"; then
+                echo "Build manifests match after the rollback."
+              else
+                echo "Build manifests are missing or differ after the rollback; restore public/build by hand." >&2
               fi
               cd "$LARAVEL_DIR"
               php artisan optimize:clear || true
