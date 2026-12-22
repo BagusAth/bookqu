@@ -9,7 +9,9 @@ use App\Actions\CustomerAccess\RequestManagementDelivery;
 use App\Actions\Owner\TenantBalanceLedger;
 use App\Actions\Subscription\NotifyBookingQuota;
 use App\Domain\Booking\BookingState;
+use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentTransition;
+use App\Domain\Schedule\AvailabilityRules;
 use App\Models\Booking;
 use App\Models\BookingLog;
 use App\Models\Payment;
@@ -34,8 +36,16 @@ class BookingGroupConsequences implements PaymentConsequences
 
     public function canDeliver(Payment $payment): bool
     {
-        return ! $this->lockGroup($payment)
-            ->contains(fn (Booking $booking) => $booking->status === BookingState::STATUS_CANCELLED);
+        $group = $this->lockGroup($payment);
+        if ($group->contains(fn (Booking $booking) => $booking->status === BookingState::STATUS_CANCELLED)) {
+            return false;
+        }
+
+        // Past its deadline plus margin an online payment no longer holds the slot, so the
+        // slot may have been closed or its place given away in the meantime (BR-PAY-001).
+        return ! PaymentRules::isReclaimable($payment) || ! PaymentRules::hasProviderLink($payment)
+            || $group->every(fn (Booking $booking) => $booking->status !== BookingState::STATUS_PENDING
+                || AvailabilityRules::canStillHold($booking));
     }
 
     public function deliver(Payment $payment, PaymentTransition $transition): void

@@ -148,4 +148,28 @@ class GoogleSignInTest extends TestCase
         $this->assertGuest();
         Notification::assertSentTo($user, ResetPassword::class);
     }
+
+    public function test_google_sign_in_verifies_only_the_address_that_google_verified(): void
+    {
+        $changed = User::factory()->unverified()->create(['email' => 'new@example.com', 'role' => 'owner']);
+        $changed->forceFill(['google_id' => 'google-123'])->save();
+        $this->fakeGoogle('old@example.com');
+
+        $this->get(route('auth.google.callback'));
+
+        $this->assertAuthenticatedAs($changed);
+        $this->assertNull($changed->fresh()->email_verified_at);
+        $this->get(route('owner.dashboard'))->assertRedirect(route('verification.notice'));
+    }
+
+    public function test_google_sign_in_verifies_the_same_address_regardless_of_letter_case(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'owner@example.com', 'role' => 'owner']);
+        $user->forceFill(['google_id' => 'google-123'])->save();
+        $this->fakeGoogle('Owner@Example.com');
+
+        $this->get(route('auth.google.callback'));
+
+        $this->assertNotNull($user->fresh()->email_verified_at);
+    }
 }

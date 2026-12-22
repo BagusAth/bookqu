@@ -45,9 +45,12 @@ class ResolveGoogleSignIn
             $this->takeOverUnverifiedAccount($user);
         }
 
+        // Google proves only its own address; another account email is verified through its own link.
+        $provesAccountEmail = strcasecmp((string) $user->email, $email) === 0;
+
         $user->forceFill([
             'google_id' => $googleId,
-            'email_verified_at' => $user->email_verified_at ?? now(),
+            'email_verified_at' => $user->email_verified_at ?? ($provesAccountEmail ? now() : null),
         ])->save();
 
         return $user;

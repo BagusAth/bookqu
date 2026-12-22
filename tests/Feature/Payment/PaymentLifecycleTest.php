@@ -11,6 +11,7 @@ use App\Domain\Payment\PaymentTransition;
 use App\Domain\Payment\PaymentTransitionOutcome;
 use App\Jobs\SendManagementAccess;
 use App\Models\Booking;
+use App\Models\OwnerBlockedDate;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Refund;
@@ -18,16 +19,19 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Models\Unit;
 use App\Models\User;
 use App\Notifications\NewBookingOwnerNotification;
 use App\Notifications\PaymentRefundOwedOwnerNotification;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -145,6 +149,77 @@ class PaymentLifecycleTest extends TestCase
         $this->assertSame('pending', $refunds->first()->status);
         $this->assertSame($bookings->first()->id, $refunds->first()->booking_id);
         Notification::assertSentToTimes($this->owner, PaymentRefundOwedOwnerNotification::class, 1);
+    }
+
+    #[DataProvider('lostSlots')]
+    public function test_success_after_the_hold_ended_owes_a_refund_when_the_slot_is_lost(string $reason): void
+    {
+        [$payment, $bookings] = $this->pendingGroup();
+        $payment->update(['provider' => 'singapay', 'expired_at' => now()->subMinutes(5)]);
+        $booking = $bookings->first();
+        $slot = Schedule::withoutGlobalScopes()->findOrFail($booking->idschedule);
+        $other = null;
+
+        if ($reason === 'unit') {
+            $service = Service::factory()->create(['idtenant' => $this->tenant->id]);
+            $unit = Unit::factory()->create(['idtenant' => $this->tenant->id, 'is_active' => true]);
+            DB::table('service_unit')->insert([
+                ['idservice' => $slot->idlayanan, 'idunit' => $unit->id],
+                ['idservice' => $service->id, 'idunit' => $unit->id],
+            ]);
+            $taken = Schedule::factory()->create([
+                'idtenant' => $this->tenant->id, 'idlayanan' => $service->id, 'tanggal' => $slot->tanggal,
+                'jam_mulai' => $slot->jam_mulai, 'jam_selesai' => $slot->jam_selesai,
+            ]);
+            $other = Booking::factory()->create([
+                'idtenant' => $this->tenant->id, 'idlayanan' => $service->id, 'idschedule' => $taken->id,
+                'tanggalbooking' => $slot->tanggal, 'jam' => $slot->jam_mulai, 'status' => 'paid',
+            ]);
+        } elseif ($reason === 'date') {
+            OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => $slot->tanggal->toDateString(), 'alasan' => 'Libur']);
+        } else {
+            $slot->update(['status' => 'tidak_tersedia']);
+        }
+
+        $first = $this->lifecycle->transition($payment, PaymentTransition::ProviderSucceeded, 'qris');
+        $second = $this->lifecycle->transition($payment, PaymentTransition::ProviderSucceeded, 'qris');
+
+        $this->assertSame(PaymentTransitionOutcome::RefundOwed, $first->outcome);
+        $this->assertSame(PaymentTransitionOutcome::RefundOwed, $second->outcome);
+        $this->assertSame('cancelled', $booking->fresh()->status);
+        $this->assertSame(1, Refund::where('payment_id', $payment->id)->count());
+        if ($other !== null) {
+            $this->assertSame('paid', $other->fresh()->status);
+        }
+    }
+
+    /** @return array<string, array{string}> */
+    public static function lostSlots(): array
+    {
+        return ['unit used by another service' => ['unit'], 'date closed' => ['date'], 'slot closed' => ['slot']];
+    }
+
+    public function test_success_after_the_hold_ended_still_delivers_when_the_slot_is_free(): void
+    {
+        [$payment, $bookings] = $this->pendingGroup(slots: 2);
+        $payment->update(['provider' => 'singapay', 'expired_at' => now()->subMinutes(5)]);
+
+        $result = $this->lifecycle->transition($payment, PaymentTransition::ProviderSucceeded, 'qris');
+
+        $this->assertSame(PaymentTransitionOutcome::Changed, $result->outcome);
+        $this->assertSame(['paid', 'paid'], $bookings->map(fn (Booking $booking) => $booking->fresh()->status)->all());
+    }
+
+    public function test_success_before_the_hold_ends_is_delivered_on_a_date_closed_later(): void
+    {
+        [$payment, $bookings] = $this->pendingGroup();
+        $payment->update(['provider' => 'singapay', 'expired_at' => now()->addMinutes(5)]);
+        $slot = Schedule::withoutGlobalScopes()->findOrFail($bookings->first()->idschedule);
+        OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => $slot->tanggal->toDateString(), 'alasan' => 'Libur']);
+
+        $this->lifecycle->transition($payment, PaymentTransition::ProviderSucceeded, 'qris');
+
+        $this->assertSame('paid', $bookings->first()->fresh()->status);
     }
 
     public function test_success_for_group_with_cancelled_booking_withdraws_group_and_owes_refund(): void

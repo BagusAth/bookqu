@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Schedule;
 
 use App\Actions\Booking\EvictStalePendingBookings;
+use App\Domain\Booking\BookingRules;
 use App\Domain\Schedule\ScheduleConflictRules;
 use App\Models\Schedule;
 use App\Models\Tenant;
@@ -49,16 +50,26 @@ class DeleteSchedule
             : Carbon::parse($slot->tanggal)->format('Y-m-d');
 
         // Check and delete under the tenant lock so a concurrent claim cannot slip in between
+        $refusal = null;
         try {
-            $deleted = DB::transaction(function () use ($tenant, $slot) {
+            $deleted = DB::transaction(function () use ($tenant, $slot, &$refusal): bool {
                 ClaimSlots::lockTenant((int) $tenant->id);
-                if (! ScheduleConflictRules::canDeleteSchedule($slot)) {
+                if (BookingRules::isSlotOccupied((int) $slot->id)) {
                     return false;
                 }
 
                 // Pending bookings that no longer hold the slot expire through the Payment
                 // lifecycle first, so their payment is closed before the slot goes (BQ-107).
                 $this->evictStalePendingBookings->execute((int) $slot->id);
+                if (! ScheduleConflictRules::canDeleteSchedule($slot)) {
+                    $refusal = [
+                        'success' => false,
+                        'error' => 'Slot ini punya riwayat pembayaran atau refund, jadi tidak bisa dihapus. Tutup slot ini agar tidak bisa dibooking lagi; riwayatnya tetap tersimpan.',
+                        'code' => 422,
+                    ];
+
+                    return false;
+                }
                 $slot->delete();
 
                 return true;
@@ -68,7 +79,7 @@ class DeleteSchedule
         }
 
         if (! $deleted) {
-            return [
+            return $refusal ?? [
                 'success' => false,
                 'error' => 'Slot memiliki booking aktif.',
                 'code' => 403,

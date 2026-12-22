@@ -146,7 +146,8 @@ class CheckoutMidtransTest extends TestCase
             'expired_at' => now()->addHour(),
         ]);
 
-        $serverKey = config('midtrans.server_key');
+        $serverKey = 'midtrans-test-key';
+        config(['payment.drivers.midtrans.server_key' => $serverKey]);
         $statusCode = '200';
         $grossAmount = '100000.00';
 
@@ -225,7 +226,8 @@ class CheckoutMidtransTest extends TestCase
             'idpayment' => $payment->id,
         ]);
 
-        $serverKey = config('midtrans.server_key');
+        $serverKey = 'midtrans-test-key';
+        config(['payment.drivers.midtrans.server_key' => $serverKey]);
         $statusCode = '200';
         $grossAmount = '50000.00';
 

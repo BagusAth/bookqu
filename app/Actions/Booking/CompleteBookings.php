@@ -131,15 +131,8 @@ final class CompleteBookings
 
     private function isEligible(Booking $booking, Carbon $endedBefore): bool
     {
-        if ($booking->status !== BookingState::STATUS_PAID || ! BookingRules::sessionHasEnded([$booking], $endedBefore)) {
-            return false;
-        }
-
-        $openRefund = $booking->idpayment !== null && DB::table('refund_requests')
-            ->where('idtenant', $booking->idtenant)->where('idpayment', $booking->idpayment)->where('status', 'open')->exists();
-        $pendingCancellation = DB::table('booking_cancellation_requests')
-            ->where('idtenant', $booking->idtenant)->where('booking_id', $booking->id)->where('status', 'pending')->exists();
-
-        return ! $openRefund && ! $pendingCancellation;
+        return $booking->status === BookingState::STATUS_PAID
+            && BookingRules::sessionHasEnded([$booking], $endedBefore)
+            && ! BookingRules::hasUndecidedRequest($booking);
     }
 }

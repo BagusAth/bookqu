@@ -17,6 +17,10 @@ final class GetVisibleNotifications
         if ($member === null) {
             return $query->whereRaw('1 = 0');
         }
+        // An invited member may have belonged to another business before; the list starts with this membership.
+        if (! TenantPermission::isOwnerRole((string) $member->role)) {
+            $query->where('created_at', '>=', $member->accepted_at);
+        }
         if (! TenantPermission::allowsRole((string) $member->role, 'payouts.manage')) {
             $query->whereIn('type', TenantPermission::notificationTypes((string) $member->role));
         }

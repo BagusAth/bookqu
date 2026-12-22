@@ -16,10 +16,12 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Refund;
+use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -141,6 +143,44 @@ class PaymentOutcomeIntakeTest extends TestCase
         $this->assertSame(PaymentState::STATUS_GAGAL, $payment->fresh()->status);
         $this->assertSame('cancelled', $booking->fresh()->status);
         $this->assertSame(1, Refund::where('payment_id', $payment->id)->count());
+    }
+
+    #[DataProvider('reversals')]
+    public function test_a_reversal_after_success_alerts_once_and_changes_nothing(string $result): void
+    {
+        [$payment, $booking] = $this->pendingBooking();
+        $this->intake()->receive($this->outcome($payment, 'sukses'));
+        $this->assertEquals(98300, (float) $this->tenant->fresh()->saldo_platform); // less the fees on Basic
+        Log::spy();
+
+        $this->intake()->receive($this->outcome($payment, $result));
+        $this->intake()->receive($this->outcome($payment, $result));
+
+        Log::shouldHaveReceived('critical')->once()->withArgs(fn (string $message, array $context): bool => str_contains($message, (string) $payment->order_id)
+            && $context['payment_id'] === $payment->id && $context['result'] === $result);
+        $this->assertSame(PaymentState::STATUS_SUKSES, $payment->fresh()->status);
+        $this->assertSame('paid', $booking->fresh()->status);
+        $this->assertEquals(98300, (float) $this->tenant->fresh()->saldo_platform); // less the fees on Basic
+    }
+
+    /** @return array<string, array{string}> */
+    public static function reversals(): array
+    {
+        return ['failure' => ['gagal'], 'refund or chargeback' => [ProviderOutcome::RESULT_UNKNOWN]];
+    }
+
+    public function test_repeated_success_and_ordinary_failures_do_not_raise_a_reversal_alert(): void
+    {
+        [$paid] = $this->pendingBooking();
+        [$failed] = $this->pendingBooking();
+        $this->intake()->receive($this->outcome($paid, 'sukses'));
+        Log::spy();
+
+        $this->intake()->receive($this->outcome($paid, 'sukses'));
+        $this->intake()->receive($this->outcome($failed, 'gagal'));
+        $this->intake()->receive($this->outcome($failed, 'gagal'));
+
+        Log::shouldNotHaveReceived('critical');
     }
 
     public function test_refresh_applies_the_provider_answer(): void
@@ -283,6 +323,7 @@ class PaymentOutcomeIntakeTest extends TestCase
         $booking = Booking::factory()->create([
             'idtenant' => $this->tenant->id,
             'idlayanan' => $service->id,
+            'idschedule' => Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $service->id])->id,
             'idpayment' => $payment->id,
         ]);
 

@@ -204,15 +204,19 @@ class OwnerScheduleController extends Controller
 
         $result = $deleteSchedule->execute($tenant, $id);
 
-        if (! $result['success']) {
-            abort($result['code'] ?? 403, $result['error'] ?? 'Tidak dapat menghapus slot.');
-        }
-
         $destination = match ($request->input('return_to')) {
             'calendar' => '/owner/calendar',
             'slots' => route('owner.schedule', ['tab' => 'slots']),
             default => '/owner/schedule',
         };
+
+        if (! $result['success']) {
+            if (($result['code'] ?? 403) === 422) {
+                return redirect($destination)->withErrors(['slot' => $result['error'] ?? 'Tidak dapat menghapus slot.']);
+            }
+
+            abort($result['code'] ?? 403, $result['error'] ?? 'Tidak dapat menghapus slot.');
+        }
 
         return redirect($destination)->with('sukses', 'Slot berhasil dihapus.');
     }

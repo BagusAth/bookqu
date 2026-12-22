@@ -37,6 +37,7 @@ The four Midtrans sandbox/production client/server key columns use encrypted cas
 
 - **INV-TEN-01** — no cross-tenant read or write; `TenantScope` fails closed.
 - **INV-TEN-02** — request tenant context comes from verified middleware resolution. Background work establishes context from a trusted stored subject or queued tenant ID.
+- **INV-TEN-03** — `KeepPlatformPagesOffTenantDomains` answers 404 for sign-in, owner and admin paths on every host outside `CustomDomain::isPlatformHost`, so no account cookie is set on a domain BookQu does not control.
 
 ## Evidence
 
@@ -63,3 +64,5 @@ BQ-131: accepted, non-revoked `tenant_members` are resolved fresh for each owner
 BQ-146: outstanding invitations reserve a non-owner seat until revoked, accepted or expired. Issue and acceptance both use the tenant lock and EntitlementRules. Owners may revoke access and edit non-owner roles even after a downgrade. Booking history records actor ID and role from the authenticated membership. The owner activity list is tenant-filtered and stores event and subject references without request payloads. Staff writes and service links are retired while the historical tables are retained for one release.
 
 BQ-144: authorised business managers can update the tenant booking policy, including refund eligibility, cancellation/reschedule deadlines and booking-window settings. Policy writes share the tenant lock with booking claims and invalidate the public tenant cache after commit.
+
+BQ-182: `CreateInitialProfile` serves an account without a business and the owner of the business; it refuses any other team member with 403, so a member keeps one membership (FR-TEAM-003). Evidence: `Team/MemberProfileCompletionTest`.

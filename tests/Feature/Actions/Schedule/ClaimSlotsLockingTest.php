@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Actions\Schedule;
 
+use App\Actions\Owner\DeleteOwnerAccount;
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Schedule\UpdateScheduleAvailability;
 use App\Models\Schedule;
@@ -10,6 +11,7 @@ use App\Models\Tenant;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -60,6 +62,36 @@ class ClaimSlotsLockingTest extends TestCase
         }
 
         $this->assertDatabaseCount('owner_blocked_dates', 0);
+    }
+
+    public function test_deleting_an_account_waits_for_a_payment_in_progress_and_then_sees_its_credit(): void
+    {
+        $tenant = Tenant::factory()->create(['saldo_platform' => 0]);
+        $owner = $tenant->user;
+
+        $paymentInProgress = DB::connection(self::SECOND_CONNECTION);
+        $paymentInProgress->beginTransaction();
+        $paymentInProgress->table('tenants')->where('id', $tenant->id)->update(['saldo_platform' => 50000]);
+
+        DB::statement('SET SESSION innodb_lock_wait_timeout = 1');
+
+        try {
+            app(DeleteOwnerAccount::class)->execute($owner, $tenant, $owner->email);
+            $this->fail('The account was deleted while a payment held the tenant row.');
+        } catch (QueryException $exception) {
+            $this->assertMatchesRegularExpression('/^select .* from `tenants` .* for update$/', $exception->getSql());
+        }
+
+        $paymentInProgress->commit();
+
+        try {
+            app(DeleteOwnerAccount::class)->execute($owner, $tenant, $owner->email);
+            $this->fail('The account was deleted with a positive balance.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('confirm_account', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('tenants', ['id' => $tenant->id]);
     }
 
     public function test_claim_waits_for_the_tenant_lock_before_touching_schedules(): void

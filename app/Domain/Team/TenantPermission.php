@@ -8,10 +8,12 @@ use App\Notifications\NewBookingOwnerNotification;
 use App\Notifications\OwnerPayoutStatusChangedNotification;
 use App\Notifications\OwnerWebhookFailed;
 use App\Notifications\PaymentRefundOwedOwnerNotification;
+use App\Notifications\PayoutAccountChangedNotification;
 use App\Notifications\PlanChangeNotification;
 use App\Notifications\RefundTeamNotification;
 use App\Notifications\SubscriptionReminderNotification;
 use App\Notifications\TrialExpiringNotification;
+use App\Notifications\WeeklySummaryNotification;
 
 final class TenantPermission
 {
@@ -106,7 +108,11 @@ final class TenantPermission
         };
     }
 
-    /** @return array<string, string> */
+    /**
+     * The ability a team member needs to receive each notification. A class missing here is never delivered to one.
+     *
+     * @return array<string, string>
+     */
     public static function notificationMap(): array
     {
         return [
@@ -116,8 +122,11 @@ final class TenantPermission
             BookingStatusChangedOwnerNotification::class => 'bookings.view',
             OwnerPayoutStatusChangedNotification::class => 'payouts.manage',
             PaymentRefundOwedOwnerNotification::class => 'payouts.manage',
+            PayoutAccountChangedNotification::class => 'payouts.manage',
             TrialExpiringNotification::class => 'subscription.manage',
             SubscriptionReminderNotification::class => 'subscription.manage',
+            // Carries revenue figures for the business owner only (FR-NOTIFICATION-008)
+            WeeklySummaryNotification::class => 'payouts.manage',
             BookingQuotaNotification::class => 'subscription.manage',
             PlanChangeNotification::class => 'subscription.manage',
         ];

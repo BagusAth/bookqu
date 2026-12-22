@@ -13,6 +13,7 @@ use App\Infrastructure\Payments\PaymentGatewayManager;
 use App\Models\Payment;
 use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -73,7 +74,36 @@ class PaymentOutcomeIntake
             default => null,
         };
 
-        return new OutcomeIntakeResult(true, $transition->payment ?? $payment->fresh(), null, $transition);
+        $current = $transition->payment ?? $payment->fresh();
+        $this->alertReversal($current, $outcome);
+
+        return new OutcomeIntakeResult(true, $current, null, $transition);
+    }
+
+    /**
+     * A provider that reports a failure, refund or chargeback for money it already reported as
+     * received may have taken it back. The payment stays `sukses` (INV-PAY-02) and no credit is
+     * reversed; the platform is alerted once per payment and result to check the provider.
+     */
+    private function alertReversal(?Payment $payment, ProviderOutcome $outcome): void
+    {
+        // Midtrans refund and chargeback statuses arrive as unknown; for SingaPay unknown only means "no usable status"
+        $reversed = $outcome->result === PaymentState::STATUS_GAGAL
+            || ($outcome->result === ProviderOutcome::RESULT_UNKNOWN && $outcome->provider === PaymentState::METODE_MIDTRANS);
+
+        if (! $reversed || $payment === null || $payment->status !== PaymentState::STATUS_SUKSES || $payment->metode === PaymentState::METODE_CASH
+            || ! Cache::add("payment-reversal-alert:{$payment->id}:{$outcome->result}", true, now()->addDays(30))) {
+            return;
+        }
+
+        // The order id is part of the message because alert mails are deduplicated by message
+        Log::critical("PaymentOutcomeIntake: provider no longer confirms settled payment {$payment->order_id}", [
+            'payment_id' => $payment->id,
+            'tenant_id' => $payment->idtenant,
+            'provider' => $outcome->provider,
+            'result' => $outcome->result,
+            'transaction_id' => $outcome->transactionId,
+        ]);
     }
 
     /**

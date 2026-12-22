@@ -9,6 +9,7 @@ use App\Models\OpeningHour;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Models\User;
 use Carbon\Carbon;
 
 /**
@@ -21,7 +22,7 @@ final class GetBerandaGuide
      *
      * @return array<string, mixed>|null
      */
-    public function execute(Tenant $tenant): ?array
+    public function execute(Tenant $tenant, User $user): ?array
     {
         if ($tenant->owner_guide_completed_at !== null) {
             return null;
@@ -49,8 +50,10 @@ final class GetBerandaGuide
             return null;
         }
 
+        // Only the owner of the business completes its profile (FR-TEAM-003); a member sees the step without a button.
+        $ownsBusiness = (int) $tenant->iduser === (int) $user->id;
         $steps = [
-            ['key' => 'profile', 'label' => 'Lengkapi profil bisnis', 'hint' => 'Nama bisnis, jenis bisnis, nomor HP dan alamat.', 'done' => $profileDone, 'event' => 'open-complete-profile', 'url' => null],
+            ['key' => 'profile', 'label' => 'Lengkapi profil bisnis', 'hint' => 'Nama bisnis, jenis bisnis, nomor HP dan alamat.', 'done' => $profileDone, 'event' => $ownsBusiness ? 'open-complete-profile' : null, 'url' => null],
             ['key' => 'service', 'label' => 'Tambah layanan pertama', 'hint' => 'Apa yang dipesan pelanggan, dengan harga dan durasinya.', 'done' => $serviceDone, 'event' => null, 'url' => route('owner.services')],
             ['key' => 'slots', 'label' => 'Atur jam buka dan buka slot', 'hint' => 'Pelanggan hanya bisa memilih slot yang terbuka.', 'done' => $slotsDone, 'event' => null, 'url' => route('owner.schedule')],
             ['key' => 'link', 'label' => 'Bagikan link booking', 'hint' => 'Salin atau bagikan link dari kartu di bawah.', 'done' => $linkDone, 'event' => null, 'url' => null],

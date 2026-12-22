@@ -2,10 +2,10 @@
 
 From the current state to a production-ready, maintainable BookQu. Each phase ends at a gate owned by a role (`AGENTS.md` → "Roles"); outside the gates developers and agents work through `docs/operations/workflow.md`. History of finished work is listed in [`done.md`](done.md); details are in Git.
 
-## Current status (2026-12-22)
+## Current status (2026-12-23)
 
 - **Build is complete** and every module is released (ADR-0024). Plan limits (`EntitlementRules`) and roles (`TenantPermission`) still apply.
-- **Production runs the redesign.** `main` was deployed on 2026-11-23. `integration` is ahead with security headers (BQ-176) and two rounds of dependency security updates; they reach users at the next release.
+- **Production runs the redesign.** `main` was deployed on 2026-11-23. `integration` is ahead with the new plans (BQ-181), the reliability, booking and account fixes of December (BQ-182 to BQ-190), security headers (BQ-176) and dependency updates. All finished work is in `integration`; it reaches users at the next release.
 - **The formal launch is still open:** BQ-158 needs the operations track, a regression pass on staging and the Product Lead's go (D-018).
 - **CI:** four jobs (quality, SQLite, MySQL 8, MariaDB 11.4) on every PR and before every production deploy; the deploy backs up the database first.
 
@@ -13,8 +13,8 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 
 | Order | Track | Items | Owner |
 |---|---|---|---|
-| 1 | **Deploy safety** | [BQ-179](BQ-179-rollback-restores-laravel-build.md) | Tech Lead |
-| 2 | **New plans** | [BQ-181](BQ-181-freemium-plans.md) (D-032): Basic, Basic+, Premium | Tech Lead |
+| 1 | **Next release** | `integration` to `main` as soon as the release steps of [BQ-158](BQ-158-first-production-release.md) allow it | Tech Lead (execution), Product Lead (go) |
+| 2 | **New plans** | [BQ-181](BQ-181-freemium-plans.md) (D-032) is built; tell the owners about fees and the plan move before the release | Product Lead, Tech Lead |
 | 3 | **Operations** | BQ-017 staging, BQ-019 backup and restore, BQ-020 scheduler and queue, BQ-021 mail and monitoring, BQ-022 production payment, BQ-074 step 2; TLS and `CUSTOM_DOMAIN_*` for own domains (`docs/operations/operations.md` §8); branch protection on `main` and `integration` | Tech Lead |
 | 4 | **Launch** | BQ-158: regression pass on staging against every `AC-*`, screen-reader pass, real mail clients | Tech Lead (execution), Product Lead (go) |
 | 5 | **Early access** | Page is live (BQ-175) and sign-ups close by themselves on 31 January 2027 (BQ-185); invitations wait for the Premium trial (BQ-181 part 9) | Tech Lead, Product Lead |

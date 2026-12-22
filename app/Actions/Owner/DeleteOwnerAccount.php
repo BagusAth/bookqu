@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Owner;
 
+use App\Domain\Payment\RefundRequestState;
 use App\Domain\Payout\PayoutState;
 use App\Models\Asset;
 use App\Models\OwnerPayout;
+use App\Models\Refund;
+use App\Models\RefundRequest;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantContext;
@@ -33,34 +36,14 @@ class DeleteOwnerAccount
             ]);
         }
 
-        if ($tenant !== null) {
-            $balance = (float) $tenant->saldo_platform;
-            if ($balance > 0) {
-                throw ValidationException::withMessages([
-                    'confirm_account' => 'Tarik saldo Anda terlebih dahulu sebelum menghapus akun.',
-                ]);
-            }
-
-            if ($balance < 0) {
-                throw ValidationException::withMessages([
-                    'confirm_account' => 'Akun tidak dapat dihapus karena saldo minus. Hubungi admin BookQu.',
-                ]);
-            }
-
-            $hasInFlightPayout = app(TenantContext::class)->run((int) $tenant->id, fn (): bool => OwnerPayout::query()
-                ->where('idtenant', $tenant->id)
-                ->whereIn('status', [PayoutState::PENDING, PayoutState::APPROVED])
-                ->exists());
-
-            if ($hasInFlightPayout) {
-                throw ValidationException::withMessages([
-                    'confirm_account' => 'Masih ada pengajuan pencairan yang sedang diproses.',
-                ]);
-            }
-        }
-
         DB::transaction(function () use ($user, $tenant) {
+            // Payments, refunds and payouts move the balance under the tenant lock, so the money
+            // checks read the locked row, not the model loaded with the request.
+            $tenant = $tenant === null ? null : Tenant::whereKey($tenant->id)->lockForUpdate()->first();
+
             if ($tenant) {
+                $this->assertNoOpenMoney($tenant);
+
                 // Delete logo file
                 if ($tenant->logo_path && ! str_starts_with($tenant->logo_path, 'http') && Storage::disk('public')->exists($tenant->logo_path)) {
                     Storage::disk('public')->delete($tenant->logo_path);
@@ -83,5 +66,37 @@ class DeleteOwnerAccount
 
             $user->delete();
         });
+    }
+
+    /**
+     * Deleting the tenant erases its payments, refunds and payouts, so nothing may still be owed
+     * to the owner (BQ-122) or to a customer (BR-CORE-011).
+     *
+     * @throws ValidationException
+     */
+    private function assertNoOpenMoney(Tenant $tenant): void
+    {
+        $balance = (float) $tenant->saldo_platform;
+        $message = app(TenantContext::class)->run((int) $tenant->id, fn (): ?string => match (true) {
+            $balance > 0 => 'Tarik saldo Anda terlebih dahulu sebelum menghapus akun.',
+            $balance < 0 => 'Akun tidak dapat dihapus karena saldo minus. Hubungi admin BookQu.',
+            OwnerPayout::query()
+                ->where('idtenant', $tenant->id)
+                ->whereIn('status', [PayoutState::PENDING, PayoutState::APPROVED])
+                ->exists() => 'Masih ada pengajuan pencairan yang sedang diproses.',
+            RefundRequest::query()
+                ->where('idtenant', $tenant->id)
+                ->where('status', RefundRequestState::Open->value)
+                ->exists() => 'Masih ada permintaan refund yang belum diputuskan.',
+            Refund::query()
+                ->whereHas('payment', fn ($payment) => $payment->where('idtenant', $tenant->id))
+                ->where('status', '!=', 'processed')
+                ->exists() => 'Masih ada refund yang belum selesai ditransfer.',
+            default => null,
+        });
+
+        if ($message !== null) {
+            throw ValidationException::withMessages(['confirm_account' => $message]);
+        }
     }
 }

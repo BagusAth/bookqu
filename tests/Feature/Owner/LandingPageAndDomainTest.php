@@ -16,7 +16,10 @@ use App\Models\TenantMember;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -77,6 +80,15 @@ class LandingPageAndDomainTest extends TestCase
     public function dnsRecords(string $type, string $host): array
     {
         return $this->dns[$type][$host] ?? [];
+    }
+
+    /** Visit a business's domain, then point named routes back at the platform host, as the owner's browser would. */
+    private function visitDomain(string $domain): TestResponse
+    {
+        $response = $this->get('http://'.$domain.'/');
+        URL::setRequest(Request::create((string) config('app.url')));
+
+        return $response;
     }
 
     private function subscribe(string $planName): void
@@ -240,13 +252,13 @@ class LandingPageAndDomainTest extends TestCase
         $this->actingAs($this->owner);
         $this->post(route('owner.booking-page.domain'), ['custom_domain' => 'studio.example.com']);
 
-        $this->get('http://studio.example.com/')->assertNotFound();
+        $this->visitDomain('studio.example.com')->assertNotFound();
 
         $this->dns['cname']['studio.example.com'] = ['other-host.example.net'];
         $this->post(route('owner.booking-page.domain.check'))->assertSessionHas('error');
         $this->assertSame('not_connected', $this->tenantRow()->custom_domain_status);
         $this->get(route('owner.booking-page', ['section' => 'domain']))->assertSee('Belum terhubung')->assertSee('other-host.example.net');
-        $this->get('http://studio.example.com/')->assertNotFound();
+        $this->visitDomain('studio.example.com')->assertNotFound();
 
         $this->dns['cname']['studio.example.com'] = ['CNAME.bookqu-edge.net.'];
         $this->proveOwnership('studio.example.com');
@@ -256,13 +268,13 @@ class LandingPageAndDomainTest extends TestCase
         $this->assertNotNull($tenant->custom_domain_verified_at);
         $this->assertNotNull($tenant->custom_domain_checked_at);
         $this->get(route('owner.booking-page', ['section' => 'domain']))->assertSee('Terhubung');
-        $this->get('http://studio.example.com/')->assertOk()->assertSee('Studio Rani');
+        $this->visitDomain('studio.example.com')->assertOk()->assertSee('Studio Rani');
 
         // The hourly check notices a domain that moved away and stops serving it.
         $this->dns['cname']['studio.example.com'] = [];
         $this->artisan('domains:check')->assertSuccessful();
         $this->assertSame('not_connected', $this->tenantRow()->custom_domain_status);
-        $this->get('http://studio.example.com/')->assertNotFound();
+        $this->visitDomain('studio.example.com')->assertNotFound();
     }
 
     public function test_an_apex_domain_connects_through_the_configured_a_record(): void
@@ -279,7 +291,7 @@ class LandingPageAndDomainTest extends TestCase
         $this->proveOwnership('studiorani.id');
         $this->post(route('owner.booking-page.domain.check'));
         $this->assertSame('connected', $this->tenantRow()->custom_domain_status);
-        $this->get('http://studiorani.id/')->assertOk()->assertSee('Studio Rani');
+        $this->visitDomain('studiorani.id')->assertOk()->assertSee('Studio Rani');
     }
 
     public function test_without_configured_targets_no_domain_is_marked_connected(): void
@@ -313,11 +325,11 @@ class LandingPageAndDomainTest extends TestCase
         $this->dns['txt']['_bookqu.studio.example.com'] = ['bookqu-verify='.str_repeat('a', 32)];
         $this->post(route('owner.booking-page.domain.check'));
         $this->assertSame('not_connected', $this->tenantRow()->custom_domain_status);
-        $this->get('http://studio.example.com/')->assertNotFound();
+        $this->visitDomain('studio.example.com')->assertNotFound();
 
         $this->proveOwnership('studio.example.com');
         $this->post(route('owner.booking-page.domain.check'))->assertSessionHas('sukses');
-        $this->get('http://studio.example.com/')->assertOk();
+        $this->visitDomain('studio.example.com')->assertOk();
 
         // A new domain needs a new record.
         $this->post(route('owner.booking-page.domain'), ['custom_domain' => 'booking.example.com']);
@@ -339,7 +351,7 @@ class LandingPageAndDomainTest extends TestCase
 
         $this->assertSame('not_connected', $this->tenantRow()->custom_domain_status);
         $this->assertSame('studio.example.com', $this->tenantRow()->custom_domain);
-        $this->get('http://studio.example.com/')->assertNotFound();
+        $this->visitDomain('studio.example.com')->assertNotFound();
     }
 
     public function test_the_former_landing_page_path_redirects_to_its_section(): void

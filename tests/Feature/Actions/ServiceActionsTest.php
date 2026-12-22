@@ -18,7 +18,9 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantContext;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -247,5 +249,30 @@ class ServiceActionsTest extends TestCase
 
         $this->expectException(ValidationException::class);
         $action->execute($this->tenant, $service);
+    }
+
+    public function test_delete_service_counts_a_booking_that_is_committed_while_it_waits_for_the_lock(): void
+    {
+        $service = Service::factory()->create(['idtenant' => $this->tenant->id]);
+        $slot = Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $service->id]);
+
+        // Stands for a checkout that held the tenant lock when the deletion started.
+        $booked = false;
+        Event::listen(TransactionBeginning::class, function () use (&$booked, $service, $slot): void {
+            if (! $booked) {
+                $booked = true;
+                Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $service->id, 'idschedule' => $slot->id]);
+            }
+        });
+
+        try {
+            app(DeleteService::class)->execute($this->tenant, $service);
+            $this->fail('A service with a booking was deleted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('error', $exception->errors());
+        }
+
+        $this->assertTrue($booked);
+        $this->assertDatabaseHas('services', ['id' => $service->id]);
     }
 }

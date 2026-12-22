@@ -7,6 +7,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -254,5 +255,42 @@ class PasswordResetTest extends TestCase
         $response->assertSessionHasErrors('email');
 
         $this->assertTrue(Hash::check('password123', $user->fresh()->password));
+    }
+
+    public function test_password_reset_ends_every_session_and_remember_token_of_the_account(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = User::factory()->create(['role' => 'owner', 'remember_token' => 'old-token']);
+        $other = User::factory()->create(['role' => 'owner']);
+        foreach (['first-device' => $user->id, 'second-device' => $user->id, 'someone-else' => $other->id] as $id => $userId) {
+            DB::table('sessions')->insert(['id' => $id, 'user_id' => $userId, 'payload' => '', 'last_activity' => time()]);
+        }
+
+        $this->post('/reset-password', [
+            'token' => Password::createToken($user),
+            'email' => $user->email,
+            'password' => 'new-password123',
+            'password_confirmation' => 'new-password123',
+        ])->assertRedirect(route('login'));
+
+        $this->assertNotSame('old-token', $user->fresh()->remember_token);
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
+        $this->assertDatabaseHas('sessions', ['id' => 'someone-else']);
+    }
+
+    public function test_a_refused_password_reset_keeps_the_sessions(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = User::factory()->create(['role' => 'owner']);
+        DB::table('sessions')->insert(['id' => 'first-device', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+
+        $this->post('/reset-password', [
+            'token' => 'invalid-token',
+            'email' => $user->email,
+            'password' => 'new-password123',
+            'password_confirmation' => 'new-password123',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertDatabaseHas('sessions', ['id' => 'first-device']);
     }
 }

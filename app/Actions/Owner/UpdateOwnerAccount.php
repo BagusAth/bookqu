@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Owner;
 
+use App\Actions\Auth\EndUserSessions;
 use App\Models\User;
 use App\Notifications\AccountEmailChangedNotification;
 use App\Support\TenantActor;
@@ -48,7 +49,7 @@ class UpdateOwnerAccount
             $user->save();
 
             if ($passwordChanged) {
-                $this->endOtherSessions($user, $currentSessionId);
+                app(EndUserSessions::class)->execute($user, $currentSessionId);
             }
         });
 
@@ -61,23 +62,6 @@ class UpdateOwnerAccount
         }
 
         return $user;
-    }
-
-    /**
-     * Delete the user's other stored sessions. Production keeps sessions in the database
-     * (`docs/operations/operations.md`); the rotated remember token also ends "remember me" logins.
-     */
-    private function endOtherSessions(User $user, ?string $currentSessionId): void
-    {
-        if (config('session.driver') !== 'database') {
-            return;
-        }
-
-        DB::connection(config('session.connection'))
-            ->table((string) config('session.table', 'sessions'))
-            ->where('user_id', $user->id)
-            ->when($currentSessionId !== null, fn ($query) => $query->where('id', '!=', $currentSessionId))
-            ->delete();
     }
 
     private function notifyEmailChange(User $user, string $previousEmail): void

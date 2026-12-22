@@ -81,6 +81,11 @@ class UpdateBookingStatus
             return ['success' => false, 'error' => 'Booking baru bisa ditandai selesai setelah sesinya dimulai.'];
         }
 
+        if ($newStatus === BookingState::STATUS_COMPLETED && $booking->status !== BookingState::STATUS_COMPLETED
+            && BookingRules::hasUndecidedRequest($booking)) {
+            return ['success' => false, 'error' => 'Putuskan dulu permintaan refund atau pembatalan untuk booking ini.'];
+        }
+
         // Marking paid or completed records an open payment as settled by the owner for the
         // whole payment group (ADR-0004 decision 6); a slot of a group is never settled alone.
         if (in_array($newStatus, [BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED], true)

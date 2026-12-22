@@ -27,6 +27,9 @@ class CreateInitialProfile
      */
     public function execute(User $user, array $data, ?Tenant $existingTenant = null): Tenant
     {
+        // A team member belongs to one business; only its owner completes the profile (FR-TEAM-003).
+        abort_if($existingTenant !== null && (int) $existingTenant->iduser !== (int) $user->id, 403);
+
         $namabisnis = trim((string) $data['namabisnis']);
         $slug = Str::slug($namabisnis);
 

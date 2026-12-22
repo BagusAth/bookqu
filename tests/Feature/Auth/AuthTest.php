@@ -95,6 +95,17 @@ class AuthTest extends TestCase
         $response->assertRedirect('/');
     }
 
+    public function test_logout_leaves_nothing_of_the_session_for_the_next_person(): void
+    {
+        $this->actingAs(User::factory()->create())->withSession(['team_invitation_id' => 5, 'customer_access' => ['grant_id' => 9]]);
+        $sessionId = session()->getId();
+
+        $this->post('/logout')->assertRedirect('/')->assertSessionMissing(['team_invitation_id', 'customer_access']);
+
+        $this->assertGuest();
+        $this->assertNotSame($sessionId, session()->getId());
+    }
+
     public function test_user_can_verify_email_via_signed_url_even_when_unauthenticated(): void
     {
         $user = User::factory()->create([

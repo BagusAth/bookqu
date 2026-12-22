@@ -60,3 +60,9 @@ BQ-135: opening a booking notification marks it read and opens the shared bookin
 BQ-162: `Owner/WeeklySummaryTest` covers the summary period, the switched-off preference and that only the owner account sees the preference.
 
 BQ-162: the full notification list groups the current page by calendar day in WIB, with today's and yesterday's labels and the time on each item.
+
+BQ-182: a team member receives a notification only when `TenantPermission::notificationMap()` names an ability for its class; an unmapped class is not delivered. `PayoutAccountChangedNotification` and `WeeklySummaryNotification` need `payouts.manage` (Pemilik only). `Team/TeamNotificationDeliveryTest` sends through the real `NotificationSending` listener and requires every class in `app/Notifications` to be mapped or listed there as not meant for team members. `Notification::fake()` skips the listener, so a faked test does not prove delivery.
+
+Mail notifications render with `Markdown::withSecuredEncoding()` (`AppServiceProvider`): a value placed in a mail line, such as a customer name, stays plain text and cannot become a link or an image. Bold text in a line still works; put links in `action()`. Evidence: `Owner/OwnerMailContentTest`.
+
+A Manajer or Kasir sees in-app notifications created since the current membership was accepted (`GetVisibleNotifications`), so the list never mixes businesses (FR-NOTIFICATION-005). Someone who is invited again also starts with an empty list. Evidence: `Team/MembershipNotificationScopeTest`.

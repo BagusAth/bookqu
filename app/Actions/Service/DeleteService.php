@@ -31,16 +31,17 @@ class DeleteService
             ->findOrFail($targetId);
         $namalayanan = $layanan->namalayanan;
 
-        // FR-SERVICE-006, AC-LYN-02: any booking, cancelled ones included, is history the service must keep.
-        $hasBookingHistory = $layanan->bookings()->exists();
-        if ($hasBookingHistory) {
-            throw ValidationException::withMessages([
-                'error' => 'Layanan "'.$namalayanan.'" sudah pernah dibooking, jadi tidak bisa dihapus. Nonaktifkan layanan ini agar tidak bisa dibooking lagi; riwayatnya tetap tersimpan.',
-            ]);
-        }
-
-        DB::transaction(function () use ($tenant, $layanan) {
+        DB::transaction(function () use ($tenant, $layanan, $namalayanan) {
             ClaimSlots::lockTenant((int) $tenant->id);
+
+            // FR-SERVICE-006, AC-LYN-02: any booking, cancelled ones included, is history the service must keep.
+            // Read after the lock, so a checkout that was still being committed counts too.
+            if ($layanan->bookings()->exists()) {
+                throw ValidationException::withMessages([
+                    'error' => 'Layanan "'.$namalayanan.'" sudah pernah dibooking, jadi tidak bisa dihapus. Nonaktifkan layanan ini agar tidak bisa dibooking lagi; riwayatnya tetap tersimpan.',
+                ]);
+            }
+
             $layanan->additionalItems()->detach();
             $layanan->delete();
         });

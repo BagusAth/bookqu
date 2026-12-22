@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Owner;
 
 use App\Actions\Owner\DeleteOwnerAccount;
+use App\Models\Booking;
 use App\Models\OwnerPayout;
+use App\Models\Payment;
+use App\Models\Refund;
+use App\Models\RefundRequest;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -193,5 +197,58 @@ class DeleteAccountWithOpenFundsTest extends TestCase
         } catch (ValidationException $e) {
             $this->assertSame('Masih ada pengajuan pencairan yang sedang diproses.', $e->errors()['confirm_account'][0]);
         }
+    }
+
+    public function test_deletion_rejected_while_a_refund_is_not_transferred(): void
+    {
+        $refund = Refund::create([
+            'payment_id' => Payment::factory()->create(['idtenant' => $this->tenant->id, 'status' => 'sukses'])->id,
+            'jumlah' => 100000, 'status' => 'pending',
+        ]);
+
+        // A failed transfer can be retried, so the customer is still owed the money.
+        foreach (['pending', 'failed'] as $status) {
+            $refund->update(['status' => $status]);
+            $this->assertDeletionRefused('Masih ada refund yang belum selesai ditransfer.');
+            $this->assertDatabaseHas('refunds', ['id' => $refund->id, 'status' => $status]);
+        }
+
+        $refund->update(['status' => 'processed']);
+        app(DeleteOwnerAccount::class)->execute($this->user, $this->tenant, 'owner@example.com');
+        $this->assertDatabaseMissing('tenants', ['id' => $this->tenant->id]);
+    }
+
+    public function test_deletion_rejected_while_a_refund_request_is_open(): void
+    {
+        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'status' => 'sukses']);
+        $booking = Booking::factory()->create(['idtenant' => $this->tenant->id, 'idpayment' => $payment->id, 'status' => 'paid']);
+        $request = RefundRequest::create([
+            'idtenant' => $this->tenant->id, 'idpayment' => $payment->id, 'booking_id' => $booking->id, 'reason' => 'Batal',
+            'bank_nama' => 'BCA', 'nomor_rekening' => '123', 'nama_pemilik_rekening' => 'Rani', 'status' => 'open',
+        ]);
+
+        $this->assertDeletionRefused('Masih ada permintaan refund yang belum diputuskan.');
+        $this->assertDatabaseHas('refund_requests', ['id' => $request->id, 'status' => 'open']);
+    }
+
+    public function test_deletion_reads_the_current_balance_not_the_loaded_model(): void
+    {
+        // A payment is credited after the request loaded the tenant.
+        Tenant::whereKey($this->tenant->id)->update(['saldo_platform' => 75000]);
+        $this->assertEquals(0, (float) $this->tenant->saldo_platform);
+
+        $this->assertDeletionRefused('Tarik saldo Anda terlebih dahulu sebelum menghapus akun.');
+    }
+
+    private function assertDeletionRefused(string $message): void
+    {
+        try {
+            app(DeleteOwnerAccount::class)->execute($this->user, $this->tenant, 'owner@example.com');
+            $this->fail('Expected the deletion to be refused: '.$message);
+        } catch (ValidationException $e) {
+            $this->assertSame($message, $e->errors()['confirm_account'][0]);
+        }
+        $this->assertDatabaseHas('users', ['id' => $this->user->id]);
+        $this->assertDatabaseHas('tenants', ['id' => $this->tenant->id]);
     }
 }
