@@ -19,7 +19,7 @@
 
 @php
     $tones = "{ 'bg-bq-info-bg text-bq-info': item.status.tone === 'info', 'bg-bq-success-bg text-bq-success': item.status.tone === 'success', 'bg-bq-warning-bg text-bq-warning': item.status.tone === 'warning', 'bg-bq-danger-bg text-bq-danger': item.status.tone === 'danger', 'bg-bq-background text-bq-text-muted': !['info','success','warning','danger'].includes(item.status.tone) }";
-    $linkButton = 'inline-flex items-center gap-1.5 rounded-lg border border-bq-border bg-bq-surface px-3 py-1.5 text-sm font-medium text-bq-text hover:bg-bq-surface-2';
+    $linkButton = 'inline-flex items-center gap-1.5 rounded-bq-control border border-bq-border bg-bq-surface px-3 py-1.5 text-sm font-medium text-bq-text hover:bg-bq-surface-2';
 @endphp
 
 <x-owner.drawer
@@ -35,7 +35,7 @@
     </x-slot:heading>
 
     <div x-show="loading" class="py-10 text-center text-sm text-bq-text-muted" role="status">Memuat data pelanggan…</div>
-    <div x-show="failed" x-cloak class="rounded-lg bg-bq-danger-bg px-4 py-3 text-sm text-bq-danger" role="alert">Data pelanggan tidak dapat dimuat. Coba lagi.</div>
+    <div x-show="failed" x-cloak class="rounded-bq-control bg-bq-danger-bg px-4 py-3 text-sm text-bq-danger" role="alert">Data pelanggan tidak dapat dimuat. Coba lagi.</div>
     <form id="discard-customer-note" @submit.prevent="discardNote()" hidden></form>
 
     <template x-if="data">
@@ -64,7 +64,7 @@
 
             <dl x-show="data.stats && data.stats.length" class="grid grid-cols-2 gap-2">
                 <template x-for="(stat, index) in data.stats" x-bind:key="index">
-                    <div class="rounded-lg border border-bq-border px-3 py-2">
+                    <div class="rounded-bq-control border border-bq-border px-3 py-2">
                         <dt class="text-bq-small text-bq-text-muted" x-text="stat.label"></dt>
                         <dd class="text-sm font-semibold bq-num text-bq-text" x-text="stat.value"></dd>
                     </div>

@@ -126,7 +126,7 @@
                 <div>
                     <label for="category-image" class="{{ $labelClass }}">Gambar <span class="font-normal text-bq-text-muted">(opsional, JPG, PNG, WEBP, maks. 5 MB)</span></label>
                     <template x-if="category.imageUrl && !category.remove_image">
-                        <img x-bind:src="category.imageUrl" alt="" class="mt-2 h-16 w-16 rounded-lg object-cover">
+                        <img x-bind:src="category.imageUrl" alt="" class="mt-2 h-16 w-16 rounded-bq-control object-cover">
                     </template>
                     <input id="category-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full text-sm text-bq-text-muted">
                     <x-owner.field-error name="image" :form="$oldForm" x-cloak x-show="{{ \Illuminate\Support\Js::from($oldForm) }} === (category.id ? 'category-edit-' + category.id : 'category-create')" />

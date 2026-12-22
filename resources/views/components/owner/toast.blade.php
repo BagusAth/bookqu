@@ -22,12 +22,12 @@
     <template x-for="toast in toasts" x-bind:key="toast.id">
         <div
             role="status"
-            class="pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-bq"
-            x-bind:class="{ 'border-bq-success/30 bg-bq-success-bg text-bq-success': toast.type === 'success', 'border-bq-danger/30 bg-bq-danger-bg text-bq-danger': toast.type === 'error', 'border-bq-warning/30 bg-bq-warning-bg text-bq-warning': toast.type === 'warning', }"
+            class="pointer-events-auto flex items-start gap-3 rounded-bq-panel px-4 py-3 shadow-bq"
+            x-bind:class="{ 'bg-bq-success-bg text-bq-success': toast.type === 'success', 'bg-bq-danger-bg text-bq-danger': toast.type === 'error', 'bg-bq-warning-bg text-bq-warning': toast.type === 'warning', }"
         >
-            <p class="flex-1 text-sm font-medium leading-snug" x-text="toast.message"></p>
+            <p class="flex-1 text-bq-body font-semibold" x-text="toast.message"></p>
             <button type="button" x-show="toast.action" x-on:click="toast.action(); remove(toast.id)" class="shrink-0 font-semibold underline">Coba lagi</button>
-            <button type="button" x-on:click="remove(toast.id)" aria-label="Tutup notifikasi" class="rounded p-0.5 opacity-70 hover:opacity-100">
+            <button type="button" x-on:click="remove(toast.id)" aria-label="Tutup notifikasi" class="-my-2 -mr-2 grid size-9 shrink-0 place-items-center rounded-bq-control opacity-70 hover:opacity-100">
                 <x-owner.icon name="x" class="h-4 w-4" />
             </button>
         </div>

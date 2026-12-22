@@ -34,7 +34,7 @@
             <h2 id="{{ $id }}-title" class="text-lg font-bold text-bq-ink">
                 @isset($heading){{ $heading }}@else{{ $title }}@endisset
             </h2>
-            <button type="button" x-on:click="hide()" aria-label="Tutup" class="rounded-lg p-1.5 text-bq-text-muted hover:bg-bq-surface-2 hover:text-bq-text">
+            <button type="button" x-on:click="hide()" aria-label="Tutup" class="rounded-bq-control p-1.5 text-bq-text-muted hover:bg-bq-surface-2 hover:text-bq-text">
                 <x-owner.icon name="x" class="h-5 w-5" />
             </button>
         </div>

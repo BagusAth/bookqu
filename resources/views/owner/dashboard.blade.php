@@ -158,7 +158,7 @@
                                 <p class="bq-num pt-3 font-bq-display text-bq-clock font-semibold text-bq-ink" x-text="start(row).replace(':', '.')"></p>
                                 <div class="relative border-l-2 pl-4" x-bind:class="row.in_progress ? 'border-bq-primary' : 'border-bq-border'">
                                     <span class="absolute top-4 -left-[5px] h-2 w-2 rounded-full" x-bind:class="row.in_progress ? 'bg-bq-primary' : 'bg-bq-border-strong'" aria-hidden="true"></span>
-                                    <div class="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-start" x-bind:class="row.in_progress ? 'border-bq-primary-border bg-bq-primary-light' : 'border-bq-border bg-bq-surface'">
+                                    <div class="flex flex-col gap-3 rounded-bq-control border p-3 sm:flex-row sm:items-start" x-bind:class="row.in_progress ? 'border-bq-primary-border bg-bq-primary-light' : 'border-bq-border bg-bq-surface'">
                                         <div class="min-w-0 flex-1">
                                             <p class="break-words text-sm font-semibold text-bq-ink" x-text="row.customer"></p>
                                             <p class="truncate text-sm text-bq-text-muted" x-bind:title="row.time + ' · ' + row.service"><span class="bq-num" x-text="row.time"></span> · <span x-text="row.service"></span></p>

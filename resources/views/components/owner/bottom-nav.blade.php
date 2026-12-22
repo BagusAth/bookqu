@@ -8,7 +8,7 @@
     $navItem = 'flex min-h-bq-bottom-nav flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-bq-phone-nav font-medium';
 @endphp
 
-<nav id="owner-bottom-nav" aria-label="Navigasi utama" class="fixed inset-x-0 bottom-0 z-40 flex border-t border-bq-border bg-bq-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+<nav id="owner-bottom-nav" aria-label="Navigasi utama" class="fixed inset-x-0 bottom-0 z-40 flex bg-bq-surface shadow-[0_-2px_12px_rgb(29_22_56/0.07)] pb-[env(safe-area-inset-bottom)] md:hidden">
     @foreach (['dashboard', 'calendar'] as $id)
         @if ($item = $primary->get($id))
             <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif class="{{ $navItem }} {{ $item['active'] ? 'text-bq-primary' : 'text-bq-text-muted' }}">
@@ -20,7 +20,7 @@
 
     @if ($shell['canWalkIn'])
         <button type="button" x-data x-on:click="$dispatch('open-dialog', { id: 'owner-walkin-dialog', trigger: $el })" aria-label="Catat booking" class="{{ $navItem }} text-bq-primary">
-            <span class="-mt-4.5 flex h-11 w-11 items-center justify-center rounded-full bg-bq-primary text-white ring-4 ring-bq-surface"><x-owner.icon name="plus" class="h-5 w-5" /></span>
+            <span class="-mt-5.5 flex h-12 w-12 items-center justify-center rounded-bq-control bg-bq-primary text-white ring-4 ring-bq-surface"><x-owner.icon name="plus" class="h-5 w-5" /></span>
             Catat
         </button>
     @endif
@@ -30,7 +30,7 @@
             <span class="relative">
                 <x-owner.icon :name="$item['icon']" />
                 @if ($item['badge'])
-                    <span class="absolute -right-3 -top-1 min-w-4 rounded-full bg-bq-accent px-1 text-center text-xs font-bold leading-4 text-bq-ink" title="{{ $item['badge']['label'] ?? 'Booking perlu tindakan' }}">{{ $item['badge']['text'] }}</span>
+                    <span class="absolute -right-3 -top-1 min-w-4 rounded-[7px] bg-bq-accent px-1 text-center text-xs font-bold leading-4 text-bq-ink" title="{{ $item['badge']['label'] ?? 'Booking perlu tindakan' }}">{{ $item['badge']['text'] }}</span>
                 @endif
             </span>
             {{ $item['label'] }}
@@ -51,13 +51,13 @@
             @foreach ($shell['phoneMore'] as $item)
                 <li>
                     @if ($item['locked'])
-                        <button type="button" x-on:click="hide(); $dispatch('open-upgrade', { feature: @js($item['label']) }); $dispatch('open-dialog', { id: 'owner-upgrade-dialog' })" class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-bq-text-muted hover:bg-bq-surface-2">
+                        <button type="button" x-on:click="hide(); $dispatch('open-upgrade', { feature: @js($item['label']) }); $dispatch('open-dialog', { id: 'owner-upgrade-dialog' })" class="flex w-full items-center gap-3 rounded-bq-control px-3 min-h-12 py-2 text-left text-bq-form text-bq-text-muted hover:bg-bq-surface-2">
                             <x-owner.icon :name="$item['icon']" />
                             <span class="flex-1">{{ $item['label'] }}</span>
                             <x-owner.icon name="lock" class="h-4 w-4" />
                         </button>
                     @else
-                        <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm {{ $item['active'] ? 'bg-bq-primary-light font-semibold text-bq-primary' : 'text-bq-text hover:bg-bq-surface-2' }}">
+                        <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif class="flex items-center gap-3 rounded-bq-control px-3 min-h-12 py-2 text-bq-form {{ $item['active'] ? 'bg-bq-primary-light font-semibold text-bq-primary' : 'text-bq-text hover:bg-bq-surface-2' }}">
                             <x-owner.icon :name="$item['icon']" />
                             <span class="flex-1">{{ $item['label'] }}</span>
                             @if ($item['badge'])

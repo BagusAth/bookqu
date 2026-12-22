@@ -21,7 +21,7 @@
             <div class="bq-panel p-4 sm:p-6 space-y-5">
 
                 {{-- Status Indicator --}}
-                <div class="flex items-center justify-between gap-3 rounded-xl border border-bq-warning bg-bq-warning-bg/80 p-4">
+                <div class="flex items-center justify-between gap-3 rounded-bq-panel border border-bq-warning bg-bq-warning-bg/80 p-4">
                     <div class="flex min-w-0 items-center gap-3">
                         <div class="flex h-10 w-10 items-center justify-center rounded-full bg-bq-warning-bg shrink-0">
                             <svg class="h-5 w-5 text-bq-warning animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -52,7 +52,7 @@
 
                         {{-- Reopen Payment --}}
                         <a href="{{ $paymentUrl ?? $payment->payment_url }}" id="btn-reopen-payment" x-show="paymentOpened" x-cloak target="_blank" rel="noopener noreferrer"
-                            class="w-full rounded-xl border border-bq-border bg-bq-background py-3.5 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface hover:border-bq-primary hover:text-bq-primary flex items-center justify-center gap-2">
+                            class="w-full rounded-bq-panel border border-bq-border bg-bq-background py-3.5 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface hover:border-bq-primary hover:text-bq-primary flex items-center justify-center gap-2">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                             Buka Ulang Halaman Pembayaran SingaPay
                         </a>
@@ -67,7 +67,7 @@
                         {{-- Reopen Payment --}}
                         <button type="button" id="btn-reopen-payment" x-show="paymentOpened" x-cloak
                             @click="openPayment()"
-                            class="w-full rounded-xl border border-bq-border bg-bq-background py-3.5 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface hover:border-bq-primary hover:text-bq-primary flex items-center justify-center gap-2">
+                            class="w-full rounded-bq-panel border border-bq-border bg-bq-background py-3.5 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface hover:border-bq-primary hover:text-bq-primary flex items-center justify-center gap-2">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                             Buka Ulang Pembayaran
                         </button>
@@ -77,7 +77,7 @@
                     <button type="button" id="btn-check-status"
                         @click="checkStatus(false)"
                         :disabled="isChecking"
-                        class="w-full rounded-xl border border-bq-success bg-bq-success-bg py-3 text-sm font-semibold text-bq-success transition-all hover:bg-bq-success-bg hover:border-bq-success flex items-center justify-center gap-2 disabled:opacity-50">
+                        class="w-full rounded-bq-panel border border-bq-success bg-bq-success-bg py-3 text-sm font-semibold text-bq-success transition-all hover:bg-bq-success-bg hover:border-bq-success flex items-center justify-center gap-2 disabled:opacity-50">
                         <template x-if="!isChecking">
                             <span class="flex items-center gap-2">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -96,7 +96,7 @@
                 {{-- Status Message --}}
                 <div x-show="statusMessage" x-transition
                     :class="{ 'bg-bq-success-bg border-bq-success text-bq-success': statusType === 'sukses', 'bg-bq-warning-bg border-bq-warning text-bq-warning': statusType === 'pending', 'bg-bq-danger-bg border-bq-danger text-bq-danger': statusType === 'gagal' || statusType === 'error' }"
-                    class="rounded-lg border p-3.5 text-sm font-medium flex items-center gap-2">
+                    class="rounded-bq-control border p-3.5 text-sm font-medium flex items-center gap-2">
                     <template x-if="statusType === 'sukses'">
                         <svg class="h-5 w-5 text-bq-success shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     </template>
@@ -104,7 +104,7 @@
                 </div>
 
                 {{-- Info --}}
-                <div class="rounded-lg bg-bq-background p-4 space-y-2">
+                <div class="rounded-bq-control bg-bq-background p-4 space-y-2">
                     <p class="text-xs font-semibold text-bq-text uppercase tracking-wider">Instruksi Pembayaran</p>
                     <ul class="space-y-1.5 text-xs text-bq-text-muted">
                         <li class="flex items-start gap-2">
@@ -133,9 +133,9 @@
         <div class="lg:col-span-2 space-y-4">
 
             {{-- Countdown Timer --}}
-            <div class="rounded-xl border border-bq-warning bg-gradient-to-r from-bq-warning-bg to-bq-warning-bg p-4">
+            <div class="rounded-bq-panel border border-bq-warning bg-gradient-to-r from-bq-warning-bg to-bq-warning-bg p-4">
                 <div class="flex items-center gap-2">
-                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-bq-warning/20">
+                    <div class="flex h-8 w-8 items-center justify-center rounded-bq-control bg-bq-warning/20">
                         <svg class="h-4 w-4 text-bq-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </div>
                     <div>

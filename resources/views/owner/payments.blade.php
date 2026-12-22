@@ -174,7 +174,7 @@
 
         @if (count($eligibilityReasons) > 0)
             {{-- Eligibility reasons are shown before the dialog can open (§8.12). --}}
-            <div role="status" class="rounded-xl border border-bq-warning/30 bg-bq-warning-bg px-4 py-3 text-sm text-bq-warning">
+            <div role="status" class="rounded-bq-panel border border-bq-warning/30 bg-bq-warning-bg px-4 py-3 text-sm text-bq-warning">
                 <p class="font-medium">Belum dapat mengajukan pencairan</p>
                 <ul class="mt-1 list-disc pl-5">
                     @foreach ($eligibilityReasons as $reason)
@@ -277,12 +277,12 @@
             <div x-show="step === 2" x-cloak class="space-y-3">
                 <p class="text-xs text-bq-text-muted">Langkah 2 dari 3: rekening tujuan</p>
                 @if ($accounts->isEmpty())
-                    <p class="rounded-lg bg-bq-warning-bg px-3 py-2 text-sm text-bq-warning">Belum ada rekening tersimpan. <a href="{{ route('owner.payments', ['tab' => 'rekening']) }}" class="underline">Tambah rekening</a></p>
+                    <p class="rounded-bq-control bg-bq-warning-bg px-3 py-2 text-sm text-bq-warning">Belum ada rekening tersimpan. <a href="{{ route('owner.payments', ['tab' => 'rekening']) }}" class="underline">Tambah rekening</a></p>
                 @else
                     <fieldset class="space-y-2">
                         <legend class="sr-only">Rekening tujuan</legend>
                         @foreach ($accounts as $account)
-                            <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-bq-border px-3 py-2 text-sm has-[:checked]:border-bq-primary has-[:checked]:bg-bq-primary-light">
+                            <label class="flex cursor-pointer items-center gap-3 rounded-bq-control border border-bq-border px-3 py-2 text-sm has-[:checked]:border-bq-primary has-[:checked]:bg-bq-primary-light">
                                 <input type="radio" value="{{ $account->id }}" x-model="accountId" class="text-bq-primary">
                                 <span class="min-w-0 flex-1">
                                     <span class="block text-bq-text">{{ $account->bank_nama }} · {{ $account->masked_number }}</span>
@@ -304,7 +304,7 @@
             <div x-show="step === 3" x-cloak class="space-y-3">
                 <div x-show="!payoutUnconfirmed" class="space-y-3">
                     <p class="text-xs text-bq-text-muted">Langkah 3 dari 3: konfirmasi</p>
-                    <dl class="space-y-1.5 rounded-lg bg-bq-background px-3 py-2 text-sm">
+                    <dl class="space-y-1.5 rounded-bq-control bg-bq-background px-3 py-2 text-sm">
                         <div class="flex justify-between gap-3"><dt class="text-bq-text-muted">Jumlah</dt><dd class="font-medium bq-num text-bq-text">Rp<span x-text="formatted(amount)"></span></dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-bq-text-muted">Bank</dt><dd class="text-bq-text" x-text="selectedAccount()?.bank_nama"></dd></div>
                         <div class="flex justify-between gap-3"><dt class="text-bq-text-muted">Nomor rekening</dt><dd class="bq-num text-bq-text" x-text="selectedAccount()?.masked_number"></dd></div>

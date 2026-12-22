@@ -9,9 +9,9 @@
 
     {{-- Pending Payment Alert if Available --}}
     @if (!empty($existingPayment))
-        <div class="rounded-xl border border-bq-warning bg-bq-warning-bg/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ">
+        <div class="rounded-bq-panel border border-bq-warning bg-bq-warning-bg/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ">
             <div class="flex items-start sm:items-center gap-3">
-                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-bq-warning-bg text-bq-warning">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-bq-control bg-bq-warning-bg text-bq-warning">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -23,7 +23,7 @@
                     </p>
                 </div>
             </div>
-            <a href="{{ route('owner.checkout.payment', $existingPayment) }}" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-bq-warning px-4 py-2 text-xs font-bold text-white hover:bg-bq-warning transition">
+            <a href="{{ route('owner.checkout.payment', $existingPayment) }}" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-bq-control bg-bq-warning px-4 py-2 text-xs font-bold text-white hover:bg-bq-warning transition">
                 <span>Lanjutkan Pembayaran Lama</span>
                 <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
             </a>
@@ -47,7 +47,7 @@
             <div class="bq-panel p-5 space-y-4 ">
                 <div class="flex items-center justify-between border-b border-bq-border pb-3">
                     <div class="flex items-center gap-2.5">
-                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-bq-primary/10 text-bq-primary">
+                        <div class="flex h-8 w-8 items-center justify-center rounded-bq-control bg-bq-primary/10 text-bq-primary">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                             </svg>
@@ -64,7 +64,7 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                    <div class="rounded-lg border border-bq-border/60 bg-bq-background p-3.5 space-y-1 min-w-0">
+                    <div class="rounded-bq-control border border-bq-border/60 bg-bq-background p-3.5 space-y-1 min-w-0">
                         <p class="text-xs font-medium uppercase tracking-wider text-bq-text-subtle">Nama Bisnis</p>
                         <p class="text-base font-bold text-bq-text truncate">{{ $tenant->namabisnis }}</p>
                         <div class="flex items-center gap-1.5 text-xs text-bq-text-muted">
@@ -75,7 +75,7 @@
                         </div>
                     </div>
 
-                    <div class="rounded-lg border border-bq-border/60 bg-bq-background p-3.5 space-y-1 min-w-0">
+                    <div class="rounded-bq-control border border-bq-border/60 bg-bq-background p-3.5 space-y-1 min-w-0">
                         <p class="text-xs font-medium uppercase tracking-wider text-bq-text-subtle">Portal Booking Publik</p>
                         <a href="{{ $storefrontUrl }}" target="_blank" rel="noopener noreferrer" class="group flex items-center gap-1.5 text-sm font-semibold bq-link truncate" title="Buka Halaman Booking Publik">
                             <span class="truncate">{{ preg_replace('#^https?://#', '', $storefrontUrl) }}</span>
@@ -96,7 +96,7 @@
                 {{-- Card 2: Data Kontak Pembayar --}}
                 <div class="bq-panel p-5 space-y-4 ">
                     <div class="flex items-center gap-2.5 border-b border-bq-border pb-3">
-                        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-bq-primary/10 text-bq-primary">
+                        <div class="flex h-8 w-8 items-center justify-center rounded-bq-control bg-bq-primary/10 text-bq-primary">
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                         </div>
                         <div>
@@ -203,7 +203,7 @@
             @endphp
 
             {{-- Plan Summary Card --}}
-            <div class="rounded-xl border {{ $tierBadge['cardBorder'] }} bg-bq-surface p-5 space-y-4 ">
+            <div class="rounded-bq-panel border {{ $tierBadge['cardBorder'] }} bg-bq-surface p-5 space-y-4 ">
                 
                 {{-- Header with Dynamic Tier Badge --}}
                 <div class="flex items-center justify-between border-b border-bq-border pb-3">
@@ -224,8 +224,8 @@
                 </div>
 
                 {{-- Selected Plan Name & Price Tag --}}
-                <div class="flex items-center gap-3 rounded-lg border border-bq-border/60 bg-bq-background p-3.5">
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl {{ $tierBadge['iconBg'] }} shrink-0">
+                <div class="flex items-center gap-3 rounded-bq-control border border-bq-border/60 bg-bq-background p-3.5">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-bq-panel {{ $tierBadge['iconBg'] }} shrink-0">
                         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
                         </svg>
@@ -247,8 +247,8 @@
                 </div>
 
                 {{-- Subscription Period --}}
-                <div class="flex items-center gap-3 rounded-lg border border-bq-border/60 bg-bq-background p-3">
-                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-bq-primary/10 text-bq-primary shrink-0">
+                <div class="flex items-center gap-3 rounded-bq-control border border-bq-border/60 bg-bq-background p-3">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-bq-control bg-bq-primary/10 text-bq-primary shrink-0">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                         </svg>
@@ -292,7 +292,7 @@
                 </div>
 
                 {{-- Trust Badges --}}
-                <div class="rounded-lg bg-bq-primary-light border border-bq-border/80 p-3 space-y-2 text-xs">
+                <div class="rounded-bq-control bg-bq-primary-light border border-bq-border/80 p-3 space-y-2 text-xs">
                     <div class="flex items-start gap-2 text-bq-text-muted">
                         <svg class="h-4 w-4 text-bq-success shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />

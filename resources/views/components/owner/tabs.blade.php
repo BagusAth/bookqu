@@ -20,7 +20,7 @@
 @endphp
 
 {{-- BQ-161: on phones the row fades at its right edge to show it scrolls, and the active tab scrolls into view. --}}
-<nav role="tablist" aria-label="{{ $label }}" x-data x-init="$el.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' })" {{ $attributes->merge(['class' => 'flex gap-5 overflow-x-auto border-b border-bq-border no-scrollbar max-md:pr-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]']) }}>
+<nav role="tablist" aria-label="{{ $label }}" x-data x-init="$el.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' })" {{ $attributes->merge(['class' => 'flex gap-1.5 overflow-x-auto no-scrollbar max-md:-mx-3 max-md:px-3 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]']) }}>
     @foreach ($tabs as $key => $tabLabel)
         @php $isActive = (string) $key === $current; @endphp
         <a
@@ -28,7 +28,7 @@
             href="{{ $baseUrl ? url()->query($baseUrl, [$param => $key]) : request()->fullUrlWithQuery([$param => $key, 'page' => null]) }}"
             aria-selected="{{ $isActive ? 'true' : 'false' }}"
             @if ($isActive) aria-current="page" @endif
-            class="-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 pt-2 pb-2.5 text-bq-body {{ $isActive ? 'border-bq-primary font-semibold text-bq-primary' : 'border-transparent font-medium text-bq-text-muted hover:text-bq-ink' }}"
+            class="bq-chip {{ $isActive ? 'bq-chip-on' : '' }}"
         >
             {{ $tabLabel }}
             @isset($counts[$key])
@@ -36,7 +36,7 @@
                 @if (in_array($key, $attentionTabs, true) && $counts[$key] > 0)
                     <span class="bq-count">{{ $counts[$key] }}</span>
                 @else
-                    <span class="text-bq-small font-medium tabular-nums text-bq-text-muted">{{ $counts[$key] }}</span>
+                    <span class="text-bq-small font-bold tabular-nums opacity-80">{{ $counts[$key] }}</span>
                 @endif
             @endisset
         </a>

@@ -13,10 +13,10 @@
 
 
     @if ($cancellationRequests?->isNotEmpty())
-        <section id="permintaan-pembatalan" class="space-y-3 rounded-xl border border-bq-warning/30 bg-bq-warning-bg/50 p-4 sm:p-5">
+        <section id="permintaan-pembatalan" class="space-y-3 rounded-bq-panel border border-bq-warning/30 bg-bq-warning-bg/50 p-4 sm:p-5">
             <h2 class="flex items-center gap-2 text-base font-semibold text-bq-ink"><x-owner.icon name="alert" class="h-5 w-5 text-bq-warning" />Permintaan pembatalan</h2>
             @foreach ($cancellationRequests as $item)
-                <article class="space-y-2 rounded-lg border border-bq-border bg-bq-surface p-3 text-sm">
+                <article class="space-y-2 rounded-bq-control border border-bq-border bg-bq-surface p-3 text-sm">
                     <button type="button" class="bq-link"
                         @click="$dispatch('open-booking-panel', { url: @js(route('owner.bookings.panel', $item->booking_id)), trigger: $el })">
                         {{ $item->booking_code ?? 'BKQ-'.$item->booking_id }}

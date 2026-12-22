@@ -237,7 +237,7 @@
                     </fieldset>
                 @endisset
 
-                <p x-show="service.id" class="rounded-lg bg-bq-warning-bg px-3 py-2 text-xs text-bq-warning">
+                <p x-show="service.id" class="rounded-bq-control bg-bq-warning-bg px-3 py-2 text-xs text-bq-warning">
                     Perubahan harga dan durasi hanya berlaku untuk booking baru. Booking yang sudah ada tetap memakai jam dan nominalnya.
                 </p>
 

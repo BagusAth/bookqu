@@ -5,7 +5,7 @@
 
 <div class="space-y-3">
     @if ($day['closed'])
-        <p class="rounded-lg bg-bq-warning-bg p-3 text-sm text-bq-warning">{{ $day['closed'] }}</p>
+        <p class="rounded-bq-control bg-bq-warning-bg p-3 text-sm text-bq-warning">{{ $day['closed'] }}</p>
     @endif
 
     <x-ui.day-rail class="space-y-3 md:hidden" label="Slot menurut jam">

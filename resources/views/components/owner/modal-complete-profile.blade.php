@@ -41,7 +41,7 @@
                     <h2 class="text-base sm:text-lg font-semibold text-bq-text">Lengkapi Profil Bisnis</h2>
                     <p class="text-xs sm:text-sm text-bq-text-muted">Isi data bisnis Anda agar akun siap digunakan.</p>
                 </div>
-                <button @click="buka = false" class="rounded-lg p-1.5 text-bq-text-subtle transition-colors hover:bg-bq-surface-2 hover:text-bq-text cursor-pointer" id="btn-close-complete-profile">
+                <button @click="buka = false" class="rounded-bq-control p-1.5 text-bq-text-subtle transition-colors hover:bg-bq-surface-2 hover:text-bq-text cursor-pointer" id="btn-close-complete-profile">
                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
@@ -54,7 +54,7 @@
                 <input type="hidden" name="_form" value="complete-profile">
                 <div class="space-y-4 px-5 py-4 sm:px-6 sm:py-5 overflow-y-auto flex-1">
                     @if ($profileErrors->any())
-                        <div class="rounded-xl border border-bq-danger/50 bg-bq-danger-bg px-4 py-3 text-xs text-bq-danger">
+                        <div class="rounded-bq-panel border border-bq-danger/50 bg-bq-danger-bg px-4 py-3 text-xs text-bq-danger">
                             <p class="font-semibold text-bq-danger">Mohon perbaiki isian form:</p>
                             <ul class="mt-1 list-disc space-y-0.5 pl-4">
                                 @foreach ($profileErrors->all() as $error)
@@ -128,7 +128,7 @@
                         @enderror
                     </div>
 
-                    <div class="rounded-lg border border-bq-border bg-bq-background px-4 py-3">
+                    <div class="rounded-bq-control border border-bq-border bg-bq-background px-4 py-3">
                         <p class="text-xs text-bq-text-muted">URL bisnis akan dibuat otomatis berdasarkan nama bisnis.</p>
                     </div>
                 </div>

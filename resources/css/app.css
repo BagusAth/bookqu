@@ -75,11 +75,11 @@
     --text-bq-form--line-height: 22px;
     --text-bq-section: 17px;
     --text-bq-section--line-height: 24px;
-    --text-bq-section--font-weight: 600;
-    --text-bq-title: 24px;
-    --text-bq-title--line-height: 32px;
+    --text-bq-section--font-weight: 700;
+    --text-bq-title: 28px;
+    --text-bq-title--line-height: 36px;
     --text-bq-title--font-weight: 700;
-    --text-bq-title-phone: 22px;
+    --text-bq-title-phone: 23px;
     --text-bq-title-phone--line-height: 28px;
     --text-bq-title-phone--font-weight: 700;
     --text-bq-clock: 15px;
@@ -93,25 +93,26 @@
     --text-bq-phone-nav: 12px;
     --text-bq-phone-nav--line-height: 14px;
 
-    --radius-bq-control: 6px;
-    --radius-bq-panel: 10px;
-    --radius-bq-overlay: 16px;
+    --radius-bq-control: 12px;
+    --radius-bq-panel: 18px;
+    --radius-bq-overlay: 22px;
     --breakpoint-owner-wide: 75rem;
-    --spacing-bq-rail: 72px;
+    --spacing-bq-rail: 76px;
     --spacing-bq-sidebar: 232px;
     --spacing-bq-edge: 32px;
-    --spacing-bq-topbar: 56px;
+    --spacing-bq-topbar: 68px;
     --spacing-bq-bottom-nav: 64px;
-    --spacing-bq-control: 40px;
+    --spacing-bq-control: 44px;
 
     /* Light owner sidebar */
     --color-bq-sidebar: #FFFFFF;
-    --color-bq-sidebar-active: #ECE8FA;
+    --color-bq-sidebar-active: #382186;
     --color-bq-sidebar-text: #1D1638;
     --color-bq-sidebar-muted: #625E75;
-    --color-bq-sidebar-active-text: #382186;
+    --color-bq-sidebar-active-text: #FFFFFF;
 
-    /* One elevation, used only by overlays (dialog, drawer, sheet, popover, toast) */
+    /* Panels rest on the page with a soft shadow instead of a border; overlays cast the large one. */
+    --shadow-bq-card: 0 2px 10px rgb(29 22 56 / 0.05);
     --shadow-bq: 0 16px 40px rgb(29 22 56 / 0.18);
     --shadow-overlay: 0 16px 40px rgb(29 22 56 / 0.18);
 }
@@ -151,20 +152,20 @@
 @layer base {
     .bq-owner {
         font-family: var(--font-owner);
-        --bq-row: 52px;
-        --bq-row-double: 60px;
+        --bq-row: 60px;
+        --bq-row-double: 72px;
         font-size: var(--text-bq-body);
         line-height: var(--text-bq-body--line-height);
         font-feature-settings: 'cv11';
     }
     .bq-owner[data-density="compact"] {
-        --bq-row: 44px;
-        --bq-row-double: 52px;
+        --bq-row: 48px;
+        --bq-row-double: 60px;
     }
     .bq-owner :focus-visible {
         outline: 2px solid var(--color-bq-primary);
         outline-offset: 2px;
-        border-radius: 0.375rem;
+        border-radius: 0.75rem;
     }
     .bq-owner .bq-on-dark :focus-visible {
         outline-color: var(--color-bq-accent);
@@ -206,13 +207,13 @@
     }
 
     .bq-btn {
-        @apply inline-flex min-h-bq-control items-center justify-center gap-2 rounded-bq-control px-4 text-bq-body font-semibold whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 max-md:min-h-11;
+        @apply inline-flex min-h-bq-control items-center justify-center gap-2 rounded-bq-control px-4.5 text-bq-body font-bold whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 max-md:min-h-11;
     }
     .bq-btn-sm {
-        @apply min-h-8 px-3 text-bq-label max-md:min-h-10;
+        @apply min-h-10 px-3.5 text-bq-body max-md:min-h-11;
     }
     .bq-btn-icon {
-        @apply min-h-10 min-w-10 px-0;
+        @apply min-w-bq-control px-0;
     }
     .bq-btn-primary {
         @apply bg-bq-primary text-white hover:bg-bq-primary-hover;
@@ -233,18 +234,26 @@
         @apply bg-bq-accent text-bq-ink hover:bg-[#F5A93A];
     }
 
+
+    /* Chips: tabs, segmented choices and filters. The chosen one is aubergine (Variation 4). */
+    .bq-chip {
+        @apply inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-bq-control bg-bq-surface px-4 text-bq-body font-semibold whitespace-nowrap text-bq-ink transition-colors duration-150 hover:bg-bq-primary-light max-md:min-h-11;
+    }
+    .bq-chip-on {
+        @apply bg-bq-primary text-white hover:bg-bq-primary-hover;
+    }
     .bq-link {
         @apply font-semibold text-bq-primary underline-offset-2 hover:underline;
     }
 
     .bq-label {
-        @apply text-sm font-medium text-bq-ink;
+        @apply text-bq-label text-bq-ink;
     }
     .bq-hint {
         @apply text-bq-small text-bq-text-muted;
     }
     .bq-input {
-        @apply min-h-bq-control rounded-bq-control border border-bq-border-strong bg-bq-surface px-3 py-2 text-bq-form font-normal text-bq-ink transition-colors duration-150 placeholder:text-bq-text-subtle hover:border-bq-text-subtle focus:border-bq-primary focus:ring-2 focus:ring-bq-primary/20 focus:outline-none disabled:bg-bq-surface-2 disabled:text-bq-text-muted max-md:min-h-11 max-md:text-base;
+        @apply min-h-bq-control rounded-bq-control border border-bq-disabled bg-bq-surface px-3.5 py-2 text-bq-form font-medium text-bq-ink transition-colors duration-150 placeholder:text-bq-text-subtle hover:border-bq-text-subtle focus:border-bq-primary focus:ring-2 focus:ring-bq-primary/20 focus:outline-none disabled:bg-bq-surface-2 disabled:text-bq-text-muted max-md:min-h-11 max-md:text-base;
     }
     textarea.bq-input {
         @apply min-h-24 leading-relaxed;
@@ -254,7 +263,7 @@
     }
 
     .bq-panel {
-        @apply rounded-bq-panel border border-bq-border bg-bq-surface;
+        @apply rounded-bq-panel bg-bq-surface shadow-bq-card;
     }
     .bq-panel-pad {
         @apply p-4 sm:p-5;
@@ -283,7 +292,7 @@
     }
     /* Day-grid blocks (prototype .kh-blok) */
     .bq-block {
-        @apply grid h-full w-full min-w-0 content-start overflow-hidden rounded-bq-control border border-bq-border border-l-[3px] border-l-bq-primary bg-bq-surface px-2 py-1 text-left text-bq-small;
+        @apply grid h-full w-full min-w-0 content-start overflow-hidden rounded-bq-control border border-transparent bg-bq-primary-light px-2.5 py-1.5 text-left text-bq-small;
     }
     .bq-block b {
         @apply truncate text-bq-body font-semibold text-bq-ink;
@@ -336,7 +345,7 @@
         --bq-action-track: auto;
     }
     .bq-table-row {
-        @apply col-span-full grid grid-cols-subgrid items-center gap-x-3 border-t border-bq-border px-4 text-bq-body;
+        @apply col-span-full grid grid-cols-subgrid items-center gap-x-4 border-t border-bq-border px-4 text-bq-body sm:px-5;
         min-height: var(--bq-row);
     }
     .bq-table-double {
@@ -346,7 +355,7 @@
         @apply min-h-bq-control border-t-0 text-bq-label text-bq-text-muted;
     }
     .bq-table-group {
-        @apply min-h-8 bg-bq-background py-2 text-bq-label;
+        @apply min-h-9 bg-bq-background py-2 text-bq-label;
     }
     .bq-table-action {
         @apply justify-self-end;
@@ -403,14 +412,14 @@
     }
 
     .bq-badge {
-        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap;
+        @apply inline-flex items-center gap-1.5 rounded-[9px] px-2.5 py-1 text-bq-small font-semibold whitespace-nowrap;
     }
     .bq-badge::before {
         content: '';
         @apply h-1.5 w-1.5 rounded-full bg-current opacity-80;
     }
     .bq-count {
-        @apply inline-flex min-w-5 items-center justify-center rounded-full bg-bq-accent px-1.5 text-xs leading-5 font-bold text-bq-ink;
+        @apply inline-flex min-w-6 items-center justify-center rounded-[7px] bg-bq-accent px-1.5 text-bq-small leading-5 font-bold text-bq-ink;
     }
 
     /* ── Papan Jadwal blocks (BQ-162): from the Papan Jadwal prototype, tag archive/docs-2026-12 ── */
@@ -428,7 +437,7 @@
         flex: 1 1 auto;
     }
     .bq-figures-main > b {
-        @apply tabular-nums block font-bq-display text-bq-figure font-semibold text-bq-ink;
+        @apply tabular-nums block font-bq-display text-bq-figure font-bold text-bq-ink;
         letter-spacing: -0.5px;
     }
     .bq-figures-main > span {
@@ -441,7 +450,7 @@
         @apply flex flex-wrap gap-x-8 gap-y-4 pb-0.5;
     }
     .bq-figures-more b {
-        @apply tabular-nums block font-bq-display text-bq-figure-small font-semibold text-bq-ink;
+        @apply tabular-nums block font-bq-display text-bq-figure-small font-bold text-bq-ink;
     }
     .bq-figures-more span {
         @apply block text-bq-small text-bq-text-muted;
@@ -477,7 +486,7 @@
         @apply flex flex-wrap items-center gap-2 border-b border-bq-border px-5 py-3;
     }
     .bq-filter .bq-input {
-        @apply min-h-9 w-auto py-1 text-bq-body;
+        @apply w-auto py-1 text-bq-body;
     }
     .bq-filter .bq-search > input {
         @apply w-full;
@@ -489,7 +498,7 @@
         @apply pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-bq-text-muted;
     }
     .bq-search > input {
-        @apply w-full pl-9;
+        @apply w-full pl-10;
     }
     .bq-date-nav {
         @apply flex items-center gap-1;

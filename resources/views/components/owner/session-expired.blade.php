@@ -40,7 +40,7 @@
     aria-modal="true"
     aria-labelledby="session-expired-title"
 >
-    <div class="w-full max-w-sm rounded-2xl border border-bq-border bg-white p-6 shadow-2xl">
+    <div class="w-full max-w-sm rounded-bq-panel border border-bq-border bg-white p-6 shadow-2xl">
         <h2 id="session-expired-title" class="text-base font-bold text-bq-ink">Sesi Anda telah berakhir</h2>
         <p class="mt-2 text-xs leading-relaxed text-bq-text-muted">
             Perubahan terakhir belum tersimpan. Muat ulang halaman untuk melanjutkan, atau masuk lagi bila diminta.

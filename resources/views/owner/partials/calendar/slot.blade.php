@@ -1,4 +1,4 @@
-<article class="min-w-0 space-y-2 rounded-lg border border-bq-border p-2.5 text-xs {{ $slotColors[$slot['state']] ?? 'bg-bq-surface-2' }}">
+<article class="min-w-0 space-y-2 rounded-bq-control border border-bq-border p-2.5 text-xs {{ $slotColors[$slot['state']] ?? 'bg-bq-surface-2' }}">
     <div class="break-words">
         <p class="text-sm font-semibold text-bq-ink">{{ $slot['time'] }} · {{ $slot['service'] }}</p>
         <p class="mt-1 text-bq-text-muted">

@@ -14,7 +14,7 @@
     {{-- Plus Jakarta Sans, only the weights the owner UI uses (BQ-090, BQ-161) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     {{-- Shared owner blocks register their Alpine behaviour before Alpine starts (BQ-129) --}}
     @vite('resources/js/owner/ui.js')

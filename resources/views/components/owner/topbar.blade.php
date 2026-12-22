@@ -3,21 +3,21 @@
     the notification bell and the account menu. Data comes from GetOwnerShell; behaviour from
     resources/js/owner/ui.js (ownerSearch, ownerBell).
 --}}
-<header class="sticky top-0 z-40 flex h-bq-topbar items-center gap-2 border-b border-bq-border bg-bq-surface px-3 md:gap-3 md:px-5 owner-wide:px-bq-edge">
+<header class="sticky top-0 z-40 flex h-bq-topbar items-center gap-2 bg-bq-background px-3 md:gap-3 md:px-5 owner-wide:px-bq-edge">
     <a href="{{ route('owner.dashboard') }}" class="flex items-center gap-2 md:hidden" aria-label="Beranda {{ $shell['business'] }}">
-        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-bq-primary-light"><img src="{{ asset('logo_icon.png') }}" alt="" class="h-7 w-7" width="28" height="28"></span>
+        <span class="flex h-11 w-9 items-center justify-center"><img src="{{ asset('logo_icon.png') }}" alt="" class="h-8 w-8.5 object-contain" width="34" height="32"></span>
     </a>
 
     @if ($shell['canSearch'])
         <div
-            class="relative min-w-0 flex-1 max-w-120"
+            class="relative min-w-0 flex-1 max-w-100"
             x-data="ownerSearch(@js(route('owner.search')))"
             x-on:keydown.escape="close()"
             x-on:click.outside="close()"
         >
             <label for="owner-search" class="sr-only">Cari booking atau pelanggan</label>
-            <div class="flex items-center gap-2 rounded-bq-control border border-transparent bg-bq-background px-3 transition-colors hover:border-bq-border focus-within:border-bq-primary focus-within:bg-bq-surface focus-within:ring-2 focus-within:ring-bq-primary/20">
-                <x-owner.icon name="search" class="h-4 w-4 text-bq-text-muted" />
+            <div class="flex items-center gap-2 rounded-bq-control border border-transparent bg-bq-surface px-3.5 transition-colors hover:border-bq-border focus-within:border-bq-primary focus-within:ring-2 focus-within:ring-bq-primary/20">
+                <x-owner.icon name="search" class="size-5 text-bq-text-muted" />
                 <input
                     id="owner-search"
                     type="search"
@@ -36,7 +36,7 @@
                     x-on:keydown.up.prevent="move(-1)"
                     x-on:keydown.enter.prevent="openSelection()"
                     x-on:keydown.tab="close()"
-                    class="h-9 w-full min-w-0 border-0 bg-transparent p-0 text-sm text-bq-text placeholder:text-bq-text-subtle focus:outline-none focus:ring-0 max-md:text-base"
+                    class="h-[42px] w-full min-w-0 border-0 bg-transparent p-0 text-sm text-bq-text placeholder:text-bq-text-subtle focus:outline-none focus:ring-0 max-md:text-base"
                 >
             </div>
 
@@ -58,7 +58,7 @@
                         <template x-for="(booking, index) in results.bookings" x-bind:key="booking.code">
                             <button type="button" role="option" tabindex="-1" :id="'owner-search-option-' + index"
                                 :aria-selected="activeIndex === index" :class="{ 'bg-bq-primary-light': activeIndex === index }"
-                                x-on:click="choose(booking, 'booking')" class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-bq-surface-2">
+                                x-on:click="choose(booking, 'booking')" class="flex w-full items-center justify-between gap-3 rounded-bq-control px-3 py-2 text-left text-sm hover:bg-bq-surface-2">
                                 <span class="min-w-0">
                                     <span class="block font-medium text-bq-text" x-text="booking.customer"></span>
                                     <span class="block truncate text-bq-text-muted" :title="booking.code + ' · ' + booking.date"><span x-text="booking.code"></span> · <span x-text="booking.date"></span> <span x-text="booking.time"></span></span>
@@ -75,7 +75,7 @@
                         <template x-for="(customer, index) in results.customers" x-bind:key="customer.name + customer.phone">
                             <button type="button" role="option" tabindex="-1" :id="'owner-search-option-' + (results.bookings.length + index)"
                                 :aria-selected="activeIndex === results.bookings.length + index" :class="{ 'bg-bq-primary-light': activeIndex === results.bookings.length + index }"
-                                x-on:click="choose(customer, 'customer')" class="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-bq-surface-2">
+                                x-on:click="choose(customer, 'customer')" class="block w-full rounded-bq-control px-3 py-2 text-left text-sm hover:bg-bq-surface-2">
                                 <span class="block font-medium text-bq-text" x-text="customer.name"></span>
                                 <span class="block text-bq-text-muted" x-text="customer.phone"></span>
                             </button>
@@ -95,17 +95,17 @@
                 id="owner-new-booking"
                 x-data
                 x-on:click="$dispatch('open-dialog', { id: 'owner-walkin-dialog', trigger: $el })"
-                class="bq-btn bq-btn-sm hidden md:inline-flex {{ request()->routeIs('owner.dashboard', 'owner.calendar', 'owner.bookings', 'owner.customers') ? 'bq-btn-primary' : 'bq-btn-secondary' }}"
+                class="bq-btn bq-btn-primary hidden md:inline-flex"
                 aria-label="Catat booking"
                 title="Catat booking"
             >
-                <x-owner.icon name="plus" class="h-4 w-4" />
+                <x-owner.icon name="plus" class="size-4.5" />
                 <span class="md:max-lg:hidden">Catat booking</span>
             </button>
         @endif
 
         @if ($shell['storefrontUrl'])
-            <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="hidden rounded-lg p-2 text-bq-text-muted hover:bg-bq-surface-2 hover:text-bq-text md:inline-flex" title="Buka halaman booking">
+            <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="hidden size-11 place-items-center rounded-bq-control text-bq-ink hover:bg-bq-surface md:grid" title="Buka halaman booking">
                 <x-owner.icon name="external" />
                 <span class="sr-only">Buka halaman booking (tab baru)</span>
             </a>
@@ -118,10 +118,10 @@
             x-on:keydown.escape="open = false"
             x-on:click.outside="open = false"
         >
-            <button type="button" x-on:click="toggle()" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="owner-notification-list" class="relative rounded-lg p-2 text-bq-text-muted hover:bg-bq-surface-2 hover:text-bq-text">
+            <button type="button" x-on:click="toggle()" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="owner-notification-list" class="relative grid size-11 place-items-center rounded-bq-control text-bq-ink hover:bg-bq-surface">
                 <x-owner.icon name="bell" />
                 <span class="sr-only">Notifikasi</span>
-                <span x-show="unread > 0" x-cloak class="absolute right-1.5 top-1.5 size-3 rounded-full border-2 border-bq-surface bg-bq-accent" aria-hidden="true"></span>
+                <span x-show="unread > 0" x-cloak class="absolute right-2.5 top-2.5 size-2.5 rounded-full ring-2 ring-bq-background bg-bq-accent" aria-hidden="true"></span>
                 <span class="sr-only" x-text="unread + ' belum dibaca'"></span>
             </button>
 
@@ -148,12 +148,8 @@
         </div>
 
         <div class="relative" x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false">
-            <button type="button" x-on:click="open = !open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="owner-account-menu" class="flex items-center gap-2 rounded-lg p-1 hover:bg-bq-surface-2">
-                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-bq-primary-light text-sm font-semibold text-bq-primary" aria-hidden="true">{{ $shell['user']['initial'] }}</span>
-                <span class="hidden text-left md:block">
-                    <span class="block max-w-40 truncate text-bq-label text-bq-text" title="{{ $shell['user']['name'] }}">{{ $shell['user']['name'] }}</span>
-                    <span class="block text-bq-small text-bq-text-muted">{{ $shell['user']['role'] }}</span>
-                </span>
+            <button type="button" x-on:click="open = !open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="owner-account-menu" class="grid size-11 place-items-center rounded-bq-control">
+                <span class="grid size-10 place-items-center rounded-bq-control bg-bq-primary-light text-bq-body font-bold text-bq-primary hover:bg-bq-primary-border" aria-hidden="true">{{ $shell['user']['initial'] }}</span>
                 <span class="sr-only">Menu akun</span>
             </button>
             <div id="owner-account-menu" x-show="open" x-cloak class="absolute right-0 top-full z-50 mt-2 w-60 bq-panel p-2 shadow-bq">
@@ -162,11 +158,11 @@
                     <p class="text-bq-small text-bq-text-muted">{{ $shell['user']['role'] }} · {{ $shell['business'] }}</p>
                 </div>
                 @if ($shell['canManageAccount'])
-                    <a href="{{ route('owner.settings', ['tab' => 'account']) }}" class="mt-1 block rounded-lg px-3 py-2 text-sm text-bq-text hover:bg-bq-surface-2">Pengaturan akun</a>
+                    <a href="{{ route('owner.settings', ['tab' => 'account']) }}" class="mt-1 block rounded-bq-control px-3 py-2 text-sm text-bq-text hover:bg-bq-surface-2">Pengaturan akun</a>
                 @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-bq-danger hover:bg-bq-danger-bg">
+                    <button type="submit" class="flex w-full items-center gap-2 rounded-bq-control px-3 py-2 text-left text-sm text-bq-danger hover:bg-bq-danger-bg">
                         <x-owner.icon name="logout" class="h-4 w-4" />
                         Keluar
                     </button>

@@ -17,11 +17,11 @@
     $primaryAction = $action ?? $aksi;
 @endphp
 
-<div {{ $attributes->merge(['class' => 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between']) }}>
+<div {{ $attributes->merge(['class' => 'flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between']) }}>
     <div class="min-w-0">
-        <h1 class="text-2xl font-bold tracking-tight text-bq-ink">{{ $heading }}</h1>
+        <h1 class="text-bq-title-phone tracking-tight text-balance text-bq-ink md:text-bq-title">{{ $heading }}</h1>
         @if ($subheading)
-            <p class="mt-1 max-w-2xl text-sm text-bq-text-muted">{{ $subheading }}</p>
+            <p class="mt-1 max-w-2xl text-bq-form text-bq-text-muted">{{ $subheading }}</p>
         @endif
     </div>
     @if ($primaryAction)

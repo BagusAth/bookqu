@@ -186,7 +186,7 @@
                     <legend class="{{ $label }}">Gaya tombol</legend>
                     <div class="mt-1 flex flex-wrap gap-2">
                         @foreach ($branding['buttons'] as $key => $style)
-                            <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-bq-border px-3 py-1.5 text-sm has-[:checked]:border-bq-primary has-[:checked]:bg-bq-primary-light">
+                            <label class="inline-flex cursor-pointer items-center gap-2 rounded-bq-control border border-bq-border px-3 py-1.5 text-sm has-[:checked]:border-bq-primary has-[:checked]:bg-bq-primary-light">
                                 <input type="radio" name="button_style" value="{{ $key }}" x-model="look.button_style" class="text-bq-primary"> {{ $style['label'] }}
                             </label>
                         @endforeach
@@ -198,7 +198,7 @@
                     <legend class="{{ $label }}">Gaya kartu</legend>
                     <div class="mt-1 flex flex-wrap gap-2">
                         @foreach ($branding['cards'] as $key => $style)
-                            <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-bq-border px-3 py-1.5 text-sm has-[:checked]:border-bq-primary has-[:checked]:bg-bq-primary-light">
+                            <label class="inline-flex cursor-pointer items-center gap-2 rounded-bq-control border border-bq-border px-3 py-1.5 text-sm has-[:checked]:border-bq-primary has-[:checked]:bg-bq-primary-light">
                                 <input type="radio" name="card_style" value="{{ $key }}" x-model="look.card_style" class="text-bq-primary"> {{ $style['label'] }}
                             </label>
                         @endforeach
@@ -305,7 +305,7 @@
         </section>
 
         @error('asset')
-            <p role="alert" class="rounded-lg bg-bq-warning-bg px-4 py-3 text-sm text-bq-warning">{{ $message }}</p>
+            <p role="alert" class="rounded-bq-control bg-bq-warning-bg px-4 py-3 text-sm text-bq-warning">{{ $message }}</p>
         @enderror
 
         @if (count($gallery) === 0)
@@ -356,7 +356,7 @@
                     <legend class="{{ $label }}">Template</legend>
                     <div class="mt-2 grid gap-2 sm:grid-cols-3">
                         @foreach ($landing['templates'] as $key => $templateLabel)
-                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-bq-border p-3 text-sm text-bq-text has-[:checked]:border-bq-primary has-[:checked]:ring-2 has-[:checked]:ring-bq-primary/30">
+                            <label class="flex cursor-pointer items-center gap-2 rounded-bq-control border border-bq-border p-3 text-sm text-bq-text has-[:checked]:border-bq-primary has-[:checked]:ring-2 has-[:checked]:ring-bq-primary/30">
                                 <input type="radio" name="template" value="{{ $key }}" @checked(old('template', $landing['template']) === $key) class="text-bq-primary focus:ring-bq-primary">
                                 {{ $templateLabel }}
                             </label>
@@ -460,13 +460,13 @@
                     @else
                         <p class="text-sm text-bq-text-muted">Buka pengaturan DNS di tempat Anda membeli domain, lalu tambahkan:</p>
                         @if ($domain['cnameTarget'] !== '')
-                            <div class="rounded-lg bg-bq-background p-3 text-sm">
+                            <div class="rounded-bq-control bg-bq-background p-3 text-sm">
                                 <p class="font-medium text-bq-text">Subdomain (mis. booking.namabisnis.com)</p>
                                 <p class="mt-1 text-bq-text-muted">Tipe <strong class="text-bq-text">CNAME</strong> ke <code class="break-all text-bq-text">{{ $domain['cnameTarget'] }}</code> <button type="button" x-data="ownerCopyText(@js($domain['cnameTarget']))" @click="copy()" class="ms-1 bq-link" x-text="copied ? 'Disalin' : 'Salin tujuan CNAME'">Salin tujuan CNAME</button></p>
                             </div>
                         @endif
                         @if ($domain['addresses'] !== [])
-                            <div class="rounded-lg bg-bq-background p-3 text-sm">
+                            <div class="rounded-bq-control bg-bq-background p-3 text-sm">
                                 <p class="font-medium text-bq-text">Domain utama (mis. namabisnis.com)</p>
                                 <ul class="mt-1 space-y-1 text-bq-text-muted">
                                     @foreach ($domain['addresses'] as $address)
@@ -478,7 +478,7 @@
                             </div>
                         @endif
                         @if ($domain['txtValue'] !== '')
-                            <div class="rounded-lg bg-bq-background p-3 text-sm">
+                            <div class="rounded-bq-control bg-bq-background p-3 text-sm">
                                 <p class="font-medium text-bq-text">Bukti kepemilikan (wajib)</p>
                                 <p class="mt-1 text-bq-text-muted">Tipe <strong class="text-bq-text">TXT</strong> dengan nama <code class="break-all text-bq-text">{{ $domain['txtHost'] }}</code> <button type="button" x-data="ownerCopyText(@js($domain['txtHost']))" @click="copy()" class="ms-1 bq-link" x-text="copied ? 'Disalin' : 'Salin nama TXT'">Salin nama TXT</button> berisi <code class="break-all text-bq-text">{{ $domain['txtValue'] }}</code> <button type="button" x-data="ownerCopyText(@js($domain['txtValue']))" @click="copy()" class="ms-1 bq-link" x-text="copied ? 'Disalin' : 'Salin nilai TXT'">Salin nilai TXT</button></p>
                             </div>

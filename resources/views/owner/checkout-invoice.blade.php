@@ -7,7 +7,7 @@
 
     @include('owner.partials.checkout-steps', ['step' => 3])
 
-    <div class="rounded-2xl border border-bq-success bg-bq-success-bg p-6 text-center">
+    <div class="rounded-bq-panel border border-bq-success bg-bq-success-bg p-6 text-center">
         {{-- Animated Checkmark --}}
         <div class="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-bq-success-bg shadow-bq shadow-bq-success/50">
             <div class="invoice-checkmark">
@@ -70,7 +70,7 @@
                     </div>
 
                     {{-- Item Table --}}
-                    <div class="rounded-lg border border-bq-border overflow-x-auto">
+                    <div class="rounded-bq-control border border-bq-border overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead>
                                 <tr class="bg-bq-background">
@@ -99,7 +99,7 @@
 
                     {{-- Subscription Period --}}
                     @if($subscription)
-                        <div class="rounded-lg border border-bq-primary/20 bg-bq-primary/5 p-4">
+                        <div class="rounded-bq-control border border-bq-primary/20 bg-bq-primary/5 p-4">
                             <p class="text-xs font-semibold text-bq-primary uppercase tracking-wider mb-2">Periode Langganan</p>
                             <div class="flex items-center gap-3">
                                 <div class="text-center">
@@ -117,7 +117,7 @@
 
                     {{-- Notes --}}
                     @if($payment->catatan)
-                        <div class="rounded-lg bg-bq-warning-bg border border-bq-warning p-3">
+                        <div class="rounded-bq-control bg-bq-warning-bg border border-bq-warning p-3">
                             <p class="text-xs font-semibold text-bq-warning mb-1">Catatan:</p>
                             <p class="text-xs text-bq-warning">{{ $payment->catatan }}</p>
                         </div>
@@ -135,7 +135,7 @@
 
                 {{-- Save as Image --}}
                 <button type="button" id="btn-download-invoice" onclick="window.print()"
-                    class="w-full rounded-lg border border-bq-border bg-bq-background py-3 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface hover:border-bq-primary hover:text-bq-primary flex items-center justify-center gap-2">
+                    class="w-full rounded-bq-control border border-bq-border bg-bq-background py-3 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface hover:border-bq-primary hover:text-bq-primary flex items-center justify-center gap-2">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                     Unduh invoice
                 </button>
@@ -149,16 +149,16 @@
 
                 {{-- Back to Subscription --}}
                 <a href="{{ route('owner.subscription') }}" id="btn-back-subscription"
-                    class="w-full rounded-lg border border-bq-border bg-bq-background py-3 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface flex items-center justify-center gap-2">
+                    class="w-full rounded-bq-control border border-bq-border bg-bq-background py-3 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface flex items-center justify-center gap-2">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                     Lihat Paket &amp; Tagihan
                 </a>
             </div>
 
             {{-- Arrival Info --}}
-            <div class="rounded-xl border border-bq-primary/20 bg-gradient-to-br from-bq-primary/5 to-bq-primary/5 p-5">
+            <div class="rounded-bq-panel border border-bq-primary/20 bg-gradient-to-br from-bq-primary/5 to-bq-primary/5 p-5">
                 <div class="flex items-start gap-3">
-                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-bq-primary/10 shrink-0">
+                    <div class="flex h-9 w-9 items-center justify-center rounded-bq-control bg-bq-primary/10 shrink-0">
                         <svg class="h-5 w-5 text-bq-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </div>
                     <div>

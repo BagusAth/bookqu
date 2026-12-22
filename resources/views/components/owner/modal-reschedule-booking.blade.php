@@ -134,7 +134,7 @@
             <template x-for="[field, messages] in Object.entries(errors)" :key="field">
                 <p x-text="messages[0]" class="text-bq-danger" role="alert"></p>
             </template>
-            <div class="rounded-lg bg-bq-background px-3 py-2">
+            <div class="rounded-bq-control bg-bq-background px-3 py-2">
                 <p class="font-semibold" x-text="booking?.booking_code"></p>
                 <p class="text-bq-text-muted" x-text="[booking?.namapelanggan, booking?.layanan?.namalayanan].filter(Boolean).join(' · ')"></p>
             </div>
@@ -152,7 +152,7 @@
                 <p x-show="!loading && !failed && slots.length === 0" class="text-bq-text-muted">Belum ada slot pada tanggal ini. Pilih tanggal lain.</p>
                 <div class="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
                     <template x-for="slot in slots" :key="slot.id">
-                        <label class="flex items-start gap-2 rounded-lg border border-bq-border bg-bq-surface p-2 has-[:checked]:border-bq-primary has-[:checked]:bg-bq-primary-light has-[:disabled]:bg-bq-background">
+                        <label class="flex items-start gap-2 rounded-bq-control border border-bq-border bg-bq-surface p-2 has-[:checked]:border-bq-primary has-[:checked]:bg-bq-primary-light has-[:disabled]:bg-bq-background">
                             <input type="radio" name="schedule_id" x-model="selected" :value="slot.id" :disabled="!slot.is_available || saving">
                             <span class="min-w-0">
                                 <span class="block font-bq-display text-bq-clock font-semibold" :class="{ 'line-through': !slot.is_available }" x-text="slot.formatted_time"></span>
@@ -166,7 +166,7 @@
                 </div>
                 <x-owner.field-error name="schedule_id" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             </fieldset>
-            <p x-show="selectedSlot?.price_difference != null" class="rounded-lg bg-bq-info-bg px-3 py-2 text-bq-info" aria-live="polite">
+            <p x-show="selectedSlot?.price_difference != null" class="rounded-bq-control bg-bq-info-bg px-3 py-2 text-bq-info" aria-live="polite">
                 Selisih harga slot pilihan <strong x-text="selectedSlot ? formatDifference(selectedSlot.price_difference) : ''"></strong>
             </p>
             <div>

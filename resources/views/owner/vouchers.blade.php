@@ -150,7 +150,7 @@
 
     {{-- Add Voucher Modal --}}
     <div x-show="addModalOpen" class="fixed inset-0 z-50 flex justify-center overflow-y-auto p-4 bg-bq-ink/40 backdrop-blur-xs" style="display: none;" x-cloak>
-        <div class="my-auto w-full max-w-md rounded-2xl bg-bq-surface p-6 shadow-2xl border border-bq-border" role="dialog" aria-modal="true" aria-labelledby="promo-create-title" @click.outside="addModalOpen = false">
+        <div class="my-auto w-full max-w-md rounded-bq-panel bg-bq-surface p-6 shadow-2xl border border-bq-border" role="dialog" aria-modal="true" aria-labelledby="promo-create-title" @click.outside="addModalOpen = false">
             <h3 id="promo-create-title" class="text-base font-bold text-bq-text">Buat promo</h3>
             <p class="text-xs text-bq-text-muted mt-1">Potongan, kuota dan masa berlakunya.</p>
             <form method="POST" action="{{ route($promoRoute.'.store') }}" class="mt-4 space-y-3.5" id="form-add-voucher">
@@ -212,7 +212,7 @@
 
     {{-- Edit Voucher Modal --}}
     <div x-show="editModalOpen" class="fixed inset-0 z-50 flex justify-center overflow-y-auto p-4 bg-bq-ink/40 backdrop-blur-xs" style="display: none;" x-cloak>
-        <div class="my-auto w-full max-w-md rounded-2xl bg-bq-surface p-6 shadow-2xl border border-bq-border" role="dialog" aria-modal="true" aria-labelledby="promo-edit-title" @click.outside="editModalOpen = false">
+        <div class="my-auto w-full max-w-md rounded-bq-panel bg-bq-surface p-6 shadow-2xl border border-bq-border" role="dialog" aria-modal="true" aria-labelledby="promo-edit-title" @click.outside="editModalOpen = false">
             <h3 id="promo-edit-title" class="text-base font-bold text-bq-text">Ubah promo</h3>
             <p class="text-xs text-bq-text-muted mt-1">Perubahan berlaku untuk booking berikutnya.</p>
             <form method="POST" :action="@js(route($promoRoute.'.update', ['id' => '__ID__'])).replace('__ID__', encodeURIComponent(activeVoucher.id))" class="mt-4 space-y-3.5" id="form-edit-voucher">

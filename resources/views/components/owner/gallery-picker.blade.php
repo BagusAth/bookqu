@@ -34,7 +34,7 @@
                     aria-label="{{ filled($image['alt'] ?? null) ? $image['alt'] : 'Gambar '.$loop->iteration }}"
                     x-bind:aria-checked="chosen === @js((string) $image['id']) ? 'true' : 'false'"
                     x-on:click="chosen = @js((string) $image['id'])"
-                    class="overflow-hidden rounded-lg border-2 border-transparent focus:outline-none focus:ring-2 focus:ring-bq-primary/40"
+                    class="overflow-hidden rounded-bq-control border-2 border-transparent focus:outline-none focus:ring-2 focus:ring-bq-primary/40"
                     x-bind:class="chosen === @js((string) $image['id']) ? 'border-bq-primary' : 'border-transparent'"
                 >
                     <img src="{{ $image['url'] }}" alt="{{ $image['alt'] ?? '' }}" class="aspect-square w-full object-cover" loading="lazy">

@@ -167,7 +167,7 @@
             @csrf
             <input type="hidden" name="reply_review" x-bind:value="review.id">
             <p class="text-sm text-bq-text-muted">Balasan tampil untuk <span class="font-medium text-bq-text" x-text="review.customer"></span> dan pengunjung halaman booking.</p>
-            <blockquote class="rounded-lg border border-bq-border bg-bq-background p-3">
+            <blockquote class="rounded-bq-control border border-bq-border bg-bq-background p-3">
                 <p class="font-semibold" x-text="review.rating + ' dari 5 bintang'"></p>
                 <p class="whitespace-pre-line break-words text-bq-text-muted" x-text="review.comment || 'Ulasan tanpa komentar.'"></p>
             </blockquote>

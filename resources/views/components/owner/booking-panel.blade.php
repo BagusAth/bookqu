@@ -41,12 +41,12 @@
     </x-slot:heading>
 
     <div x-show="loading" class="space-y-6 py-2" role="status"><span class="sr-only">Memuat detail booking…</span><x-ui.skeleton :lines="3" /><x-ui.skeleton :lines="4" /><x-ui.skeleton :lines="2" /></div>
-    <div x-show="failed" x-cloak class="rounded-lg bg-bq-danger-bg px-4 py-3 text-sm text-bq-danger" role="alert">Detail booking tidak dapat dimuat. Coba lagi.</div>
+    <div x-show="failed" x-cloak class="rounded-bq-control bg-bq-danger-bg px-4 py-3 text-sm text-bq-danger" role="alert">Detail booking tidak dapat dimuat. Coba lagi.</div>
 
     <template x-if="data">
         <div class="divide-y divide-bq-border [&>section]:py-5 [&>section:first-child]:pt-0">
             <section aria-labelledby="booking-panel-session">
-                <div class="overflow-hidden rounded-xl border border-bq-primary-border bg-bq-primary-light">
+                <div class="overflow-hidden rounded-bq-panel border border-bq-primary-border bg-bq-primary-light">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-bq-primary-border px-4 py-3">
                         <template x-if="data.payment.deadline">
                             <span class="bq-badge bg-bq-warning-bg text-bq-warning" x-text="data.status.label"></span>
