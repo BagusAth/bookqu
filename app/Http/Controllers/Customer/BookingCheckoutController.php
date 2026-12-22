@@ -153,8 +153,14 @@ final class BookingCheckoutController extends StorefrontBookingController
         }
 
         // Normalise to arrays
-        $selectedTimes = is_array($rawJam) ? $rawJam : ($rawJam ? [$rawJam] : []);
-        $scheduleIds = is_array($rawScheduleIds) ? $rawScheduleIds : ($rawScheduleIds ? [$rawScheduleIds] : []);
+        $selectedTimes = array_values(is_array($rawJam) ? $rawJam : ($rawJam ? [$rawJam] : []));
+        $scheduleIds = array_values(is_array($rawScheduleIds) ? $rawScheduleIds : ($rawScheduleIds ? [$rawScheduleIds] : []));
+
+        // Without a draft these come from the request, where any shape is possible
+        if (array_filter([...$selectedTimes, ...$scheduleIds], is_array(...)) !== []) {
+            return CustomerBookingRoutes::route('customer.booking.time', $slug_usaha)
+                ->withErrors(['jam' => 'Pilihan jadwal tidak valid.']);
+        }
 
         // Fallback: If scheduleIds is empty but selectedTimes is present, lookup schedule IDs from DB
         if (empty($scheduleIds) && ! empty($selectedTimes) && $selectedDate && $serviceId) {
