@@ -359,6 +359,7 @@ Route::prefix('admin')
         Route::get('/security', [AdminSecurityController::class, 'show'])->name('admin.security');
         Route::post('/security/recovery-codes', [AdminSecurityController::class, 'regenerateRecoveryCodes'])->middleware('throttle:5,1,admin-two-factor:')->name('admin.security.recovery-codes');
         Route::get('/early-access', [AdminEarlyAccessController::class, 'index'])->name('admin.early-access');
+        Route::patch('/early-access/closing', [AdminEarlyAccessController::class, 'updateClosing'])->name('admin.early-access.closing');
         Route::get('/refunds', [AdminRefundController::class, 'index'])->name('admin.refunds');
         Route::post('/refunds/{refund}/transfer', [AdminRefundController::class, 'transferDetails'])->name('admin.refunds.transfer');
         Route::patch('/refunds/{refund}', [AdminRefundController::class, 'update'])->name('admin.refunds.update');

@@ -6,6 +6,22 @@
     <x-owner.page-header title="Pendaftar early access"
         purpose="Bisnis yang mendaftar lewat halaman early access. Hubungi lewat WhatsApp untuk mulai setup." />
 
+    <x-ui.panel title="Waktu tutup pendaftaran"
+        :description="$isOpen ? 'Pendaftaran dibuka sampai '.$closesAtLabel.'.' : 'Pendaftaran sudah ditutup sejak '.$closesAtLabel.'.'">
+        <form method="POST" action="{{ route('admin.early-access.closing') }}" class="flex flex-wrap items-end gap-2">
+            @csrf
+            @method('PATCH')
+            <label for="early-access-closes-at" class="grid gap-1 text-bq-small">
+                Tanggal dan jam tutup (WIB)
+                <x-ui.input id="early-access-closes-at" type="datetime-local" name="closes_at" required
+                    :value="old('closes_at', $closesAt->format('Y-m-d\\TH:i'))" />
+            </label>
+            <x-ui.button type="submit" variant="primary">Simpan</x-ui.button>
+        </form>
+        @error('closes_at')<p role="alert" class="mt-2 text-bq-small text-bq-danger">{{ $message }}</p>@enderror
+        <p class="mt-2 text-bq-small text-bq-text-muted">Isi waktu yang sudah lewat untuk menutup sekarang juga.</p>
+    </x-ui.panel>
+
     <x-ui.panel flush>
         <x-slot:actions>
             <form method="GET" role="search" class="flex w-full items-center gap-2 sm:w-auto">

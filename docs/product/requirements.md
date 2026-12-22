@@ -264,6 +264,8 @@ When the tenant's trial or subscription has ended, the public page stays visible
 
 BookQu's page `/early-access` invites businesses to early access and is indexable (one heading, description, canonical URL, structured FAQ). Its form requires full name, business name, business type (free text), email and WhatsApp number. Every field is validated on the server: an email can sign up once, and the WhatsApp number must be an Indonesian mobile number, stored as `08…`. Submissions are rate-limited and a hidden honeypot field rejects bots. The data is used only to contact the person about early access.
 
+Amended 2026-12-22 (D-032 point 19): sign-ups close by themselves on 31 January 2027 at 23.59 WIB. The page announces that time; afterwards it shows that sign-ups are closed and the server refuses the form. The platform admin can change the time or close earlier, on the Product Lead's decision.
+
 ## Service Requirements
 
 ### FR-SERVICE-001 — Create Service
@@ -1247,7 +1249,7 @@ The platform admin sees refunds to transfer (amount, customer bank account, book
 
 ### FR-ADMIN-006 — Early Access Sign-ups (Accepted 2026-11-23, D-030)
 
-The platform admin sees early access sign-ups (FR-PUBLIC-009), newest first, can search them by name, business or email, and opens a WhatsApp chat from each row. The admin dashboard shows the total and the sign-ups of the last 7 days.
+The platform admin sees early access sign-ups (FR-PUBLIC-009), newest first, can search them by name, business or email, and opens a WhatsApp chat from each row. The admin dashboard shows the total and the sign-ups of the last 7 days. The same page sets when sign-ups close (FR-PUBLIC-009).
 
 ## Integration and API Requirements
 

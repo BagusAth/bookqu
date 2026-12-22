@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\EarlyAccess;
 
+use App\Domain\EarlyAccess\EarlyAccessWindow;
 use App\Models\EarlyAccessSignup;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
@@ -17,10 +18,14 @@ class CreateEarlyAccessSignup
     /**
      * @param  array{full_name: string, business_name: string, business_type: string, email: string, whatsapp_number: string}  $data
      *
-     * @throws ValidationException when the email signed up in the meantime
+     * @throws ValidationException when sign-ups are closed or the email signed up in the meantime
      */
     public function execute(array $data): EarlyAccessSignup
     {
+        if (! EarlyAccessWindow::isOpen()) {
+            throw ValidationException::withMessages(['email' => 'Pendaftaran early access sudah ditutup.']);
+        }
+
         try {
             return EarlyAccessSignup::create([
                 'full_name' => $data['full_name'],
