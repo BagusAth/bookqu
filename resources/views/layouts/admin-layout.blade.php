@@ -8,6 +8,7 @@
         ['label' => 'Withdraw', 'href' => route('admin.payouts'), 'icon' => 'wallet', 'active' => request()->routeIs('admin.payouts*')],
         ['label' => 'Refund', 'href' => route('admin.refunds'), 'icon' => 'card', 'active' => request()->routeIs('admin.refunds*')],
         ['label' => 'Early access', 'href' => route('admin.early-access'), 'icon' => 'user', 'active' => request()->routeIs('admin.early-access')],
+        ['label' => 'Keamanan', 'href' => route('admin.security'), 'icon' => 'lock', 'active' => request()->routeIs('admin.security')],
     ];
 @endphp
 <!DOCTYPE html>

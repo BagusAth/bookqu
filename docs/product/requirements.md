@@ -137,6 +137,10 @@ Login, registration, password-reset requests and other public state-changing end
 
 An owner or team member (Manajer, Kasir) can sign in with a Google account whose email Google reports as verified. A platform admin cannot. The first Google sign-in links an existing account with the same email. A new owner who registers through Google still completes the business data and terms of FR-AUTH-001, receives the normal trial, and is treated as email-verified. An account without a password must set one through FR-AUTH-007 before any action that requires the current password. Tracked in BQ-172.
 
+### FR-AUTH-010 — Two-step verification for platform admins (Accepted 2026-12-07, D-031)
+
+A platform admin signs in with the password and then a 6-digit code from an authenticator app; the password alone signs nobody in. The code is asked at every new sign-in, also with "Ingat saya". At the first sign-in the admin connects the app by QR code and receives 8 single-use recovery codes, which the admin can replace from the admin portal with a fresh code. A code is accepted once, wrong codes are rate limited, and the secret and recovery codes are stored encrypted. When the device and the recovery codes are both lost, the Tech Lead resets the admin on the server. The admin receives an email when the verification is enabled, reset or the recovery codes are replaced. Owners and team members are unchanged. Tracked in BQ-177.
+
 ## Tenant and Business Requirements
 
 ### FR-TENANT-001 — Tenant Association

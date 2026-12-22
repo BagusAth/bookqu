@@ -16,17 +16,17 @@ class PaymentRulesTest extends TestCase
     public function test_is_expired(): void
     {
         $expiredPayment = new Payment([
-            'status'     => PaymentState::STATUS_PENDING,
+            'status' => PaymentState::STATUS_PENDING,
             'expired_at' => Carbon::now()->subMinutes(10),
         ]);
 
         $activePayment = new Payment([
-            'status'     => PaymentState::STATUS_PENDING,
+            'status' => PaymentState::STATUS_PENDING,
             'expired_at' => Carbon::now()->addMinutes(10),
         ]);
 
         $nullExpiredPayment = new Payment([
-            'status'     => PaymentState::STATUS_PENDING,
+            'status' => PaymentState::STATUS_PENDING,
             'expired_at' => null,
         ]);
 
@@ -38,17 +38,17 @@ class PaymentRulesTest extends TestCase
     public function test_can_process(): void
     {
         $pendingActive = new Payment([
-            'status'     => PaymentState::STATUS_PENDING,
+            'status' => PaymentState::STATUS_PENDING,
             'expired_at' => Carbon::now()->addMinutes(15),
         ]);
 
         $pendingExpired = new Payment([
-            'status'     => PaymentState::STATUS_PENDING,
+            'status' => PaymentState::STATUS_PENDING,
             'expired_at' => Carbon::now()->subMinutes(5),
         ]);
 
         $alreadySuccess = new Payment([
-            'status'     => PaymentState::STATUS_SUKSES,
+            'status' => PaymentState::STATUS_SUKSES,
             'expired_at' => Carbon::now()->addMinutes(15),
         ]);
 
@@ -64,7 +64,7 @@ class PaymentRulesTest extends TestCase
         $grossAmount = '150000.00';
         $serverKey = 'SB-Mid-server-secret123';
 
-        $expectedHash = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+        $expectedHash = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
 
         $this->assertTrue(PaymentRules::verifySignature($orderId, $statusCode, $grossAmount, $serverKey, $expectedHash));
         $this->assertFalse(PaymentRules::verifySignature($orderId, $statusCode, $grossAmount, $serverKey, 'invalid_hash'));
@@ -76,6 +76,26 @@ class PaymentRulesTest extends TestCase
         $orderId = PaymentRules::generateOrderId('BKG', 42);
 
         $this->assertStringStartsWith('BKG-42-', $orderId);
+    }
+
+    public function test_subscription_order_id_has_date_prefix_and_random_suffix(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-08 09:30:00'));
+
+        $orderId = PaymentRules::generateSubscriptionOrderId();
+
+        $this->assertMatchesRegularExpression('/^BQ-20261208-[0-9A-HJKMNP-TV-Z]{10}$/', $orderId);
+    }
+
+    public function test_subscription_order_ids_are_not_sequential(): void
+    {
+        $orderIds = [];
+
+        for ($i = 0; $i < 500; $i++) {
+            $orderIds[] = PaymentRules::generateSubscriptionOrderId();
+        }
+
+        $this->assertCount(500, array_unique($orderIds));
     }
 
     public function test_calculate_subscription_price(): void

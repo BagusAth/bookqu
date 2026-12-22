@@ -31,13 +31,13 @@ class RegisterOwner
     public function execute(array $data): array
     {
         return DB::transaction(function () use ($data): array {
-            $user = User::create([
+            $user = (new User([
                 'namalengkap' => $data['name'],
                 'email' => $data['email'],
                 'password' => isset($data['password']) ? Hash::make($data['password']) : null,
                 'nomorhp' => $data['nomorhp'],
-                'role' => 'owner',
-            ]);
+            ]))->forceFill(['role' => 'owner']);
+            $user->save();
 
             if (isset($data['google_id'])) {
                 $user->forceFill(['google_id' => $data['google_id'], 'email_verified_at' => now()])->save();

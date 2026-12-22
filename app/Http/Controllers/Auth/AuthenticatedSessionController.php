@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Concerns\FinishesSignIn;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use App\Support\AdminTwoFactorSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,6 +33,18 @@ class AuthenticatedSessionController extends Controller
     {
         $credentials = $request->validated();
 
+        // A platform admin is not signed in by the password alone (BQ-177, D-031)
+        $user = Auth::getProvider()->retrieveByCredentials(['email' => $credentials['email']]);
+        if ($user instanceof User && $user->isAdmin()) {
+            if (! Auth::validate($credentials)) {
+                return back()
+                    ->withErrors(['email' => 'Email atau password salah.'])
+                    ->onlyInput('email', 'remember');
+            }
+
+            return AdminTwoFactorSession::begin($request, $user, $request->boolean('remember'));
+        }
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withErrors(['email' => 'Email atau password salah.'])
@@ -46,6 +60,7 @@ class AuthenticatedSessionController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         Auth::logout();
+        AdminTwoFactorSession::forget($request);
 
         return redirect('/');
     }

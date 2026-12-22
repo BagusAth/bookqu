@@ -42,7 +42,7 @@ class CreateSubscriptionPayment
         float $biayaPlatform = 0.0
     ): Payment {
         $totalBayar = (float) $plan->hargabulanan + $biayaPlatform;
-        $orderId = $this->generateOrderId();
+        $orderId = PaymentRules::generateSubscriptionOrderId();
         $activeDriver = $this->gatewayManager->driver();
         $providerName = $activeDriver->getDriverName();
 
@@ -75,25 +75,5 @@ class CreateSubscriptionPayment
         }
 
         return $payment;
-    }
-
-    /**
-     * Generate sequential daily order ID for subscription payments.
-     */
-    public function generateOrderId(): string
-    {
-        $prefix = 'BQ-'.now()->format('Ymd').'-';
-        $lastPayment = Payment::where('order_id', 'like', $prefix.'%')
-            ->orderByDesc('order_id')
-            ->first();
-
-        if ($lastPayment) {
-            $lastNumber = (int) substr($lastPayment->order_id, -4);
-            $nextNumber = $lastNumber + 1;
-        } else {
-            $nextNumber = 1;
-        }
-
-        return $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
     }
 }

@@ -190,8 +190,8 @@ class PaymentActionTest extends TestCase
         ]);
 
         $this->assertFalse($result['success']);
-        $this->assertSame(404, $result['code']);
-        $this->assertSame('Payment not found', $result['message']);
+        $this->assertSame(403, $result['code']);
+        $this->assertSame('Invalid signature', $result['message']);
         $this->assertSame(PaymentState::STATUS_PENDING, $payment->fresh()->status);
     }
 
@@ -249,25 +249,21 @@ class PaymentActionTest extends TestCase
         $this->assertFalse($result['success']);
         $this->assertEquals(400, $result['code']);
 
-        // Unknown payment -> 404
-        $result = $webhookAction->execute([
+        // Unknown payment and invalid signature answer the same (SEC-6): no order-id oracle
+        $unknown = $webhookAction->execute([
             'order_id' => 'NONEXISTENT',
             'status_code' => '200',
             'gross_amount' => '50000.00',
             'signature_key' => 'fake_signature',
         ]);
-        $this->assertFalse($result['success']);
-        $this->assertEquals(404, $result['code']);
-
-        // Invalid signature -> 403
-        $result = $webhookAction->execute([
+        $invalidSignature = $webhookAction->execute([
             'order_id' => 'BKG-WEBHOOK-123',
             'status_code' => '200',
             'gross_amount' => '50000.00',
             'signature_key' => 'invalid_signature_hash',
         ]);
-        $this->assertFalse($result['success']);
-        $this->assertEquals(403, $result['code']);
+        $this->assertSame(['success' => false, 'code' => 403, 'message' => 'Invalid signature'], $invalidSignature);
+        $this->assertSame($invalidSignature, $unknown);
 
         // Valid signature -> 200
         $serverKey = config('midtrans.server_key');

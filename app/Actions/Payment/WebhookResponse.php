@@ -32,6 +32,21 @@ final class WebhookResponse
     }
 
     /**
+     * The answer to a notification whose signature could not be verified (SEC-6).
+     *
+     * Midtrans signs with the payment's own key, so the payment is looked up before
+     * the signature can be checked. An unknown order, a payment of another provider
+     * and a wrong signature therefore all get this same answer; otherwise an
+     * unsigned request could probe which order ids exist.
+     *
+     * @return array{success: bool, code: int, message: string}
+     */
+    public static function forUnverified(): array
+    {
+        return ['success' => false, 'code' => 403, 'message' => 'Invalid signature'];
+    }
+
+    /**
      * @return array{success: bool, code: int, message: string}
      */
     public static function forAccepted(OutcomeIntakeResult $intake): array
