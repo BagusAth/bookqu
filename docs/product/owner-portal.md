@@ -343,6 +343,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   | Ajukan pembatalan | Kasir, same states as Batalkan | Reason required; creates a request for Pemilik or Manajer |
   | Putuskan refund | A customer refund request is open | Three choices: Terima 100%, Terima 50%, Tolak (reason required). Accepting cancels the booking and frees the slot; rejecting keeps the booking (D-001 points 4–5) |
   | Kirim ulang link | Booking has a customer email | Re-sends the customer access link (ADR-0006) |
+  | Ganti link | Booking has a customer email and no online payment is waiting | After a confirmation, every old link of the reservation stops working and a new one is sent (FR-MANAGE-010) |
 
 - **Not here:** editing customer data, editing prices, deleting a booking.
 - **Source:** inventory §2.3 (`owner.bookings.status`, `owner.bookings.available-slots`, `owner.bookings.reschedule`). The former "Konfirmasi Lunas" for online payments stays removed (decision of 2026-11-01).

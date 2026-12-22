@@ -203,6 +203,7 @@ Route::prefix('owner')
             Route::get('/bookings/walkin-slots', [OwnerShellController::class, 'walkInSlots'])->name('owner.bookings.walkin-slots');
             Route::get('/bookings/{booking}/available-slots', [OwnerBookingController::class, 'getAvailableSlots'])->name('owner.bookings.available-slots');
             Route::post('/bookings/{booking}/resend-link', [OwnerBookingController::class, 'resendLink'])->middleware('throttle:3,1,owner-resend-link:')->name('owner.bookings.resend-link');
+            Route::post('/bookings/{booking}/replace-link', [OwnerBookingController::class, 'replaceLink'])->middleware('throttle:3,1,owner-replace-link:')->name('owner.bookings.replace-link');
             Route::post('/bookings/{booking}/reschedule', [OwnerBookingController::class, 'reschedule'])->name('owner.bookings.reschedule');
             // BQ-147 Laporan (owner-portal.md §8.13): Small sees a preview; the export needs Medium (AC-LAP-03).
             Route::get('/analytics', [OwnerAnalyticsController::class, 'index'])->name('owner.analytics')->middleware('module:reports');

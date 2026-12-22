@@ -36,7 +36,7 @@ class OwnerReviewController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $replyToReview->execute($tenant, $id, $request->only('balasan'));
 
-        return redirect()->route('owner.reviews')->with('sukses', 'Balasan ulasan disimpan.');
+        return back(fallback: route('owner.reviews'))->with('sukses', 'Balasan ulasan disimpan.');
     }
 
     public function toggleVisibility(int $id, ToggleReviewVisibility $toggleReviewVisibility): RedirectResponse
@@ -44,7 +44,7 @@ class OwnerReviewController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $review = $toggleReviewVisibility->execute($tenant, $id);
 
-        return redirect()->route('owner.reviews')
+        return back(fallback: route('owner.reviews'))
             ->with('sukses', $review->is_hidden ? 'Ulasan disembunyikan dari halaman booking.' : 'Ulasan ditampilkan lagi di halaman booking.');
     }
 }

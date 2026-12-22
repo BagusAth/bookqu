@@ -315,6 +315,7 @@ class BookingManagementTest extends TestCase
         $this->assertNull($booking->email);
         $this->assertSame('paid', $booking->status);
         $this->assertDatabaseMissing('customer_access_deliveries', ['payment_id' => $booking->idpayment]);
+        $this->assertDatabaseHas('booking_logs', ['booking_id' => $booking->id, 'event' => 'walk_in_created']);
     }
 
     public function test_owner_walk_in_booking_creates_payment_with_management_delivery_and_provider(): void

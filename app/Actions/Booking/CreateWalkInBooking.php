@@ -8,6 +8,7 @@ use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Schedule\SlotClaimRefused;
 use App\Domain\Booking\BookingState;
 use App\Models\Booking;
+use App\Models\BookingLog;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -98,6 +99,7 @@ class CreateWalkInBooking
                 ]);
 
                 $booking->assignBookingCode();
+                BookingLog::record($booking->id, 'walk_in_created', 'Booking dicatat oleh tim.');
                 if ($booking->email) {
                     app(RequestManagementDelivery::class)->execute($payment, 'confirmed');
                 }
