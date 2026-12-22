@@ -24,7 +24,7 @@ class NewPasswordController extends Controller
         return view('auth.reset-password', [
             'request' => $request,
             'token' => $request->route('token'),
-            'email' => $request->email,
+            'email' => is_string($request->query('email')) ? $request->query('email') : '',
         ]);
     }
 

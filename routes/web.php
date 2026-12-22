@@ -55,6 +55,12 @@ use App\Http\Controllers\Webhook\MidtransWebhookController;
 use App\Http\Controllers\Webhook\SingaPayWebhookController;
 use Illuminate\Support\Facades\Route;
 
+// Record ids: digits only and short enough for an integer, so any other value is a plain 404.
+Route::patterns(array_fill_keys([
+    'id', 'slot', 'blockedDate', 'peakRule', 'specialDate', 'booking', 'cancellationId', 'refundRequestId', 'unit',
+    'program', 'asset', 'payout', 'account', 'invitationId', 'memberId', 'refund',
+], '[0-9]{1,18}'));
+
 Route::get('/', function () {
     return view('welcome');
 });
@@ -139,8 +145,8 @@ Route::prefix('owner')
         Route::get('/search', [OwnerShellController::class, 'search'])->middleware('throttle:60,1,owner-search')->name('owner.search');
         Route::get('/notifications', [OwnerNotificationController::class, 'index'])->name('owner.notifications');
         Route::post('/notifications/read-all', [OwnerNotificationController::class, 'markAllAsRead'])->name('owner.notifications.read-all');
-        Route::post('/notifications/{id}/read', [OwnerNotificationController::class, 'markAsRead'])->name('owner.notifications.read');
-        Route::delete('/notifications/{id}', [OwnerNotificationController::class, 'destroy'])->name('owner.notifications.destroy');
+        Route::post('/notifications/{id}/read', [OwnerNotificationController::class, 'markAsRead'])->whereUuid('id')->name('owner.notifications.read');
+        Route::delete('/notifications/{id}', [OwnerNotificationController::class, 'destroy'])->whereUuid('id')->name('owner.notifications.destroy');
         // BQ-145 (owner-portal.md §8.17): Bantuan for every role, behind its module until released (ADR-0021).
         Route::get('/help', [OwnerHelpController::class, 'index'])->middleware('module:help')->name('owner.help');
         Route::patch('/settings/booking-policy', [OwnerBookingPolicyController::class, 'update'])->name('owner.settings.booking-policy');
@@ -149,9 +155,9 @@ Route::prefix('owner')
         Route::prefix('settings/team')->middleware('module:team')->group(function () {
             Route::get('/', [OwnerTeamController::class, 'index'])->name('owner.team.index');
             Route::post('/invitations', [OwnerTeamController::class, 'invite'])->name('owner.team.invite');
-            Route::delete('/invitations/{invitationId}', [OwnerTeamController::class, 'revokeInvitation'])->whereNumber('invitationId')->name('owner.team.invitation-revoke');
-            Route::patch('/members/{memberId}', [OwnerTeamController::class, 'change'])->whereNumber('memberId')->name('owner.team.change');
-            Route::delete('/members/{memberId}', [OwnerTeamController::class, 'revoke'])->whereNumber('memberId')->name('owner.team.revoke');
+            Route::delete('/invitations/{invitationId}', [OwnerTeamController::class, 'revokeInvitation'])->name('owner.team.invitation-revoke');
+            Route::patch('/members/{memberId}', [OwnerTeamController::class, 'change'])->name('owner.team.change');
+            Route::delete('/members/{memberId}', [OwnerTeamController::class, 'revoke'])->name('owner.team.revoke');
         });
         Route::post('/profile/complete', [OwnerSettingController::class, 'storeProfile'])->name('owner.profile.complete');
         Route::post('/settings/profile', [OwnerSettingController::class, 'updateBusinessProfile'])->name('owner.settings.profile');
@@ -175,7 +181,7 @@ Route::prefix('owner')
             Route::get('/schedule', [OwnerScheduleController::class, 'index'])->name('owner.schedule');
             Route::post('/schedule/bulk-slots', [OwnerScheduleController::class, 'bulkStore'])->name('owner.schedule.bulk-store');
             Route::post('/schedule/selected-slots', [OwnerScheduleController::class, 'changeSelectedSlots'])->name('owner.schedule.slots.bulk');
-            Route::patch('/schedule/slots/{slot}', [OwnerScheduleController::class, 'updateSlot'])->whereNumber('slot')->name('owner.schedule.slots.update');
+            Route::patch('/schedule/slots/{slot}', [OwnerScheduleController::class, 'updateSlot'])->name('owner.schedule.slots.update');
             Route::delete('/schedule/slots/{slot}', [OwnerScheduleController::class, 'destroy'])->name('owner.schedule.slots.destroy');
             Route::post('/schedule/default-pricing', [OwnerScheduleController::class, 'updateDefaultPricing'])->name('owner.schedule.default-pricing');
             Route::post('/schedule/availability', [OwnerScheduleController::class, 'updateAvailability'])->name('owner.schedule.availability');
@@ -191,11 +197,11 @@ Route::prefix('owner')
             Route::get('/schedule/price-simulator', [OwnerPriceRuleController::class, 'simulate'])->name('owner.schedule.price-simulator');
             Route::post('/schedule/apply-base-price', [OwnerPriceRuleController::class, 'applyBasePrice'])->name('owner.schedule.apply-base-price');
             Route::get('/bookings/export', [OwnerBookingController::class, 'export'])->name('owner.bookings.export');
-            Route::get('/bookings/{booking}/panel', [OwnerBookingController::class, 'panel'])->whereNumber('booking')->name('owner.bookings.panel');
+            Route::get('/bookings/{booking}/panel', [OwnerBookingController::class, 'panel'])->name('owner.bookings.panel');
             Route::get('/bookings', [OwnerBookingController::class, 'index'])->name('owner.bookings');
             Route::post('/bookings/{booking}/cancellation-requests', [BookingCancellationController::class, 'store'])->name('owner.bookings.cancellation-requests.store');
-            Route::patch('/bookings/cancellation-requests/{cancellationId}', [BookingCancellationController::class, 'decide'])->whereNumber('cancellationId')->name('owner.bookings.cancellation-requests.decide');
-            Route::patch('/refunds/requests/{refundRequestId}', [OwnerRefundController::class, 'decide'])->whereNumber('refundRequestId')->name('owner.refunds.decide');
+            Route::patch('/bookings/cancellation-requests/{cancellationId}', [BookingCancellationController::class, 'decide'])->name('owner.bookings.cancellation-requests.decide');
+            Route::patch('/refunds/requests/{refundRequestId}', [OwnerRefundController::class, 'decide'])->name('owner.refunds.decide');
             Route::patch('/bookings/{booking}/status', [OwnerBookingController::class, 'updateStatus'])->name('owner.bookings.status');
             Route::post('/bookings/complete', [OwnerBookingController::class, 'completeMany'])->name('owner.bookings.complete-many');
             Route::post('/bookings/walkin', [OwnerBookingController::class, 'walkinStore'])->name('owner.bookings.walkin');
@@ -271,7 +277,7 @@ Route::prefix('owner')
                 Route::get('/booking-page/qr', [OwnerBookingPageController::class, 'qr'])->name('owner.booking-page.qr');
                 Route::get('/booking-page/poster', [OwnerBookingPageController::class, 'poster'])->name('owner.booking-page.poster');
                 Route::post('/booking-page/media', [OwnerBookingPageController::class, 'storeMedia'])->name('owner.booking-page.media.store');
-                Route::delete('/booking-page/media/{asset}', [OwnerBookingPageController::class, 'destroyMedia'])->whereNumber('asset')->name('owner.booking-page.media.destroy');
+                Route::delete('/booking-page/media/{asset}', [OwnerBookingPageController::class, 'destroyMedia'])->name('owner.booking-page.media.destroy');
                 Route::get('/settings/appearance', [OwnerBookingPageController::class, 'legacyAppearance'])->name('owner.settings.appearance');
                 Route::get('/settings/assets', [OwnerBookingPageController::class, 'legacyAssets'])->name('owner.settings.assets');
                 // BQ-154: landing page and own domain are Pro (AC-HBK-03); the former builder redirects here.
@@ -291,15 +297,15 @@ Route::prefix('owner')
             Route::get('/settings/payments', [OwnerBalanceController::class, 'legacyPaymentSettings'])->name('owner.payments.legacy-settings');
             Route::get('/settings/payment-setting', [OwnerBalanceController::class, 'legacyPaymentSettings'])->name('owner.payments.legacy-setting');
             Route::permanentRedirect('/staff-resources', '/owner/settings?tab=tim')->name('owner.settings.staff-resources');
-            Route::get('/payouts/{payout}/proof', [OwnerBalanceController::class, 'proof'])->whereNumber('payout')->middleware('module:balance')->name('owner.payouts.proof');
+            Route::get('/payouts/{payout}/proof', [OwnerBalanceController::class, 'proof'])->middleware('module:balance')->name('owner.payouts.proof');
             Route::prefix('payout-accounts')->middleware('module:balance')->group(function () {
                 // BQ-127: the strict limit guards account changes only; switching the primary account has its own.
                 Route::middleware(['throttle:3,10,payout-account-changes', 'throttle:current-password'])->group(function () {
                     Route::post('/', [OwnerPayoutAccountController::class, 'store'])->name('owner.payout-accounts.store');
-                    Route::put('/{account}', [OwnerPayoutAccountController::class, 'update'])->whereNumber('account')->name('owner.payout-accounts.update');
-                    Route::delete('/{account}', [OwnerPayoutAccountController::class, 'destroy'])->whereNumber('account')->name('owner.payout-accounts.destroy');
+                    Route::put('/{account}', [OwnerPayoutAccountController::class, 'update'])->name('owner.payout-accounts.update');
+                    Route::delete('/{account}', [OwnerPayoutAccountController::class, 'destroy'])->name('owner.payout-accounts.destroy');
                 });
-                Route::post('/{account}/default', [OwnerPayoutAccountController::class, 'makeDefault'])->whereNumber('account')->middleware('throttle:20,10,payout-account-default')->name('owner.payout-accounts.default');
+                Route::post('/{account}/default', [OwnerPayoutAccountController::class, 'makeDefault'])->middleware('throttle:20,10,payout-account-default')->name('owner.payout-accounts.default');
             });
             Route::prefix('/settings/integrations')->middleware(['module:integrations', 'subscription:integrations'])->name('owner.settings.integrations')->group(function () {
                 Route::get('/', [OwnerIntegrationController::class, 'index']);
@@ -365,10 +371,10 @@ Route::prefix('admin')
         Route::post('/refunds/{refund}/transfer', [AdminRefundController::class, 'transferDetails'])->name('admin.refunds.transfer');
         Route::patch('/refunds/{refund}', [AdminRefundController::class, 'update'])->name('admin.refunds.update');
         Route::get('/payouts', [AdminPayoutController::class, 'index'])->name('admin.payouts');
-        Route::post('/payouts/{payout}/approve', [AdminPayoutController::class, 'approve'])->whereNumber('payout')->name('admin.payouts.approve');
-        Route::post('/payouts/{payout}/complete', [AdminPayoutController::class, 'complete'])->whereNumber('payout')->name('admin.payouts.complete');
-        Route::post('/payouts/{payout}/reject', [AdminPayoutController::class, 'reject'])->whereNumber('payout')->name('admin.payouts.reject');
-        Route::post('/payouts/{payout}/fail', [AdminPayoutController::class, 'fail'])->whereNumber('payout')->name('admin.payouts.fail');
+        Route::post('/payouts/{payout}/approve', [AdminPayoutController::class, 'approve'])->name('admin.payouts.approve');
+        Route::post('/payouts/{payout}/complete', [AdminPayoutController::class, 'complete'])->name('admin.payouts.complete');
+        Route::post('/payouts/{payout}/reject', [AdminPayoutController::class, 'reject'])->name('admin.payouts.reject');
+        Route::post('/payouts/{payout}/fail', [AdminPayoutController::class, 'fail'])->name('admin.payouts.fail');
     });
 
 // Shared booking sub-routes (no root GET /) — used by both custom-domain and slug groups.

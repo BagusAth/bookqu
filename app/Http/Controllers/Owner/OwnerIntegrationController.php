@@ -42,7 +42,8 @@ final class OwnerIntegrationController extends Controller
     {
         try {
             $action->connect($this->tenant(), (int) $request->user()?->id, $request->session(),
-                $request->string('state')->toString(), $request->string('code')->toString());
+                is_string($request->query('state')) ? $request->query('state') : '',
+                is_string($request->query('code')) ? $request->query('code') : '');
         } catch (CalendarIntegrationFailed|LockTimeoutException) {
             return $this->connectionError();
         }

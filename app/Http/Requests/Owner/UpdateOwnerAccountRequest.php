@@ -27,7 +27,7 @@ class UpdateOwnerAccountRequest extends FormRequest
             'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($userId)],
             'nomorhp' => ['required', 'string', 'max:20'],
             'password' => ['nullable', 'string', 'confirmed', Password::defaults()],
-            'current_password' => [Rule::requiredIf(fn (): bool => $this->changesAccount()), 'nullable', 'string', 'current_password'],
+            'current_password' => ['bail', Rule::requiredIf(fn (): bool => $this->changesAccount()), 'nullable', 'string', 'current_password'],
         ];
     }
 
@@ -46,10 +46,11 @@ class UpdateOwnerAccountRequest extends FormRequest
     {
         $user = $this->user();
         $currentEmail = (string) ($user->email ?? '');
+        $text = fn (string $key): string => is_scalar($this->input($key)) ? (string) $this->input($key) : '';
 
         return $this->filled('password')
-            || (string) $this->input('namalengkap') !== (string) $user?->namalengkap
-            || (string) $this->input('nomorhp') !== (string) $user?->nomorhp
-            || strcasecmp(trim((string) $this->input('email')), trim($currentEmail)) !== 0;
+            || $text('namalengkap') !== (string) $user?->namalengkap
+            || $text('nomorhp') !== (string) $user?->nomorhp
+            || strcasecmp(trim($text('email')), trim($currentEmail)) !== 0;
     }
 }

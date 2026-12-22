@@ -30,8 +30,8 @@ class StoreAdditionalItemRequest extends FormRequest
         return [
             'name' => 'required|string|max:150',
             'description' => 'nullable|string|max:500',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'nullable|integer|min:0',
+            'price' => 'required|numeric|min:0|max:100000000',
+            'stock' => 'nullable|integer|min:0|max:1000000',
             'is_active' => 'nullable|boolean',
             'service_ids' => 'nullable|array',
             'service_ids.*' => ['integer', Rule::exists('services', 'id')->where('idtenant', $this->tenant()->id)],
