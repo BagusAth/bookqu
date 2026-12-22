@@ -6,7 +6,7 @@ namespace App\Actions\Schedule;
 
 use App\Models\OwnerBlockedDate;
 use App\Models\Tenant;
-use App\Services\Schedule\ScheduleAvailabilityCache;
+use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 

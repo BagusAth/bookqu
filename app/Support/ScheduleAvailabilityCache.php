@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Schedule;
+namespace App\Support;
 
 use App\Models\Service;
-use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
