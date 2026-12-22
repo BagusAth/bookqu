@@ -91,6 +91,12 @@
                         <dd class="sf-num text-right font-semibold">{{ $sessionRanges[$booking->id]->start->locale('id')->translatedFormat('D, d M Y') }} · {{ $sessionRanges[$booking->id]->displayLabel() }} WIB</dd>
                     </div>
                 @endforeach
+                @if ($firstBooking?->staff)
+                    <div class="flex justify-between gap-3">
+                        <dt class="text-sf-muted">Staf</dt>
+                        <dd class="text-right font-semibold">{{ $firstBooking->staff->name }}</dd>
+                    </div>
+                @endif
                 @if ($firstBooking?->namapelanggan)
                     <div class="flex justify-between gap-3">
                         <dt class="text-sf-muted">Pemesan</dt>

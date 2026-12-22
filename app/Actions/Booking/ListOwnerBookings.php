@@ -48,6 +48,7 @@ final class ListOwnerBookings
         $keyword = trim((string) ($filters['katakunci'] ?? ''));
         $query = Booking::query()->with([
             'layanan' => fn (BelongsTo $service) => $service->where('services.idtenant', $tenant?->id),
+            'staff' => fn (BelongsTo $staff) => $staff->where('staff.idtenant', $tenant?->id),
             'payment' => fn (BelongsTo $payment) => $payment->where('payments.idtenant', $tenant?->id),
         ]);
         if ($tenant === null) {

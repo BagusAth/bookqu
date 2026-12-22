@@ -47,7 +47,7 @@ final class GetCustomerEmailData
      */
     private function build(Collection $bookings, Booking $booking, ?string $manageUrl, ?Payment $groupPayment): array
     {
-        $bookings->loadMissing(['tenant', 'layanan', 'payment', 'refund', 'schedule']);
+        $bookings->loadMissing(['tenant', 'layanan', 'staff', 'payment', 'refund', 'schedule']);
         $tenant = $booking->tenant;
         if (! $tenant instanceof Tenant) {
             throw new LogicException('Customer email requires its business.');
@@ -61,6 +61,7 @@ final class GetCustomerEmailData
 
                 return [
                     'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
+                    'staff' => $row->staff?->name,
                     'date' => $range->start->locale('id')->translatedFormat('l, d M Y'),
                     'time' => $range->displayLabel().' WIB',
                 ];

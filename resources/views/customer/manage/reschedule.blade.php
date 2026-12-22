@@ -99,7 +99,8 @@
             </section>
 
             {{-- Desktop: From → To summary. --}}
-            <x-customer.summary-panel class="relative hidden lg:-mt-12 lg:block" eyebrow="Perubahan jadwal" :title="$booking->layanan?->namalayanan ?? 'Reservasi'">
+            <x-customer.summary-panel class="relative hidden lg:-mt-12 lg:block" eyebrow="Perubahan jadwal" :title="$booking->layanan?->namalayanan ?? 'Reservasi'"
+                :rows="$booking->staff ? ['Staf' => $booking->staff->name] : []">
                 <div class="flex justify-between gap-4">
                     <dt class="text-sf-muted">Dari</dt>
                     <dd class="sf-num text-right font-bold">{{ $currentLabel }}<br>{{ $timeRange->displayLabel() }} WIB</dd>

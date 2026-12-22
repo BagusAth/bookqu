@@ -34,6 +34,8 @@ class StoreWalkInBookingRequest extends FormRequest
     {
         return [
             'idschedule' => ['required', 'integer', Rule::exists('schedules', 'id')->where('idtenant', app(TenantContext::class)->getTenantId())],
+            // Whether this person does the service and is free is decided by the claim (D-032 point 9)
+            'idstaff' => ['nullable', 'integer', Rule::exists('staff', 'id')->where('idtenant', app(TenantContext::class)->getTenantId())],
             'namapelanggan' => ['required', 'string', 'max:150'],
             'nomorhp' => ['required', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:100'],

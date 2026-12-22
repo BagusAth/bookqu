@@ -9,6 +9,7 @@ use App\Actions\Schedule\PriceSlots;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
+use App\Domain\Booking\StaffRoster;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Schedule\AvailabilityRules;
 use App\Domain\Subscription\EntitlementRules;
@@ -91,7 +92,7 @@ final class GetOwnerCalendarData
             ->when($serviceId !== null, fn ($query) => $query->where('idlayanan', $serviceId))
             ->when($unitId !== null, fn ($query) => $query->whereHas('layanan.units', fn ($unitsQuery) => $unitsQuery->whereKey($unitId)))
             ->when($status !== '', fn ($query) => $query->where('status', $status))
-            ->with('layanan')->orderBy('jam')->get();
+            ->with(['layanan', 'staff'])->orderBy('jam')->get();
 
         $addOns = $canWalkIn ? app(GetBookingAddOnOptions::class)->execute($tenant, $schedules->pluck('idlayanan')->unique()->values()->all()) : [];
         $prices = app(PriceSlots::class)->execute($tenant, $schedules);
@@ -100,6 +101,7 @@ final class GetOwnerCalendarData
             || $status === BookingState::STATUS_CANCELLED;
         $bySlot = $bookings->whereNotNull('idschedule')->filter($fillsSlot)->groupBy('idschedule');
         $busyUnits = [];
+        $rosters = [];
         $eligible = [];
         $days = [];
         for ($day = $start->startOfDay(); $day->lte($end); $day = $day->addDay()) {
@@ -121,9 +123,10 @@ final class GetOwnerCalendarData
             if (! $closed && ! $past && $seats < $capacity && $service instanceof Service) {
                 $eligible[$service->id] ??= $service->is_active && $service->hasActiveFulfillment();
                 $busyUnits[$service->id] ??= BookingRules::unitBusyRanges((int) $tenant->id, (int) $service->id, ...$bounds);
+                $rosters[$service->id] ??= StaffRoster::forService((int) $tenant->id, (int) $service->id, ...$bounds);
                 $available = $eligible[$service->id] && ! BookingRules::slotHitsBusyUnit(
                     $busyUnits[$service->id], (int) $slot->id, $key, (string) $slot->jam_mulai, (string) $slot->jam_selesai,
-                );
+                ) && $rosters[$service->id]->canServe($key, (string) $slot->jam_mulai, (string) $slot->jam_selesai);
             }
             $slotBookings = $bySlot->get($slot->id, collect());
             if (($status === 'available' && ! $available) || ($status === 'blocked' && ! $closed)
@@ -207,7 +210,7 @@ final class GetOwnerCalendarData
             'filters', 'services', 'units', 'statuses', 'unitMode', 'canViewUnits', 'days', 'dayGrid', 'hasEntries', 'scheduleUrl');
     }
 
-    /** @return array{url: string, customer: string, service: string, status: string, time: string} */
+    /** @return array{url: string, customer: string, service: string, staff: ?string, status: string, time: string} */
     private function bookingCard(Booking $booking): array
     {
         $service = $booking->layanan;
@@ -216,6 +219,7 @@ final class GetOwnerCalendarData
             'url' => route('owner.bookings.panel', $booking->id),
             'customer' => $booking->namapelanggan,
             'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
+            'staff' => $booking->staff?->name,
             'status' => $booking->status,
             'time' => substr((string) $booking->jam, 0, 5),
         ];
