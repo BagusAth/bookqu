@@ -46,7 +46,11 @@ Artisan::command('domains:check', function (CheckCustomDomain $checkCustomDomain
     Tenant::query()->whereNotNull('custom_domain')->select(['id', 'custom_domain', 'custom_domain_verified_at', 'custom_domain_token'])
         ->chunkById(100, function ($tenants) use ($checkCustomDomain): void {
             foreach ($tenants as $tenant) {
-                $checkCustomDomain->execute($tenant);
+                try {
+                    $checkCustomDomain->execute($tenant);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
             }
         });
 })->purpose('Check where every custom domain points');
