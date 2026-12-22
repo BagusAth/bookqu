@@ -192,7 +192,7 @@ class OwnerPayoutFlowTest extends TestCase
         $response = $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']));
         $response->assertOk();
         $response->assertSee('name="request_key"', false);
-        $response->assertSee('Pengajuan pencairan belum terkonfirmasi');
+        $response->assertSee('Permintaan yang sama tidak menjadi dua pencairan');
         $response->assertSee('submitPayout($refs.payoutForm)', false);
         $response->assertSee(':disabled="payoutSubmitting"', false);
         $response->assertSee('Memproses…');

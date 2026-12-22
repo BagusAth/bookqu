@@ -81,12 +81,11 @@ class PembayaranPageTest extends TestCase
         return $user;
     }
 
-    public function test_the_page_has_its_five_tabs_and_the_old_balance_url_redirects(): void
+    public function test_the_page_has_its_four_tabs_and_the_old_balance_url_redirects(): void
     {
         $this->actingAs($this->owner)->get(route('owner.payments'))
             ->assertOk()
             ->assertSee('role="tablist"', false)
-            ->assertSee('Ringkasan')
             ->assertSee('Transaksi')
             ->assertSee('Saldo &amp; pencairan', false)
             ->assertSee('Rekening')
@@ -196,7 +195,7 @@ class PembayaranPageTest extends TestCase
         }
     }
 
-    public function test_ringkasan_shows_balance_figures_payment_counts_and_latest_transactions(): void
+    public function test_the_first_tab_shows_the_balance_payment_counts_and_the_customer_behind_each_movement(): void
     {
         $this->paidBooking(150000, 'Rani', 'BKQ-SUM1');
         Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'pending', 'jumlah' => 10000]);
@@ -207,10 +206,9 @@ class PembayaranPageTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->owner)->get(route('owner.payments'))->assertOk()
-            ->assertSee('saldo tersedia')
-            ->assertSee('sedang diproses')
-            ->assertSee('sudah dicairkan')
-            ->assertSee('Rp40.000')
+            ->assertSee('Bisa dicairkan sekarang')
+            ->assertSee('Rp40.000 sudah ditransfer')
+            ->assertSee('Rani')
             ->assertSee('BKQ-SUM1');
         $this->assertSame(['sukses' => 1, 'pending' => 1, 'gagal' => 1, 'refund' => 0], $response->viewData('summary')['counts']);
     }

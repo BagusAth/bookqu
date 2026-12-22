@@ -566,13 +566,39 @@
         const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const jsonHeaders = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 
-        // BQ-137 (BQ-100 finding 3): the customer note editor in the customer panel. One save at a
-        // time; the result is reported with a toast and the panel keeps the saved text.
-        window.Alpine.data('ownerPayoutSubmission', () => ({
+        // Asking for a payout in three steps (amount, account, check). The server decides; this only explains
+        // early why an amount is refused, and sends the same request key again after a lost connection.
+        window.Alpine.data('ownerPayout', (start) => ({
+            ...start,
             payoutErrors: {},
             payoutUnconfirmed: false,
             payoutSubmitting: false,
             payoutPayload: null,
+
+            get heading() {
+                if (this.payoutUnconfirmed) return 'Kami belum yakin pengajuannya masuk';
+                return ['Berapa yang dicairkan?', 'Ke rekening mana?', 'Sudah benar?'][this.step - 1];
+            },
+            get target() {
+                return this.accounts.find((account) => String(account.id) === String(this.accountId));
+            },
+            formatted(value) {
+                return new Intl.NumberFormat('id-ID').format(Number(value) || 0);
+            },
+            typeAmount(input) {
+                this.amount = input.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12);
+                input.value = this.amount === '' ? '' : this.formatted(this.amount);
+            },
+            // Why "Lanjut" is off (T-32); empty when the amount can be requested.
+            amountProblem() {
+                const amount = Number(this.amount);
+                if (String(this.amount).trim() === '') return 'Isi jumlah yang ingin dicairkan.';
+                if (!Number.isInteger(amount)) return 'Isi jumlah tanpa sen.';
+                if (this.max < this.min) return 'Saldo belum mencapai minimal pencairan Rp' + this.formatted(this.min) + '.';
+                if (amount < this.min) return 'Minimal pencairan Rp' + this.formatted(this.min) + '.';
+                if (amount > this.max) return 'Paling banyak Rp' + this.formatted(this.max) + ' untuk pengajuan ini.';
+                return '';
+            },
 
             async submitPayout(form) {
                 if (this.payoutSubmitting) return;
@@ -610,12 +636,14 @@
                     this.payoutSubmitting = false;
                     if (this.payoutUnconfirmed) {
                         this.step = 3;
-                        this.$nextTick(() => this.$refs.payoutRetry?.focus());
+                        setTimeout(() => document.getElementById('payout-retry')?.focus(), 60);
                     }
                 }
             },
         }));
 
+        // The customer note editor in the customer panel. One save at a time; the result is reported with a
+        // toast and the panel keeps the saved text.
         window.Alpine.data('ownerCustomerNote', (customer) => ({
             text: customer.note || '',
             saving: false,

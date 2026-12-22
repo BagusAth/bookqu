@@ -60,7 +60,7 @@ These rules decide where anything new goes. Breaking one needs a Tech Lead decis
 | Pemasaran | Halaman Booking | `/owner/booking-page` (new) | — |
 | Pemasaran | Promo | `/owner/promos` (new; replaces `/owner/vouchers`) | — |
 | Pemasaran | Ulasan | `/owner/reviews` | unanswered reviews |
-| Keuangan | Pembayaran | `/owner/payments` (new; tabs Ringkasan, Transaksi, Saldo & Pencairan, Rekening, Pengaturan) | — |
+| Keuangan | Pembayaran | `/owner/payments` (new; tabs Saldo & pencairan, Transaksi, Rekening, Cara kerja) | — |
 | Keuangan | Laporan | `/owner/analytics` (tabs Ringkasan, Pendapatan, Okupansi, Layanan, Pelanggan) | — |
 | Lainnya | Pengaturan | `/owner/settings` (tabs Profil Bisnis, Kebijakan Booking, Notifikasi, Integrasi, Akun, Tim) | — |
 | Lainnya | Paket & Tagihan | `/owner/subscription` | trial days left |
@@ -601,24 +601,21 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 
 - **Question:** "How do I receive money, how much is mine, and when can I withdraw it?"
 - **Path:** `/owner/payments`. `/owner/settings/balance` redirects to the Saldo & Pencairan tab. **Access:** Pemilik only. **Plan:** all, also when the subscription has ended (D-002).
-- **Tab Ringkasan:**
-  - available balance, in process, total withdrawn;
-  - successful, waiting, failed and refunded payments;
-  - latest transactions.
 - **Tab Transaksi:** every customer payment with order id, time, customer, service, amount paid by the customer, method, status, and refund amount if any. Below the amount: SingaPay fee, platform fee and what entered the balance.
-- **Tab Saldo & Pencairan:**
-  - **balance ledger:** every movement (booking payment in, refund out, payout out), with date, booking code and amount after fees; a payment row also names the amount paid and the fees;
+- **Tab Saldo & pencairan (first tab):**
+  - the balance that can be withdrawn, the payout on its way with its stages, the split of an online payment of Rp100.000, and successful, waiting, failed and refunded payments;
+  - **balance ledger:** every movement (booking payment in, refund out, payout out), with date, booking code and amount after fees; a booking movement names the customer and service and opens the booking; a payment row also names the amount paid and the fees;
   - **payout history:** paginated 15 per page; status as seen by the owner (Pending, Berhasil, Gagal) with stages diajukan → disetujui → ditransfer; rejection reason; transfer proof download;
-  - **request dialog:**
+  - **payout request**, open in its place on the page (no dialog):
     - steps: amount, then account, then confirmation;
     - amount: whole rupiah, at least `payouts.min_amount`, at most the available balance and the per-request cap;
     - idempotent through a request key;
-    - eligibility reasons are shown before the dialog opens.
+    - eligibility reasons are shown instead of the request.
 - **Tab Rekening (D-004):**
   - up to `payouts.max_accounts` (3) saved accounts, one of them primary;
   - add, edit and delete each require the current password; every change sends an email;
   - an account used by a payout in progress cannot be deleted.
-- **Tab Pengaturan:** explains how payments work. This tab has nothing to configure:
+- **Tab Cara kerja:** explains how payments work. This tab has nothing to configure:
   - payments are processed by BookQu (QRIS, virtual account, e-wallet);
   - SingaPay fee 0.7% and the platform fee of the plan (Rp1.000 on Basic), taken from the balance; who pays them on a refund;
   - payment deadline;

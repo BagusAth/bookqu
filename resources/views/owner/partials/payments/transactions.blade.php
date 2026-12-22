@@ -1,43 +1,66 @@
 {{--
-    Customer payments of the Pembayaran page (BQ-141, owner-portal.md §8.12 Tab Transaksi). BQ-162 (prototype K6, K7):
-    one line per payment; the status shows only when it is not a success, beside the amount; the order code stays in the booking panel.
-    The amount is what the customer paid; below it the fees and what entered the balance (BQ-181, D-032 point 8).
+    Customer payments (owner-portal.md §8.12): who, for what, how, whether it arrived, and what the customer paid. Below the
+    amount: the fees and what entered the balance (D-032 point 8). A row opens its booking.
 --}}
-@if ($rows->total() === 0)
-    <p class="px-5 py-6 text-bq-small text-bq-text-muted">{{ $emptyText }}</p>
+@php $filtering = array_filter($transactionFilters) !== []; @endphp
+
+@if ($transactions->total() === 0 && ! $filtering)
+    <x-owner.first-time scene="podcast" title="Uang pertama akan tercatat di sini" description="Pembayaran pelanggan muncul begitu ada yang memesan, termasuk yang belum jadi dibayar.">
+        <x-slot:action><x-ui.button variant="primary" :href="route('owner.booking-page')">Bagikan halaman booking</x-ui.button></x-slot:action>
+    </x-owner.first-time>
 @else
-    <x-ui.table class="rounded-none border-0" :columns="['Waktu', 'Pelanggan', 'Layanan', 'Metode', 'Dibayar pelanggan']" widths="auto minmax(160px, 1fr) minmax(0, 1.5fr) auto auto" label="Transaksi pembayaran">
-        @foreach ($rows as $row)
-            @php $success = $row['status']['tone'] === 'success'; @endphp
-            <div role="row" @class(['bq-table-row', 'text-bq-text-muted' => $row['status']['tone'] === 'danger'])>
-                <div role="cell" class="bq-table-cell whitespace-nowrap">
-                    <span class="bq-num">{{ $row['time'] }}</span>
-                    <span class="sr-only">{{ $row['orderId'] }}</span>
-                </div>
-                <div role="cell" class="bq-table-cell bq-table-main min-w-0">
-                    <span class="block truncate font-semibold text-bq-ink" title="{{ $row['customer'] }}">{{ $row['customer'] }}</span>
-                    <span class="bq-table-caption block truncate text-bq-small text-bq-text-muted md:hidden">{{ $success ? '' : $row['status']['label'].' · ' }}{{ $row['time'] }} · {{ $row['method'] }}</span>
-                </div>
-                <div role="cell" class="bq-table-cell min-w-0 truncate" title="{{ $row['service'] }}">
-                    @if ($row['bookingPanel'])
-                        <a href="{{ $row['bookingHref'] }}" x-data class="text-bq-ink hover:text-bq-primary" title="{{ $row['bookingCode'] }} · {{ $row['service'] }}"
-                            @click.prevent="$dispatch('open-booking-panel', { url: @js($row['bookingPanel']), trigger: $el })">{{ $row['service'] }}</a>
-                    @else
-                        {{ $row['service'] }}
-                    @endif
-                </div>
-                <div role="cell" class="bq-table-cell whitespace-nowrap">{{ $row['method'] }}</div>
-                <div role="cell" class="bq-table-cell bq-table-end">
-                    <span class="flex items-center justify-end gap-2 whitespace-nowrap">
-                        @unless ($success)<x-ui.badge :tone="$row['status']['tone'] === 'danger' ? 'danger' : ($row['status']['tone'] === 'warning' ? 'warning' : 'neutral')">{{ $row['status']['label'] }}</x-ui.badge>@endunless
-                        <span class="bq-num">{{ $row['amount'] }}</span>
-                    </span>
-                    @foreach ($row['balance'] as $line)
-                        <span class="block text-right text-bq-small text-bq-text-muted">{{ $line['label'] }} <span class="bq-num">{{ $line['amount'] }}</span></span>
-                    @endforeach
-                    @if ($row['refund'])<span class="block text-right text-bq-small text-bq-danger">{{ $row['refund'] }}</span>@endif
-                </div>
-            </div>
-        @endforeach
-    </x-ui.table>
+    <form method="GET" action="{{ route('owner.payments') }}" class="bq-filter bq-filter-plain" x-data>
+        <input type="hidden" name="tab" value="transaksi">
+        <div class="w-full md:max-w-80"><x-ui.search name="search" maxlength="100" :value="$transactionFilters['search']" label="Cari nama atau nomor order" wide /></div>
+        <select name="status" aria-label="Status pembayaran" class="bq-input max-md:flex-1" x-on:change="$el.form.requestSubmit()">
+            <option value="">Semua status</option>
+            @foreach ($transactionStatuses as $value => $label)<option value="{{ $value }}" @selected($transactionFilters['status'] === $value)>{{ $label }}</option>@endforeach
+        </select>
+        <div class="flex min-w-0 items-center gap-2 max-md:w-full">
+            @foreach (['from' => 'Dari tanggal', 'to' => 'Sampai tanggal'] as $key => $label)
+                @if ($key === 'to')<span class="text-bq-text-muted">sampai</span>@endif
+                <input type="date" name="{{ $key }}" aria-label="{{ $label }}" value="{{ $transactionFilters[$key] }}" class="bq-input min-w-0 max-md:flex-1" x-on:change="$el.form.requestSubmit()">
+            @endforeach
+        </div>
+        <noscript><button class="bq-btn bq-btn-secondary">Cari</button></noscript>
+        @if ($filtering)<a href="{{ route('owner.payments', ['tab' => 'transaksi']) }}" class="bq-btn bq-btn-ghost">Hapus filter</a>@endif
+    </form>
+
+    @if ($transactions->total() === 0)
+        <x-ui.empty title="Tidak ada transaksi yang cocok" description="Coba nama lain, atau hapus filternya." />
+    @else
+        <section class="bq-rows" aria-label="Transaksi pembayaran">
+            <ul>
+                @foreach ($transactions as $row)
+                    @php $tone = $row['status']['tone'] === 'danger' ? 'neutral' : $row['status']['tone']; @endphp
+                    <li @class(['relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3.5 py-3 not-first:border-t not-first:border-bq-border sm:gap-x-4 sm:px-5 @3xl/page:grid-cols-[4.5rem_auto_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_11rem]', 'hover:bg-bq-background' => $row['bookingPanel']])>
+                        <span class="hidden @3xl/page:block"><b class="bq-num block text-bq-ink">{{ $row['clock'] }}</b><span class="block text-bq-small text-bq-text-muted">{{ $row['day'] }}</span></span>
+                        <x-ui.service-image :src="$row['picture']" :name="$row['service']" class="size-11 rounded-bq-control max-@3xl/page:row-span-2 max-@3xl/page:self-start" />
+                        <span class="min-w-0">
+                            @if ($row['bookingPanel'])
+                                <a href="{{ $row['bookingHref'] }}" x-data class="block truncate font-semibold text-bq-ink after:absolute after:inset-0" title="{{ $row['customer'] }}, {{ $row['bookingCode'] }}"
+                                    x-on:click.prevent="$dispatch('open-booking-panel', { url: @js($row['bookingPanel']), trigger: $el })">{{ $row['customer'] }}</a>
+                            @else
+                                <b class="block truncate text-bq-ink">{{ $row['customer'] }}</b>
+                            @endif
+                            <span class="block truncate text-bq-small text-bq-text-muted" title="{{ $row['service'] }}">{{ $row['service'] }}</span>
+                            <span class="sr-only">{{ $row['orderId'] }}</span>
+                        </span>
+                        <span class="hidden truncate text-bq-text-muted @3xl/page:block" title="{{ $row['method'] }}">{{ $row['method'] === '-' ? 'Belum dipilih' : $row['method'] }}</span>
+                        <x-ui.status-dot :$tone class="hidden! @3xl/page:inline-flex!">{{ $row['status']['label'] }}</x-ui.status-dot>
+                        <span class="text-right">
+                            <span class="sr-only">Dibayar pelanggan</span>
+                            <b @class(['bq-num block text-bq-form', 'text-bq-ink' => $row['status']['tone'] === 'success', 'text-bq-text-muted' => $row['status']['tone'] !== 'success'])>{{ $row['amount'] }}</b>
+                            @if ($row['refund'])<span class="block text-bq-small font-medium text-bq-danger">{{ $row['refund'] }}</span>@endif
+                            @foreach ($row['balance'] as $line)
+                                <span @class(['text-bq-small text-bq-text-muted', 'block' => $loop->last, 'hidden @3xl/page:block' => ! $loop->last])>{{ $line['label'] }} <span class="bq-num">{{ $line['amount'] }}</span></span>
+                            @endforeach
+                        </span>
+                        <span class="col-span-2 col-start-2 flex flex-wrap items-center gap-x-3 text-bq-small text-bq-text-muted @3xl/page:hidden"><x-ui.status-dot :$tone>{{ $row['status']['label'] }}</x-ui.status-dot><span>{{ $row['day'] }} <span class="bq-num">{{ $row['clock'] }}</span></span></span>
+                    </li>
+                @endforeach
+            </ul>
+            <x-ui.pager :paginator="$transactions" noun="transaksi" />
+        </section>
+    @endif
 @endif
