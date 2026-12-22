@@ -82,6 +82,22 @@ final class GetReportRevenue
         ];
     }
 
+    /** @return array<int, float> net revenue per staff id (the slots of one checkout share a person); 0 is the money without one */
+    public function netPerStaff(int $tenantId, ReportPeriod $period): array
+    {
+        [$payments, $refunds] = $this->revenueRows($tenantId, $period);
+        $staff = DB::table('bookings')->select('idpayment')->selectRaw('MIN(idstaff) AS idstaff')
+            ->where('idtenant', $tenantId)->whereNotNull('idpayment')->groupBy('idpayment');
+        $payments->leftJoinSub($staff, 'payment_staff', 'payment_staff.idpayment', '=', 'payments.id')
+            ->selectRaw('COALESCE(payment_staff.idstaff, 0) AS staff_id, payments.jumlah AS amount');
+        $refunds->leftJoinSub(clone $staff, 'payment_staff', 'payment_staff.idpayment', '=', 'payments.id')
+            ->selectRaw('COALESCE(payment_staff.idstaff, 0) AS staff_id, -refunds.jumlah AS amount');
+
+        return DB::query()->fromSub($payments->unionAll($refunds), 'money')
+            ->selectRaw('staff_id, SUM(amount) AS total')->groupBy('staff_id')->pluck('total', 'staff_id')
+            ->map(fn (mixed $total): float => round((float) $total, 2))->all();
+    }
+
     /**
      * Only the totals of a period, for the comparison with another period.
      *

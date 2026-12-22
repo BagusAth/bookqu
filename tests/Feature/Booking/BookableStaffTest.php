@@ -159,6 +159,18 @@ class BookableStaffTest extends TestCase
         $this->assertTrue($this->booking($slot, $budi)->exists);
     }
 
+    public function test_the_database_guard_covers_every_status_that_holds_a_person(): void
+    {
+        $service = $this->service(2);
+        $budi = $this->staff('Budi', [], $service);
+        foreach (['pending', 'paid', 'completed', 'no_show', 'cancelled'] as $hour => $status) {
+            $slot = $this->slot($service, sprintf('%02d:00', 10 + $hour));
+            $this->booking($slot, $budi, $status);
+
+            $this->assertSame($status === 'cancelled' ? null : $budi->id, Booking::where('idschedule', $slot->id)->value('active_idstaff'));
+        }
+    }
+
     public function test_anyone_assigns_the_free_person_with_the_fewest_bookings_that_day(): void
     {
         $service = $this->service(2);
