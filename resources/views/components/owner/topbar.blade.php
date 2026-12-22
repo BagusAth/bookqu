@@ -50,7 +50,7 @@
             >
                 <p x-show="loading" class="px-3 py-2 text-sm text-bq-text-muted" role="status">Mencari…</p>
                 <p x-show="!loading && failed" class="px-3 py-2 text-sm text-bq-danger" role="alert">Pencarian gagal. Coba lagi.</p>
-                <p x-show="!loading && !failed && results.bookings.length === 0 && results.customers.length === 0" class="px-3 py-2 text-sm text-bq-text-muted">Tidak ada yang cocok.</p>
+                <p x-show="!loading && !failed && results.bookings.length === 0 && results.customers.length === 0" class="px-3 py-2 text-sm text-bq-text-muted">Tidak ada yang cocok. Coba nama, nomor telepon atau kode booking.</p>
 
                 <template x-if="results.bookings.length">
                     <div role="group" aria-label="Booking">
@@ -58,10 +58,11 @@
                         <template x-for="(booking, index) in results.bookings" x-bind:key="booking.code">
                             <button type="button" role="option" tabindex="-1" :id="'owner-search-option-' + index"
                                 :aria-selected="activeIndex === index" :class="{ 'bg-bq-primary-light': activeIndex === index }"
-                                x-on:click="choose(booking, 'booking')" class="flex w-full items-center justify-between gap-3 rounded-bq-control px-3 py-2 text-left text-sm hover:bg-bq-surface-2">
-                                <span class="min-w-0">
-                                    <span class="block font-medium text-bq-text" x-text="booking.customer"></span>
-                                    <span class="block truncate text-bq-text-muted" :title="booking.code + ' · ' + booking.date"><span x-text="booking.code"></span> · <span x-text="booking.date"></span> <span x-text="booking.time"></span></span>
+                                x-on:click="choose(booking, 'booking')" class="flex w-full items-center gap-3 rounded-bq-control px-2 py-1.5 text-left hover:bg-bq-background">
+                                <img x-bind:src="booking.picture" alt="" class="size-10 shrink-0 rounded-[10px] bg-bq-primary-light object-cover">
+                                <span class="min-w-0 flex-1">
+                                    <span class="block font-bold text-bq-ink"><template x-for="(part, at) in marked(booking.customer)" x-bind:key="at"><span x-text="part" x-bind:class="at === 1 && 'rounded-[4px] bg-bq-accent'"></span></template></span>
+                                    <span class="block truncate text-bq-small text-bq-text-muted" :title="booking.code"><span x-text="booking.date"></span> <span x-text="booking.time"></span></span>
                                 </span>
                                 <span class="shrink-0 text-bq-small text-bq-text-muted" x-text="booking.status.label"></span>
                             </button>
@@ -75,9 +76,10 @@
                         <template x-for="(customer, index) in results.customers" x-bind:key="customer.name + customer.phone">
                             <button type="button" role="option" tabindex="-1" :id="'owner-search-option-' + (results.bookings.length + index)"
                                 :aria-selected="activeIndex === results.bookings.length + index" :class="{ 'bg-bq-primary-light': activeIndex === results.bookings.length + index }"
-                                x-on:click="choose(customer, 'customer')" class="block w-full rounded-bq-control px-3 py-2 text-left text-sm hover:bg-bq-surface-2">
-                                <span class="block font-medium text-bq-text" x-text="customer.name"></span>
-                                <span class="block text-bq-text-muted" x-text="customer.phone"></span>
+                                x-on:click="choose(customer, 'customer')" class="flex w-full items-center gap-3 rounded-bq-control px-2 py-1.5 text-left hover:bg-bq-background">
+                                <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-[10px] bg-bq-primary-light text-bq-small font-bold text-bq-primary" x-text="customer.name.split(' ').map((word) => word[0]).join('').slice(0, 2).toUpperCase()"></span>
+                                <span class="min-w-0"><span class="block font-bold text-bq-ink"><template x-for="(part, at) in marked(customer.name)" x-bind:key="at"><span x-text="part" x-bind:class="at === 1 && 'rounded-[4px] bg-bq-accent'"></span></template></span>
+                                <span class="block text-bq-small text-bq-text-muted" x-text="customer.phone"></span></span>
                             </button>
                         </template>
                     </div>
@@ -144,21 +146,26 @@
                 <span class="grid size-10 place-items-center rounded-bq-control bg-bq-primary-light text-bq-body font-bold text-bq-primary hover:bg-bq-primary-border" aria-hidden="true">{{ $shell['user']['initial'] }}</span>
                 <span class="sr-only">Menu akun</span>
             </button>
-            <div id="owner-account-menu" x-show="open" x-cloak class="absolute right-0 top-full z-50 mt-2 w-60 bq-panel p-2 shadow-bq">
-                <div class="border-b border-bq-border px-3 pb-2 pt-1">
-                    <p class="truncate text-sm font-medium text-bq-text" title="{{ $shell['user']['name'] }}">{{ $shell['user']['name'] }}</p>
-                    <p class="text-bq-small text-bq-text-muted">{{ $shell['user']['role'] }} · {{ $shell['business'] }}</p>
+            <div id="owner-account-menu" x-show="open" x-cloak class="bq-panel absolute right-0 top-full z-50 mt-2 w-66 overflow-clip shadow-bq">
+                <div class="flex items-center gap-3 bg-bq-primary-light px-4 py-3.5">
+                    <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-primary font-bold text-white">{{ $shell['user']['initial'] }}</span>
+                    <div class="min-w-0">
+                        <p class="truncate font-bold text-bq-ink" title="{{ $shell['user']['name'] }}">{{ $shell['user']['name'] }}</p>
+                        <p class="text-bq-small text-bq-text-muted">{{ $shell['user']['role'] }}, {{ $shell['business'] }}</p>
+                    </div>
                 </div>
-                @if ($shell['canManageAccount'])
-                    <a href="{{ route('owner.settings', ['tab' => 'account']) }}" class="mt-1 block rounded-bq-control px-3 py-2 text-sm text-bq-text hover:bg-bq-surface-2">Pengaturan akun</a>
-                @endif
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="flex w-full items-center gap-2 rounded-bq-control px-3 py-2 text-left text-sm text-bq-danger hover:bg-bq-danger-bg">
-                        <x-owner.icon name="logout" class="h-4 w-4" />
-                        Keluar
-                    </button>
-                </form>
+                <div class="grid p-2">
+                    @if ($shell['canManageAccount'])
+                        <a href="{{ route('owner.settings', ['tab' => 'account']) }}" class="flex min-h-11 items-center gap-3 rounded-bq-control px-3 text-bq-ink hover:bg-bq-background"><x-owner.icon name="settings" class="size-5" />Pengaturan akun</a>
+                    @endif
+                    @if ($shell['storefrontUrl'])
+                        <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="flex min-h-11 items-center gap-3 rounded-bq-control px-3 text-bq-ink hover:bg-bq-background"><x-owner.icon name="external" class="size-5" />Buka halaman booking<span class="sr-only"> (tab baru)</span></a>
+                    @endif
+                    <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-bq-border pt-1">
+                        @csrf
+                        <button type="submit" class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-bq-control px-3 text-left font-semibold text-bq-danger hover:bg-bq-danger-bg"><x-owner.icon name="logout" class="size-5" />Keluar</button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>

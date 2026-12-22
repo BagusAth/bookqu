@@ -26,6 +26,10 @@
         </x-owner.page-header>
     @endif
 
+    @if ($profileIncomplete)
+        <x-owner.profile-form />
+    @endif
+
     @if ($banner)
         <x-ui.banner :title="$banner['message']" :description="$banner['note']" :tone="$banner['tone']"
             :data-beranda-banner="$banner['kind']">
@@ -295,7 +299,4 @@
 
 </div>
 
-@if ($profileIncomplete || $errors->any() && old('_form') === 'complete-profile')
-    @include('components.owner.modal-complete-profile', ['showProfilePrompt' => false])
-@endif
 @endsection

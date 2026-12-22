@@ -6,9 +6,11 @@ namespace App\Actions\Customer;
 
 use App\Domain\Booking\BookingState;
 use App\Domain\Customer\CustomerIdentity;
+use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\CustomerBookingRoutes;
 use App\Support\Rupiah;
+use App\Support\ServiceArtwork;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -75,15 +77,19 @@ class ListCustomers
         $identifiers = collect($customers->items())->map(fn (object $customer): string => (string) $customer->identifier)->values()->all();
         $spent = $canViewRevenue ? $this->sumCustomerPayments->execute((int) $tenant->id, $identifiers) : [];
         $upcoming = $this->upcoming((int) $tenant->id, $identifiers);
+        $usual = $filter === 'dormant' ? $this->usualServices((int) $tenant->id, $identifiers) : [];
 
         $storefront = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
-        $customers->getCollection()->transform(function (object $customer) use ($spent, $upcoming, $canViewRevenue, $monthStart, $dormantBefore, $tenant, $storefront): object {
+        $customers->getCollection()->transform(function (object $customer) use ($spent, $upcoming, $usual, $canViewRevenue, $monthStart, $dormantBefore, $tenant, $storefront): object {
             $identifier = (string) $customer->identifier;
             $customer->total_bookings = (int) $customer->total_bookings;
             $customer->total_spent = $canViewRevenue ? ($spent[$identifier] ?? 0.0) : null;
             $customer->formatted_spent = $canViewRevenue ? Rupiah::format($spent[$identifier] ?? 0) : null;
             $customer->last_booking = $customer->last_visit_date ? self::shortDate((string) $customer->last_visit_date) : '—';
             $customer->upcoming_booking = $upcoming[$identifier] ?? null;
+            $customer->days_away = $customer->last_visit_date ? (int) Carbon::parse((string) $customer->last_visit_date)->startOfDay()->diffInDays(Carbon::today()) : null;
+            $customer->usual_service = ($usual[$identifier] ?? null)?->namalayanan ?? null;
+            $customer->picture = ($usual[$identifier] ?? null)?->picture_url ?? ServiceArtwork::urlFor(null, $tenant->jenisbisnis);
             $customer->panel_url = route('owner.customers.panel', ['identifier' => $identifier]);
             $customer->whatsapp_url = GetCustomerPanel::whatsAppUrl((string) $customer->phone);
             $customer->segment = match (true) {
@@ -174,6 +180,29 @@ class ListCustomers
                 [BookingState::STATUS_PENDING, BookingState::STATUS_PAID, $today],
             )
             ->groupBy('identifier');
+    }
+
+    /**
+     * The service each customer booked most often.
+     *
+     * @param  list<string>  $identifiers
+     * @return array<string, Service>
+     */
+    private function usualServices(int $tenantId, array $identifiers): array
+    {
+        if ($identifiers === []) {
+            return [];
+        }
+
+        $bookings = DB::table('bookings')->select('idlayanan')->selectRaw(CustomerIdentity::sql().' AS identifier')->where('idtenant', $tenantId);
+        $counts = DB::query()->fromSub($bookings, 'customer_bookings')
+            ->select(['identifier', 'idlayanan'])->selectRaw('COUNT(*) AS total')
+            ->whereIn('identifier', $identifiers)->groupBy('identifier', 'idlayanan')
+            ->orderByDesc('total')->orderBy('idlayanan')->get()->unique('identifier');
+        $services = Service::where('idtenant', $tenantId)->whereKey($counts->pluck('idlayanan')->all())->get()->keyBy('id');
+
+        return $counts->filter(fn (object $row): bool => $services->has($row->idlayanan))
+            ->mapWithKeys(fn (object $row): array => [(string) $row->identifier => $services->get($row->idlayanan)])->all();
     }
 
     /**

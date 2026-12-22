@@ -198,6 +198,75 @@
             },
         }));
 
+        // A form that opens in its place on the page (x-owner.inline-form).
+        window.Alpine.data('ownerInline', (id, open) => ({
+            ...dialogBehaviour(id),
+            open,
+
+            init() {
+                if (open) this.$nextTick(() => this.$refs.panel.scrollIntoView({ block: 'nearest' }));
+            },
+
+            show(trigger) {
+                this.returnTo = trigger instanceof HTMLElement ? trigger : document.activeElement;
+                this.open = true;
+                this.$nextTick(() => {
+                    this.$refs.panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    const field = this.$refs.panel.querySelector('input:not([type=hidden]):not([disabled]), select, textarea');
+                    (field || this.$refs.panel.querySelector('button'))?.focus({ preventScroll: true });
+                });
+            },
+        }));
+
+        // Calendar: one slot in the dock. The slot arrives with open-calendar-slot; saving refreshes the page's results.
+        window.Alpine.data('ownerCalendarSlot', (id) => ({
+            ...dockBehaviour(id),
+            slot: null,
+            busy: false,
+            slotErrors: {},
+
+            openSlot(event) {
+                this.slot = event.detail.slot;
+                this.slotErrors = {};
+                this.show(event.detail.trigger);
+            },
+
+            async refresh() {
+                const response = await fetch(window.location.href);
+                if (!response.ok) throw new Error();
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const results = page.querySelector('[data-calendar-results]');
+                if (!results) throw new Error();
+                document.querySelector('[data-calendar-results]').replaceWith(document.importNode(results, true));
+                return results;
+            },
+
+            async saveSlot(form, submitter) {
+                if (this.busy || !this.slot) return;
+                const current = this.slot.id;
+                this.busy = true;
+                this.slotErrors = {};
+                try {
+                    const response = await fetch(form.action, { method: 'POST', body: new FormData(form, submitter), headers: { Accept: 'application/json' } });
+                    const payload = await response.json();
+                    if (!response.ok) {
+                        this.slotErrors = payload.errors || { slot: ['Perubahan slot tidak dapat disimpan.'] };
+                        return;
+                    }
+                    const updated = (await this.refresh()).querySelector('[data-calendar-slot-id="' + current + '"]');
+                    if (this.slot?.id === current) {
+                        if (updated) this.slot = JSON.parse(updated.dataset.calendarSlot);
+                        else this.hide();
+                    }
+                    this.$dispatch('toast', { type: 'success', message: payload.message });
+                } catch {
+                    this.slotErrors = { slot: ['Status slot belum dapat diperiksa. Muat ulang Kalender.'] };
+                } finally {
+                    this.busy = false;
+                }
+            },
+        }));
+
         // Booking and customer details. `config.hash` names the record in the address, `config.url` is the
         // JSON address with __ID__ in place of the record.
         window.Alpine.data('ownerPanel', (id, config = {}) => ({
@@ -628,6 +697,12 @@
             results: { bookings: [], customers: [] },
             requestNumber: 0,
             activeIndex: -1,
+
+            // The typed words inside a result: [before, match, after].
+            marked(text) {
+                const at = text.toLowerCase().indexOf(this.query.trim().toLowerCase());
+                return at < 0 || !this.query.trim() ? [text] : [text.slice(0, at), text.slice(at, at + this.query.trim().length), text.slice(at + this.query.trim().length)];
+            },
 
             get entries() {
                 return [

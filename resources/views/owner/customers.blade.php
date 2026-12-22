@@ -2,105 +2,121 @@
 
 @section('title', 'Pelanggan')
 
+{{-- Pelanggan (owner-portal.md §8.5), Variation 4: the list with the customer beside it; people who stayed away as cards. --}}
 @php
-    $tabs = ['' => 'Semua', 'new' => 'Baru', 'regular' => 'Tetap', 'dormant' => 'Lama tidak datang'];
+    $tabs = ['' => 'Semua', 'new' => 'Baru bulan ini', 'regular' => 'Tetap', 'dormant' => 'Lama tidak datang'];
     $dormant = $filter === 'dormant';
-    $columns = ['Pelanggan', 'Booking'];
-    if ($canViewRevenue) {
-        $columns[] = 'Total dibayar';
-    }
-    $columns[] = 'Terakhir datang';
-    if (! $dormant) {
-        $columns[] = 'Berikutnya';
-    }
+    $title = match (true) {
+        $counts[''] === 0 => 'Pelanggan',
+        $dormant && $counts['dormant'] > 0 => $counts['dormant'].' pelanggan lama tidak datang',
+        default => $counts[''].' pelanggan, '.$counts['regular'].' tetap',
+    };
+    $purpose = match (true) {
+        $counts[''] === 0 => 'Terisi sendiri dari booking.',
+        $dormant => 'Tidak ada booking lebih dari 60 hari. Sapa satu per satu lewat WhatsApp Anda.',
+        default => 'Tetap berarti 3 booking atau lebih.',
+    };
 @endphp
 
 @section('content')
-<div class="mx-auto max-w-7xl space-y-5" x-data="{ greeting: null, message: '' }">
-    <x-owner.page-header title="Pelanggan" purpose="Siapa pelanggan Anda, dan bagaimana menghubungi mereka." />
+<div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4" @unless ($dormant) x-data="ownerDockList()" @else x-data @endunless>
+    <x-owner.page-header lift :title="$title" :purpose="$purpose" />
     <x-owner.tabs :tabs="$tabs" :counts="$counts" param="filter" :active="$filter ?? ''" label="Segmen pelanggan" />
 
-    @if ($dormant)
-        <p class="text-bq-text-muted">{{ $counts['dormant'] }} pelanggan belum booking lagi lebih dari 60 hari. Sapa membuka WhatsApp dengan pesan siap kirim, satu per satu.</p>
-    @endif
-
-    {{-- BQ-162: search, table and pager in one panel, as in the prototype (#/pelanggan). --}}
-    <section class="bq-panel min-w-0">
-    <form method="GET" action="{{ route('owner.customers') }}" role="search" class="bq-filter">
-        @if ($filter)
-            <input type="hidden" name="filter" value="{{ $filter }}">
-        @endif
-        <x-ui.search id="customer-search" name="search" :value="$search" label="Cari nama, telepon atau email" />
-        <label class="sr-only" for="customer-sort">Urutkan pelanggan</label>
-        <select id="customer-sort" name="sort" x-on:change="$el.form.requestSubmit()" class="bq-input ml-auto max-md:hidden">
-            @foreach ($sortOptions as $key => $option)
-                <option value="{{ $key }}" @selected($sort === $key)>{{ $option }}</option>
-            @endforeach
-        </select>
-    </form>
-
-    @if ($customers->total() === 0)
-        <x-ui.empty icon="customers" :title="$search !== '' || $filter ? 'Tidak ada pelanggan yang cocok' : 'Belum ada pelanggan'"
-            :description="$search !== '' || $filter ? 'Ubah pencarian atau filter untuk melihat pelanggan lain.' : 'Pelanggan muncul otomatis setelah booking pertama.'" />
+    @if ($counts[''] === 0)
+        <x-owner.first-time scene="podcast" title="Pelanggan tercatat otomatis" description="Pelanggan muncul otomatis setelah booking pertama. Riwayat dan total belanjanya ikut tercatat, Anda tidak perlu mengetik apa pun."
+            :hints="[['customers', 'Siapa yang sering datang', 'Dan yang sudah lama tidak'], ['whatsapp', 'Sapa dari sini', 'Pesan WhatsApp sudah disiapkan'], ['bookings', 'Catatan Anda', 'Permintaan khusus tiap orang']]">
+            <x-slot:action><x-ui.button variant="primary" icon="plus" :href="route('owner.bookings.create')">Catat booking pertama</x-ui.button></x-slot:action>
+        </x-owner.first-time>
     @else
-        <x-ui.table class="rounded-none border-0" :columns="$columns" :widths="'minmax(220px, 2fr) auto'.($canViewRevenue ? ' auto' : '').' auto'.($dormant ? '' : ' auto')" actions label="Daftar pelanggan">
-            @foreach ($customers as $customer)
-                @php
-                    $name = $customer->name ?: 'Tanpa nama';
-                    $context = $customer->total_bookings.' booking · terakhir '.$customer->last_booking;
-                    $greeting = ['name' => $name, 'last' => $customer->last_booking, 'url' => $customer->whatsapp_url, 'message' => $customer->greeting];
-                @endphp
-                <x-ui.table.row>
-                    <x-ui.table.cell phone="main">
-                        <span class="flex min-w-0 items-center gap-2">
-                            <button type="button" class="flex min-w-0 items-center gap-2 text-left font-semibold text-bq-ink hover:text-bq-primary"
-                                data-customer-panel-url="{{ $customer->panel_url }}"
-                                x-on:click="$dispatch('open-customer-panel', { url: $el.dataset.customerPanelUrl, trigger: $el })">
-                                <x-ui.avatar :name="$name" class="shrink-0 max-md:hidden" />
-                                <span class="min-w-0 truncate" title="{{ $name }}">{{ $name }}</span>
-                            </button>
-                            @if ($customer->segment && $customer->segment !== 'Tetap' && ! $dormant)
-                                <x-ui.badge :tone="$customer->segment === 'Baru' ? 'brand' : 'warning'" class="shrink-0 max-md:hidden">{{ $customer->segment }}</x-ui.badge>
-                            @endif
-                        </span>
-                        <x-slot:subtitle :title="$context"><span class="block truncate md:hidden">{{ $context }}</span></x-slot:subtitle>
-                    </x-ui.table.cell>
-                    <x-ui.table.cell align="end"><span class="bq-num">{{ $customer->total_bookings }}</span></x-ui.table.cell>
-                    @if ($canViewRevenue)
-                        <x-ui.table.cell :phone="$dormant ? null : 'end'" align="end"><span class="bq-num">{{ $customer->formatted_spent }}</span></x-ui.table.cell>
-                    @endif
-                    <x-ui.table.cell><span class="bq-num">{{ $customer->last_booking }}</span></x-ui.table.cell>
-                    @unless ($dormant)
-                        <x-ui.table.cell><span class="bq-num">{{ $customer->upcoming_booking ?? '—' }}</span></x-ui.table.cell>
-                    @endunless
-                    <x-slot:action>
-                        @if ($dormant && $customer->whatsapp_url)
-                            <x-ui.button size="sm" icon="whatsapp" data-greeting="{{ \Illuminate\Support\Js::encode($greeting) }}"
-                                x-on:click="greeting = JSON.parse($el.dataset.greeting); message = greeting.message; $dispatch('open-dialog', { id: 'customer-greeting', trigger: $el })">Sapa</x-ui.button>
-                        @elseif ($customer->whatsapp_url)
-                            <x-ui.button variant="ghost" icon="whatsapp" icon-only :href="$customer->whatsapp_url" target="_blank" rel="noopener"
-                                :aria-label="'WhatsApp '.$name" :title="'WhatsApp '.$name" />
-                        @endif
-                    </x-slot:action>
-                </x-ui.table.row>
-            @endforeach
-        </x-ui.table>
-        <x-ui.pager :paginator="$customers" noun="pelanggan" />
-    @endif
-    </section>
+        <form method="GET" action="{{ route('owner.customers') }}" role="search" class="bq-filter bq-filter-plain">
+            @if ($filter)
+                <input type="hidden" name="filter" value="{{ $filter }}">
+            @endif
+            <x-ui.search id="customer-search" name="search" :value="$search" label="Cari nama, telepon atau email" />
+            <label class="sr-only" for="customer-sort">Urutkan pelanggan</label>
+            <select id="customer-sort" name="sort" x-on:change="$el.form.requestSubmit()" class="bq-input max-md:w-full">
+                @foreach ($sortOptions as $key => $option)
+                    <option value="{{ $key }}" @selected($sort === $key)>{{ $option }}</option>
+                @endforeach
+            </select>
+        </form>
 
-    @if ($dormant)
-        <x-owner.dialog id="customer-greeting" title="Sapa pelanggan">
-            <p class="mb-4 text-bq-text-muted">Booking terakhir <span x-text="greeting?.last"></span>. Pesan dibuka di WhatsApp Anda; tidak ada yang terkirim otomatis.</p>
-            <label for="greeting-text" class="bq-label">Pesan untuk <span x-text="greeting?.name"></span></label>
-            <x-ui.textarea id="greeting-text" rows="4" x-model="message" class="mt-1" />
-            <p class="mt-1 text-bq-small text-bq-text-muted">Ubah sesuai gaya Anda.</p>
-            <x-slot:footer>
-                <x-ui.button x-on:click="hide()">Batal</x-ui.button>
-                <x-ui.button variant="primary" href="#" target="_blank" rel="noopener" icon="whatsapp"
-                    x-bind:href="greeting ? greeting.url + '?text=' + encodeURIComponent(message) : '#'">Buka WhatsApp</x-ui.button>
-            </x-slot:footer>
-        </x-owner.dialog>
+        @if ($customers->total() === 0)
+            <section class="bq-panel">
+                @if ($search !== '')
+                    <x-ui.empty icon="search" :title="'Tidak ada pelanggan bernama “'.$search.'”'" description="Periksa ejaannya, atau cari dengan nomor telepon.">
+                        <x-slot:action><x-ui.button :href="route('owner.customers', array_filter(['filter' => $filter]))">Hapus pencarian</x-ui.button></x-slot:action>
+                    </x-ui.empty>
+                @elseif ($dormant)
+                    <x-ui.empty icon="check" tone="success" title="Semua pelanggan masih datang" description="Pelanggan yang tidak booking lebih dari 60 hari akan muncul di sini." />
+                @else
+                    <x-ui.empty icon="customers" title="Belum ada pelanggan di segmen ini" :description="$filter === 'new' ? 'Pelanggan yang pertama kali booking bulan ini akan muncul di sini.' : 'Pelanggan dengan 3 booking atau lebih akan muncul di sini.'" />
+                @endif
+            </section>
+        @elseif ($dormant)
+            <ul class="grid grid-flow-row-dense grid-cols-[minmax(0,1fr)] gap-3 @2xl/page:grid-cols-2 @4xl/page:grid-cols-3">
+                @foreach ($customers as $customer)
+                    @php $name = $customer->name ?: 'Tanpa nama'; $formId = 'greet-'.$loop->iteration; @endphp
+                    <li class="bq-panel grid content-between gap-3 p-4">
+                        <button type="button" class="flex min-w-0 items-start gap-3 rounded-bq-control text-left" data-customer-panel-url="{{ $customer->panel_url }}"
+                            x-on:click="$dispatch('open-customer-panel', { url: $el.dataset.customerPanelUrl, trigger: $el })">
+                            <x-ui.avatar :name="$name" class="shrink-0" />
+                            <span class="min-w-0 flex-1"><b class="block break-words text-bq-ink">{{ $name }}</b><span class="block text-bq-small text-bq-text-muted">{{ $customer->total_bookings }} booking{{ $customer->usual_service ? ', biasanya '.$customer->usual_service : '' }}</span></span>
+                            <x-ui.service-image :src="$customer->picture" class="size-11 rounded-bq-control" />
+                        </button>
+                        <div class="flex items-end justify-between gap-2">
+                            <p><span class="bq-num block font-bq-display text-bq-figure-medium font-bold text-bq-ink">{{ $customer->days_away }} hari</span><span class="text-bq-small text-bq-text-muted">sejak {{ $customer->last_booking }}</span></p>
+                            @if ($customer->whatsapp_url)
+                                <x-ui.button variant="primary" icon="whatsapp" x-on:click="$dispatch('open-dialog', { id: '{{ $formId }}', trigger: $el })">Sapa</x-ui.button>
+                            @endif
+                        </div>
+                    </li>
+                    @if ($customer->whatsapp_url)
+                        <x-owner.inline-form as="li" :id="$formId" :title="'Sapa '.$name" description="Pesan dibuka di WhatsApp Anda, tidak ada yang terkirim otomatis." class="col-span-full">
+                            <div x-data="{ message: {{ \Illuminate\Support\Js::from($customer->greeting) }} }" class="grid max-w-2xl gap-3">
+                                <label for="{{ $formId }}-text" class="bq-label">Pesan, ubah sesuai gaya Anda</label>
+                                <div class="rounded-bq-panel bg-bq-success-bg p-3"><textarea id="{{ $formId }}-text" rows="4" x-model="message" class="bq-input w-full border-transparent"></textarea></div>
+                                <div class="flex justify-end gap-2">
+                                    <x-ui.button x-on:click="hide()">Batal</x-ui.button>
+                                    <x-ui.button variant="primary" :href="$customer->whatsapp_url" target="_blank" rel="noopener" icon="whatsapp" x-bind:href="{{ \Illuminate\Support\Js::from($customer->whatsapp_url) }} + '?text=' + encodeURIComponent(message)">Buka WhatsApp</x-ui.button>
+                                </div>
+                            </div>
+                        </x-owner.inline-form>
+                    @endif
+                @endforeach
+            </ul>
+            <x-ui.pager :paginator="$customers" noun="pelanggan" />
+        @else
+            <section aria-label="Daftar pelanggan">
+                <ul class="bq-entries">
+                    @foreach ($customers as $customer)
+                        @php $name = $customer->name ?: 'Tanpa nama'; @endphp
+                        <li class="bq-entry" data-dock-row="{{ $customer->panel_url }}" data-dock-event="open-customer-panel">
+                            <button type="button" class="bq-entry-main bq-entry-person" data-customer-panel-url="{{ $customer->panel_url }}"
+                                x-on:click="$dispatch('open-customer-panel', { url: $el.dataset.customerPanelUrl, trigger: $el })">
+                                <x-ui.avatar :name="$name" class="shrink-0" />
+                                <span class="min-w-0">
+                                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><b class="break-words text-bq-ink">{{ $name }}</b>
+                                        @if ($customer->segment)<x-ui.badge :tone="$customer->segment === 'Baru' ? 'brand' : 'warning'">{{ $customer->segment }}</x-ui.badge>@endif
+                                    </span>
+                                    <span class="bq-num block truncate text-bq-text-muted" title="{{ $customer->phone ?: $customer->email }}">{{ $customer->phone ?: $customer->email }}</span>
+                                </span>
+                                <span class="text-right md:text-left"><span class="bq-num block font-bold text-bq-ink">{{ $canViewRevenue ? $customer->formatted_spent : $customer->total_bookings.' booking' }}</span>@if ($canViewRevenue)<span class="block text-bq-small text-bq-text-muted">{{ $customer->total_bookings }} booking</span>@endif</span>
+                                <span class="text-bq-small max-md:col-span-2 max-md:col-start-2"><span class="text-bq-text-muted">{{ $customer->upcoming_booking ? 'Berikutnya' : 'Terakhir datang' }}</span> <span class="bq-num font-semibold text-bq-ink md:block">{{ $customer->upcoming_booking ?? ($customer->last_booking === '—' ? 'Belum pernah' : $customer->last_booking) }}</span></span>
+                            </button>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+            <x-ui.pager :paginator="$customers" noun="pelanggan" />
+            @if ($counts['dormant'] > 0 && $filter !== 'new' && $search === '')
+                <section class="flex flex-wrap items-center justify-between gap-3 rounded-bq-panel bg-bq-accent-bg px-5 py-4">
+                    <div><b class="block text-bq-ink">{{ $counts['dormant'] }} pelanggan tidak datang lebih dari 60 hari</b><span>Sapa satu per satu lewat WhatsApp Anda. Pesannya sudah disiapkan.</span></div>
+                    <x-ui.button variant="primary" :href="route('owner.customers', ['filter' => 'dormant'])">Lihat {{ $counts['dormant'] }} orang</x-ui.button>
+                </section>
+            @endif
+        @endif
     @endif
 </div>
 @endsection

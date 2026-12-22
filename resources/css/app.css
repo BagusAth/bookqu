@@ -340,6 +340,13 @@
         }
     }
 
+    .bq-inline {
+        @apply scroll-mt-20 overflow-clip rounded-bq-panel border-2 border-bq-primary bg-bq-surface shadow-bq-card;
+    }
+    .bq-inline-footer {
+        @apply flex flex-wrap items-center justify-end gap-2 border-t border-bq-border bg-bq-background px-4 py-3.5 sm:px-6;
+    }
+
     /* Rows of records that open in the dock (x-owner.booking-row, the customer list). */
     .bq-entries {
         @apply md:overflow-clip md:rounded-bq-panel md:bg-bq-surface md:shadow-bq-card;
@@ -358,6 +365,9 @@
     }
     .bq-entry-main {
         @apply grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 p-3 text-left md:grid-cols-[5.5rem_auto_minmax(0,1fr)_minmax(7.5rem,auto)] md:items-center md:gap-x-4 md:px-5 md:hover:bg-bq-background;
+    }
+    .bq-entry-person {
+        @apply md:grid-cols-[auto_minmax(0,1fr)_minmax(7rem,auto)_9.5rem];
     }
     .bq-entry[data-selected] .bq-entry-main {
         @apply hover:bg-transparent;
@@ -450,14 +460,14 @@
     }
 
     .bq-day-grid {
-        --bq-calendar-minute: 0.8px;
+        --bq-calendar-minute: 0.95px;
         display: grid;
-        grid-template-columns: 48px repeat(var(--bq-calendar-columns), minmax(120px, 1fr));
-        min-width: max-content;
+        grid-template-columns: 60px repeat(var(--bq-calendar-columns), minmax(132px, 1fr));
+        min-width: calc(60px + var(--bq-calendar-columns) * 132px);
     }
     .bq-day-grid-track {
         height: calc(var(--bq-calendar-minutes) * var(--bq-calendar-minute));
-        background: repeating-linear-gradient(to bottom, var(--color-bq-border) 0 1px, transparent 1px calc(60 * var(--bq-calendar-minute)));
+        margin-block: 10px;
     }
     .bq-day-grid-slot {
         position: absolute;
@@ -465,50 +475,47 @@
         left: calc(var(--bq-slot-lane) * 100% / var(--bq-slot-lanes));
         height: max(30px, calc(var(--bq-slot-length) * var(--bq-calendar-minute)));
         width: calc(100% / var(--bq-slot-lanes));
-        padding: 1px 2px;
+        padding: 2px 4px;
     }
     .bq-day-grid-slot:focus-within {
         z-index: 11;
     }
-    /* Day-grid blocks (prototype .kh-blok) */
+    /* A session in the calendar (day grid, week and phone list): one fill per state, marigold only for now. */
     .bq-block {
-        @apply grid h-full w-full min-w-0 content-start overflow-hidden rounded-bq-control border border-transparent bg-bq-primary-light px-2.5 py-1.5 text-left text-bq-small;
+        @apply grid h-full w-full min-w-0 cursor-pointer content-start gap-0.5 overflow-hidden rounded-bq-control border-2 border-transparent bg-bq-primary px-2.5 py-1.5 text-left text-bq-small leading-4 text-white transition-colors duration-150 hover:bg-bq-primary-hover;
+    }
+    .bq-block b, .bq-block span {
+        @apply truncate;
     }
     .bq-block b {
-        @apply truncate text-bq-body font-semibold text-bq-ink;
+        @apply font-bold;
     }
-    .bq-block > span {
-        @apply truncate text-bq-text-muted;
-    }
-    .bq-block-top {
-        @apply flex min-w-0 items-baseline gap-1.5;
-    }
-    .bq-block-top time {
-        @apply shrink-0 font-bq-display text-sm font-semibold tabular-nums text-bq-ink;
-    }
-    button.bq-block:hover {
-        box-shadow: 0 0 0 1px var(--color-bq-primary);
+    .bq-week-block {
+        @apply flex h-auto min-h-11 items-center gap-3 @2xl/page:grid @2xl/page:gap-0.5;
     }
     .bq-block-now {
-        @apply border-bq-primary-border bg-bq-primary-light;
+        @apply bg-bq-accent text-bq-ink hover:bg-bq-accent hover:ring-2 hover:ring-bq-ink/30;
     }
     .bq-block-pending {
-        @apply border-bq-warning-border border-l-bq-accent bg-bq-accent-bg;
+        @apply border-dashed border-bq-warning-dot bg-bq-surface text-bq-ink hover:bg-bq-accent-bg;
     }
-    .bq-block-past {
-        @apply border-l-bq-border-strong bg-bq-background;
+    .bq-block-done {
+        @apply bg-bq-success-bg text-bq-ink hover:bg-bq-success-border;
     }
-    .bq-block-past b, .bq-block-past time {
-        @apply text-bq-text-muted;
+    .bq-block-off {
+        @apply bg-bq-surface-2 text-bq-text-muted hover:bg-bq-border;
+    }
+    .bq-block-later {
+        @apply bg-bq-primary-border text-bq-ink hover:bg-bq-selected-border;
     }
     .bq-block-free {
-        @apply border border-dashed border-bq-border-strong bg-transparent;
+        @apply place-content-center place-items-center border border-bq-border-strong bg-bq-surface text-center text-bq-primary hover:border-bq-primary hover:bg-bq-primary-light;
     }
-    .bq-block-free b, .bq-block-free > span {
-        @apply text-bq-primary;
+    .bq-block-past {
+        @apply cursor-default border border-bq-border bg-transparent text-bq-text-muted hover:bg-transparent;
     }
     .bq-block-closed {
-        @apply border-0;
+        @apply text-bq-text-muted;
         background: repeating-linear-gradient(135deg, var(--color-bq-surface-2) 0 6px, var(--color-bq-background) 6px 12px);
     }
 

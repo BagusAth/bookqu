@@ -11,7 +11,7 @@ final class ArrangeDayGrid
     private const MAX_COLUMNS = 6;
 
     /**
-     * @param  list<array{id: int, name: string}>  $options
+     * @param  list<array{id: int, name: string, picture?: string, note?: string}>  $options
      * @param  list<array<string, mixed>>  $slots
      * @param  list<int>  $chosen
      * @return array<string, mixed>
@@ -58,7 +58,7 @@ final class ArrangeDayGrid
                     'lane' => $lane,
                 ];
             }
-            $columns[] = ['name' => $offered[$id]['name'], 'slots' => $track, 'lanes' => max(1, count($ends))];
+            $columns[] = $offered[$id] + ['slots' => $track, 'lanes' => max(1, count($ends))];
         }
 
         return [

@@ -1,46 +1,32 @@
-{{-- BQ-162: day-grid block as in the prototype (#/kalender/hari): booked, waiting, past, free or closed. --}}
+{{-- One block of the day grid: a booking, a free hour to record one in, a closed or a past hour. --}}
 @php
     $booking = $slot['bookings'][0] ?? null;
+    $many = count($slot['bookings']) > 1;
     $start = str_replace(':', '.', $slot['start']);
-    $tone = match (true) {
-        $slot['closed'] => 'bq-block-closed',
-        $booking !== null && $booking['status'] === 'pending' => 'bq-block-pending',
-        $booking !== null && $slot['state'] === 'Terlewat' => 'bq-block-past',
-        $booking !== null => '',
-        $slot['walkIn'] || $slot['edit'] => 'bq-block-free',
-        default => 'bq-block-past',
-    };
-    $detail = $slot['capacity'] !== null ? $slot['capacity'].' peserta' : ($booking ? $slot['service'] : null);
-    if ($booking && $booking['staff'] && count($slot['bookings']) === 1) {
-        $detail = $booking['staff'].' · '.$detail;
-    }
-    $title = $start.' · '.($booking ? $booking['customer'] : $slot['state']).' · '.$slot['service'].($booking && $booking['staff'] ? ' · '.$booking['staff'] : '');
+    $time = str_replace(':', '.', $slot['time']);
+    $title = $time.', '.($booking ? collect($slot['bookings'])->pluck('customer')->implode(', ').', '.$booking['statusLabel'] : ($slot['closed'] ? 'Ditutup' : ($slot['walkIn'] ? 'Kosong' : $slot['state']))).', '.$slot['service'];
+    $slotData = \Illuminate\Support\Js::encode($slot);
 @endphp
-@if ($booking && count($slot['bookings']) === 1)
-    <button type="button" class="bq-block {{ $tone }}" title="{{ $title }}"
-        data-booking-panel-url="{{ $booking['url'] }}"
+@if ($booking && ! $many)
+    <button type="button" class="bq-block {{ $blockTone($booking, $slot['running']) }}" title="{{ $title }}" data-booking-panel-url="{{ $booking['url'] }}"
         x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">
-        <span class="bq-block-top"><time>{{ $start }}</time><b>{{ $booking['customer'] }}</b></span>
-        @if ($detail)<span>{{ $booking['status'] === 'pending' ? 'Menunggu bayar' : $detail }}</span>@endif
+        <b>{{ $booking['customer'] }}</b>
+        <span>{{ $slot['running'] && $booking['status'] === 'paid' ? 'Berlangsung' : $booking['statusLabel'] }}{{ $slot['capacity'] !== null && $booking['status'] !== 'pending' ? ', '.$slot['capacity'].' peserta' : '' }}{{ $booking['staff'] ? ', '.$booking['staff'] : '' }}</span>
     </button>
-@elseif ($slot['walkIn'] || $slot['edit'] || $booking)
-    <button type="button" class="bq-block {{ $tone }}" title="{{ $title }}"
-        data-calendar-slot-id="{{ $slot['id'] }}" data-calendar-slot="{{ \Illuminate\Support\Js::encode($slot) }}"
-        x-on:click="calendarTrigger = $el; slot = JSON.parse($el.dataset.calendarSlot); slotErrors = {}; feedback = ''; $dispatch('open-dialog', { id: 'calendar-slot', trigger: $el })">
+@elseif ($booking || $slot['walkIn'] || $slot['edit'])
+    <button type="button" class="bq-block {{ $booking ? $blockTone($booking, $slot['running']) : ($slot['closed'] ? 'bq-block-closed' : 'bq-block-free') }}" title="{{ $title }}"
+        aria-label="{{ $booking ? $title : ($slot['closed'] ? 'Kelola slot tertutup' : 'Slot kosong').', '.$slot['service'].', '.$time }}"
+        data-calendar-slot-id="{{ $slot['id'] }}" data-calendar-slot="{{ $slotData }}"
+        x-on:click="$dispatch('open-calendar-slot', { slot: JSON.parse($el.dataset.calendarSlot), trigger: $el })">
         @if ($booking)
-            <span class="bq-block-top"><time>{{ $start }}</time><b>{{ count($slot['bookings']) }} booking</b></span>
-            @if ($detail)<span>{{ $detail }}</span>@endif
+            <b>{{ count($slot['bookings']) }} booking</b>
+            <span>{{ $slot['capacity'] !== null ? $slot['capacity'].' peserta' : $booking['customer'] }}</span>
+        @elseif ($slot['closed'])
+            <span>Ditutup</span>
         @else
-            <span class="bq-block-top"><time>{{ $start }}</time><b>Kosong</b></span>
-            <span>{{ $slot['walkIn'] ? '+ Catat' : 'Kelola slot' }}{{ $slot['capacity'] !== null ? ' · '.$slot['capacity'].' peserta' : '' }}{{ $slot['price'] ? ' · '.$slot['price'] : '' }}</span>
+            <span class="inline-flex items-center gap-1.5 font-semibold">@if ($slot['walkIn'])<x-owner.icon name="plus" class="size-4" />Catat @else Kelola @endif</span>
         @endif
     </button>
 @else
-    <span class="bq-block {{ $tone }}" title="{{ $title }}">
-        @if ($slot['closed'])
-            <span class="text-bq-text-muted">Ditutup</span>
-        @else
-            <span class="bq-block-top"><time>{{ $start }}</time><b>{{ $slot['state'] === 'Terlewat' ? 'Lewat' : $slot['state'] }}</b></span>
-        @endif
-    </span>
+    <span class="bq-block {{ $slot['closed'] ? 'bq-block-closed' : 'bq-block-past' }}" title="{{ $title }}"><span>{{ $slot['closed'] ? 'Ditutup' : ($slot['state'] === 'Terlewat' ? 'Lewat' : $slot['state']) }}</span></span>
 @endif

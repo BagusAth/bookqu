@@ -56,6 +56,7 @@
                 <aside class="bq-dock-column" aria-label="Detail">
                     <x-owner.booking-panel />
                     <x-owner.modal-reschedule-booking />
+                    @stack('dock')
                     <x-owner.customer-panel :can-walk-in="(bool) ($shell['ready'] && $shell['canWalkIn'])" />
                 </aside>
             </div>

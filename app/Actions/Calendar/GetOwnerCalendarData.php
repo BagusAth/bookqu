@@ -22,8 +22,11 @@ use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Models\Unit;
 use App\Support\Rupiah;
+use App\Support\ServiceArtwork;
+use App\Support\StatusBadge;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 final class GetOwnerCalendarData
 {
@@ -60,7 +63,7 @@ final class GetOwnerCalendarData
         $services = Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->get();
         $canViewUnits = ModuleRelease::state('units') === 'released' && EntitlementRules::canAccessFeature($subscription, 'units')['allowed'];
         $units = $canViewUnits
-            ? Unit::where('idtenant', $tenant->id)->orderBy('name')->get(['id', 'name', 'is_active']) : collect();
+            ? Unit::where('idtenant', $tenant->id)->orderBy('name')->get(['id', 'name', 'lokasi', 'is_active']) : collect();
         $unitMode = $view === 'day' && $canViewUnits && $request->query('kolom') === 'unit';
         if ($unitMode) {
             $services->load(['units' => fn ($query) => $query->where('units.idtenant', $tenant->id)->where('units.is_active', true)]);
@@ -140,6 +143,8 @@ final class GetOwnerCalendarData
                 'date' => $key,
                 'service' => $serviceName,
                 'service_id' => $slot->idlayanan,
+                'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
+                'running' => $range->start->lte($now) && $range->end->gt($now),
                 'time' => $range->label(),
                 'start' => $range->startTime(),
                 'startMinute' => $range->start->hour * 60 + $range->start->minute,
@@ -157,10 +162,11 @@ final class GetOwnerCalendarData
                 'bookings' => $slotBookings->map(fn (Booking $booking): array => $this->bookingCard($booking))->values()->all(),
                 'walkIn' => $available && $canWalkIn,
                 'addOns' => $addOns[$slot->idlayanan] ?? [],
-                'walkInLabel' => $serviceName.' · '.$range->label().' · '.$key,
+                'walkInUrl' => route('owner.bookings.create', ['slot' => $slot->id, 'layanan' => $slot->idlayanan, 'tanggal' => $key, 'dari' => 'kalender']),
+                'dateLabel' => $days[$key]['label'],
                 'edit' => $canEdit && $seats === 0 && ! $past && ! $closedDates->has($key),
                 'closed' => $closed,
-                'override' => $slot->harga_override,
+                'override' => $slot->harga_override === null ? null : (int) $slot->harga_override,
                 'updateUrl' => route('owner.schedule.slots.update', $slot),
             ];
         }
@@ -180,6 +186,7 @@ final class GetOwnerCalendarData
         }
 
         foreach ($days as &$day) {
+            $day['total'] = count($day['slots']);
             if ($day['slots'] !== []) {
                 $day['occupancy'] = (int) round(100 * $day['occupied'] / count($day['slots']));
             }
@@ -189,11 +196,12 @@ final class GetOwnerCalendarData
         $todaySlots = $days[$bounds[0]]['slots'];
         $todayTime = $now->format('H:i');
         $columnOptions = ($serviceId === null ? $services : $services->where('id', $serviceId))
-            ->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan])->values()->all();
+            ->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan, 'picture' => $service->picture_url, 'note' => ($service->durasi ?: 60).' '.($service->satuan_durasi ?: 'menit')])->values()->all();
         if ($unitMode) {
+            $unitPictures = $services->flatMap(fn (Service $service) => $service->units->map(fn (Unit $unit): array => ['id' => $unit->id, 'picture' => $service->picture_url]))->pluck('picture', 'id');
             $columnOptions = $units->where('is_active', true)
                 ->when($unitId !== null, fn ($options) => $options->where('id', $unitId))
-                ->map(fn (Unit $unit): array => ['id' => $unit->id, 'name' => $unit->name])->values()->all();
+                ->map(fn (Unit $unit): array => ['id' => $unit->id, 'name' => $unit->name, 'picture' => $unitPictures[$unit->id] ?? ServiceArtwork::urlFor($unit->name), 'note' => (string) $unit->lokasi])->values()->all();
             $unitsByService = $services->mapWithKeys(fn (Service $service): array => [$service->id => $service->units->modelKeys()]);
             $todaySlots = collect($todaySlots)->flatMap(static fn (array $slot): array => array_map(
                 static fn (int $id): array => $slot + ['column_id' => $id],
@@ -203,14 +211,66 @@ final class GetOwnerCalendarData
         $chosenColumns = array_map('intval', array_filter($request->array('columns'), fn ($value): bool => is_scalar($value)));
         $dayGrid = $view === 'day' ? $this->arrangeDayGrid->execute($columnOptions, $todaySlots, $chosenColumns, $bounds[0] === $today ? $todayTime : null) : null;
         $hasEntries = array_any($days, fn (array $day): bool => $day['slots'] !== [] || $day['bookings'] !== [] || $day['closed'] !== null);
+        $strip = $view === 'day' ? $this->occupancyStrip($tenant, $date, $serviceId, $unitId) : [];
+        $summary = $this->summary(collect($view === 'day' ? $strip : $days)->filter(fn (array $day): bool => $day['total'] > 0 && $day['closed'] === null));
         $monthOffset = $start->dayOfWeekIso - 1;
         $scheduleUrl = $canEdit ? route('owner.schedule') : null;
 
         return compact('views', 'view', 'date', 'dateLabel', 'previous', 'next', 'today', 'todayTime', 'monthOffset',
-            'filters', 'services', 'units', 'statuses', 'unitMode', 'canViewUnits', 'days', 'dayGrid', 'hasEntries', 'scheduleUrl');
+            'filters', 'services', 'units', 'statuses', 'unitMode', 'canViewUnits', 'days', 'dayGrid', 'hasEntries', 'scheduleUrl', 'strip', 'summary');
     }
 
-    /** @return array{url: string, customer: string, service: string, staff: ?string, status: string, time: string} */
+    /**
+     * The week around the shown day: how full each day is, for the day strip.
+     *
+     * @return array<string, array{weekday: string, label: string, number: int, total: int, occupancy: int, closed: ?string}>
+     */
+    private function occupancyStrip(Tenant $tenant, CarbonImmutable $date, ?int $serviceId, ?int $unitId): array
+    {
+        $from = $date->startOfWeek();
+        $bounds = [$from->toDateString(), $date->endOfWeek()->toDateTimeString()];
+        $closed = OwnerBlockedDate::where('idtenant', $tenant->id)->whereBetween('tanggal', $bounds)->pluck('alasan', 'tanggal');
+        [$taken, $bindings] = BookingRules::seatsTakenSql();
+        $slots = Schedule::where('idtenant', $tenant->id)->whereBetween('tanggal', $bounds)
+            ->when($serviceId !== null, fn ($query) => $query->where('idlayanan', $serviceId))
+            ->when($unitId !== null, fn ($query) => $query->whereHas('layanan.units', fn ($units) => $units->whereKey($unitId)))
+            ->select(['id', 'tanggal'])->selectRaw($taken.' AS seats_taken', $bindings)->toBase()->get()
+            ->groupBy(fn (object $slot): string => substr((string) $slot->tanggal, 0, 10));
+
+        $strip = [];
+        for ($offset = 0; $offset < 7; $offset++) {
+            $day = $from->addDays($offset);
+            $key = $day->toDateString();
+            $rows = $slots->get($key, collect());
+            $strip[$key] = [
+                'weekday' => $day->translatedFormat('D'), 'label' => $day->translatedFormat('l, j M'), 'number' => $day->day, 'total' => $rows->count(),
+                'occupancy' => $rows->isEmpty() ? 0 : (int) round(100 * $rows->where('seats_taken', '>', 0)->count() / $rows->count()),
+                'closed' => $closed->has($key) ? ($closed->get($key) ?: 'Tutup') : null,
+            ];
+        }
+
+        return $strip;
+    }
+
+    /**
+     * One sentence about the shown days: the busiest and, when it differs, the quietest.
+     *
+     * @param  Collection<string, array<string, mixed>>  $days
+     */
+    private function summary(Collection $days): string
+    {
+        $busiest = $days->sortByDesc('occupancy')->first();
+        $quietest = $days->sortBy('occupancy')->first();
+        if ($busiest === null || $busiest['occupancy'] === 0) {
+            return 'Belum ada jam yang terisi di periode ini.';
+        }
+        $name = fn (array $day): string => str_replace(',', '', $day['label']);
+        $text = $name($busiest).' paling ramai, '.$busiest['occupancy'].'% terisi.';
+
+        return $quietest['occupancy'] < $busiest['occupancy'] ? $text.' '.$name($quietest).' paling lengang, '.$quietest['occupancy'].'%.' : $text;
+    }
+
+    /** @return array{url: string, customer: string, service: string, staff: ?string, picture: string, status: string, statusLabel: string, time: string} */
     private function bookingCard(Booking $booking): array
     {
         $service = $booking->layanan;
@@ -220,7 +280,9 @@ final class GetOwnerCalendarData
             'customer' => $booking->namapelanggan,
             'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
             'staff' => $booking->staffName(),
+            'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
             'status' => $booking->status,
+            'statusLabel' => StatusBadge::for('booking', $booking->status)[0],
             'time' => substr((string) $booking->jam, 0, 5),
         ];
     }
