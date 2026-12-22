@@ -8,7 +8,7 @@ Owns bookable time slots, blocked dates, slot pricing, and the definition of "av
 |---|---|
 | `owner.schedule`, `owner.schedule.bulk-store`, `owner.schedule.slots.destroy`, `owner.schedule.default-pricing`, `owner.schedule.availability`, `owner.schedule.blocked-dates.delete` | `Owner/OwnerScheduleController` |
 | Storefront date/time steps | `Customer/BookingController::showDateSelection`, `selectDate`, `showTimeSelection`, `selectTime` |
-| Owner reschedule slots | `Owner/OwnerBookingController::getAvailableSlots` |
+| Owner reschedule slots | `Owner/OwnerBookingController::getAvailableSlots` → `App\Actions\Booking\ListOwnerRescheduleSlots` |
 | Customer reschedule slots | `Customer/BookingManageController::showReschedule`, `getTimeSlots` |
 
 ## Operations
@@ -24,7 +24,6 @@ Automatic slots (FR-SCHEDULE-015, BQ-162): the nightly `slots:open-automatic` co
 | `App\Domain\Schedule\AvailabilityRules` | Slot status `AVAILABLE` / `BOOKED` / `BLOCKED` / `UNAVAILABLE`; blocked dates; past slots |
 | `App\Domain\Schedule\ScheduleConflictRules` | Overlap detection, deletability |
 | `App\Domain\Schedule\SlotPricing` (with `PriceRules`) | A slot's price: override, else special-date price, else base with the weekend rule; plus matching peak-hour extras; whole rupiah (FR-SCHEDULE-012) |
-| `App\Domain\Schedule\SlotCompatibilityRules` | Contiguous / compatible multi-slot selection |
 | `App\Domain\Booking\BookingRules::isSlotOccupied` | Occupancy (see `booking.md`, INV-BOOK-03) |
 | `App\Domain\Booking\BookingRules::hasRoomFor` / `hasRoomSql` / `unitBusyRanges` | Room for the participants against `services.kapasitas`, and unit conflicts; listings show `seats_left` (ADR-0017 decision 7) |
 
@@ -42,7 +41,7 @@ Automatic slots (FR-SCHEDULE-015, BQ-162): the nightly `slots:open-automatic` co
 
 ## Evidence
 
-`tests/Feature/Schedule/AutomaticSlotOpeningTest.php` (BQ-162), `tests/Unit/Domain/AvailabilityRulesTest.php`, `ScheduleConflictRulesTest.php`, `SlotCompatibilityRulesTest.php`, `tests/Feature/Schedule/ScheduleActionTest.php`, `BulkScheduleLimitsAndDeleteOccupancyTest.php`, `BlockedDateActiveBookingConflictTest.php`, `Owner/ScheduleManagementTest.php`.
+`tests/Feature/Schedule/AutomaticSlotOpeningTest.php` (BQ-162), `tests/Unit/Domain/AvailabilityRulesTest.php`, `ScheduleConflictRulesTest.php`, `tests/Feature/Schedule/ScheduleActionTest.php`, `BulkScheduleLimitsAndDeleteOccupancyTest.php`, `BlockedDateActiveBookingConflictTest.php`, `Owner/ScheduleManagementTest.php`.
 
 ## Status
 

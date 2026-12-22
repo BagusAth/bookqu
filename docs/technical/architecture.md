@@ -36,7 +36,7 @@ Domain         app/Domain/<Area>/             pure business rules: states, trans
       ↓
 Persistence    app/Models (+ Scopes), database/migrations
 Infrastructure app/Infrastructure/<Area>, app/Contracts/<Area>   external providers behind interfaces
-Support        app/Support, app/Traits, app/Services             cross-cutting helpers with a named responsibility
+Support        app/Support, app/Traits                           cross-cutting helpers with a named responsibility
 ```
 
 **Dependency rule:** dependencies point downward. Domain code does not use requests, sessions, views or providers. Controllers do not call infrastructure directly. Views never query.
@@ -48,7 +48,6 @@ Support        app/Support, app/Traits, app/Services             cross-cutting h
 | Action | perform one meaningful operation; open the transaction; lock what it changes; call domain rules; trigger side effects after commit | be generic ("Manager", "Helper"); call external services inside the transaction |
 | Domain rule | be the single source for a business rule; be unit-testable | depend on HTTP, views, providers |
 | Model | relationships, casts, scopes, small helpers | contain workflows |
-| Service (`app/Services`) | own a coherent reusable responsibility | be a "General/Common/Utility" container |
 | Repository | exist only if it isolates real persistence complexity | be created per model by default |
 | Route | declare method, URI, controller, middleware, name (`area.resource.action`) | contain logic in closures |
 | Blade / Alpine | present data, manage UI state, prepare requests | query, mutate, authorize, compute prices or availability |

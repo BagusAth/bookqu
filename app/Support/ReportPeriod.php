@@ -128,6 +128,16 @@ final readonly class ReportPeriod
         return new self($this->key, $start, $end);
     }
 
+    /**
+     * Inclusive bounds that work for date and datetime columns on SQLite and MySQL.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function dateTimeBounds(): array
+    {
+        return [$this->start->format('Y-m-d 00:00:00'), $this->end->format('Y-m-d 23:59:59')];
+    }
+
     public function label(): string
     {
         if ($this->key !== 'kustom') {

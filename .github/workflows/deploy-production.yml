@@ -337,8 +337,9 @@ jobs:
             cp -a "$SOURCE_DIR/composer.json" "$LARAVEL_DIR/composer.json"
             cp -a "$SOURCE_DIR/composer.lock" "$LARAVEL_DIR/composer.lock"
 
-            # Static assets go to the web root and to Laravel's own public_path():
-            # views read them server-side, e.g. filemtime() cache busting (BQ-174).
+            # Static assets go to the web root and to Laravel's own public_path(),
+            # so server-side reads of public files work too (BQ-174). JavaScript is
+            # not among them: Vite builds all of it into public/build below.
             mkdir -p "$LARAVEL_DIR/public"
             for target in "$PUBLIC_DIR" "$LARAVEL_DIR/public"; do
               find "$SOURCE_DIR/public" -mindepth 1 -maxdepth 1 \
@@ -375,10 +376,19 @@ jobs:
             find "$LARAVEL_DIR/public/build/assets" -maxdepth 1 -type f -name '*.css' -print -quit | grep -q .
             find "$LARAVEL_DIR/public/build/assets" -maxdepth 1 -type f -name '*.js' -print -quit | grep -q .
             test -f "$LARAVEL_DIR/.env"
-            for asset in "$SOURCE_DIR"/public/js/*.js; do
-              test -f "$LARAVEL_DIR/public/js/$(basename "$asset")"
-              test -f "$PUBLIC_DIR/js/$(basename "$asset")"
-            done
+            # Every static file of the release must exist in both targets (BQ-174).
+            test -n "$(find "$SOURCE_DIR/public/images" -type f -print -quit)"
+            (cd "$SOURCE_DIR/public" && find . -type f \
+              ! -path ./index.php ! -path ./.htaccess ! -path ./.user.ini \
+              ! -path './build/*' ! -path './storage/*' ! -path ./hot -print) > "$DEPLOY_DIR/static-files.txt"
+            while IFS= read -r asset; do
+              for target in "$PUBLIC_DIR" "$LARAVEL_DIR/public"; do
+                if [ ! -f "$target/$asset" ]; then
+                  echo "Static file missing after deploy: $target/$asset" >&2
+                  exit 1
+                fi
+              done
+            done < "$DEPLOY_DIR/static-files.txt"
             test -L "$PUBLIC_DIR/storage"
             test "$(readlink -f "$PUBLIC_DIR/storage")" = "$(readlink -f "$LARAVEL_DIR/storage/app/public")"
             php -r "require 'vendor/autoload.php'; echo 'Composer autoload OK';"

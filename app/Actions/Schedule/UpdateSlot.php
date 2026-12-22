@@ -7,7 +7,7 @@ namespace App\Actions\Schedule;
 use App\Domain\Booking\BookingRules;
 use App\Models\Schedule;
 use App\Models\Tenant;
-use App\Services\Schedule\ScheduleAvailabilityCache;
+use App\Support\ScheduleAvailabilityCache;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;

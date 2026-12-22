@@ -460,4 +460,38 @@ class LaporanPageTest extends TestCase
         $this->assertStringContainsString("'=HYPERLINK", $this->actingAs($this->owner)->get(route('owner.analytics.export', ['tab' => 'pendapatan']))->streamedContent());
         $this->assertStringContainsString("'=cmd|calc", $this->actingAs($this->owner)->get(route('owner.analytics.export', ['tab' => 'layanan']))->streamedContent());
     }
+
+    public function test_a_long_period_is_grouped_per_month_and_names_a_payment_without_a_service(): void
+    {
+        $this->seedMonth();
+        $orphan = Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'sukses', 'provider' => 'manual', 'metode' => 'cash', 'jumlah' => 25000, 'nama_pembayar' => 'Tanpa Booking']);
+        DB::table('payments')->where('id', $orphan->id)->update(['created_at' => '2026-09-15 10:00:00']);
+
+        $revenue = $this->report('pendapatan', ['periode' => '3-bulan'])['revenue'];
+
+        $this->assertFalse($revenue['daily']);
+        $this->assertSame([
+            ['Sep 2026', 25000.0, 0.0, 25000.0], ['Okt 2026', 200000.0, 0.0, 200000.0], ['Nov 2026', 400000.0, 40000.0, 360000.0],
+        ], array_map(fn (array $point): array => [$point['label'], $point['gross'], $point['refunds'], $point['net']], $revenue['series']));
+        $this->assertSame(['Foto Studio', 'Rias Wajah', 'Tanpa layanan'], array_column($revenue['perService'], 'name'));
+
+        $csv = $this->csv($this->get(route('owner.analytics.export', ['tab' => 'pendapatan', 'periode' => '3-bulan']))->assertOk());
+        $this->assertContains('Tanpa Booking', array_merge(...$csv));
+    }
+
+    public function test_every_tab_states_its_own_conclusion(): void
+    {
+        $this->seedMonth();
+
+        $this->assertSame('Pendapatan naik dan jumlah booking naik dibanding periode sebelumnya.', $this->report('ringkasan')['conclusion']);
+        $this->assertSame('Pendapatan bersih naik dibanding periode sebelumnya.', $this->report('pendapatan')['conclusion']);
+        $this->assertSame('Slot paling sering terisi pada hari Kam, dan jam tersibuk adalah 09.00.', $this->report('okupansi')['conclusion']);
+        $this->assertSame('Foto Studio menerima booking terbanyak pada periode ini.', $this->report('layanan')['conclusion']);
+        $this->assertSame('3 pelanggan baru dan 1 pelanggan kembali lagi.', $this->report('pelanggan')['conclusion']);
+
+        $empty = ['periode' => 'kustom', 'dari' => '2025-01-01', 'sampai' => '2025-01-07'];
+        $this->assertSame('Pendapatan tetap dan jumlah booking tetap dibanding periode sebelumnya.', $this->report('ringkasan', $empty)['conclusion']);
+        $this->assertSame('Belum ada slot terisi pada periode ini.', $this->report('okupansi', $empty)['conclusion']);
+        $this->assertSame('Belum ada booking layanan pada periode ini.', $this->report('layanan', $empty)['conclusion']);
+    }
 }

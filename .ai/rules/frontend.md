@@ -3,7 +3,6 @@ paths:
   - resources/views/**
   - resources/js/**
   - resources/css/**
-  - public/js/**
   - public/css/**
 ---
 

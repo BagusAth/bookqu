@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Requests\Booking;
+
+use App\Support\TenantContext;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreWalkInBookingRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * `schedule_id` is accepted as another name for `idschedule`. It is mapped here, not merged into
+     * the request, so the old input of a refused form stays exactly what was sent.
+     *
+     * @return array<string, mixed>
+     */
+    public function validationData(): array
+    {
+        $data = $this->all();
+        if (! isset($data['idschedule']) && isset($data['schedule_id'])) {
+            $data['idschedule'] = $data['schedule_id'];
+        }
+
+        return $data;
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'idschedule' => ['required', 'integer', Rule::exists('schedules', 'id')->where('idtenant', app(TenantContext::class)->getTenantId())],
+            'namapelanggan' => ['required', 'string', 'max:150'],
+            'nomorhp' => ['required', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:100'],
+            'catatan' => ['nullable', 'string', 'max:500'],
+            'metode' => ['nullable', 'string', 'in:cash,transfer,manual,qris'],
+            // Room for the participants is decided by the claim (FR-BOOKING-021)
+            'peserta' => ['nullable', 'integer', 'min:1', 'max:9999'],
+        ] + QuoteBookingRequest::addOnRules();
+    }
+}

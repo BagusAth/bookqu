@@ -38,6 +38,8 @@ The re-triage of [BQ-082](done.md) on 22 Nov 2026 closed 69 of its 85 audit item
 | T6-14 | Owner reviews | Redirect after replying or hiding a review: confirm page and filters are kept. |
 | T6-19 | Subscription billing | Billing history rows have no invoice or pay-again action. |
 
+Added on 22 Dec 2026: `GET /owner/bookings/{booking}/available-slots?tanggal=<not a date>` answers 500, because `Carbon::parse` runs on unvalidated input (`OwnerBookingController::getAvailableSlots`).
+
 ## Plan
 
 1. Verify the "not verified" rows in a browser first; close the ones that already hold.

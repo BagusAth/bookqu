@@ -8,7 +8,7 @@ use App\Actions\Booking\EvictStalePendingBookings;
 use App\Domain\Schedule\ScheduleConflictRules;
 use App\Models\Schedule;
 use App\Models\Tenant;
-use App\Services\Schedule\ScheduleAvailabilityCache;
+use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;

@@ -8,7 +8,7 @@ use App\Domain\Schedule\ScheduleConflictRules;
 use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
 use App\Models\Tenant;
-use App\Services\Schedule\ScheduleAvailabilityCache;
+use App\Support\ScheduleAvailabilityCache;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;

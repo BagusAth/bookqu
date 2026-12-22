@@ -3,7 +3,7 @@ paths:
   - app/Models/**
   - database/**
   - app/Traits/ClearsBookingCache.php
-  - app/Services/Schedule/**
+  - app/Support/ScheduleAvailabilityCache.php
 ---
 
 # Models, migrations and cache
