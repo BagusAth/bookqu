@@ -13,16 +13,20 @@ Owns owner registration, login, email verification, password reset, roles and ac
 | `verification.notice/verify/send` | `Auth/EmailVerificationController` (`signed`, `throttle:6,1`) |
 | `password.request/email/reset/store/update` | `Auth/PasswordResetLinkController`, `Auth/NewPasswordController` |
 | `owner.settings.account`, `owner.settings.account.delete` | `Owner/OwnerSettingController` → `Actions/Owner/UpdateOwnerAccount`, `DeleteOwnerAccount` |
+| `admin.two-factor.challenge(.store)`, `admin.two-factor.setup(.store)` | `Auth/AdminTwoFactorChallengeController`, `Auth/AdminTwoFactorSetupController` → `Actions/Auth/VerifyAdminTwoFactor`, `PrepareAdminTwoFactorSetup`, `ConfirmAdminTwoFactor` (BQ-177) |
+| `admin.security`, `admin.security.recovery-codes` | `Admin/AdminSecurityController` → `Actions/Auth/RegenerateAdminRecoveryCodes` (BQ-177) |
 
-Middleware: `auth`, `verified`, `role:owner` / `role:admin` (`RoleMiddleware`). `User` implements `MustVerifyEmail`; password cast `hashed`.
+Middleware: `auth`, `verified`, `role:owner` / `role:admin` (`RoleMiddleware`), `admin.two-factor` (`EnsureAdminTwoFactor`) on the admin group. `User` implements `MustVerifyEmail`; password cast `hashed`.
 
 ## Requirements
 
-FR-AUTH-001…006; FR-AUTH-007 (password reset) and FR-AUTH-008 (rate limiting) are `Proposed`; FR-AUTH-009 (Google sign-in, BQ-172).
+FR-AUTH-001…006; FR-AUTH-007 (password reset) and FR-AUTH-008 (rate limiting) are `Proposed`; FR-AUTH-009 (Google sign-in, BQ-172); FR-AUTH-010 (admin two-step verification, BQ-177).
 
 ## Evidence
 
-`tests/Feature/Auth/AuthTest.php`, `Auth/PasswordResetTest.php`, `Owner/SettingsTest.php`, `Owner/AccountChangeRequiresCurrentPasswordTest.php`, `Auth/AtomicOwnerRegistrationTest.php`, `Auth/GoogleSignInTest.php`.
+`tests/Feature/Auth/AuthTest.php`, `Auth/PasswordResetTest.php`, `Owner/SettingsTest.php`, `Owner/AccountChangeRequiresCurrentPasswordTest.php`, `Auth/AtomicOwnerRegistrationTest.php`, `Auth/GoogleSignInTest.php`, `Auth/AdminTwoFactorTest.php`, `Unit/Domain/TotpTest.php`.
+
+BQ-177 (FR-AUTH-010, D-031): a correct admin password signs nobody in. `AuthenticatedSessionController::store` checks it with `Auth::validate` and `AdminTwoFactorSession::begin` keeps only the user id and the remember choice in the session for 5 minutes, then sends the admin to the challenge, or to the setup when no authenticator is confirmed. `App\Domain\Auth\Totp` implements RFC 6238 (SHA-1, 30 s, 6 digits, ±1 step) without a package; the QR code uses `bacon/bacon-qr-code`. `VerifyAdminTwoFactor` locks the user row, accepts each time step once (`users.two_factor_last_step`) and each recovery code once (`RecoveryCodes`, SHA-256 hashes), and allows 5 wrong codes per admin per minute besides the route throttle; an unconfirmed secret passes only the setup confirmation. Secret and recovery hashes use encrypted casts and are hidden from serialization. A passed session stores `admin_two_factor.passed_user_id`; `EnsureAdminTwoFactor` signs out any admin session without it (remember-me cookie, sessions from before BQ-177) and starts the challenge. `admin:two-factor-reset {email}` (Tech Lead, server) clears the factor, rotates the remember token and deletes the admin's sessions. `AdminTwoFactorChangedNotification` mails enable, reset and new recovery codes. Until an admin finishes the setup, the password alone reaches the setup page, so the production admin enrols right after the deploy (`docs/operations.md` §8).
 
 BQ-112: every owner page includes `components/owner/session-expired`, which wraps `window.fetch`; a same-origin response with status 419 or 401 opens the "Sesi Anda telah berakhir" dialog (reload or sign in again) instead of leaving only a generic failure toast.
 

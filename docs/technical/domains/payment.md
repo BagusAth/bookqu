@@ -25,6 +25,8 @@ CSRF is disabled only for the webhook paths (`bootstrap/app.php`).
 - A provider success for a payment already `gagal`, or for a group with a cancelled booking, records one refund owed, keeps the bookings cancelled, notifies the owner (`PaymentRefundOwedOwnerNotification`) and logs `critical`.
 - Payer cancel, expiry and owner settlement request gateway cancellation after commit (`PaymentGatewayInterface::cancel`). Midtrans expires the Snap transaction; SingaPay has no cancel call and does nothing. A failure is logged and never reverses the local decision.
 
+Subscription order ids come from `PaymentRules::generateSubscriptionOrderId()`: `BQ-YYYYMMDD-` plus 10 random characters (SEC-7). An earlier version took the next number of the day, so two checkouts at the same moment could collide on the unique `order_id` index and an id revealed its neighbours. Booking order ids come from `PaymentRules::generateOrderId()`.
+
 Callers: `PaymentOutcomeIntake` (provider outcomes), `CreateBookingPayment` (free / pending payment + gateway initialization), `CreateSubscriptionPayment`, `UpdateBookingStatus` (owner settlement), `CancelBooking` (refund), `EvictStalePendingBookings` and the payment pages (expiry, payer cancel).
 
 **Outcome intake** (`Actions/Payment/PaymentOutcomeIntake`, ADR-0007) validates every provider outcome once and hands `sukses`/`gagal` to the lifecycle. It never writes state.
@@ -40,7 +42,8 @@ Callers: `PaymentOutcomeIntake` (provider outcomes), `CreateBookingPayment` (fre
   A rejection logs `critical` and changes nothing. `pending` and `unknown` change nothing.
 - `refresh(payment)` asks the payment's own provider (`queryOutcome`) and applies the answer. Successful and manual payments are not sent to a provider.
 - `check(payment)` runs `refresh`, then expiry if the payment is still pending past `expired_at`.
-- Webhook responses come from `WebhookResponse`; a payment of another provider answers like a missing one.
+- Webhook responses come from `WebhookResponse`; a payment of another provider answers like a missing one. Before the Midtrans signature is verified, an unknown order, another provider's payment and a wrong signature all get the same `403 Invalid signature` (`forUnverified`, SEC-6), so an unsigned request cannot probe which order ids exist.
+- Both webhook routes are throttled at 120 requests per minute per IP (`throttle:120,1,payment-webhook`); providers retry a notification answered with 429.
 
 Payer cancellation (BQ-002) runs through CustomerAccess/CancelCheckoutPayment: a matching Checkout/Management grant is revalidated under the tenant lock. Only pending payments with a known future deadline can be cancelled; exact deadline, terminal state or a rejected lifecycle result yields a sanitized 422. The entire pending group is cancelled once, with no initial refund. Model expiry/payability delegates to PaymentRules (expired at now >= expired_at); settlement margin remains a separate occupancy/reclaim rule.
 

@@ -6,6 +6,7 @@ namespace App\Http\Requests\Owner;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class UpdateOwnerAccountRequest extends FormRequest
 {
@@ -25,7 +26,7 @@ class UpdateOwnerAccountRequest extends FormRequest
             'namalengkap' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($userId)],
             'nomorhp' => ['required', 'string', 'max:20'],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'password' => ['nullable', 'string', 'confirmed', Password::defaults()],
             'current_password' => [Rule::requiredIf(fn (): bool => $this->changesAccount()), 'nullable', 'string', 'current_password'],
         ];
     }

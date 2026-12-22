@@ -145,6 +145,25 @@ class PaymentRules
     }
 
     /**
+     * Generate a subscription order id: `BQ-YYYYMMDD-` plus 10 random characters (SEC-7).
+     *
+     * The suffix is random, not the next number of the day: two owners checking out at the same moment can no
+     * longer get the same id (the unique index on `payments.order_id` would reject the second one), and an id
+     * does not reveal the ids of other payments. 32^10 suffixes per day make a collision negligible.
+     */
+    public static function generateSubscriptionOrderId(): string
+    {
+        $alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+        $suffix = '';
+
+        for ($i = 0; $i < 10; $i++) {
+            $suffix .= $alphabet[random_int(0, 31)];
+        }
+
+        return 'BQ-'.now()->format('Ymd').'-'.$suffix;
+    }
+
+    /**
      * Calculate subscription total amount including platform fee.
      *
      * @return array{plan_price: float, platform_fee: float, total: float}

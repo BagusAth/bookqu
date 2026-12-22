@@ -166,7 +166,7 @@ class BookingManageTest extends TestCase
         $this->assertSame('cancelled', $this->booking->fresh()->status);
         $refund = Refund::firstOrFail();
         $this->get('/admin/refunds')->assertForbidden();
-        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/admin/refunds')
+        $this->actingAsAdmin(User::factory()->create(['role' => 'admin']))->get('/admin/refunds')
             ->assertOk()->assertDontSee($payload['nomor_rekening']);
         $foreign = Tenant::factory()->create();
         DB::table('refund_requests')->where('id', $refundRequest->id)->update(['idtenant' => $foreign->id]);
