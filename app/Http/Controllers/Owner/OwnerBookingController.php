@@ -185,7 +185,7 @@ class OwnerBookingController extends Controller
             return response()->json(['success' => false, 'message' => 'Booking tidak ditemukan.'], 404);
         }
 
-        $tanggal = $request->query('tanggal');
+        $tanggal = $request->validate(['tanggal' => ['nullable', 'date_format:Y-m-d']])['tanggal'] ?? null;
         $date = $tanggal ? Carbon::parse($tanggal)->toDateString() : Carbon::today()->toDateString();
 
         return response()->json(['success' => true] + $slots->execute($tenant, $booking, $date));

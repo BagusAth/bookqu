@@ -480,6 +480,17 @@ class BookingManagementTest extends TestCase
         $this->assertSame($target->id, $booking->fresh()->idschedule);
     }
 
+    public function test_available_slots_rejects_an_invalid_date(): void
+    {
+        $booking = Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $this->schedule->id, 'status' => 'paid']);
+        $url = '/owner/bookings/'.$booking->id.'/available-slots?';
+
+        foreach (['tanggal=besok-lusa', 'tanggal[]=2026-11-05', 'tanggal=2026-02-31'] as $query) {
+            $this->actingAs($this->user)->getJson($url.$query)
+                ->assertUnprocessable()->assertJsonValidationErrors('tanggal');
+        }
+    }
+
     public function test_walk_in_accepts_schedule_id_as_the_slot_and_reports_a_taken_slot_per_format(): void
     {
         app(CreateTrialSubscription::class)->execute($this->tenant);

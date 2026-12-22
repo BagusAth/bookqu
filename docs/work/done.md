@@ -173,4 +173,7 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-170 | Harden password confirmation, subscription gates and payout processing data | improvement | auth | selesai |
 | BQ-172 | Sign in and register with Google through Laravel Socialite | feature | auth | selesai |
 | BQ-173 | Harden mailed links, scheduler locks, alerts and upload backups before the first release | bug-fix | auth | selesai |
+| BQ-175 | Early access landing page, sign-up storage and admin list | feature | public-site | selesai |
+| BQ-176 | Send baseline HTTP security headers on every response | improvement | tenancy | selesai |
+| BQ-177 | Require two-factor authentication for platform admins | improvement | auth | selesai |
 | BQ-178 | Make the repository small, grouped and easy to navigate | refactor | — | selesai |

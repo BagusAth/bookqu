@@ -17,7 +17,7 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 | 2 | **New plans** | [BQ-181](BQ-181-freemium-plans.md) (D-032): Basic, Basic+, Premium | Tech Lead |
 | 3 | **Operations** | BQ-017 staging, BQ-019 backup and restore, BQ-020 scheduler and queue, BQ-021 mail and monitoring, BQ-022 production payment, BQ-074 step 2; TLS and `CUSTOM_DOMAIN_*` for own domains (`docs/operations/operations.md` §8); branch protection on `main` and `integration` | Tech Lead |
 | 4 | **Launch** | BQ-158: regression pass on staging against every `AC-*`, screen-reader pass, real mail clients | Tech Lead (execution), Product Lead (go) |
-| 5 | **Early access** | BQ-175 | Developer, Product Lead |
+| 5 | **Early access** | Page is live (BQ-175 done); invitations wait for the Premium trial (BQ-181) | Tech Lead, Product Lead |
 | 6 | **After the launch** | BQ-075, [BQ-171](BQ-171-remaining-audit-polish.md) | Tech Lead |
 | – | **Open product decisions** | D-003 (admin scope beyond payouts and refunds), D-021 items | Product Lead |
 
