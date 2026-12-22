@@ -67,7 +67,7 @@
                             <button type="button" x-on:click="chooseDate(@js($day['value']))" x-bind:aria-pressed="(date === @js($day['value'])).toString()" x-bind:disabled="saving"
                                 class="bq-btn" x-bind:class="date === @js($day['value']) ? 'bq-btn-primary' : 'bq-btn-secondary'">{{ $day['label'] }}</button>
                         @endforeach
-                        <span class="w-42"><x-ui.input type="date" id="{{ $idPrefix }}-date"$1class="w-full" /></span>
+                        <span class="w-42"><x-ui.input type="date" id="{{ $idPrefix }}-date" name="walkin_date" x-model="date" x-on:change="chooseDate(date)" min="{{ $config['today'] }}" x-bind:disabled="saving" required aria-label="Tanggal lain" class="w-full" /></span>
                     </div>
                 </div>
                 <fieldset>

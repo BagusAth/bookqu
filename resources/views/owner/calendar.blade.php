@@ -71,13 +71,12 @@
             </nav>
         @endif
         @if (! $hasEntries)
-            <section class="bq-panel">
-                <x-ui.empty title="Belum ada jam buka di periode ini" description="Atur jam buka sekali, lalu slot terbuka otomatis setiap minggu." icon="calendar">
-                    @if ($scheduleUrl)
-                        <x-slot:action><x-ui.button variant="primary" :href="$scheduleUrl">Atur jam buka</x-ui.button></x-slot:action>
-                    @endif
-                </x-ui.empty>
-            </section>
+            <x-owner.first-time scene="ruang" title="Belum ada jam buka di periode ini" description="Atur jam buka sekali. Slot lalu terbuka otomatis setiap minggu dan pelanggan bisa memilih jamnya."
+                :hints="[['calendar', 'Siapa datang jam berapa', 'Per layanan, per unit atau per minggu'], ['chart', 'Hari yang paling ramai', 'Garis di tiap tanggal berarti seberapa penuh'], ['plus', 'Jam yang masih kosong', 'Klik untuk mencatat booking']]">
+                @if ($scheduleUrl)
+                    <x-slot:action><x-ui.button variant="primary" :href="$scheduleUrl">Atur jam buka</x-ui.button></x-slot:action>
+                @endif
+            </x-owner.first-time>
         @elseif ($view === 'day')
             @include('owner.partials.calendar.day-view', ['day' => reset($days)])
         @else

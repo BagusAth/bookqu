@@ -46,7 +46,7 @@
                 x-cloak
                 role="listbox"
                 aria-label="Hasil pencarian"
-                class="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto bq-panel p-2 shadow-bq"
+                class="bq-panel fixed inset-x-3 top-bq-topbar z-50 max-h-[70vh] overflow-y-auto p-2 shadow-bq md:absolute md:inset-x-0 md:top-full md:mt-2 md:max-h-120 md:min-w-90"
             >
                 <p x-show="loading" class="px-3 py-2 text-sm text-bq-text-muted" role="status">Mencari…</p>
                 <p x-show="!loading && failed" class="px-3 py-2 text-sm text-bq-danger" role="alert">Pencarian gagal. Coba lagi.</p>

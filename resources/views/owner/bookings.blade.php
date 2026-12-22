@@ -64,9 +64,13 @@
         </form>
         @if ($daftarbooking->isEmpty())
             @if ($storefrontUrl)
-                <x-ui.empty class="bq-panel" title="Belum ada booking" description="Booking masuk dari halaman booking Anda. Bagikan linknya ke pelanggan." icon="bookings">
-                    <x-slot:action><x-ui.button variant="primary" :href="$storefrontUrl">Bagikan link booking</x-ui.button></x-slot:action>
-                </x-ui.empty>
+                <x-owner.first-time scene="foto" title="Belum ada booking" description="Booking masuk dari halaman booking Anda. Bagikan linknya ke pelanggan, atau catat booking yang datang lewat telepon."
+                    :hints="[['bookings', 'Semua booking di satu daftar', 'Dari halaman booking dan yang Anda catat'], ['check', 'Yang perlu Anda urus', 'Tandai selesai, tidak datang, atau refund'], ['whatsapp', 'Kirim pengingat', 'Pesan WhatsApp sudah disiapkan']]">
+                    <x-slot:action>
+                        <x-ui.button variant="primary" :href="$storefrontUrl" target="_blank" rel="noopener">Bagikan link booking</x-ui.button>
+                        <x-ui.button :href="route('owner.bookings.create')">Catat booking</x-ui.button>
+                    </x-slot:action>
+                </x-owner.first-time>
             @else
                 <x-ui.empty class="bq-panel" :title="$emptyTitle" description="Coba tab lain atau ubah filter." icon="bookings" />
             @endif

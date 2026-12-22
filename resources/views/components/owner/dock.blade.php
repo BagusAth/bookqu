@@ -34,7 +34,7 @@
         <button type="button" x-on:click="hide()" aria-label="Tutup" class="bq-dock-close"><x-owner.icon name="x" /></button>
     </header>
 
-    <div class="grid gap-4 px-4 pb-5 text-bq-body text-bq-text sm:px-5">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-5 text-bq-body text-bq-text sm:px-5">
         {{ $slot }}
     </div>
 

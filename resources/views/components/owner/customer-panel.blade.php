@@ -41,7 +41,7 @@
     <form id="discard-customer-note" @submit.prevent="discardNote()" hidden></form>
 
     <template x-if="data">
-        <div class="grid gap-4">
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
             <section aria-label="Kontak" class="flex items-center gap-3">
                 <span aria-hidden="true" class="grid size-14 shrink-0 place-items-center rounded-bq-panel bg-bq-primary-light text-lg font-bold text-bq-primary" x-text="initials(data.name)"></span>
                 <div class="min-w-0 flex-1">
@@ -51,7 +51,7 @@
                 <a x-show="data.whatsapp_url" x-bind:href="data.whatsapp_url" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-success-bg text-bq-success hover:bg-bq-success-border"><x-owner.icon name="whatsapp" /></a>
             </section>
 
-            <dl x-show="data.stats && data.stats.length" class="grid grid-cols-2 gap-2">
+            <dl x-show="data.stats && data.stats.length" class="grid grid-cols-2 gap-2 *:min-w-0">
                 <template x-for="(stat, index) in data.stats" x-bind:key="index">
                     <div class="flex flex-col-reverse rounded-bq-control bg-bq-background px-3.5 py-2.5">
                         <dt class="text-bq-small text-bq-text-muted" x-text="stat.label"></dt>
