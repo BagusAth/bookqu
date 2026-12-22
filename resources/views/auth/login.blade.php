@@ -6,7 +6,7 @@
     <title>Login - BookQu</title>
     <meta name="theme-color" content="#4F46E5">
     <link rel="icon" type="image/png" href="{{ asset('images/logo-icon.png') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/auth/app.css', 'resources/js/auth/app.js'])
 </head>
 <body class="bg-slate-50">
     <div class="min-h-screen flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8">

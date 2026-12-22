@@ -1,6 +1,6 @@
 /* =========================================
    Early access page (BQ-175).
-   Scroll animations come from AOS (`data-aos`, initialised in resources/js/landing/aos.js; dependency
+   Scroll animations come from AOS (`data-aos`, initialised in resources/js/public/landing/aos.js; dependency
    approved by the Tech Lead on 2026-11-23). AOS hides `[data-aos]` elements in CSS, so the page adds
    `js-aos` to <html> before the first paint and everything stays visible without JavaScript.
    ========================================= */

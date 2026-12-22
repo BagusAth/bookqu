@@ -1,0 +1,414 @@
+/* ── Owner portal base (BQ-161): scoped to the owner layout's body ── */
+@layer base {
+    .bq-owner {
+        font-family: var(--font-owner);
+        --bq-row: 52px;
+        --bq-row-double: 60px;
+        font-size: var(--text-bq-body);
+        line-height: var(--text-bq-body--line-height);
+        font-feature-settings: 'cv11';
+    }
+    .bq-owner[data-density="compact"] {
+        --bq-row: 44px;
+        --bq-row-double: 52px;
+    }
+    .bq-owner :focus-visible {
+        outline: 2px solid var(--color-bq-primary);
+        outline-offset: 2px;
+        border-radius: 0.375rem;
+    }
+    .bq-owner .bq-on-dark :focus-visible {
+        outline-color: var(--color-bq-accent);
+    }
+    .bq-owner ::selection {
+        background: var(--color-bq-primary-light);
+        color: var(--color-bq-ink);
+    }
+    .bq-owner h1,
+    .bq-owner h2,
+    .bq-owner h3 {
+        color: var(--color-bq-ink);
+        letter-spacing: -0.01em;
+    }
+    /* Form labels written as <label class="grid ...">Text <input></label> get the label style; controls keep theirs. */
+    .bq-owner label.grid {
+        font-weight: 500;
+        color: var(--color-bq-ink);
+    }
+    .bq-owner input[type='checkbox'],
+    .bq-owner input[type='radio'] {
+        accent-color: var(--color-bq-primary);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .bq-owner *,
+        .bq-owner *::before,
+        .bq-owner *::after {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+        }
+    }
+}
+
+/* ── Owner components (BQ-161): the classes behind resources/views/components/ui. Utilities on the same
+   element still win, so markup keeps only layout utilities (width, margin, grid placement). ── */
+@layer components {
+    .bq-num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .bq-btn {
+        @apply inline-flex min-h-bq-control items-center justify-center gap-2 rounded-bq-control px-4 text-bq-body font-semibold whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 max-md:min-h-11;
+    }
+    .bq-btn-sm {
+        @apply min-h-8 px-3 text-bq-label max-md:min-h-10;
+    }
+    .bq-btn-icon {
+        @apply min-h-10 min-w-10 px-0;
+    }
+    .bq-btn-primary {
+        @apply bg-bq-primary text-white hover:bg-bq-primary-hover;
+    }
+    .bq-btn-secondary {
+        @apply border border-bq-border-strong bg-bq-surface text-bq-ink hover:border-bq-primary hover:bg-bq-primary-light;
+    }
+    .bq-btn-ghost {
+        @apply text-bq-primary hover:bg-bq-primary-light;
+    }
+    .bq-btn-danger {
+        @apply border border-bq-danger/50 bg-bq-surface text-bq-danger hover:border-bq-danger hover:bg-bq-danger-bg;
+    }
+    .bq-btn-danger-solid {
+        @apply bg-bq-danger text-white hover:bg-[#962536];
+    }
+    .bq-btn-accent {
+        @apply bg-bq-accent text-bq-ink hover:bg-[#F5A93A];
+    }
+
+    .bq-link {
+        @apply font-semibold text-bq-primary underline-offset-2 hover:underline;
+    }
+
+    .bq-label {
+        @apply text-sm font-medium text-bq-ink;
+    }
+    .bq-hint {
+        @apply text-bq-small text-bq-text-muted;
+    }
+    .bq-input {
+        @apply min-h-bq-control rounded-bq-control border border-bq-border-strong bg-bq-surface px-3 py-2 text-bq-form font-normal text-bq-ink transition-colors duration-150 placeholder:text-bq-text-subtle hover:border-bq-text-subtle focus:border-bq-primary focus:ring-2 focus:ring-bq-primary/20 focus:outline-none disabled:bg-bq-surface-2 disabled:text-bq-text-muted max-md:min-h-11 max-md:text-base;
+    }
+    textarea.bq-input {
+        @apply min-h-24 leading-relaxed;
+    }
+    .bq-input[aria-invalid='true'] {
+        @apply border-bq-danger focus:ring-bq-danger/20;
+    }
+
+    .bq-panel {
+        @apply rounded-bq-panel border border-bq-border bg-bq-surface;
+    }
+    .bq-panel-pad {
+        @apply p-4 sm:p-5;
+    }
+
+    .bq-day-grid {
+        --bq-calendar-minute: 0.8px;
+        display: grid;
+        grid-template-columns: 48px repeat(var(--bq-calendar-columns), minmax(120px, 1fr));
+        min-width: max-content;
+    }
+    .bq-day-grid-track {
+        height: calc(var(--bq-calendar-minutes) * var(--bq-calendar-minute));
+        background: repeating-linear-gradient(to bottom, var(--color-bq-border) 0 1px, transparent 1px calc(60 * var(--bq-calendar-minute)));
+    }
+    .bq-day-grid-slot {
+        position: absolute;
+        top: calc(var(--bq-slot-top) * var(--bq-calendar-minute));
+        left: calc(var(--bq-slot-lane) * 100% / var(--bq-slot-lanes));
+        height: max(30px, calc(var(--bq-slot-length) * var(--bq-calendar-minute)));
+        width: calc(100% / var(--bq-slot-lanes));
+        padding: 1px 2px;
+    }
+    .bq-day-grid-slot:focus-within {
+        z-index: 11;
+    }
+    /* Day-grid blocks (prototype .kh-blok) */
+    .bq-block {
+        @apply grid h-full w-full min-w-0 content-start overflow-hidden rounded-bq-control border border-bq-border border-l-[3px] border-l-bq-primary bg-bq-surface px-2 py-1 text-left text-bq-small;
+    }
+    .bq-block b {
+        @apply truncate text-bq-body font-semibold text-bq-ink;
+    }
+    .bq-block > span {
+        @apply truncate text-bq-text-muted;
+    }
+    .bq-block-top {
+        @apply flex min-w-0 items-baseline gap-1.5;
+    }
+    .bq-block-top time {
+        @apply shrink-0 font-bq-display text-sm font-semibold tabular-nums text-bq-ink;
+    }
+    button.bq-block:hover {
+        box-shadow: 0 0 0 1px var(--color-bq-primary);
+    }
+    .bq-block-now {
+        @apply border-bq-primary-border bg-bq-primary-light;
+    }
+    .bq-block-pending {
+        @apply border-bq-warning-border border-l-bq-accent bg-bq-accent-bg;
+    }
+    .bq-block-past {
+        @apply border-l-bq-border-strong bg-bq-background;
+    }
+    .bq-block-past b, .bq-block-past time {
+        @apply text-bq-text-muted;
+    }
+    .bq-block-free {
+        @apply border border-dashed border-bq-border-strong bg-transparent;
+    }
+    .bq-block-free b, .bq-block-free > span {
+        @apply text-bq-primary;
+    }
+    .bq-block-closed {
+        @apply border-0;
+        background: repeating-linear-gradient(135deg, var(--color-bq-surface-2) 0 6px, var(--color-bq-background) 6px 12px);
+    }
+
+    .bq-table {
+        --bq-choice-track: ;
+        --bq-action-track: ;
+        display: grid;
+        grid-template-columns: var(--bq-choice-track) var(--bq-cols, repeat(var(--bq-data-columns), minmax(0, 1fr))) var(--bq-action-track);
+    }
+    .bq-table-selectable {
+        --bq-choice-track: auto;
+    }
+    .bq-table-actions {
+        --bq-action-track: auto;
+    }
+    .bq-table-row {
+        @apply col-span-full grid grid-cols-subgrid items-center gap-x-3 border-t border-bq-border px-4 text-bq-body;
+        min-height: var(--bq-row);
+    }
+    .bq-table-double {
+        min-height: var(--bq-row-double);
+    }
+    .bq-table-header {
+        @apply min-h-bq-control border-t-0 text-bq-label text-bq-text-muted;
+    }
+    .bq-table-group {
+        @apply min-h-8 bg-bq-background py-2 text-bq-label;
+    }
+    .bq-table-action {
+        @apply justify-self-end;
+    }
+    .bq-table-caption {
+        @apply mt-0.5;
+    }
+
+    @media (width < 48rem) {
+        .bq-table {
+            grid-template-columns: var(--bq-choice-track) minmax(0, 1fr) minmax(0, auto) var(--bq-action-track);
+        }
+        .bq-table-header {
+            @apply sr-only;
+        }
+        .bq-table-selectable .bq-table-header {
+            @apply not-sr-only grid border-t-0;
+        }
+        .bq-table-header > :not(.bq-table-choice) {
+            @apply sr-only;
+        }
+        .bq-table-cell:not(.bq-table-main, .bq-table-sub, .bq-table-end) {
+            @apply hidden;
+        }
+        .bq-table-main, .bq-table-sub {
+            grid-column: 1;
+        }
+        .bq-table-end {
+            grid-column: 2;
+            @apply row-start-1 row-span-2;
+        }
+        .bq-table-selectable .bq-table-main, .bq-table-selectable .bq-table-sub {
+            grid-column: 2;
+        }
+        .bq-table-selectable .bq-table-end {
+            grid-column: 3;
+        }
+        .bq-table-choice {
+            @apply col-start-1 row-start-1 row-span-2;
+        }
+        .bq-table-action {
+            @apply col-start-[-2] row-start-1 row-span-2;
+        }
+        .bq-table-main {
+            @apply row-start-1 self-end;
+        }
+        .bq-table-main:last-child,
+        .bq-table-main:not(:has(.bq-table-caption)):not(:has(~ .bq-table-sub)) {
+            @apply self-center;
+        }
+        .bq-table-sub {
+            @apply row-start-2 self-start;
+        }
+    }
+
+    .bq-badge {
+        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap;
+    }
+    .bq-badge::before {
+        content: '';
+        @apply h-1.5 w-1.5 rounded-full bg-current opacity-80;
+    }
+    .bq-count {
+        @apply inline-flex min-w-5 items-center justify-center rounded-full bg-bq-accent px-1.5 text-xs leading-5 font-bold text-bq-ink;
+    }
+
+    /* ── Papan Jadwal blocks (BQ-162): from the Papan Jadwal prototype, tag archive/docs-2026-12 ── */
+    /* Headline figure with supporting figures (prototype .angka) */
+    /* Flex, not a two-column grid: when the supporting figures do not fit beside the headline (long
+       rupiah amounts in a narrow panel), they wrap below it instead of overflowing (T-17b). */
+    .bq-figures {
+        @apply flex flex-wrap items-end gap-6;
+    }
+    .bq-figures-main {
+        flex: 0 1 auto;
+        min-width: min(200px, 100%);
+    }
+    .bq-figures-more {
+        flex: 1 1 auto;
+    }
+    .bq-figures-main > b {
+        @apply tabular-nums block font-bq-display text-bq-figure font-semibold text-bq-ink;
+        letter-spacing: -0.5px;
+    }
+    .bq-figures-main > span {
+        @apply block text-bq-body font-semibold text-bq-ink;
+    }
+    .bq-figures-main > small {
+        @apply mt-0.5 block text-bq-small text-bq-text-muted;
+    }
+    .bq-figures-more {
+        @apply flex flex-wrap gap-x-8 gap-y-4 pb-0.5;
+    }
+    .bq-figures-more b {
+        @apply tabular-nums block font-bq-display text-bq-figure-small font-semibold text-bq-ink;
+    }
+    .bq-figures-more span {
+        @apply block text-bq-small text-bq-text-muted;
+    }
+    .bq-delta {
+        @apply tabular-nums inline-flex items-center gap-0.5 text-bq-small font-semibold;
+    }
+    /* Form section: title column and fields column (prototype .form-bagian) */
+    .bq-form-row {
+        @apply grid gap-x-8 gap-y-5 border-t border-bq-border p-5 first:border-t-0;
+        grid-template-columns: 240px minmax(0, 1fr);
+    }
+    .bq-form-row-title h3 {
+        @apply text-bq-form font-semibold;
+    }
+    .bq-form-row-title p {
+        @apply mt-0.5 text-bq-small text-bq-text-muted;
+    }
+    .bq-form-fields {
+        @apply grid max-w-[640px] min-w-0 content-start gap-4;
+    }
+    .bq-savebar {
+        @apply sticky -bottom-10 z-10 flex items-center justify-end gap-3 rounded-b-bq-panel border-t border-bq-border bg-bq-surface px-5 py-3;
+    }
+    /* Toolbar above content, and the filter row inside a table panel (prototype .alat, .filter) */
+    .bq-toolbar {
+        @apply flex flex-wrap items-center gap-x-3 gap-y-2;
+    }
+    .bq-toolbar > * {
+        @apply max-w-full min-w-0;
+    }
+    .bq-filter {
+        @apply flex flex-wrap items-center gap-2 border-b border-bq-border px-5 py-3;
+    }
+    .bq-filter .bq-input {
+        @apply min-h-9 w-auto py-1 text-bq-body;
+    }
+    .bq-filter .bq-search > input {
+        @apply w-full;
+    }
+    .bq-search {
+        @apply relative block w-full max-w-80;
+    }
+    .bq-search > svg {
+        @apply pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-bq-text-muted;
+    }
+    .bq-search > input {
+        @apply w-full pl-9;
+    }
+    .bq-date-nav {
+        @apply flex items-center gap-1;
+    }
+    .bq-date-nav > b {
+        @apply ml-2 text-bq-body font-semibold whitespace-nowrap;
+    }
+    .bq-pager {
+        @apply flex items-center gap-2 border-t border-bq-border px-5 py-3 text-bq-small text-bq-text-muted;
+    }
+    /* Two columns: content and a side panel (prototype .kisi-2) */
+    .bq-split {
+        @apply grid items-start gap-5;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+    /* Weekly opening hours: one row per day (prototype .jam-buka) */
+    .bq-weekly-hours {
+        container-type: inline-size;
+    }
+    .bq-hours-row {
+        @apply grid items-center gap-3 border-t border-bq-border px-5 py-1.5 first:border-t-0;
+        grid-template-columns: 88px 64px minmax(0, 1fr) auto;
+        min-height: 52px;
+    }
+    .bq-hours-ranges {
+        @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+    }
+    .bq-hours-range {
+        @apply inline-flex items-center gap-2 whitespace-nowrap;
+    }
+    .bq-hours-range .bq-input {
+        @apply tabular-nums min-h-9 w-[84px] px-1 py-1 text-center font-bq-display text-bq-clock font-semibold;
+    }
+    @media (width < 48rem) {
+        .bq-figures {
+            @apply gap-4;
+        }
+        .bq-form-row {
+            @apply grid-cols-1 gap-4 p-4;
+        }
+        .bq-split {
+            @apply grid-cols-1;
+        }
+        .bq-filter {
+            @apply px-4;
+        }
+    }
+    @container (width < 33rem) {
+        .bq-hours-row {
+            @apply px-4 py-2;
+            grid-template-columns: 64px minmax(0, 1fr) auto;
+            grid-template-areas: 'day switch action' 'ranges ranges ranges';
+        }
+        .bq-hours-day {
+            grid-area: day;
+        }
+        .bq-hours-switch {
+            grid-area: switch;
+        }
+        .bq-hours-action {
+            grid-area: action;
+        }
+        .bq-hours-ranges {
+            grid-area: ranges;
+        }
+        .bq-hours-range .bq-input {
+            @apply w-16;
+        }
+    }
+}
+

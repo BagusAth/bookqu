@@ -17,12 +17,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     {{-- Shared owner blocks register their Alpine behaviour before Alpine starts (BQ-129) --}}
-    @vite('resources/js/owner/ui.js')
+    @vite(['resources/js/shared/ui.js', 'resources/js/owner/ui.js'])
 
     {{-- Page-specific assets, e.g. Chart.js on the pages that draw charts (BQ-090) --}}
     @stack('head')
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/owner/app.css', 'resources/js/owner/app.js'])
 </head>
 <body class="bq-owner bg-bq-background font-owner text-bq-text antialiased">
     @php $shell ??= ['ready' => false]; @endphp

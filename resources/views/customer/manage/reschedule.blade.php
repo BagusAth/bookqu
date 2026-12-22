@@ -132,5 +132,5 @@
 @endsection
 
 @section('scripts')
-    @vite(['resources/js/owner/ui.js', 'resources/js/customer/reschedule.js'])
+    @vite(['resources/js/shared/ui.js', 'resources/js/customer/reschedule.js'])
 @endsection

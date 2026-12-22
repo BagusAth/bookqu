@@ -24,7 +24,7 @@ Search `resources/views/components/` before creating one; when editing a large v
 Owner pages use the `x-ui.*` primitives and `x-owner.*` blocks listed in `resources/views/components/owner/README.md`. Markup that cannot use a component (Alpine templates, class variables) uses the same `bq-*` classes. A new pattern becomes a component before a second page copies it. The reference look is Papan Jadwal (`docs/technical/design/papan-jadwal-keputusan.md`, BQ-162).
 
 ## Owner design rules
-- Colours only from the `bq-*` tokens in `resources/css/app.css`; no raw Tailwind palette colours or hex values in owner views. Marigold `bq-accent` marks only "now" and "needs you".
+- Colours only from the `bq-*` tokens in `resources/css/shared/base.css`; no raw Tailwind palette colours or hex values in owner views. Marigold `bq-accent` marks only "now" and "needs you".
 - Sentence case, text at least 13 px (badges, tab counts and phone navigation labels may use 12 px). Amounts and times use `bq-num`.
 - Lists are table rows inside one panel, not a card per row. One primary action per view; destructive actions open the shared confirm dialog.
 - Every error state offers recovery and keeps the user's input; truncated text carries its full `title`.

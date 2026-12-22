@@ -1,6 +1,6 @@
 # Customer components
 
-Customer pages follow design A "Sampul Imersif" ([spec](../../../../docs/technical/design/desain-a-sampul-imersif.md), BQ-165). The booking shell writes the business's appearance as `--sf-*` variables on `.customer-shell`; components read them through the `sf-*` classes and utilities in `resources/css/app.css`. Views pass display data prepared by the server; components never decide availability, prices or access.
+Customer pages follow design A "Sampul Imersif" ([spec](../../../../docs/technical/design/desain-a-sampul-imersif.md), BQ-165). The booking shell writes the business's appearance as `--sf-*` variables on `.customer-shell`; components read them through the `sf-*` classes and utilities in `resources/css/customer/storefront.css`. Views pass display data prepared by the server; components never decide availability, prices or access.
 
 ## Tokens
 
@@ -28,7 +28,7 @@ Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the her
 | `x-customer.date-strip` | `dates` (`date`, `label`, `is_available`), `currentDate`, `label`, `heading`, `calendarSheet` | Snap strip; Alpine `selectedDate` / `selectDate()` |
 | `x-customer.month-calendar` | `panel`, `headingId` | Alpine contract in the file header (`calendarDays`, `monthLabel`, …) |
 | `x-customer.time-grid` | `items` (Alpine collection), `label` | 3 columns, 4 on desktop; `isSlotSelected()` / `selectSlot()` |
-| `x-customer.sheet` | `id`, `title`, `description`; slot `footer` | Bottom sheet; needs `resources/js/owner/ui.js` (`ownerDialog`) on the page |
+| `x-customer.sheet` | `id`, `title`, `description`; slot `footer` | Bottom sheet; needs `resources/js/shared/ui.js` (`ownerDialog`) on the page |
 | `x-customer.summary-panel` | `title`, `eyebrow`, `rows`, `total`, `totalLabel`, `sticky`; slots default, `action`, `note` | Desktop side summary |
 | `x-customer.ticket` | `month`, `day`, `weekday`, `service`, `time`, `location`, `code` | Success page ticket with copy |
 | `x-customer.status-note` | `tone` (`info`, `success`, `warning`, `danger`, `brand`), `title`, `icon` | Status colours never follow the brand |

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Undangan tim BookQu</title>
-    @vite(['resources/css/app.css'])
+    @vite(['resources/css/auth/app.css'])
 </head>
 <body class="bg-slate-50 p-6 text-slate-900">
 <main class="mx-auto max-w-md space-y-4 rounded-xl border bg-white p-6">

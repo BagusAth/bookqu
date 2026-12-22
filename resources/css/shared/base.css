@@ -1,0 +1,149 @@
+@import 'tailwindcss';
+
+@source '../../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../../storage/framework/views/*.php';
+@source '../../**/*.blade.php';
+@source '../../**/*.js';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Owner portal typeface (BQ-161): Plus Jakarta Sans, applied by the owner layout with `font-owner`. */
+    --font-owner: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+    /* ── Owner design tokens (BQ-162, "Papan Jadwal"): the brand palette below, applied to the portal.
+       Contrast is computed in docs/work/BQ-161-owner-portal-visual-redesign.md; every text/background pair
+       used for text meets WCAG AA. ── */
+    --color-bq-primary: #382186;          /* Aubergine: primary actions, active states, links */
+    --color-bq-primary-hover: #2A1869;    /* Aubergine deep */
+    --color-bq-primary-light: #ECE8FA;    /* Lilac mist: selected rows, active tab underlay */
+    --color-bq-primary-border: #D6CEF3;
+    --color-bq-on-primary: #FFFFFF;
+    --color-bq-accent: #FFB84D;           /* Marigold: "now" and "needs you" only; text on it is ink */
+    --color-bq-accent-bg: #FFF1D6;
+    --color-bq-ink: #1D1638;
+    --color-bq-background: #F5F4F9;       /* Paper */
+    --color-bq-surface: #FFFFFF;
+    --color-bq-surface-2: #EEEDF3;
+    --color-bq-border: #E3E0EE;
+    --color-bq-border-strong: #CBC6DC;
+    --color-bq-text: #1D1638;
+    --color-bq-text-muted: #625E75;
+    --color-bq-text-subtle: #625E75;
+    --color-bq-success: #1F7A4D;
+    --color-bq-success-bg: #E4F3EA;
+    --color-bq-warning: #8A5A00;
+    --color-bq-warning-bg: #FFF1D6;
+    --color-bq-danger: #B3261E;
+    --color-bq-danger-bg: #FBE9E7;
+    --color-bq-info: #285E9F;
+    --color-bq-info-bg: #EAF2FF;
+
+    /* ── Official Brand Palette ── */
+    --color-brand-purple: #382186;
+    --color-brand-purple-hover: #2d1a6d;
+    --color-brand-lavender: #b499ff;
+    --color-brand-lavender-light: #f3effe;
+    --color-brand-orange: #ffb84d;
+    --color-brand-orange-light: #fff8eb;
+    --color-brand-offwhite: #f7f7fa;
+    --color-brand-paletint: #e7e2f7;
+    --color-brand-ink: #231a3d;
+    --color-brand-mutedgray: #6e6584;
+
+    --color-bq-selected-border: #B8ABEA;
+    --color-bq-selected-hover: #E2DCF7;
+    --color-bq-warning-dot: #C77700;
+    --color-bq-warning-border: #F1D49B;
+    --color-bq-warning-copy: #5B4A2A;
+    --color-bq-success-border: #A8D5BC;
+    --color-bq-danger-border: #EDC4C0;
+    --color-bq-disabled: #8E8AA0;
+    --color-bq-heat-1: #DAD2F5;
+    --color-bq-heat-2: #A999E4;
+    --color-bq-heat-3: #6A52C0;
+
+    --font-bq-display: 'Barlow Semi Condensed', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --text-bq-body: 14px;
+    --text-bq-body--line-height: 20px;
+    --text-bq-small: 13px;
+    --text-bq-small--line-height: 18px;
+    --text-bq-label: 13px;
+    --text-bq-label--line-height: 18px;
+    --text-bq-label--font-weight: 600;
+    --text-bq-form: 15px;
+    --text-bq-form--line-height: 22px;
+    --text-bq-section: 17px;
+    --text-bq-section--line-height: 24px;
+    --text-bq-section--font-weight: 600;
+    --text-bq-title: 24px;
+    --text-bq-title--line-height: 32px;
+    --text-bq-title--font-weight: 700;
+    --text-bq-title-phone: 22px;
+    --text-bq-title-phone--line-height: 28px;
+    --text-bq-title-phone--font-weight: 700;
+    --text-bq-clock: 15px;
+    --text-bq-clock--line-height: 20px;
+    --text-bq-figure: 40px;
+    --text-bq-figure--line-height: 44px;
+    --text-bq-figure-small: 26px;
+    --text-bq-figure-small--line-height: 30px;
+    --text-bq-figure-medium: 22px;
+    --text-bq-figure-medium--line-height: 26px;
+    --text-bq-phone-nav: 12px;
+    --text-bq-phone-nav--line-height: 14px;
+
+    --radius-bq-control: 6px;
+    --radius-bq-panel: 10px;
+    --radius-bq-overlay: 16px;
+    --breakpoint-owner-wide: 75rem;
+    --spacing-bq-rail: 72px;
+    --spacing-bq-sidebar: 232px;
+    --spacing-bq-edge: 32px;
+    --spacing-bq-topbar: 56px;
+    --spacing-bq-bottom-nav: 64px;
+    --spacing-bq-control: 40px;
+
+    /* Light owner sidebar */
+    --color-bq-sidebar: #FFFFFF;
+    --color-bq-sidebar-active: #ECE8FA;
+    --color-bq-sidebar-text: #1D1638;
+    --color-bq-sidebar-muted: #625E75;
+    --color-bq-sidebar-active-text: #382186;
+
+    /* One elevation, used only by overlays (dialog, drawer, sheet, popover, toast) */
+    --shadow-bq: 0 16px 40px rgb(29 22 56 / 0.18);
+    --shadow-overlay: 0 16px 40px rgb(29 22 56 / 0.18);
+}
+
+/* ── Motion ── */
+:root {
+    --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-out-craft: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.craft-btn {
+    transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, box-shadow 150ms ease;
+}
+.craft-btn:active {
+    transform: scale(0.97);
+}
+
+.craft-card {
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* Horizontal chip/filter rows scroll by swipe without showing a scrollbar */
+@utility no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+

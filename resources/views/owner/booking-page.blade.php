@@ -2,6 +2,10 @@
 
 @section('title', 'Halaman Booking')
 
+@push('head')
+    @vite('resources/css/owner/booking-page-preview.css')
+@endpush
+
 {{--
     Halaman Booking (BQ-142, owner-portal.md §8.9): Bagikan, Tampilan and Galeri, for every plan (D-009, D-010), plus Halaman depan and Domain sendiri for Pro (BQ-154), which
     show the upgrade prompt below Pro (§3 rule 6). Data from App\Actions\Tenant\GetBookingPageData.

@@ -27,6 +27,6 @@
 @endsection
 
 @section('scripts')
-    @vite('resources/js/owner/ui.js')
+    @vite('resources/js/shared/ui.js')
     @include('customer.booking.partials.payment.scripts', ['currentState' => $paymentState])
 @endsection

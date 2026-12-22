@@ -533,7 +533,7 @@ class ThreeStepBookingFlowTest extends TestCase
         $this->assertStringContainsString('schedulePicker(', $root->getAttribute('x-data'));
         $this->assertStringNotContainsString('</script>', $root->getAttribute('x-data'));
         $response->assertDontSee('<script>window.injected=true</script>', false)
-            ->assertSee(app(Vite::class)->asset('resources/js/customer.js'))
+            ->assertSee(app(Vite::class)->asset('resources/js/customer/app.js'))
             ->assertDontSee('cdn.jsdelivr.net/npm/alpinejs', false);
     }
 }

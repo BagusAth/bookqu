@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/admin/app.css', 'resources/js/admin/app.js'])
 </head>
 <body class="bq-owner bg-bq-background font-owner text-bq-text antialiased">
     <header class="border-b border-bq-border bg-bq-surface">

@@ -7,7 +7,7 @@
     @unless (View::hasSection('minimal'))
         <link rel="icon" href="{{ asset('images/logo-icon.png') }}">
     @endunless
-    @vite('resources/css/app.css')
+    @vite('resources/css/customer/app.css')
     @yield('head')
     @isset ($branding)
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -124,7 +124,7 @@
     {{-- Page entries register their Alpine components, so they must come before customer.js starts Alpine --}}
     @yield('scripts')
     @unless (View::hasSection('minimal'))
-        @vite('resources/js/customer.js')
+        @vite('resources/js/customer/app.js')
     @endunless
 </body>
 </html>

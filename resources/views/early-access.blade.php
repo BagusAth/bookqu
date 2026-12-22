@@ -53,7 +53,7 @@
 
 <x-landing.layout :title="$pageTitle" :description="$pageDescription" :canonical="$pageUrl" :og-image="asset('images/booking.png')">
     <x-slot:head>
-        {{-- AOS may hide [data-aos] only when JavaScript runs; resources/css/landing/early-access.css --}}
+        {{-- AOS may hide [data-aos] only when JavaScript runs; resources/css/public/landing/early-access.css --}}
         <script>document.documentElement.classList.add('js-aos');</script>
         <script type="application/ld+json">{!! json_encode($structuredData, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
     </x-slot:head>
@@ -226,7 +226,7 @@
     </main>
 
     @if (session('early_access_registered'))
-        {{-- Success popup, opened as a centered modal by resources/js/landing/early-access.js --}}
+        {{-- Success popup, opened as a centered modal by resources/js/public/landing/early-access.js --}}
         <dialog data-early-access-dialog aria-labelledby="early-access-success-title" aria-describedby="early-access-success-message"
             class="ea-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-0 bg-white p-0 font-owner text-bq-text shadow-2xl">
             <div class="flex flex-col items-center px-6 pt-8 pb-6 text-center sm:px-8">
