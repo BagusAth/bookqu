@@ -166,9 +166,12 @@ class RescheduleBooking
 
                 app(RequestManagementDelivery::class)->execute($booking, 'rescheduled', $access);
 
-                // Clear caches for old and new dates
-                $this->clearBookingAvailabilityCache((int) $tenant->id, (int) $booking->idlayanan, $oldDate);
-                $this->clearBookingAvailabilityCache((int) $tenant->id, (int) $booking->idlayanan, $newDate);
+                // Clear caches for old and new dates once the move is visible to other readers
+                $serviceId = (int) $booking->idlayanan;
+                DB::afterCommit(function () use ($tenant, $serviceId, $oldDate, $newDate): void {
+                    $this->clearBookingAvailabilityCache((int) $tenant->id, $serviceId, $oldDate);
+                    $this->clearBookingAvailabilityCache((int) $tenant->id, $serviceId, $newDate);
+                });
             });
 
             try {
