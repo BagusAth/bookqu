@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
+use App\Support\Rupiah;
 
 /**
  * The landing page as the storefront shows it (BQ-154, FR-PUBLIC-007): template, headline, banner
@@ -97,7 +98,7 @@ class GetLandingPage
             ->get(['namalayanan', 'harga'])
             ->map(fn (Service $service): array => [
                 'name' => (string) $service->namalayanan,
-                'price' => 'Rp '.number_format((float) $service->harga, 0, ',', '.'),
+                'price' => Rupiah::format($service->harga),
             ])
             ->values()
             ->all();

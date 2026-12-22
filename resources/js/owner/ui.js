@@ -240,6 +240,80 @@
             },
         }));
 
+        // Halaman Booking, Tampilan: the phone preview follows every choice; `dirty` shows the save bar.
+        window.Alpine.data('ownerAppearance', ({ look, images, templates, shapes, surfaces }) => ({
+            look, images, templates, shapes, surfaces,
+            saved: JSON.stringify(look),
+            get dirty() { return JSON.stringify(this.look) !== this.saved; },
+            undo() { this.look = JSON.parse(this.saved); },
+            image(id) { return this.images.find((item) => String(item.id) === String(id))?.url ?? null; },
+            get template() {
+                const match = Object.entries(this.templates).find(([, item]) => item.button_style === this.look.button_style && item.card_style === this.look.card_style && item.font_family === this.look.font_family);
+                return match ? match[0] : 'custom';
+            },
+            applyTemplate(key) {
+                const { button_style, card_style, font_family } = this.templates[key];
+                Object.assign(this.look, { button_style, card_style, font_family });
+            },
+            get hex() { return /^#[0-9a-f]{6}$/i.test(this.look.theme_color) ? this.look.theme_color : null; },
+            get luminance() {
+                const hex = this.hex ?? '#4F46E5';
+                const channel = (index) => { const value = parseInt(hex.slice(index, index + 2), 16) / 255; return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4); };
+                return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+            },
+            get isLight() { return this.luminance > 0.18; },
+            get colorNote() {
+                if (!this.hex) return 'Tulis kode warna seperti #0F766E.';
+                const ratio = this.isLight ? (this.luminance + 0.05) / 0.0587 : 1.05 / (this.luminance + 0.05);
+                return 'Tulisan ' + (this.isLight ? 'gelap' : 'putih') + ' di atas warna ini ' + (ratio >= 4.5 ? 'mudah dibaca.' : 'agak sulit dibaca. Pilih warna yang lebih tua atau lebih muda.');
+            },
+            get previewStyle() {
+                const hex = this.hex ?? '#4F46E5';
+                const light = this.isLight;
+                const shape = this.shapes[this.look.button_style] || this.shapes.rounded;
+                const surface = this.surfaces[this.look.card_style] || this.surfaces.elevated;
+                const font = String(this.look.font_family).replace(/[^A-Za-z ]/g, '');
+                return [
+                    '--sf-primary:' + hex,
+                    '--sf-primary-hover:color-mix(in srgb,' + hex + ' 86%,' + (light ? '#FFFFFF' : '#000000') + ')',
+                    '--sf-on-primary:' + (light ? '#17151F' : '#FFFFFF'),
+                    '--sf-on-primary-soft:' + (light ? 'rgba(23,21,31,0.80)' : 'rgba(255,255,255,0.86)'),
+                    '--sf-on-primary-faint:' + (light ? 'rgba(23,21,31,0.10)' : 'rgba(255,255,255,0.14)'),
+                    '--sf-on-primary-line:' + (light ? 'rgba(23,21,31,0.18)' : 'rgba(255,255,255,0.24)'),
+                    '--sf-primary-text:' + (light ? 'color-mix(in srgb,' + hex + ' 42%,#000000)' : hex),
+                    '--sf-tint:color-mix(in srgb,' + hex + ' 9%,#FFFFFF)',
+                    '--sf-tint-strong:color-mix(in srgb,' + hex + ' 16%,#FFFFFF)',
+                    '--sf-radius-control:' + shape.control, '--sf-radius-tile:' + shape.tile, '--sf-radius-area:' + shape.area,
+                    '--sf-radius-chip:' + shape.chip, '--sf-radius-card:' + shape.card, '--sf-radius-card-small:' + shape.cardSmall,
+                    '--sf-shadow-card:' + surface.card, '--sf-shadow-raised:' + surface.raised,
+                    'font-family:' + JSON.stringify(font) + ',system-ui,sans-serif',
+                ].join(';');
+            },
+        }));
+
+        // Gallery: choose or drop one picture, see it, then send it.
+        window.Alpine.data('ownerGalleryUpload', (maxBytes) => ({
+            file: null, preview: null, problem: '', over: false, sending: false,
+            pick(files) {
+                const file = files?.[0];
+                if (!file) return;
+                if (this.preview) URL.revokeObjectURL(this.preview);
+                this.file = this.preview = null;
+                if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) this.problem = 'File ini bukan gambar JPG, PNG, WEBP, atau GIF.';
+                else if (file.size > maxBytes) this.problem = 'Gambar ini lebih besar dari 10 MB. Kecilkan dulu, lalu coba lagi.';
+                else { this.problem = ''; this.file = file; this.preview = URL.createObjectURL(file); }
+                if (this.problem) this.$refs.file.value = '';
+            },
+            drop(event) {
+                this.over = false;
+                if (!event.dataTransfer.files.length) return;
+                this.$refs.file.files = event.dataTransfer.files;
+                this.pick(event.dataTransfer.files);
+                this.$dispatch('open-dialog', { id: 'unggah' });
+            },
+            get size() { return this.file ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(this.file.size / 1048576) + ' MB' : ''; },
+        }));
+
         // Create or change a promo: the ticket follows the fields.
         window.Alpine.data('ownerPromoForm', (initial) => ({
             ...initial,

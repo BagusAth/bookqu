@@ -14,6 +14,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
+use App\Support\Rupiah;
 use App\Support\StorefrontBranding;
 use App\Support\TenantContext;
 
@@ -48,7 +49,7 @@ class GetBookingPageData
 
         return [
             'activeSection' => $activeSection,
-            'previewServices' => $activeSection === 'tampilan' ? $this->previewServices($tenant) : [],
+            'previewServices' => in_array($activeSection, ['tampilan', 'landing'], true) ? $this->previewServices($tenant) : [],
             'link' => $link,
             'whatsappShareUrl' => 'https://wa.me/?text='.rawurlencode('Booking '.$name.' online di sini: '.$link),
             'qrSvg' => $this->buildBookingQr->svg($tenant),
@@ -87,7 +88,7 @@ class GetBookingPageData
         ];
     }
 
-    /** @return list<array{name: string, price: string, priceUnit: string, duration: int}> */
+    /** @return list<array{name: string, price: string, picture: string, priceUnit: string, duration: int}> */
     private function previewServices(Tenant $tenant): array
     {
         return Service::query()
@@ -100,7 +101,8 @@ class GetBookingPageData
             ->get()
             ->map(fn (Service $service): array => [
                 'name' => (string) $service->namalayanan,
-                'price' => 'Rp '.number_format((float) $service->harga, 0, ',', '.'),
+                'price' => Rupiah::format($service->harga),
+                'picture' => (string) $service->picture_url,
                 'priceUnit' => (string) ($service->satuan_harga ?: 'sesi'),
                 'duration' => (int) $service->durasi,
             ])->all();

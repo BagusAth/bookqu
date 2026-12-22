@@ -107,7 +107,7 @@ class HalamanBookingPageTest extends TestCase
         ]);
 
         $this->actingAs($this->owner)->get(route('owner.booking-page', ['section' => 'tampilan']))
-            ->assertOk()->assertSee('Foto Pratinjau')->assertSee('Rp 175.000')->assertSee('45 menit')
+            ->assertOk()->assertSee('Foto Pratinjau')->assertSee('Rp175.000')->assertSee('45 menit')
             ->assertDontSee('Layanan Tidak Aktif')->assertDontSee('Layanan Tenant Lain');
     }
 

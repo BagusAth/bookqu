@@ -1,18 +1,32 @@
 {{--
-    Upgrade prompt (BQ-129, owner-portal.md §3 rule 6 and §6): the one way a feature above the
-    viewer's plan is shown. The page decides through EntitlementRules whether to render it; this
-    component never decides access.
+    Upgrade prompt (owner-portal.md §3 rule 6 and §6): the one way a feature above the viewer's plan is shown.
+    The page decides through EntitlementRules whether to render it; this component never decides access.
+    `stage` fills the page: the offer on a card above a soft, empty picture of the page (no figure of the business).
 --}}
-@props([
-    'feature',
-    'plan',
-    'description' => null,
-])
+@props(['feature', 'plan', 'title' => null, 'description' => null, 'points' => [], 'stage' => false])
 
-<div {{ $attributes->merge(['class' => 'bq-panel p-5']) }} role="note">
-    <p class="text-sm font-semibold text-bq-text">{{ $feature }} tersedia di paket {{ $plan }}</p>
-    <p class="mt-1 text-sm text-bq-text-muted">
-        {{ $description ?? 'Naikkan paket untuk memakai fitur ini. Data dan pengaturan Anda yang lain tidak berubah.' }}
-    </p>
-    <a href="{{ route('owner.subscription') }}" class="bq-btn bq-btn-primary mt-3">Lihat paket</a>
-</div>
+@php $line = $feature.' tersedia di paket '.$plan; @endphp
+
+@if ($stage)
+    <div role="note" {{ $attributes->class('relative isolate grid min-h-112 place-items-center overflow-clip rounded-bq-panel p-4 sm:p-8') }}>
+        <div class="bq-locked-art" aria-hidden="true"><span></span><span></span><span class="bg-bq-primary-light!"></span><span></span><span></span><span></span></div>
+        <section class="grid w-full max-w-lg justify-items-start gap-3 rounded-bq-panel bg-bq-surface p-6 shadow-bq sm:p-8">
+            <span class="grid size-12 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary" aria-hidden="true"><x-owner.icon name="lock" class="size-6" /></span>
+            <h2 class="font-bq-heading text-xl font-bold text-bq-ink text-balance">{{ $title ?? $line }}</h2>
+            <p class="text-bq-form text-bq-text-muted">{{ $title ? $line.'. ' : '' }}{{ $description }}</p>
+            @if ($points !== [])
+                <ul class="grid gap-2">@foreach ($points as $point)<li class="flex items-center gap-2.5"><x-owner.icon name="check" class="size-4.5 shrink-0 text-bq-success" />{{ $point }}</li>@endforeach</ul>
+            @endif
+            <a href="{{ route('owner.subscription') }}" class="bq-btn bq-btn-primary mt-2">Lihat paket</a>
+        </section>
+    </div>
+@else
+    <div role="note" {{ $attributes->class('bq-ringed flex flex-wrap items-center gap-x-4 gap-y-3 rounded-bq-panel bg-bq-primary-light p-4 sm:px-5') }}>
+        <span class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-surface text-bq-primary" aria-hidden="true"><x-owner.icon name="lock" /></span>
+        <div class="min-w-0 flex-1 basis-60">
+            <p class="font-bold text-bq-ink">{{ $title ?? $line }}</p>
+            <p class="text-bq-text-muted">{{ $description ?? 'Naikkan paket untuk memakai fitur ini. Data dan pengaturan Anda yang lain tidak berubah.' }}</p>
+        </div>
+        <a href="{{ route('owner.subscription') }}" class="bq-btn bq-btn-primary">Lihat paket</a>
+    </div>
+@endif

@@ -9,6 +9,7 @@ use App\Actions\Media\StoreMediaAsset;
 use App\Actions\Tenant\BuildBookingQr;
 use App\Actions\Tenant\CheckCustomDomain;
 use App\Actions\Tenant\GetBookingPageData;
+use App\Actions\Tenant\GetBookingPoster;
 use App\Actions\Tenant\GetLandingPage;
 use App\Actions\Tenant\SaveLandingPage;
 use App\Actions\Tenant\UpdateAppearanceSettings;
@@ -68,7 +69,7 @@ class OwnerBookingPageController extends Controller
     /**
      * A printable poster with the QR code and the business name (FR-PUBLIC-006).
      */
-    public function poster(BuildBookingQr $buildBookingQr): View
+    public function poster(BuildBookingQr $buildBookingQr, GetBookingPoster $getBookingPoster): View
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
 
@@ -76,7 +77,7 @@ class OwnerBookingPageController extends Controller
             'tenant' => $tenant,
             'link' => $buildBookingQr->link($tenant),
             'qrSvg' => $buildBookingQr->svg($tenant),
-        ]);
+        ] + $getBookingPoster->execute($tenant));
     }
 
     public function storeMedia(StoreMediaAssetRequest $request, StoreMediaAsset $storeMediaAsset): RedirectResponse
