@@ -119,6 +119,8 @@ class UlasanPageTest extends TestCase
         $this->assertNull($review->fresh()->balasan);
 
         $this->post(route('owner.reviews.reply', $review->id), ['balasan' => 'Terima kasih, Rani!'])->assertRedirect(route('owner.reviews'));
+        $filtered = route('owner.reviews', ['tab' => 'unreplied', 'page' => 2]);
+        $this->from($filtered)->post(route('owner.reviews.reply', $review->id), ['balasan' => 'Terima kasih, Rani!'])->assertRedirect($filtered);
         $this->assertSame('Terima kasih, Rani!', $review->fresh()->balasan);
 
         $this->post(route('owner.reviews.reply', $review->id), ['balasan' => 'Terima kasih banyak, Rani!']);

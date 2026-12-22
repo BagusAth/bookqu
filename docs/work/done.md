@@ -179,4 +179,5 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-178 | Make the repository small, grouped and easy to navigate | refactor | — | selesai |
 | BQ-185 | Close early access sign-ups on a date set in the admin panel | feature | public-site | selesai |
 | BQ-183 | Fix the defects found by an end-to-end check of released features | bug-fix | booking | selesai |
+| BQ-180 | Let an owner invalidate a leaked customer link | feature | customer-access | selesai |
 | BQ-184 | Apply the booking window to customer reschedules and keep availability fresh | bug-fix | booking | selesai |

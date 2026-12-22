@@ -36,10 +36,12 @@
                         </label>
                     @endforeach
                 </div>
+                @error('rating')<p class="sf-field-error">{{ $message }}</p>@enderror
             </fieldset>
             <div>
                 <label for="komentar" class="text-[13px] font-semibold">Komentar (opsional)</label>
                 <textarea id="komentar" name="komentar" rows="3" maxlength="1000" class="sf-area mt-1.5">{{ old('komentar') }}</textarea>
+                @error('komentar')<p class="sf-field-error">{{ $message }}</p>@enderror
             </div>
             <button type="submit" class="sf-btn">Kirim ulasan</button>
         </form>

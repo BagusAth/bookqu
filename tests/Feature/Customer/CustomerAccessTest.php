@@ -20,6 +20,7 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -487,5 +488,40 @@ class CustomerAccessTest extends TestCase
 
         $this->postJson('/access', ['credential' => $issued->credential])->assertStatus(419);
         $this->assertNull(session('customer_access'));
+    }
+
+    public function test_an_owner_replaces_a_leaked_link_and_only_the_new_one_works(): void
+    {
+        Queue::fake();
+        [$payment, $booking] = $this->reservation();
+        $this->enter($payment);
+        $this->get('/manage/'.$booking->booking_code)->assertOk();
+        $url = route('owner.bookings.replace-link', $booking->id);
+
+        $stranger = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
+        Tenant::factory()->create(['iduser' => $stranger->id]);
+        $this->actingAs($stranger)->post($url)->assertNotFound();
+        $this->assertSame(1, (int) $payment->fresh()->customer_access_version);
+
+        $this->actingAs($payment->tenant->user)->post($url)->assertSessionHasNoErrors()->assertSessionHas('sukses');
+        $this->get('/manage/'.$booking->booking_code)->assertNotFound();
+
+        // scope-bypass: inspect trusted test fixtures without a request tenant; authorization is exercised through the real resolver.
+        $delivery = CustomerAccessDelivery::withoutGlobalScopes()->latest('id')->firstOrFail();
+        $this->assertSame([2, 'owner_replace'], [(int) $delivery->family_version, $delivery->reason]);
+        Queue::assertPushed(SendManagementAccess::class, 1);
+        $this->enter($payment->fresh());
+        $this->get('/manage/'.$booking->booking_code)->assertOk();
+    }
+
+    public function test_a_link_is_not_revoked_when_no_new_one_can_be_sent(): void
+    {
+        Queue::fake();
+        [$payment, $booking] = $this->reservation();
+        $payment->update(['email_pembayar' => null]);
+
+        $this->actingAs($payment->tenant->user)->post(route('owner.bookings.replace-link', $booking->id))->assertSessionHasErrors('email');
+        $this->assertSame(1, (int) $payment->fresh()->customer_access_version);
+        Queue::assertNothingPushed();
     }
 }
