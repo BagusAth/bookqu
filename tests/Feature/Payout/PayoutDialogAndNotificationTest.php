@@ -103,11 +103,11 @@ class PayoutDialogAndNotificationTest extends TestCase
         ]);
 
         // Neither provided -> validation error
-        $response = $this->actingAs($this->admin)->post("/admin/payouts/{$payout->id}/complete", []);
+        $response = $this->actingAsAdmin($this->admin)->post("/admin/payouts/{$payout->id}/complete", []);
         $response->assertSessionHasErrors(['transfer_reference', 'proof']);
 
         // Reference only -> succeeds
-        $responseRefOnly = $this->actingAs($this->admin)->post("/admin/payouts/{$payout->id}/complete", [
+        $responseRefOnly = $this->actingAsAdmin($this->admin)->post("/admin/payouts/{$payout->id}/complete", [
             'transfer_reference' => 'REF-999',
         ]);
         $responseRefOnly->assertSessionHasNoErrors();
@@ -134,7 +134,7 @@ class PayoutDialogAndNotificationTest extends TestCase
 
         $proofFile = UploadedFile::fake()->create('transfer_receipt.jpg', 100, 'image/jpeg');
 
-        $response = $this->actingAs($this->admin)->post("/admin/payouts/{$payout->id}/complete", [
+        $response = $this->actingAsAdmin($this->admin)->post("/admin/payouts/{$payout->id}/complete", [
             'proof' => $proofFile,
         ]);
         $response->assertSessionHasNoErrors();
@@ -160,7 +160,7 @@ class PayoutDialogAndNotificationTest extends TestCase
             'requested_at' => now(),
         ]);
 
-        $this->actingAs($this->admin)->post("/admin/payouts/{$payout->id}/approve");
+        $this->actingAsAdmin($this->admin)->post("/admin/payouts/{$payout->id}/approve");
 
         $fresh = $payout->fresh();
         $this->assertSame('approved', $fresh->status);

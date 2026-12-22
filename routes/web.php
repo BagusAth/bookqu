@@ -5,6 +5,9 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminEarlyAccessController;
 use App\Http\Controllers\Admin\AdminPayoutController;
 use App\Http\Controllers\Admin\AdminRefundController;
+use App\Http\Controllers\Admin\AdminSecurityController;
+use App\Http\Controllers\Auth\AdminTwoFactorChallengeController;
+use App\Http\Controllers\Auth\AdminTwoFactorSetupController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -93,6 +96,14 @@ Route::middleware('guest')->group(function () {
     Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
     Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:5,1,auth-password:')->name('password.store');
     Route::post('/reset-password-update', [NewPasswordController::class, 'store'])->middleware('throttle:5,1,auth-password:')->name('password.update');
+
+    // BQ-177 (D-031): second step of an admin sign-in; the admin is pending, not signed in.
+    Route::prefix('admin/two-factor')->group(function () {
+        Route::get('/challenge', [AdminTwoFactorChallengeController::class, 'create'])->name('admin.two-factor.challenge');
+        Route::post('/challenge', [AdminTwoFactorChallengeController::class, 'store'])->middleware('throttle:10,1,admin-two-factor:')->name('admin.two-factor.challenge.store');
+        Route::get('/setup', [AdminTwoFactorSetupController::class, 'create'])->name('admin.two-factor.setup');
+        Route::post('/setup', [AdminTwoFactorSetupController::class, 'store'])->middleware('throttle:10,1,admin-two-factor:')->name('admin.two-factor.setup.store');
+    });
 });
 
 Route::get('/email/verify', [EmailVerificationController::class, 'notice'])
@@ -340,9 +351,11 @@ Route::prefix('manage')->middleware(['throttle:60,1,customer-private:', 'custome
 });
 
 Route::prefix('admin')
-    ->middleware(['auth', 'role:admin'])
+    ->middleware(['auth', 'role:admin', 'admin.two-factor'])
     ->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+        Route::get('/security', [AdminSecurityController::class, 'show'])->name('admin.security');
+        Route::post('/security/recovery-codes', [AdminSecurityController::class, 'regenerateRecoveryCodes'])->middleware('throttle:5,1,admin-two-factor:')->name('admin.security.recovery-codes');
         Route::get('/early-access', [AdminEarlyAccessController::class, 'index'])->name('admin.early-access');
         Route::get('/refunds', [AdminRefundController::class, 'index'])->name('admin.refunds');
         Route::post('/refunds/{refund}/transfer', [AdminRefundController::class, 'transferDetails'])->name('admin.refunds.transfer');
