@@ -109,7 +109,7 @@ class SafeOperationErrorsTest extends TestCase
     public function test_subscription_checkout_hides_provider_errors_from_flash_and_logs(): void
     {
         $tenant = Tenant::factory()->create();
-        $plan = Plan::where('namapaket', 'premium')->firstOrFail();
+        $plan = Plan::firstOrCreate(['namapaket' => 'premium'], ['hargabulanan' => 349000, 'maxlayanan' => 0, 'maxbooking' => 0, 'isunlimited' => true]);
         $gateway = Mockery::mock(MidtransPaymentGateway::class)->makePartial();
         $gateway->shouldReceive('createSnapToken')->once()->andThrow(new \RuntimeException(self::INTERNAL_ERROR));
         app(PaymentGatewayManager::class)->extend('midtrans', fn () => $gateway);
