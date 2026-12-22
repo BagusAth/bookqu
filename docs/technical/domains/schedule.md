@@ -8,7 +8,7 @@ Owns bookable time slots, blocked dates, slot pricing, and the definition of "av
 |---|---|
 | `owner.schedule`, `owner.schedule.bulk-store`, `owner.schedule.slots.destroy`, `owner.schedule.default-pricing`, `owner.schedule.availability`, `owner.schedule.blocked-dates.delete` | `Owner/OwnerScheduleController` |
 | Storefront date/time steps | `Customer/BookingController::showDateSelection`, `selectDate`, `showTimeSelection`, `selectTime` |
-| Owner reschedule slots | `Owner/OwnerBookingController::getAvailableSlots` |
+| Owner reschedule slots | `Owner/OwnerBookingController::getAvailableSlots` → `App\Actions\Booking\ListOwnerRescheduleSlots` |
 | Customer reschedule slots | `Customer/BookingManageController::showReschedule`, `getTimeSlots` |
 
 ## Operations

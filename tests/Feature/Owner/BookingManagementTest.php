@@ -12,6 +12,7 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Models\TenantMember;
 use App\Models\User;
 use App\Support\TenantContext;
 use Carbon\Carbon;
@@ -477,5 +478,68 @@ class BookingManagementTest extends TestCase
             ->assertOk()->assertJsonPath('slots.0.is_available', true);
         $this->postJson('/owner/bookings/'.$booking->id.'/reschedule', ['tanggal' => '2026-11-05', 'schedule_id' => $target->id])->assertOk();
         $this->assertSame($target->id, $booking->fresh()->idschedule);
+    }
+
+    public function test_walk_in_accepts_schedule_id_as_the_slot_and_reports_a_taken_slot_per_format(): void
+    {
+        app(CreateTrialSubscription::class)->execute($this->tenant);
+        $this->service->update(['kapasitas' => 1]);
+        $input = ['schedule_id' => $this->schedule->id, 'namapelanggan' => 'Rani', 'nomorhp' => '081234567890'];
+
+        $this->actingAs($this->user)->postJson(route('owner.bookings.walkin'), $input)->assertCreated()
+            ->assertJsonStructure(['code', 'panelUrl', 'href']);
+        $booking = Booking::withoutGlobalScopes()->where('idschedule', $this->schedule->id)->sole();
+        $this->assertSame('Rani', $booking->namapelanggan);
+
+        $message = 'Slot waktu yang dipilih tidak tersedia atau sudah terisi.';
+        $this->postJson(route('owner.bookings.walkin'), $input)->assertConflict()->assertExactJson(['message' => $message, 'alternatives' => []]);
+        $this->from(route('owner.bookings'))->post(route('owner.bookings.walkin'), $input)
+            ->assertRedirect(route('owner.bookings'))->assertSessionHasErrors(['idschedule' => $message]);
+
+        $foreign = Schedule::factory()->create();
+        $this->postJson(route('owner.bookings.walkin'), ['schedule_id' => $foreign->id] + $input)->assertUnprocessable()->assertJsonValidationErrors('idschedule');
+    }
+
+    public function test_a_kasir_is_refused_the_export_before_its_filters_are_checked(): void
+    {
+        app(CreateTrialSubscription::class)->execute($this->tenant);
+        $kasir = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
+        TenantMember::create(['idtenant' => $this->tenant->id, 'iduser' => $kasir->id, 'role' => 'kasir', 'accepted_at' => now()]);
+
+        $this->actingAs($kasir)->getJson(route('owner.bookings.export', ['sort' => 'salah']))->assertForbidden();
+        $this->getJson(route('owner.bookings', ['sort' => 'salah']))->assertUnprocessable()->assertJsonValidationErrors('sort');
+    }
+
+    public function test_reschedule_slots_describe_each_slot_with_its_price_and_the_current_one(): void
+    {
+        $this->service->update(['harga' => 100000, 'kapasitas' => 1]);
+        $slot = fn (string $start, string $end): Schedule => Schedule::factory()->create([
+            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => '2026-11-05', 'jam_mulai' => $start, 'jam_selesai' => $end,
+        ]);
+        $current = $slot('09:00:00', '10:00:00');
+        $free = $slot('10:00:00', '11:00:00');
+        $booking = Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $current->id,
+            'tanggalbooking' => '2026-11-05', 'jam' => '09:00:00', 'status' => 'paid', 'idpayment' => null]);
+
+        $this->actingAs($this->user)->getJson(route('owner.bookings.available-slots', ['booking' => $booking->id, 'tanggal' => '2026-11-05']))
+            ->assertOk()->assertExactJson([
+                'success' => true, 'tanggal' => '2026-11-05', 'service_name' => $this->service->namalayanan, 'current_slot_id' => $current->id,
+                'slots' => [
+                    ['id' => $current->id, 'jam_mulai' => '09:00', 'jam_selesai' => '10:00', 'formatted_time' => '09.00 – 10.00', 'price' => 100000,
+                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'is_current' => true],
+                    ['id' => $free->id, 'jam_mulai' => '10:00', 'jam_selesai' => '11:00', 'formatted_time' => '10.00 – 11.00', 'price' => 100000,
+                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'is_current' => false],
+                ],
+            ]);
+
+        $this->from(route('owner.bookings'))->post(route('owner.bookings.reschedule', $booking->id), ['schedule_id' => $free->id, 'tanggal' => '2026-11-05'])
+            ->assertRedirect(route('owner.bookings'))
+            ->assertSessionHas('sukses', "Jadwal booking #{$booking->booking_code} ({$booking->namapelanggan}) berhasil diubah ke Kamis, 05 November 2026 pukul 10:00 WIB!");
+    }
+
+    public function test_bulk_completion_needs_ids_or_all_ended_and_reports_an_empty_result(): void
+    {
+        $this->actingAs($this->user)->postJson(route('owner.bookings.complete-many'), [])->assertUnprocessable()->assertJsonValidationErrors('ids');
+        $this->post(route('owner.bookings.complete-many'), ['all_ended' => 1])->assertSessionHas('sukses', 'Tidak ada sesi lewat yang perlu ditutup.');
     }
 }

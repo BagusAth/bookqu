@@ -10,6 +10,7 @@ use Tests\TestCase;
 class PrivacyPolicyTest extends TestCase
 {
     use RefreshDatabase;
+
     public function test_privacy_policy_page_returns_ok_status(): void
     {
         $response = $this->get('/kebijakan-privasi');

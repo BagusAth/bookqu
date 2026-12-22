@@ -2,22 +2,26 @@
 
 namespace App\Actions\Booking;
 
-use App\Models\Booking;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\CsvCell;
 use App\Support\TenantContext;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ExportOwnerBookings
 {
     public function __construct(private ListOwnerBookings $bookings) {}
 
-    /** @param Builder<Booking> $query */
-    public function execute(Tenant $tenant, Builder $query): StreamedResponse
+    /** @param array<string, mixed> $filters */
+    public function execute(Tenant $tenant, array $filters, bool $canReview): StreamedResponse
     {
+        // An export without a tab keeps exporting every booking; only the page opens on Perlu tindakan.
+        $filters['tab'] ??= $filters['status'] ?? 'all';
+        $query = $this->bookings->tab($this->bookings->query($tenant, $filters), $this->bookings->selectedTab($filters), $canReview)
+            ->orderBy('tanggalbooking', $filters['sort'] ?? 'desc')
+            ->orderBy('jam', $filters['sort'] ?? 'desc')->orderBy('bookings.id');
+
         return response()->streamDownload(fn () => app(TenantContext::class)->run((int) $tenant->id, function () use ($query): void {
             $file = fopen('php://output', 'w');
             if ($file === false) {
