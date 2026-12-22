@@ -667,7 +667,15 @@
                         return;
                     }
                     if (!response.ok) throw new Error();
-                    window.location.reload();
+                    // The calendar refreshes its own slots (AC-KAL-02); every other page reloads.
+                    if (window.dispatchEvent(new CustomEvent('walkin-saved', { cancelable: true }))) {
+                        window.location.reload();
+                        return;
+                    }
+                    form.reset();
+                    this.pick('');
+                    this.quantities = {};
+                    this.$dispatch('close-dialog', { id: 'owner-walkin-dialog' });
                 } catch {
                     this.$dispatch('toast', { type: 'error', message: 'Status penyimpanan belum dapat diperiksa. Isian Anda masih ada.', action: () => this.$refs.submit.focus() });
                 } finally {
