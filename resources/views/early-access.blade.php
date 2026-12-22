@@ -66,7 +66,7 @@
             <div class="mx-auto max-w-3xl text-center">
                 <p data-aos="fade-up" data-aos-delay="0" class="inline-flex items-center gap-2 rounded-full bg-bq-primary-light px-3 py-1 text-xs font-semibold text-bq-primary">
                     <x-owner.icon name="sparkle" class="size-3.5" />
-                    Daftar sekarang, coba BookQu gratis 1 bulan
+                    {{ $isOpen ? 'Daftar sekarang, coba BookQu gratis 1 bulan' : 'Pendaftaran early access sudah ditutup' }}
                 </p>
                 <h1 id="hero-title" data-aos="fade-up" data-aos-delay="100" class="mt-5 text-4xl font-bold leading-tight tracking-tight text-bq-ink sm:text-5xl">
                     Sistem booking yang kerjanya kayak punya Admin Sendiri
@@ -76,9 +76,9 @@
                     sebelum mereka datang. Nggak perlu lagi bales "Kak, kosong?" satu-satu.
                 </p>
                 <div data-aos="fade-up" data-aos-delay="300" class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                    <a href="#daftar" class="inline-flex items-center justify-center rounded-xl bg-bq-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-bq-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bq-primary focus-visible:ring-offset-2">
+                    @if ($isOpen)<a href="#daftar" class="inline-flex items-center justify-center rounded-xl bg-bq-primary px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-bq-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bq-primary focus-visible:ring-offset-2">
                         Coba Gratis 1 Bulan
-                    </a>
+                    </a>@endif
                     @if ($whatsappUrl)
                         <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 rounded-xl border border-bq-border bg-white px-6 py-3 text-sm font-semibold text-bq-ink transition hover:border-bq-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bq-primary focus-visible:ring-offset-2">
                             <x-owner.icon name="whatsapp" class="size-4" />
@@ -87,6 +87,7 @@
                     @endif
                 </div>
                 <p data-aos="fade-up" data-aos-delay="400" class="mt-5 text-sm text-bq-text-muted">Gratis 1 bulan · Tanpa kartu kredit · Kami bantu setup</p>
+                @if ($isOpen)<p class="mt-2 text-sm font-semibold text-bq-ink">Pendaftaran ditutup {{ $closesAtLabel }}</p>@endif
             </div>
 
             <h2 class="sr-only">Kenapa BookQu</h2>
@@ -161,7 +162,7 @@
         {{-- Sign-up form --}}
         <section id="daftar" aria-labelledby="daftar-title" class="scroll-mt-24 px-6 py-16 lg:py-24">
             <x-early-access.section-heading id="daftar-title" data-aos="fade-up" title="Jadi yang Pertama Coba BookQu"
-                lead="Isi data di bawah. Tim BookQu akan menghubungi kamu lewat WhatsApp untuk mulai setup." />
+                :lead="$isOpen ? 'Isi data di bawah. Tim BookQu akan menghubungi kamu lewat WhatsApp untuk mulai setup.' : null" />
 
             <div class="mx-auto mt-10 max-w-2xl">
                     @if ($errors->any())
@@ -171,6 +172,13 @@
                         </div>
                     @endif
 
+                    @if (! $isOpen)
+                        <div class="rounded-2xl border border-bq-border bg-white px-6 py-8 text-center">
+                            <p class="text-lg font-semibold text-bq-ink">Pendaftaran early access sudah ditutup</p>
+                            <p class="mt-2 text-sm text-bq-text-muted">Ditutup {{ $closesAtLabel }}. Kamu tetap bisa membuat akun dan mencoba BookQu.</p>
+                            <a href="{{ route('register') }}" class="mt-5 inline-flex items-center justify-center rounded-xl bg-bq-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-bq-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bq-primary focus-visible:ring-offset-2">Buat akun</a>
+                        </div>
+                    @else
                     <form method="POST" action="{{ route('early-access.store') }}" class="relative grid gap-5">
                         @csrf
                         <x-early-access.form-field name="full_name" animation="fade-up" :animation-delay="0" label="Nama Lengkap" placeholder="Contoh: Bowo"
@@ -200,6 +208,7 @@
                             </button>
                         </div>
                     </form>
+                    @endif
             </div>
         </section>
 
@@ -214,6 +223,7 @@
         </section>
 
         {{-- Closing call --}}
+        @if ($isOpen)
         <section id="cta" aria-labelledby="cta-title" class="px-6 pb-20">
             <div data-aos="zoom-in-up" class="mx-auto max-w-5xl rounded-3xl bg-bq-primary px-6 py-14 text-center text-white shadow-lg">
                 <h2 id="cta-title" class="text-3xl font-bold tracking-tight sm:text-4xl">Udah saatnya Bookingmu Rapi</h2>
@@ -223,6 +233,7 @@
                 </a>
             </div>
         </section>
+        @endif
     </main>
 
     @if (session('early_access_registered'))
