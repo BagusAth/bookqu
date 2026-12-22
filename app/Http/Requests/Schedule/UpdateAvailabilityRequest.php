@@ -24,7 +24,7 @@ class UpdateAvailabilityRequest extends FormRequest
         ];
         $pricing = [
             'weekend_price_type' => ['required', 'in:none,multiplier,fixed'],
-            'weekend_price_value' => ['nullable', 'numeric', 'min:0'],
+            'weekend_price_value' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
         ];
 
         return match ($this->query('tab')) {

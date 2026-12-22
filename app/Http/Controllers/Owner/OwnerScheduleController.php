@@ -233,7 +233,7 @@ class OwnerScheduleController extends Controller
                 'integer',
                 Rule::exists('services', 'id')->where('idtenant', $tenant->id),
             ],
-            'harga' => 'required|numeric|min:0',
+            'harga' => 'required|numeric|min:0|max:100000000',
         ]);
 
         Service::where('idtenant', $tenant->id)->findOrFail($data['idlayanan'])

@@ -6,6 +6,7 @@ use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Team\FilterRevenueFigures;
 use App\Actions\Team\TeamNotificationAccess;
 use App\Models\Booking;
+use App\Traits\LoadsBookingInTenant;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -14,13 +15,13 @@ use Illuminate\Notifications\Notification;
 
 class NewBookingOwnerNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use LoadsBookingInTenant, Queueable;
 
     public Booking $booking;
 
     public function __construct(Booking $booking)
     {
-        $this->booking = $booking;
+        $this->booking = $booking->withoutRelations();
         $this->afterCommit();
     }
 
@@ -37,7 +38,7 @@ class NewBookingOwnerNotification extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $booking = $this->booking;
+        $booking = $this->bookingWithRecords();
         $layanan = $booking->layanan;
         $tenant = $booking->tenant;
         $payment = $booking->payment;
@@ -79,7 +80,7 @@ class NewBookingOwnerNotification extends Notification implements ShouldQueue
      */
     public function toArray(object $notifiable): array
     {
-        $booking = $this->booking;
+        $booking = $this->bookingWithRecords();
         $layanan = $booking->layanan;
         $payment = $booking->payment;
 

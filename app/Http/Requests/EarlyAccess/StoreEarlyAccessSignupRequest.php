@@ -25,7 +25,7 @@ class StoreEarlyAccessSignupRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $text = fn (string $key): ?string => is_string($this->input($key))
+        $text = fn (string $key): mixed => is_string($this->input($key))
             ? preg_replace('/\s+/u', ' ', trim($this->input($key)))
             : $this->input($key);
 

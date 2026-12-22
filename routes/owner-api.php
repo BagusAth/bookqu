@@ -10,11 +10,11 @@ Route::prefix('owner/settings/api')->name('owner.api.')->middleware([
 ])->group(function (): void {
     Route::get('/', [OwnerApiController::class, 'index'])->name('index');
     Route::post('/keys', [OwnerApiController::class, 'createKey'])->name('keys.store');
-    Route::delete('/keys/{id}', [OwnerApiController::class, 'revokeKey'])->whereNumber('id')->name('keys.revoke');
+    Route::delete('/keys/{id}', [OwnerApiController::class, 'revokeKey'])->name('keys.revoke');
     Route::post('/webhooks', [OwnerApiController::class, 'createWebhook'])->name('webhooks.store');
-    Route::delete('/webhooks/{id}', [OwnerApiController::class, 'deleteWebhook'])->whereNumber('id')->name('webhooks.destroy');
-    Route::post('/webhooks/{id}/test', [OwnerApiController::class, 'testWebhook'])->whereNumber('id')
+    Route::delete('/webhooks/{id}', [OwnerApiController::class, 'deleteWebhook'])->name('webhooks.destroy');
+    Route::post('/webhooks/{id}/test', [OwnerApiController::class, 'testWebhook'])
         ->middleware(['subscription:webhooks', 'throttle:10,1,owner-webhook-manual'])->name('webhooks.test');
-    Route::post('/deliveries/{id}/redeliver', [OwnerApiController::class, 'redeliverWebhook'])->whereNumber('id')
+    Route::post('/deliveries/{id}/redeliver', [OwnerApiController::class, 'redeliverWebhook'])
         ->middleware(['subscription:webhooks', 'throttle:10,1,owner-webhook-manual'])->name('webhooks.redeliver');
 });

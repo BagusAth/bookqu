@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureModuleReleased;
 use App\Http\Middleware\EnsureOwnerProfileComplete;
 use App\Http\Middleware\EnsureTenantPermission;
 use App\Http\Middleware\PreventPageCaching;
+use App\Http\Middleware\RefuseNullBytes;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TenantMiddleware;
@@ -47,7 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $middleware->append(SecurityHeaders::class);
-        $middleware->web(prepend: [CustomerAccessHeaders::class]);
+        $middleware->web(prepend: [CustomerAccessHeaders::class, RefuseNullBytes::class]);
         $middleware->alias([
             'customer.access' => CustomerAccessMiddleware::class,
             'tenant' => TenantMiddleware::class,

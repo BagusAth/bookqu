@@ -182,3 +182,4 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-180 | Let an owner invalidate a leaked customer link | feature | customer-access | selesai |
 | BQ-184 | Apply the booking window to customer reschedules and keep availability fresh | bug-fix | booking | selesai |
 | BQ-075 | Stop caching slot availability | refactor | schedule | selesai |
+| BQ-188 | Answer malformed input clearly, name the service and amount in queued mail and isolate failing businesses | bug-fix | — | selesai |

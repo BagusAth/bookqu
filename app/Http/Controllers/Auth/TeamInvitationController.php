@@ -27,7 +27,8 @@ final class TeamInvitationController extends Controller
     {
         abort_if(app()->isProduction() && ! $request->isSecure(), 404);
         $request->session()->forget('team_invitation_id');
-        $invite = $team->resolve((string) $request->input('credential'));
+        $credential = $request->input('credential');
+        $invite = $team->resolve(is_string($credential) ? $credential : '');
         $request->session()->regenerate();
         $request->session()->put('team_invitation_id', (int) $invite->id);
 

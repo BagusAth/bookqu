@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Models\Booking;
+use App\Traits\LoadsBookingInTenant;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -12,7 +13,7 @@ use Illuminate\Notifications\Notification;
 
 class BookingStatusChangedOwnerNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use LoadsBookingInTenant, Queueable;
 
     public Booking $booking;
 
@@ -26,7 +27,7 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
      */
     public function __construct(Booking $booking, string $action, array $extra = [])
     {
-        $this->booking = $booking;
+        $this->booking = $booking->withoutRelations();
         $this->action = $action;
         $this->extra = $extra;
         $this->afterCommit();
@@ -45,7 +46,7 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $booking = $this->booking;
+        $booking = $this->bookingWithRecords();
         $layanan = $booking->layanan;
         $tenant = $booking->tenant;
         $namaLayanan = $layanan?->namalayanan ?? 'Layanan';
@@ -103,7 +104,7 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
      */
     public function toArray(object $notifiable): array
     {
-        $booking = $this->booking;
+        $booking = $this->bookingWithRecords();
         $layanan = $booking->layanan;
         $namaLayanan = $layanan?->namalayanan ?? 'Layanan';
         $tanggal = $this->formatDateShort($booking->tanggalbooking);
