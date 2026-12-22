@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Owner;
+namespace App\Actions\Payout;
 
 use App\Models\Tenant;
 use App\Models\TenantPayoutAccount;

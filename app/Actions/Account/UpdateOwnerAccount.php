@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Owner;
+namespace App\Actions\Account;
 
 use App\Models\User;
 use App\Notifications\AccountEmailChangedNotification;

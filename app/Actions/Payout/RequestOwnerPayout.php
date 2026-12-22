@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Owner;
+namespace App\Actions\Payout;
 
 use App\Domain\Payout\PayoutEligibility;
 use App\Models\OwnerPayout;

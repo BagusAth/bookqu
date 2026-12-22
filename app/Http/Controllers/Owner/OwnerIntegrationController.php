@@ -8,7 +8,7 @@ use App\Actions\Integrations\ManageGoogleCalendar;
 use App\Actions\Integrations\SaveStorefrontTracking;
 use App\Domain\Integrations\CalendarIntegrationFailed;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Owner\SaveTrackingSettingsRequest;
+use App\Http\Requests\Integrations\SaveTrackingSettingsRequest;
 use App\Models\Tenant;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Contracts\Cache\LockTimeoutException;

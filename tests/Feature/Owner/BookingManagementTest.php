@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Owner;
 
-use App\Actions\Owner\ListWalkInSlots;
+use App\Actions\Booking\ListWalkInSlots;
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Booking;
 use App\Models\OwnerBlockedDate;

@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Owner;
+namespace App\Http\Requests\Payout;
 
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
-class StorePayoutAccountRequest extends FormRequest
+class DestroyPayoutAccountRequest extends FormRequest
 {
     use ResolvesOwnerTenant;
 
@@ -23,9 +22,6 @@ class StorePayoutAccountRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'bank_kode' => ['required', 'string', Rule::in(array_keys((array) config('banks')))],
-            'nomor_rekening' => ['required', 'string', 'regex:/^[0-9]{5,30}$/'],
-            'nama_pemilik_rekening' => ['required', 'string', 'max:150'],
             'current_password' => ['required', 'current_password'],
         ];
     }
@@ -36,8 +32,6 @@ class StorePayoutAccountRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'bank_kode.in' => 'Bank yang dipilih tidak valid.',
-            'nomor_rekening.regex' => 'Nomor rekening harus berupa angka 5 hingga 30 digit.',
             'current_password.current_password' => 'Password saat ini tidak sesuai.',
             'current_password.required' => 'Password saat ini wajib diisi untuk verifikasi keamanan.',
         ];

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Owner;
+namespace App\Actions\Notifications;
 
 use App\Actions\Booking\CompleteBookings;
 use App\Actions\Report\GetReport;

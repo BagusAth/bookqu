@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Owner;
 
-use App\Actions\Owner\DeleteOwnerAccount;
+use App\Actions\Account\DeleteOwnerAccount;
 use App\Models\OwnerPayout;
 use App\Models\Tenant;
 use App\Models\User;

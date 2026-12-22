@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payout;
 
-use App\Actions\Owner\RequestOwnerPayout;
+use App\Actions\Payout\RequestOwnerPayout;
 use App\Domain\Payout\PayoutEligibility;
 use App\Models\OwnerPayout;
 use App\Models\Tenant;

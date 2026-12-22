@@ -8,7 +8,7 @@ use App\Actions\Integrations\ManageOwnerApiCredentials;
 use App\Actions\Integrations\QueueManualWebhook;
 use App\Actions\Owner\GetOwnerSettings;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Owner\SaveApiCredentialRequest;
+use App\Http\Requests\Integrations\SaveApiCredentialRequest;
 use App\Models\Tenant;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\RedirectResponse;

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Actions\Payment;
 
 use App\Actions\CustomerAccess\ResolveCustomerAccess;
-use App\Actions\Owner\TenantBalanceLedger;
 use App\Actions\Payment\Lifecycle\BookingGroupConsequences;
 use App\Actions\Payment\Lifecycle\PaymentConsequences;
 use App\Actions\Payment\Lifecycle\SubscriptionConsequences;
+use App\Actions\Payout\TenantBalanceLedger;
 use App\Domain\CustomerAccess\AccessContext;
 use App\Domain\CustomerAccess\AccessOperation;
 use App\Domain\Payment\PaymentRules;

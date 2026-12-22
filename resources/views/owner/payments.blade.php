@@ -4,7 +4,7 @@
 
 {{--
     Pembayaran (BQ-141, owner-portal.md §8.12): tabs Ringkasan, Transaksi, Saldo & Pencairan,
-    Rekening and Pengaturan. Pemilik only. Data from App\Actions\Owner\GetPaymentsPage; balance
+    Rekening and Pengaturan. Pemilik only. Data from App\Actions\Payout\GetPaymentsPage; balance
     changes stay in the payout, payment lifecycle and ledger actions. No gateway settings (D-016).
 --}}
 
@@ -112,7 +112,7 @@
         </x-slot:action>
     </x-owner.page-header>
 
-    <x-owner.tabs :tabs="\App\Actions\Owner\GetPaymentsPage::TABS" :active="$activeTab" :counts="['transaksi' => $summary['counts']['sukses'] + $summary['counts']['pending'] + $summary['counts']['gagal'], 'rekening' => $accounts->count()]" label="Bagian halaman Pembayaran" />
+    <x-owner.tabs :tabs="\App\Actions\Payout\GetPaymentsPage::TABS" :active="$activeTab" :counts="['transaksi' => $summary['counts']['sukses'] + $summary['counts']['pending'] + $summary['counts']['gagal'], 'rekening' => $accounts->count()]" label="Bagian halaman Pembayaran" />
 
     {{-- ── Ringkasan ── --}}
     @if ($activeTab === 'ringkasan')

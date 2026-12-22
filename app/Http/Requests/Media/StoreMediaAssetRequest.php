@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Tenant;
+namespace App\Http\Requests\Media;
 
 use App\Actions\Media\StoreMediaAsset;
 use App\Traits\ResolvesOwnerTenant;

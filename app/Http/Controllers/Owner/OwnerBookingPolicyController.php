@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Owner;
 
-use App\Actions\Owner\UpdateNotificationPreferences;
+use App\Actions\Notifications\UpdateNotificationPreferences;
 use App\Actions\Tenant\UpdateBookingPolicy;
 use App\Domain\Notifications\NotificationPreferences;
 use App\Http\Controllers\Controller;

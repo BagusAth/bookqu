@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Dashboard;
 
-use App\Actions\Owner\ListWalkInSlots;
+use App\Actions\Booking\ListWalkInSlots;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;

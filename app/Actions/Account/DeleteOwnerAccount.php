@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Owner;
+namespace App\Actions\Account;
 
 use App\Domain\Payout\PayoutState;
 use App\Models\Asset;

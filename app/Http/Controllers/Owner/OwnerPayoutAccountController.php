@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Owner;
 
-use App\Actions\Owner\DeleteTenantPayoutAccount;
-use App\Actions\Owner\MakeDefaultPayoutAccount;
-use App\Actions\Owner\SaveTenantPayoutAccount;
+use App\Actions\Payout\DeleteTenantPayoutAccount;
+use App\Actions\Payout\MakeDefaultPayoutAccount;
+use App\Actions\Payout\SaveTenantPayoutAccount;
 use App\Domain\Payout\PayoutAccountData;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Owner\DestroyPayoutAccountRequest;
-use App\Http\Requests\Owner\StorePayoutAccountRequest;
-use App\Http\Requests\Owner\UpdatePayoutAccountRequest;
+use App\Http\Requests\Payout\DestroyPayoutAccountRequest;
+use App\Http\Requests\Payout\StorePayoutAccountRequest;
+use App\Http\Requests\Payout\UpdatePayoutAccountRequest;
 use App\Models\TenantPayoutAccount;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\RedirectResponse;

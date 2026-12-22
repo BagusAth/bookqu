@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Actions;
 
+use App\Actions\Account\DeleteOwnerAccount;
+use App\Actions\Account\UpdateOwnerAccount;
 use App\Actions\Customer\GetCustomerDetail;
 use App\Actions\Customer\SaveCustomerNote;
 use App\Actions\Dashboard\GetDashboard;
-use App\Actions\Owner\DeleteOwnerAccount;
-use App\Actions\Owner\RequestOwnerPayout;
-use App\Actions\Owner\UpdateOwnerAccount;
+use App\Actions\Payout\RequestOwnerPayout;
 use App\Actions\Tenant\UpdateAppearanceSettings;
 use App\Actions\Tenant\UpdateBusinessProfile;
 use App\Models\Booking;

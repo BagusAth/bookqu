@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Owner;
+namespace App\Actions\Notifications;
 
 use App\Models\User;
 use App\Support\TenantActor;

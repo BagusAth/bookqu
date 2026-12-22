@@ -1,7 +1,7 @@
 <?php
 
 use App\Actions\Booking\CompleteBookings;
-use App\Actions\Owner\SendWeeklySummary;
+use App\Actions\Notifications\SendWeeklySummary;
 use App\Actions\Payment\RemindOpenRefundRequests;
 use App\Actions\Schedule\OpenAutomaticSlots;
 use App\Actions\Tenant\CheckCustomDomain;

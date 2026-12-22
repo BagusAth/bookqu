@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Owner;
 
-use App\Actions\Owner\DeleteOwnerAccount;
+use App\Actions\Account\DeleteOwnerAccount;
+use App\Actions\Account\UpdateOwnerAccount;
 use App\Actions\Owner\GetOwnerSettings;
-use App\Actions\Owner\UpdateOwnerAccount;
 use App\Actions\Tenant\CreateInitialProfile;
 use App\Actions\Tenant\UpdateBusinessProfile;
 use App\Domain\Subscription\EntitlementRules;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Owner\DeleteOwnerAccountRequest;
-use App\Http\Requests\Owner\UpdateOwnerAccountRequest;
+use App\Http\Requests\Account\DeleteOwnerAccountRequest;
+use App\Http\Requests\Account\UpdateOwnerAccountRequest;
 use App\Http\Requests\Tenant\StoreInitialProfileRequest;
 use App\Http\Requests\Tenant\UpdateBusinessProfileRequest;
 use App\Models\Tenant;

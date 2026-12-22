@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Requests\Owner;
+namespace App\Http\Requests\Integrations;
 
 use Illuminate\Foundation\Http\FormRequest;
 

@@ -6,11 +6,11 @@ Under the platform escrow model, customer payments are collected with BookQu's o
 
 | Route | Code |
 |---|---|
-| `owner.payments` (Pembayaran page, BQ-141: tabs Ringkasan, Transaksi, Saldo & Pencairan, Rekening, Cara kerja); `owner.settings.balance` answers 301 to Saldo | `Owner/OwnerBalanceController` → `Actions/Owner/GetPaymentsPage`, `GetBalanceLedger` |
+| `owner.payments` (Pembayaran page, BQ-141: tabs Ringkasan, Transaksi, Saldo & Pencairan, Rekening, Cara kerja); `owner.settings.balance` answers 301 to Saldo | `Owner/OwnerBalanceController` → `Actions/Payout/GetPaymentsPage`, `GetBalanceLedger` |
 | `owner.payouts.proof` (own tenant only) | `OwnerBalanceController::proof` |
 | `owner.payout-accounts.*` (CRUD saved payout accounts) | `Owner/OwnerPayoutAccountController` → `Actions/Owner/*TenantPayoutAccount` |
 | `admin.payouts*` (`role:admin`) | `Admin/AdminPayoutController` → `Actions/Admin/ProcessOwnerPayout` |
-| `owner.payouts.request` | `Owner/OwnerBalanceController::store` → `Actions/Owner/RequestOwnerPayout` |
+| `owner.payouts.request` | `Owner/OwnerBalanceController::store` → `Actions/Payout/RequestOwnerPayout` |
 
 `RequestOwnerPayout` locks the tenant row, verifies account standing and withdrawal limits via `Domain/Payout/PayoutEligibility` (email verification, complete business profile, platform payment mode, positive balance, `max_open`, saved accounts, and daily caps), holds (debits) the amount and creates an `owner_payouts` row with the chosen saved bank account snapshot in one transaction. `TenantBalanceLedger` credits a booking payment's full amount on provider success (fee 0%, idempotent through `payments.balance_credited_at`, inside the lifecycle's tenant-locked transaction) and debits a refund of a credited payment. `ProcessOwnerPayout` applies `Domain/Payout/PayoutState` transitions under the tenant lock; `rejected` and `failed` return the amount; owners get a database notification.
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Owner;
+namespace App\Actions\Auth;
 
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Tenant;
