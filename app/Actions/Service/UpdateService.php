@@ -6,11 +6,13 @@ namespace App\Actions\Service;
 
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Unit\AssignServiceUnits;
+use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\TenantActor;
 use App\Support\TenantContext;
 use App\Traits\ClearsBookingCache;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -82,6 +84,18 @@ class UpdateService
         });
 
         $this->clearServiceCache($tenant->id, $layanan->id);
+        if ($layanan->wasChanged('kapasitas')) {
+            // The cached slots of each date carry the seats left of the old capacity
+            $dates = Schedule::query()
+                ->where('idtenant', $tenant->id)
+                ->where('idlayanan', $layanan->id)
+                ->whereDate('tanggal', '>=', Carbon::today('Asia/Jakarta')->toDateString())
+                ->distinct()
+                ->pluck('tanggal')
+                ->map(fn ($date): string => Carbon::parse($date)->toDateString())
+                ->all();
+            $this->clearScheduleCache($tenant->id, $layanan->id, $dates);
+        }
 
         return $layanan;
     }

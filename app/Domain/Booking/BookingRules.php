@@ -337,11 +337,16 @@ class BookingRules
         return $tenant->booking_min_lead_hours > 0 || $tenant->booking_max_days_ahead !== null || $tenant->booking_buffer_minutes > 0;
     }
 
-    /** @param array<string, list<array{Carbon, Carbon}>> $occupied */
-    public static function slotAllowedByPolicy(Tenant $tenant, string $date, string $start, string $end, Carbon $now, array $occupied): bool
+    /**
+     * The tenant's booking window (FR-BOOKING-022). The minimum lead time is a rule for new
+     * bookings only; a customer reschedule follows the maximum days ahead and the buffer.
+     *
+     * @param  array<string, list<array{Carbon, Carbon}>>  $occupied
+     */
+    public static function slotAllowedByPolicy(Tenant $tenant, string $date, string $start, string $end, Carbon $now, array $occupied, bool $newBooking = true): bool
     {
         $slotStart = Carbon::parse($date.' '.$start, 'Asia/Jakarta');
-        if (($tenant->booking_min_lead_hours > 0 && $slotStart->lt($now->copy()->addHours($tenant->booking_min_lead_hours)))
+        if (($newBooking && $tenant->booking_min_lead_hours > 0 && $slotStart->lt($now->copy()->addHours($tenant->booking_min_lead_hours)))
             || ($tenant->booking_max_days_ahead !== null && $slotStart->toDateString() > $now->copy()->addDays($tenant->booking_max_days_ahead)->toDateString())) {
             return false;
         }
@@ -364,12 +369,13 @@ class BookingRules
     }
 
     /** @return array<string, list<array{Carbon, Carbon}>> */
-    public static function occupiedRanges(Tenant $tenant, int $serviceId, string $firstDate, string $lastDate): array
+    public static function occupiedRanges(Tenant $tenant, int $serviceId, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
     {
         // The configured buffer is at most 24 hours, so include adjacent calendar dates.
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenant->id)->where('bookings.idlayanan', $serviceId)
             ->where('schedules.idtenant', $tenant->id)
+            ->when($excludeBookingId !== null, fn ($query) => $query->where('bookings.id', '!=', $excludeBookingId))
             ->whereBetween('bookings.tanggalbooking', [
                 Carbon::parse($firstDate)->subDay()->toDateString(),
                 Carbon::parse($lastDate)->addDay()->toDateString(),

@@ -295,6 +295,59 @@ class BookingManageTest extends TestCase
         $this->assertSame($originalSchedule, $this->booking->fresh()->idschedule);
     }
 
+    public function test_customer_reschedule_follows_the_maximum_days_ahead_and_the_buffer(): void
+    {
+        $this->tenant->update(['booking_max_days_ahead' => 7, 'booking_buffer_minutes' => 30]);
+        $far = $this->freeSlot(now()->addDays(8)->toDateString(), '10:00', '11:00');
+        $busy = $this->freeSlot(now()->addDays(5)->toDateString(), '10:00', '11:00');
+        Booking::factory()->create([
+            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $busy->id,
+            'tanggalbooking' => $busy->tanggal->toDateString(), 'jam' => '10:00:00', 'status' => 'paid',
+        ]);
+        $adjacent = $this->freeSlot($busy->tanggal->toDateString(), '11:00', '12:00');
+        $url = '/manage/'.$this->booking->booking_code.'/reschedule';
+        $this->grantCustomerAccess($this->booking);
+
+        foreach ([$far, $adjacent] as $slot) {
+            $date = $slot->tanggal->toDateString();
+            $offered = collect($this->getJson($url.'/slots?tanggal='.$date)->assertOk()->json('slots'))->firstWhere('id', $slot->id);
+            $this->assertFalse($offered['is_available']);
+            $this->post($url, ['tanggal' => $date, 'schedule_id' => $slot->id])->assertSessionHasErrors('reschedule');
+            $this->assertSame($this->schedule->id, $this->booking->fresh()->idschedule);
+        }
+
+        // The owner may still move the booking outside the window.
+        $this->actingAs($this->tenant->user)
+            ->postJson(route('owner.bookings.reschedule', $this->booking->id), ['tanggal' => $far->tanggal->toDateString(), 'schedule_id' => $far->id])
+            ->assertOk()->assertJsonPath('success', true);
+    }
+
+    public function test_customer_reschedule_ignores_its_own_booking_in_the_buffer_and_the_lead_time_of_new_bookings(): void
+    {
+        $this->tenant->update(['booking_max_days_ahead' => 7, 'booking_buffer_minutes' => 30, 'booking_min_lead_hours' => 72]);
+        // Directly after the booking that moves, and inside the 72 hours that apply to new bookings.
+        $next = $this->freeSlot($this->schedule->tanggal->toDateString(), '15:00', '16:00');
+        $soon = $this->freeSlot(now()->addDays(2)->toDateString(), '10:00', '11:00');
+        $url = '/manage/'.$this->booking->booking_code.'/reschedule';
+        $this->grantCustomerAccess($this->booking);
+
+        foreach ([$next, $soon] as $slot) {
+            $date = $slot->tanggal->toDateString();
+            $offered = collect($this->getJson($url.'/slots?tanggal='.$date)->assertOk()->json('slots'))->firstWhere('id', $slot->id);
+            $this->assertTrue($offered['is_available']);
+            $this->post($url, ['tanggal' => $date, 'schedule_id' => $slot->id])->assertSessionHasNoErrors();
+            $this->assertSame($slot->id, $this->booking->fresh()->idschedule);
+        }
+    }
+
+    private function freeSlot(string $date, string $start, string $end): Schedule
+    {
+        return Schedule::factory()->create([
+            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => $date,
+            'jam_mulai' => $start.':00', 'jam_selesai' => $end.':00', 'status' => 'tersedia',
+        ]);
+    }
+
     public function test_customer_can_reschedule_to_new_slot(): void
     {
         $newSchedule = Schedule::factory()->create([

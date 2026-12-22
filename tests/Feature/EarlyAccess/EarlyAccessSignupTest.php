@@ -6,6 +6,7 @@ namespace Tests\Feature\EarlyAccess;
 
 use App\Models\EarlyAccessSignup;
 use App\Support\ReservedTenantSlugs;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -167,5 +168,17 @@ class EarlyAccessSignupTest extends TestCase
         $this->get('/sitemap.xml')->assertOk()->assertSee('<loc>'.route('early-access').'</loc>', false);
 
         $this->assertTrue(ReservedTenantSlugs::contains('early-access'));
+    }
+
+    public function test_sign_ups_close_by_themselves_at_the_announced_time(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-01-31 23:58:59', 'Asia/Jakarta'));
+        $this->get('/early-access')->assertOk()->assertSee('Pendaftaran ditutup 31 Januari 2027 pukul 23.59 WIB')->assertSee('name="full_name"', false);
+        $this->post('/early-access', $this->validPayload())->assertSessionHasNoErrors();
+
+        $this->travelTo(CarbonImmutable::parse('2027-01-31 23:59:00', 'Asia/Jakarta'));
+        $this->get('/early-access')->assertOk()->assertSee('Pendaftaran early access sudah ditutup')->assertDontSee('name="full_name"', false)->assertDontSee('href="#daftar"', false);
+        $this->post('/early-access', $this->validPayload(['email' => 'telat@example.com']))->assertSessionHasErrors('email');
+        $this->assertDatabaseMissing('early_access_signups', ['email' => 'telat@example.com']);
     }
 }

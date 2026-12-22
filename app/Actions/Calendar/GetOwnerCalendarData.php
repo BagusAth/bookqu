@@ -32,10 +32,11 @@ final class GetOwnerCalendarData
     public function execute(Tenant $tenant, Request $request): array
     {
         $views = ['day' => 'Hari', 'week' => 'Minggu', 'month' => 'Bulan'];
-        $view = $request->string('view')->toString();
+        $text = static fn (string $key): string => is_string($value = $request->query($key)) ? $value : '';
+        $view = $text('view');
         $view = isset($views[$view]) ? $view : 'day';
         $now = CarbonImmutable::now('Asia/Jakarta');
-        $rawDate = $request->string('date')->toString();
+        $rawDate = $text('date');
         $validDate = preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $rawDate, $parts) === 1
             && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
         $date = $validDate ? CarbonImmutable::parse($rawDate, 'Asia/Jakarta') : $now->startOfDay();
@@ -74,7 +75,7 @@ final class GetOwnerCalendarData
         foreach ($bookingStatuses as $status) {
             $statuses[$status] = BookingState::formatLabel($status);
         }
-        $status = $request->string('status')->toString();
+        $status = $text('status');
         $status = isset($statuses[$status]) ? $status : '';
         $filters = array_filter(['service_id' => $serviceId, 'unit_id' => $unitId, 'status' => $status, 'kolom' => $unitMode ? 'unit' : null]);
 

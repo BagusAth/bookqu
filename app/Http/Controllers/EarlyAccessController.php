@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\EarlyAccess\CreateEarlyAccessSignup;
+use App\Domain\EarlyAccess\EarlyAccessWindow;
 use App\Http\Requests\EarlyAccess\StoreEarlyAccessSignupRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,8 @@ class EarlyAccessController extends Controller
     public function show(): View
     {
         return view('early-access', [
+            'isOpen' => EarlyAccessWindow::isOpen(),
+            'closesAtLabel' => EarlyAccessWindow::label(EarlyAccessWindow::closesAt()),
             'supportWhatsapp' => config('support.whatsapp'),
         ]);
     }
