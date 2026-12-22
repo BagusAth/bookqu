@@ -2,7 +2,7 @@
 
 <!-- What changed and why. -->
 
-Lane: <!-- light | heavy (docs/workflow.md §3) -->
+Lane: <!-- light | heavy (docs/operations/workflow.md §3) -->
 Work item: <!-- BQ-NNN (heavy lane), or "none (light lane)" -->
 Requirements: <!-- FR-/BR-/NFR- IDs, or "none (refactor/docs)" -->
 Type: <!-- bug-fix | feature | refactor | improvement | product-change | docs | ops -->
@@ -14,7 +14,7 @@ Type: <!-- bug-fix | feature | refactor | improvement | product-change | docs | 
 - [ ] Invariants listed in the work item still hold (heavy lane)
 - [ ] Tests added/updated; `php artisan test --compact` passes
 - [ ] `vendor/bin/pint --dirty --format agent` run
-- [ ] Docs updated where content changed (`docs/workflow.md` §9)
+- [ ] Docs updated where content changed (`docs/operations/workflow.md` §9)
 - [ ] Branch synced with the latest `integration`
 - [ ] No unrelated changes
 

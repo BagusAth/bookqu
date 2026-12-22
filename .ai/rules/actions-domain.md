@@ -9,7 +9,7 @@ paths:
 
 # Actions, domain rules, notifications and commands
 
-Context: `docs/architecture.md` → Layers.
+Context: `docs/technical/architecture.md` → Layers.
 
 ## Actions
 One Action = one meaningful operation (`CreateBooking`, `ExpirePayment`) with a `execute(...)` entry point, defined inputs, predictable errors and its own transaction boundary. No generic "manager" or "helper" actions. Search `app/Actions` before creating one.

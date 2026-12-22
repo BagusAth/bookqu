@@ -10,7 +10,7 @@ paths:
 
 # Subscription and entitlement
 
-Context: `docs/domains/subscription.md`.
+Context: `docs/technical/domains/subscription.md`.
 
 ## Entitlement in one place
 Decide feature access and limits only with `EntitlementRules` (backed by `PlanCapability`, `SubscriptionState`, `SubscriptionUsage`). Never compare plan names (`str_contains($plan->namapaket, 'pro')`) in controllers, views or providers (INV-SUB-01).

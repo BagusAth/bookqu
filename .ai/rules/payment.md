@@ -12,7 +12,7 @@ paths:
 
 # Payment
 
-Context: `docs/domains/payment.md`, ADR-0001.
+Context: `docs/technical/domains/payment.md`, ADR-0001.
 
 ## Provider code stays in Infrastructure
 Call providers only through `PaymentGatewayManager::driver()` (new payments) or `forPayment($payment)` (existing payments). Do not use `Midtrans\*` or SingaPay HTTP calls outside `app/Infrastructure/Payments/` (INV-PAY-05).

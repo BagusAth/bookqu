@@ -65,7 +65,7 @@ class UpdateOwnerAccount
 
     /**
      * Delete the user's other stored sessions. Production keeps sessions in the database
-     * (`docs/operations.md`); the rotated remember token also ends "remember me" logins.
+     * (`docs/operations/operations.md`); the rotated remember token also ends "remember me" logins.
      */
     private function endOtherSessions(User $user, ?string $currentSessionId): void
     {

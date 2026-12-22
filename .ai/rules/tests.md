@@ -5,7 +5,7 @@ paths:
 
 # Tests
 
-Context: `docs/workflow.md` §7.
+Context: `docs/operations/workflow.md` §7.
 
 ## What to cover
 Behaviour changes need tests for the happy path, validation, authorization, tenant isolation and state transitions; booking and payment changes also cover stale pending, concurrency, cross-booking access, duplicate webhooks and driver switching.

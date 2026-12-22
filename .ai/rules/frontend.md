@@ -22,7 +22,7 @@ Pass PHP values into Alpine/JS with `@js(...)` or `Js::from(...)`, never by plac
 Search `resources/views/components/` before creating one; when editing a large view, extract repeated UI into components without redesigning unrelated parts.
 
 ## Owner views are built from components first
-Owner pages use the `x-ui.*` primitives and `x-owner.*` blocks listed in `resources/views/components/owner/README.md`. Markup that cannot use a component (Alpine templates, class variables) uses the same `bq-*` classes. A new pattern becomes a component before a second page copies it. The reference look is the Papan Jadwal prototype (`docs/design/papan-jadwal/`, BQ-162).
+Owner pages use the `x-ui.*` primitives and `x-owner.*` blocks listed in `resources/views/components/owner/README.md`. Markup that cannot use a component (Alpine templates, class variables) uses the same `bq-*` classes. A new pattern becomes a component before a second page copies it. The reference look is Papan Jadwal (`docs/technical/design/papan-jadwal-keputusan.md`, BQ-162).
 
 ## Owner design rules
 - Colours only from the `bq-*` tokens in `resources/css/app.css`; no raw Tailwind palette colours or hex values in owner views. Marigold `bq-accent` marks only "now" and "needs you".
@@ -32,7 +32,7 @@ Owner pages use the `x-ui.*` primitives and `x-owner.*` blocks listed in `resour
 - No infinite animation, decorative gradient, hover lift, emoji or uppercase micro-label; motion only in answer to an action and none under `prefers-reduced-motion`.
 
 ## Owner pages follow their contract
-An owner view implements its page contract in `docs/owner-portal.md` §8 (contents, actions, empty states, acceptance criteria) and uses the shared blocks of §9; owner UI not described there is out of scope.
+An owner view implements its page contract in `docs/product/owner-portal.md` §8 (contents, actions, empty states, acceptance criteria) and uses the shared blocks of §9; owner UI not described there is out of scope.
 
 ## Release tiers
 Do not unhide Tier 3 navigation or remove Tier 2 locks; `OwnerSidebarNavigationTest` guards the sidebar (ADR-0002). Navigation is filtered by module, plan and role on the server (ADR-0021); views never decide visibility.
@@ -42,7 +42,7 @@ User-facing copy is Indonesian; keep status labels consistent with `BookingState
 
 ## Customer views
 
-The look is design A "Sampul Imersif" ([spec](../../docs/design/booking-pelanggan/desain-a-sampul-imersif.md), BQ-165); the components and tokens are listed in `resources/views/components/customer/README.md`.
+The look is design A "Sampul Imersif" ([spec](../../docs/technical/design/desain-a-sampul-imersif.md), BQ-165); the components and tokens are listed in `resources/views/components/customer/README.md`.
 
 - Inherit the customer booking shell. Design A pages set `@section('immersive')` and draw their own `x-customer.hero` or `x-customer.step-header`; use the `x-customer.*` components and the customer Vite entry for Alpine.
 - Colours only from the `sf-*` tokens: the business colour derived by `StorefrontBranding` plus fixed neutrals and status colours. No `bq-*` owner tokens, BookQu ink or marigold, raw hex values, Tailwind palette colours or `!important` in customer views (the Pro landing section is the one exception).

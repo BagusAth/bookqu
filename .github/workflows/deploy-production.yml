@@ -225,7 +225,7 @@ jobs:
                 php artisan up || true
               fi
               echo "PRODUCTION DEPLOY FAILED; code rollback attempted. Code backup: $BACKUP_DIR"
-              echo "The schema may already be migrated. Database backup: ${DB_BACKUP_FILE:-none}; restore per docs/operations.md section 6."
+              echo "The schema may already be migrated. Database backup: ${DB_BACKUP_FILE:-none}; restore per docs/operations/operations.md section 6."
               exit "$status"
             }
             trap rollback EXIT

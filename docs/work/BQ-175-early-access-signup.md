@@ -42,7 +42,7 @@ None of the booking, payment or tenancy invariants: the table holds no tenant da
 
 ## Docs to update
 
-- `docs/product-decisions.md` (D-030), `docs/requirements.md` (FR-PUBLIC-009, FR-ADMIN-006)
-- `docs/domains/public-site.md`, `docs/domains/admin.md`
+- `docs/product/product-decisions.md` (D-030), `docs/product/requirements.md` (FR-PUBLIC-009, FR-ADMIN-006)
+- `docs/technical/domains/public-site.md`, `docs/technical/domains/admin.md`
 
 ## Evidence (fill when done)
