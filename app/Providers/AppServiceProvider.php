@@ -55,6 +55,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -82,6 +83,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configurePasswordPolicy();
+
         RateLimiter::for('current-password', fn (Request $request): Limit => Limit::perMinute(5)
             ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
@@ -194,6 +197,21 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.owner-layout', function ($view): void {
             $view->with('shell', app(GetOwnerShell::class)->execute(auth()->user(), request()->route()?->getName()));
         });
+    }
+
+    /**
+     * One password policy for every form that sets a password (SEC-5).
+     *
+     * Production also rejects passwords found in known breaches. The check sends
+     * only the first five characters of the password's SHA-1 hash to the
+     * Have I Been Pwned range API (k-anonymity) and passes when the API is
+     * unreachable, so an outage never blocks sign-up or a password reset.
+     */
+    private function configurePasswordPolicy(): void
+    {
+        Password::defaults(fn (): Password => $this->app->isProduction()
+            ? Password::min(8)->max(255)->uncompromised()
+            : Password::min(8)->max(255));
     }
 
     /**
