@@ -129,6 +129,51 @@ class BookableStaffTest extends TestCase
         $this->assertSame([null, null], Booking::pluck('idstaff')->all());
     }
 
+    public function test_a_booking_made_before_the_staff_keeps_the_only_person_who_can_serve_it(): void
+    {
+        [$cut, $wash] = [$this->service(2), $this->service()];
+        [$cutSlot, $washSlot, $later] = [$this->slot($cut), $this->slot($wash), $this->slot($wash, '11:00')];
+        $old = $this->booking($cutSlot, null);
+        $budi = $this->staff('Budi', [], $cut, $wash);
+
+        $this->assertSame([], $this->openTimes($cut));
+        $this->assertSame(['11:00'], $this->openTimes($wash));
+        $this->assertSame(['11:00'], $this->openTimes($wash, $budi));
+        $this->assertArrayHasKey('error', $this->book($wash, $washSlot, $budi));
+        $this->assertArrayNotHasKey('error', $this->book($wash, $later));
+
+        $old->update(['status' => 'cancelled']);
+        $this->assertSame(['10:00'], $this->openTimes($wash));
+    }
+
+    public function test_a_booking_without_staff_holds_a_person_only_while_nobody_else_can_serve_it(): void
+    {
+        [$cut, $wash] = [$this->service(), $this->service()];
+        $this->booking($this->slot($cut), null);
+        $this->slot($wash);
+        $budi = $this->staff('Budi', [], $cut, $wash);
+        $this->assertSame([], $this->openTimes($wash, $budi));
+
+        // Ayu can serve the old booking, so Budi is free for the other service.
+        $ayu = $this->staff('Ayu', [], $cut);
+        $this->assertSame(['10:00'], $this->openTimes($wash, $budi));
+
+        // Outside her working hours Ayu cannot, and Budi is needed again.
+        $ayu->update(['working_hours' => [2 => ['start' => '13:00', 'end' => '17:00']]]);
+        $this->assertSame([], $this->openTimes($wash, $budi));
+    }
+
+    public function test_a_booking_without_staff_can_still_be_rescheduled(): void
+    {
+        $cut = $this->service();
+        $old = $this->booking($this->slot($cut), null);
+        $this->slot($cut, '10:30');
+        $budi = $this->staff('Budi', [], $cut);
+
+        $this->assertSame([$budi->id], StaffRoster::forBooking($old, self::DATE, self::DATE)->freeFor(self::DATE, '10:30', '11:29'));
+        $this->assertSame([], StaffRoster::forService((int) $this->tenant->id, (int) $cut->id, self::DATE, self::DATE)->freeFor(self::DATE, '10:30', '11:29'));
+    }
+
     public function test_a_chosen_staff_member_serves_one_booking_at_a_time_across_services(): void
     {
         [$cut, $wash] = [$this->service(), $this->service()];

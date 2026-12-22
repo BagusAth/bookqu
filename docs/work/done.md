@@ -184,3 +184,4 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-075 | Stop caching slot availability | refactor | schedule | selesai |
 | BQ-188 | Answer malformed input clearly, name the service and amount in queued mail and isolate failing businesses | bug-fix | — | selesai |
 | BQ-189 | Keep seats of a part-filled slot bookable under the booking window rules, and read slot dates of all services at once | bug-fix | booking, schedule | selesai |
+| BQ-190 | Count bookings made before the business had staff when offering staff | bug-fix | booking | selesai |

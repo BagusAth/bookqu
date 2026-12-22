@@ -280,6 +280,30 @@ class BookingRules
     }
 
     /**
+     * Occupying bookings of these services that have no staff member, such as those made before the business had
+     * staff (BQ-190).
+     *
+     * @param  list<int>  $serviceIds
+     * @return list<array{service: int, date: string, start: string, end: string}> the booked slot of each
+     */
+    public static function bookingsWithoutStaff(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
+    {
+        $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
+            ->where('bookings.idtenant', $tenantId)->whereNull('bookings.idstaff')->whereIn('bookings.idlayanan', $serviceIds)
+            ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
+            ->when($excludeBookingId !== null, fn ($q) => $q->where('bookings.id', '!=', $excludeBookingId));
+
+        return array_values(self::applyOccupiesSlotCondition($query)
+            ->get(['bookings.idlayanan', 'schedules.tanggal', 'schedules.jam_mulai', 'schedules.jam_selesai'])
+            ->map(fn (object $slot): array => [
+                'service' => (int) $slot->idlayanan,
+                'date' => Carbon::parse($slot->tanggal)->toDateString(),
+                'start' => (string) $slot->jam_mulai,
+                'end' => (string) $slot->jam_selesai,
+            ])->all());
+    }
+
+    /**
      * The one unit-conflict rule (ADR-0017 decision 4, FR-UNIT-003): a slot conflicts when a
      * range in `$busy` from another schedule overlaps it in time. Seats on the same schedule
      * are capacity, not a unit conflict. Schedule id 0 leaves nothing out: StaffRoster uses it because a
