@@ -63,7 +63,7 @@ class SimulateSlotPrices
                 'base' => 'Harga dasar',
             };
             if ($price['peak'] !== []) {
-                $rule .= ' + jam sibuk: '.implode(', ', array_column($price['peak'], 'name'));
+                $rule .= ' + jam ramai: '.implode(', ', array_column($price['peak'], 'name'));
             }
             $result[] = ['time' => $time, 'price' => $price['price'], 'source' => $price['source'], 'peak' => $price['peak'], 'rule_label' => $rule];
         }

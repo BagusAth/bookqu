@@ -90,7 +90,7 @@ class BulkCreateSchedules
      * (FR-SCHEDULE-014, AC-JBH-01).
      *
      * @param  array<string, mixed>  $data  same shape as execute()
-     * @return array{success: bool, to_create: int, already_exist: int, days_count: int, error?: string, error_field?: string}
+     * @return array{success: bool, to_create: int, already_exist: int, days_count: int, days?: list<array{date: string, label: string, new: int}>, error?: string, error_field?: string}
      */
     public function preview(Tenant $tenant, array $data): array
     {
@@ -99,15 +99,17 @@ class BulkCreateSchedules
             return ['success' => false, 'to_create' => 0, 'already_exist' => 0, 'days_count' => 0, 'error' => $plan['error'], 'error_field' => $plan['error_field']];
         }
 
+        $days = [];
         $toCreate = 0;
         $existing = 0;
         foreach ($plan['dates'] as $dateStr) {
             $day = $this->slotsOn($tenant, $plan, $dateStr);
             $toCreate += count($day['new']);
             $existing += $day['existing'];
+            $days[] = ['date' => $dateStr, 'label' => Carbon::parse($dateStr)->locale('id')->translatedFormat('D j'), 'new' => count($day['new'])];
         }
 
-        return ['success' => true, 'to_create' => $toCreate, 'already_exist' => $existing, 'days_count' => count($plan['dates'])];
+        return ['success' => true, 'to_create' => $toCreate, 'already_exist' => $existing, 'days_count' => count($plan['dates']), 'days' => $days];
     }
 
     /**

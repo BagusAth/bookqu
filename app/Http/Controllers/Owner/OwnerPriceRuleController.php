@@ -54,21 +54,21 @@ class OwnerPriceRuleController extends Controller
     {
         $action->savePeakRule($this->tenant(), $request->validated());
 
-        return back()->with('sukses', 'Aturan jam sibuk berhasil disimpan.');
+        return back()->with('sukses', 'Aturan jam ramai berhasil disimpan.');
     }
 
     public function updatePeakRule(SavePeakHourRuleRequest $request, PeakHourRule $peakRule, SavePriceRules $action): RedirectResponse
     {
         $action->savePeakRule($this->tenant(), $request->validated(), $peakRule);
 
-        return back()->with('sukses', 'Aturan jam sibuk berhasil diperbarui.');
+        return back()->with('sukses', 'Aturan jam ramai berhasil diperbarui.');
     }
 
     public function destroyPeakRule(PeakHourRule $peakRule, SavePriceRules $action): RedirectResponse
     {
         $action->deletePeakRule($this->tenant(), $peakRule);
 
-        return back()->with('sukses', 'Aturan jam sibuk berhasil dihapus.');
+        return back()->with('sukses', 'Aturan jam ramai berhasil dihapus.');
     }
 
     public function storeSpecialDate(SaveSpecialDatePriceRequest $request, SavePriceRules $action): RedirectResponse

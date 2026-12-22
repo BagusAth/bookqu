@@ -390,6 +390,31 @@
     .bq-file {
         @apply block w-full text-bq-small text-bq-text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-bq-control file:border file:border-solid file:border-bq-border-strong file:bg-bq-surface file:px-4 file:font-semibold file:text-bq-ink;
     }
+    /* Slot tab: seven day columns; on a phone the days stack. */
+    .bq-slot-board {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[repeat(7,minmax(7.75rem,1fr))] md:gap-2 md:overflow-x-auto md:pb-2;
+    }
+    .bq-slot {
+        @apply relative min-w-0 rounded-bq-control border border-transparent bg-bq-surface shadow-bq-card has-checked:border-bq-primary has-checked:bg-bq-primary-light;
+    }
+    .bq-slot-open {
+        @apply block w-full cursor-pointer rounded-bq-control px-3 py-2.5 text-left text-bq-text-muted hover:bg-bq-primary-light;
+    }
+    .bq-slot[data-state='booked'] {
+        @apply bg-bq-selected-border/60 shadow-none;
+    }
+    .bq-slot[data-state='booked'] .bq-slot-open {
+        @apply text-bq-ink;
+    }
+    .bq-slot[data-state='closed'], .bq-slot[data-state='past'] {
+        @apply bg-transparent shadow-none border-bq-border;
+    }
+    .bq-slot-pick {
+        @apply absolute top-0 right-0 grid size-11 cursor-pointer place-items-center;
+    }
+    .bq-service-choice {
+        @apply grid cursor-pointer gap-1.5 rounded-bq-control border-2 border-transparent bg-bq-surface p-1.5 text-center outline outline-bq-border hover:bg-bq-primary-light has-checked:border-bq-primary has-checked:outline-0 has-focus-visible:outline-2 has-focus-visible:outline-bq-primary;
+    }
     .bq-switch {
         @apply relative h-11 w-12 shrink-0 cursor-pointer before:absolute before:inset-x-0 before:top-2 before:h-7 before:rounded-full before:bg-bq-disabled before:transition-colors before:duration-150 after:absolute after:top-[11px] after:left-[3px] after:size-5.5 after:rounded-full after:bg-bq-surface after:transition-transform after:duration-150 aria-checked:before:bg-bq-primary aria-checked:after:translate-x-5;
     }
@@ -767,24 +792,6 @@
         @apply grid items-start gap-5;
         grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     }
-    /* Weekly opening hours: one row per day (prototype .jam-buka) */
-    .bq-weekly-hours {
-        container-type: inline-size;
-    }
-    .bq-hours-row {
-        @apply grid items-center gap-3 border-t border-bq-border px-5 py-1.5 first:border-t-0;
-        grid-template-columns: 88px 64px minmax(0, 1fr) auto;
-        min-height: 52px;
-    }
-    .bq-hours-ranges {
-        @apply flex flex-wrap items-center gap-x-4 gap-y-2;
-    }
-    .bq-hours-range {
-        @apply inline-flex items-center gap-2 whitespace-nowrap;
-    }
-    .bq-hours-range .bq-input {
-        @apply tabular-nums min-h-9 w-[84px] px-1 py-1 text-center font-bq-display text-bq-clock font-semibold;
-    }
     @media (width < 48rem) {
         .bq-figures {
             @apply gap-4;
@@ -800,26 +807,6 @@
         }
     }
     @container (width < 33rem) {
-        .bq-hours-row {
-            @apply px-4 py-2;
-            grid-template-columns: 64px minmax(0, 1fr) auto;
-            grid-template-areas: 'day switch action' 'ranges ranges ranges';
-        }
-        .bq-hours-day {
-            grid-area: day;
-        }
-        .bq-hours-switch {
-            grid-area: switch;
-        }
-        .bq-hours-action {
-            grid-area: action;
-        }
-        .bq-hours-ranges {
-            grid-area: ranges;
-        }
-        .bq-hours-range .bq-input {
-            @apply w-16;
-        }
     }
 }
 

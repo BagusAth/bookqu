@@ -257,7 +257,7 @@
                 return this.images[this.picked] ?? this.scene;
             },
             get priceLabel() {
-                return 'Rp ' + new Intl.NumberFormat('id-ID').format(Number(this.price) || 0);
+                return 'Rp' + new Intl.NumberFormat('id-ID').format(Number(this.price) || 0);
             },
             get summary() {
                 const people = Number(this.capacity) > 1 ? ', sampai ' + this.capacity + ' orang' : '';
@@ -324,7 +324,7 @@
                     }
                     this.$dispatch('toast', { type: 'success', message: payload.message });
                 } catch {
-                    this.slotErrors = { slot: ['Status slot belum dapat diperiksa. Muat ulang Kalender.'] };
+                    this.slotErrors = { slot: ['Status slot belum dapat diperiksa. Muat ulang halaman ini.'] };
                 } finally {
                     this.busy = false;
                 }

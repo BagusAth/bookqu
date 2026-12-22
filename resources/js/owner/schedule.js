@@ -19,8 +19,17 @@ document.addEventListener('alpine:init', () => {
         return match ? `${match[1].padStart(2, '0')}:${match[2]}` : String(time ?? '').trim();
     };
 
+    const toMinutes = (time) => {
+        const match = sentTime(time).match(/^(\d{2}):(\d{2})$/);
+        const minutes = match ? Number(match[1]) * 60 + Number(match[2]) : null;
+        return minutes !== null && minutes <= 1440 && Number(match[2]) < 60 ? minutes : null;
+    };
+    const clock = (minutes) => String(Math.floor(minutes / 60)).padStart(2, '0') + '.' + String(minutes % 60).padStart(2, '0');
+
     Alpine.data('scheduleOpeningHours', (openingHours) => ({
         nextKey: 0,
+        edit: null,
+        initial: '',
         days: {},
         closed: {},
         errors: [],
@@ -30,12 +39,65 @@ document.addEventListener('alpine:init', () => {
                 this.days[day] = (openingHours[day] ?? []).map(interval => ({ opens_at: shownTime(interval.opens_at), closes_at: shownTime(interval.closes_at), key: ++this.nextKey }));
                 this.closed[day] = this.days[day].length === 0;
             }
+            this.initial = this.snapshot();
         },
+        snapshot() {
+            return JSON.stringify(Object.keys(this.days).map((day) => this.closed[day] ? [] : this.days[day].map(({ opens_at, closes_at }) => [opens_at, closes_at])));
+        },
+        get changed() {
+            return this.initial !== this.snapshot();
+        },
+        // The bars share one scale: from the earliest opening to the latest closing of the week.
+        get scale() {
+            const minutes = Object.keys(this.days).filter((day) => !this.closed[day]).flatMap((day) => this.days[day])
+                .flatMap((interval) => [toMinutes(interval.opens_at), toMinutes(interval.closes_at)]).filter((value) => value !== null);
+            const from = Math.floor(Math.min(540, ...minutes) / 60);
+            const to = Math.ceil(Math.max(1020, ...minutes) / 60);
+            return { from, span: Math.max(1, to - from) };
+        },
+        get ticks() {
+            const { from, span } = this.scale;
+            const step = span > 14 ? 4 : 3;
+            return Array.from({ length: Math.floor(span / step) + 1 }, (_, index) => ({
+                label: String(from + index * step).padStart(2, '0') + '.00', left: (index * step * 100) / span,
+            }));
+        },
+        segments(day) {
+            const { from, span } = this.scale;
+            return this.days[day].map((interval) => ({ key: interval.key, from: interval.opens_at, to: interval.closes_at, start: toMinutes(interval.opens_at), end: toMinutes(interval.closes_at) }))
+                .filter(({ start, end }) => start !== null && end !== null && end > start)
+                .map((segment) => ({ ...segment, left: ((segment.start / 60 - from) * 100) / span, width: ((segment.end - segment.start) / 60 * 100) / span }));
+        },
+        summary(day) {
+            if (this.closed[day]) return 'Tutup';
+            return this.days[day].map((interval) => (interval.opens_at || '…') + ' sampai ' + (interval.closes_at || '…')).join(', ');
+        },
+        get allClosed() {
+            return Object.keys(this.days).every((day) => this.closed[day]);
+        },
+        fillWeek() {
+            for (const day of Object.keys(this.days)) {
+                this.days[day] = [{ key: ++this.nextKey, opens_at: '09.00', closes_at: '17.00' }];
+                this.closed[day] = false;
+            }
+        },
+        // A break splits the last open range in two; without a usable range an empty one is added.
         add(day) {
-            this.days[day].push({ key: ++this.nextKey, opens_at: '', closes_at: '' });
+            const last = this.days[day].at(-1);
+            const start = toMinutes(last?.opens_at);
+            const end = toMinutes(last?.closes_at);
+            if (start === null || end === null || end - start < 180) {
+                this.days[day].push({ key: ++this.nextKey, opens_at: '', closes_at: '' });
+                return;
+            }
+            const pause = start < 720 && end > 780 ? 720 : Math.floor((start + end) / 120) * 60;
+            this.days[day].push({ key: ++this.nextKey, opens_at: clock(pause + 60), closes_at: last.closes_at });
+            last.closes_at = clock(pause);
         },
         toggle(day) {
-            if (!this.closed[day] && this.days[day].length === 0) this.add(day);
+            if (this.closed[day]) return;
+            if (this.days[day].length === 0) this.days[day].push({ key: ++this.nextKey, opens_at: '09.00', closes_at: '17.00' });
+            this.edit = day;
         },
         copyToAll(source) {
             for (let day = 1; day <= 7; day++) {
@@ -84,30 +146,37 @@ document.addEventListener('alpine:init', () => {
     }));
 
     Alpine.data('scheduleBulkPreview', (openingHours) => ({
-        period: 'harian',
         preview: null,
         checkedFields: '',
         error: '',
         busy: false,
         openingChoices: [],
         openingWarning: '',
+        timer: null,
+        shownTime,
+        // Every change counts the result again, once the form is complete.
+        changed(form) {
+            this.preview = null;
+            this.error = '';
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => this.check(form), 350);
+        },
         useOpeningHours(form) {
-            const value = this.period === 'harian' ? form.elements.tanggal.value : form.elements.tanggalmulai.value;
+            const value = form.elements.tanggalmulai.value;
             if (!value) {
                 this.openingWarning = 'Pilih tanggal terlebih dahulu.';
                 return;
             }
             const weekday = new Date(value + 'T00:00:00Z').getUTCDay() || 7;
             this.openingChoices = openingHours[weekday] || [];
-            this.openingWarning = this.openingChoices.length ? '' : 'Jam buka untuk hari ini belum diatur.';
-            if (this.openingChoices.length === 1) this.applyOpeningHours(form, this.openingChoices[0]);
+            this.openingWarning = this.openingChoices.length ? '' : 'Hari itu tutup menurut jam buka. Isi jamnya sendiri bila tetap ingin membuka slot.';
+            if (this.openingChoices.length) this.applyOpeningHours(form, this.openingChoices[0]);
         },
         applyOpeningHours(form, interval) {
             form.elements.jammulai.value = interval.opens_at;
             form.elements.jamselesai.value = interval.closes_at;
-            this.preview = null;
-            this.openingChoices = [];
             this.openingWarning = '';
+            this.changed(form);
         },
         fingerprint(form) {
             return new URLSearchParams(new FormData(form)).toString();
@@ -116,13 +185,11 @@ document.addEventListener('alpine:init', () => {
             return !this.busy && this.preview?.to_create > 0 && this.checkedFields === this.fingerprint(form);
         },
         async check(form) {
-            if (this.busy) return;
-            this.preview = null;
-            this.error = '';
-            if (!form.reportValidity()) {
-                this.error = 'Isi atau perbaiki kolom yang ditandai, lalu tekan Pratinjau lagi.';
+            if (this.busy) {
+                this.changed(form);
                 return;
             }
+            if (!form.checkValidity()) return;
             this.busy = true;
             const fields = this.fingerprint(form);
             try {
@@ -139,11 +206,42 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    // The owner thinks in percent; the rule is stored as a multiplier (10% more = 1.1).
+    Alpine.data('scheduleWeekendPrice', (initial) => ({
+        ...initial,
+        get value() {
+            return this.type === 'fixed' ? this.fixed : (1 + (Number(this.percent) || 0) / 100).toFixed(2);
+        },
+        get result() {
+            const amount = this.type === 'fixed' ? Number(this.fixed) || 0 : this.base * Number(this.value);
+            return 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(amount));
+        },
+    }));
+
     Alpine.data('schedulePriceSimulator', (serviceId = '') => ({
         serviceId,
         hours: [],
         error: '',
         busy: false,
+        // Bars start at the lowest price minus a base height, so a small difference is still visible.
+        get bars() {
+            const prices = this.hours.map((hour) => hour.price);
+            const low = Math.min(...prices);
+            const high = Math.max(...prices);
+            return this.hours.map((hour) => ({
+                time: shownTime(hour.time), price: hour.price, raised: hour.price > low,
+                height: high === low ? 70 : 55 + ((hour.price - low) * 45) / (high - low),
+            }));
+        },
+        get groups() {
+            const low = Math.min(...this.hours.map((hour) => hour.price));
+            const groups = new Map();
+            for (const hour of this.hours) {
+                const key = hour.rule_label + hour.price;
+                if (!groups.has(key)) groups.set(key, { label: hour.rule_label, price: hour.price, raised: hour.price > low });
+            }
+            return [...groups.values()];
+        },
         rupiah: (amount) => 'Rp' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0)),
         async simulate(form) {
             if (this.busy) return;

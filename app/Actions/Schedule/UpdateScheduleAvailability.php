@@ -73,7 +73,7 @@ class UpdateScheduleAvailability
             return [
                 'success' => false,
                 'error' => 'Tanggal '.Carbon::parse($result['date'])->locale('id')->translatedFormat('j F Y')
-                    .' masih punya '.$count.' booking aktif. Reschedule atau batalkan booking tersebut sebelum menutup tanggal ini.',
+                    .' masih punya '.$count.' booking aktif. Pindahkan atau batalkan dulu, lalu tutup lagi tanggalnya.',
                 'blocked_date_value' => $result['date'],
                 'conflicting_bookings' => $result['conflicts'],
             ];

@@ -123,7 +123,7 @@ class PriceRulesAndOpeningHoursTest extends TestCase
 
         $this->assertSame(['09:00', '10:00', '13:00'], array_column($hours, 'time'));
         $this->assertSame([80000, 80000, 105000], array_column($hours, 'price'));
-        $this->assertSame(['Harga tanggal khusus', 'Harga tanggal khusus', 'Harga tanggal khusus + jam sibuk: Siang'], array_column($hours, 'rule_label'));
+        $this->assertSame(['Harga tanggal khusus', 'Harga tanggal khusus', 'Harga tanggal khusus + jam ramai: Siang'], array_column($hours, 'rule_label'));
     }
 
     public function test_simulator_labels_existing_slot_overrides_at_their_exact_start_time(): void
