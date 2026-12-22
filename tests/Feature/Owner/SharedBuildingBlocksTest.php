@@ -94,7 +94,7 @@ class SharedBuildingBlocksTest extends TestCase
             ->assertSee(route('owner.subscription'), false);
     }
 
-    public function test_dialogs_and_drawers_are_accessible(): void
+    public function test_dialogs_are_accessible(): void
     {
         $dialog = (string) $this->blade('<x-owner.dialog id="tes-dialog" title="Judul Dialog">Isi</x-owner.dialog>');
         $this->assertStringContainsString('role="dialog"', $dialog);
@@ -103,10 +103,6 @@ class SharedBuildingBlocksTest extends TestCase
         $this->assertStringContainsString('id="tes-dialog-title"', $dialog);
         $this->assertStringContainsString("ownerDialog('tes-dialog')", $dialog);
         $this->assertStringContainsString('aria-label="Tutup"', $dialog);
-
-        $drawer = (string) $this->blade('<x-owner.drawer id="tes-drawer" title="Panel">Isi</x-owner.drawer>');
-        $this->assertStringContainsString('role="dialog"', $drawer);
-        $this->assertStringContainsString('aria-labelledby="tes-drawer-title"', $drawer);
     }
 
     public function test_walk_in_form_posts_the_supported_fields_to_the_one_walk_in_action(): void

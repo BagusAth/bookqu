@@ -117,7 +117,7 @@
                     <span class="flex -space-x-2.5 max-md:hidden" title="{{ $row['serviceNames'] }}">
                         @foreach ($row['pictures'] as $picture)<x-ui.service-image :src="$picture" class="size-9 rounded-lg ring-2 ring-bq-surface" />@endforeach
                     </span>
-                    <a class="bq-link w-24 text-right max-sm:hidden" href="{{ route('owner.services', ['tab' => 'layanan', 'category' => $row['id']]) }}">{{ $row['serviceCount'] }} layanan</a>
+                    <a class="bq-link inline-flex min-h-11 w-24 items-center justify-end max-sm:hidden" href="{{ route('owner.services', ['tab' => 'layanan', 'category' => $row['id']]) }}">{{ $row['serviceCount'] }} layanan</a>
                     <span class="w-32 max-sm:hidden"><x-ui.status-dot :tone="$row['isActive'] ? 'success' : 'neutral'">{{ $row['isActive'] ? 'Tampil' : 'Disembunyikan' }}</x-ui.status-dot></span>
                     <x-ui.menu :id="'category-actions-'.$row['id']" :label="'Tindakan '.$row['name']">
                         <button role="menuitem" tabindex="-1" type="button" x-on:click="openCategory(@js([

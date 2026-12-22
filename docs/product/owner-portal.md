@@ -318,7 +318,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
 
 ### 8.4 Booking panel (shared)
 
-Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One component; no page has its own booking modal.
+Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One component. It opens in the dock: a column beside the page from 1200 px, and in place of the content below that. It never covers the page.
 
 - **Contents:**
   - booking code, status and source;
@@ -761,17 +761,19 @@ Built once (epic E1) and used by every page above.
 | Confirm dialog, toast | every destructive or important action | No native `alert` or `confirm` |
 | Permission denied page | every route refused by role | Does not reveal whether the record exists |
 
-Dialog forms submit a hidden `_form` key, including the record ID for an edit. After a validation redirect, the matching form restores its previous input and shows field errors inline. The shared dialog accepts `reopen-for` for a fixed form key, and `x-owner.field-error` can scope a message to a form. The toast summarizes the error.
+**Forms never cover the page.** Adding or changing a booking, service or promo has its own page. Units, staff, categories, add-ons, rush hours, closed dates, replies and accounts open in place on the page (`x-owner.inline-form`). A dialog is left only for an irreversible confirmation, deleting the business account, changing the booking address and the "Lainnya" menu on a phone.
 
-**Visual system (BQ-161, rebuilt to the Papan Jadwal reference in BQ-162).** Every owner page uses one token set and one component set, so pages look and behave alike. The reference prototype is archived at Git tag `archive/docs-2026-12` (`docs/design/papan-jadwal/prototype/`); its decisions are in `docs/technical/design/papan-jadwal-keputusan.md`:
+In-place forms submit a hidden `_form` key, including the record ID for an edit. After a validation redirect, the matching form restores its previous input and shows field errors inline. The shared form accepts `reopen-for` for a fixed form key, and `x-owner.field-error` can scope a message to a form. The toast summarizes the error.
 
-- Tokens in `resources/css/app.css`: brand aubergine `bq-primary` for primary actions, active states and links; marigold `bq-accent` only for "now" and "needs you"; Paper background with white panels; the existing AA status pairs. Typeface Plus Jakarta Sans (`font-owner`); Barlow Semi Condensed for clock times and headline figures, tabular figures for amounts (`bq-num`). Radius 6 px controls, 10 px panels, 16 px overlays; only overlays cast a shadow (`shadow-bq`). Shell widths `bq-rail` 72 px and `bq-sidebar` 232 px (§4.1).
+**Visual system (BQ-161, BQ-162, restyled to Variation 4 in December 2026).** Every owner page uses one token set and one component set, so pages look and behave alike. The reference prototype is archived at Git tag `archive/docs-2026-12` (`docs/design/papan-jadwal/prototype/`); its decisions are in `docs/technical/design/papan-jadwal-keputusan.md`:
+
+- Tokens in `resources/css/app.css`: brand aubergine `bq-primary` for primary actions, active states and links; marigold `bq-accent` only for "now" and "needs you"; Paper background with white cards; the existing AA status pairs. Typeface Plus Jakarta Sans (`font-owner`); Barlow Semi Condensed for clock times and headline figures, tabular figures for amounts (`bq-num`). Radius 12 px controls, 18 px cards, 22 px overlays. Cards have a soft shadow (`shadow-bq-card`), overlays a deeper one (`shadow-bq`). Shell widths `bq-rail` 72 px and `bq-sidebar` 232 px (§4.1).
+- Four habits hold on every page: the service picture appears wherever a service is named and matches what customers see; a thin line always means "how full"; the page heading says how things stand; an empty list shows a picture, one sentence and one action.
 - Components in `resources/views/components/ui`, listed with their use in `resources/views/components/owner/README.md`: buttons, form fields, switch, checkbox, radio card, segmented control, form section, panel, stat, badge, status dot, list row, filter bar (filters behind "Filter (n)" on phones), table with rows and cells (selectable, grouped, phone layout), table note, key-value list, banner, error block, menu, sheet, mini bar, duration, empty state, avatar, skeleton. Markup that cannot use a component uses the same classes (`bq-btn`, `bq-input`, `bq-panel`, `bq-badge`, `bq-table`, `bq-link`, `bq-num`).
-- Use `x-ui.figures` and `x-ui.delta` for a headline figure with context, supporting figures and a comparison when available. Beranda uses the same figure classes for values updated by polling.
-- Use `x-ui.form-row` for the two-column form sections and `x-ui.savebar` for the form actions. Pengaturan stacks the fields and keeps the save controls in the form flow on phones.
+- Use `x-ui.savebar` for the actions of a long form. On a phone the fields stack and the save controls stay in the form flow.
 - Use `x-ui.date-nav` for the date picker, `x-ui.search` for list search, and `x-ui.pager` with the live result count. `x-ui.table` accepts column widths. `x-owner.tabs` accepts counts and gives the marigold count to tabs that need attention.
 - Lists are tables of rows inside one panel, not cards per row; on a phone the row keeps a main line, a subtitle and an end value. One primary action per view.
-- Beranda's schedule and Kalender's day view share the day rail (`x-ui.day-rail`) and day grid (`x-ui.day-grid`) with the marigold "now" line.
+- Kalender's day view uses the day grid (`x-ui.day-grid`); Beranda shows today as a board with one row per service. Both carry the marigold "now" line.
 - Every error state offers a way to recover (retry, or keep the input), and every truncated text carries its full `title`.
 
 ## 10. From the current portal to the new one

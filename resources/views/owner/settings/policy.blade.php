@@ -31,7 +31,7 @@
                     <x-ui.switch name="refunds_enabled" value="1" end label="Pelanggan boleh minta refund" description="Permintaan masuk ke Anda. Anda yang memutuskan." :checked="(bool) old('refunds_enabled', $bookingPolicy['refunds_enabled'])" />
                     <x-owner.field-error name="refunds_enabled" />
                 </div>
-                <x-ui.stepper name="cancel_before_hours" label="Batas minta refund" description="Sebelum sesi dimulai" :value="old('cancel_before_hours', $bookingPolicy['cancel_before_hours'])" max="8760" unit="jam" hours x-bind:class="refunds || 'opacity-50'" />
+                <x-ui.stepper name="cancel_before_hours" label="Batas minta refund" description="Sebelum sesi dimulai" :value="old('cancel_before_hours', $bookingPolicy['cancel_before_hours'])" max="8760" unit="jam" hours x-show="refunds" />
                 <x-ui.stepper name="reschedule_before_hours" label="Batas pindah jadwal" description="Sebelum sesi dimulai" :value="old('reschedule_before_hours', $bookingPolicy['reschedule_before_hours'])" max="8760" unit="jam" hours />
             </div>
         </section>

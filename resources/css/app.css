@@ -471,8 +471,11 @@
     .bq-entry[data-selected] {
         @apply bg-bq-primary-light;
     }
-    .bq-entry-muted .bq-entry-time, .bq-entry-muted img {
+    .bq-entry-muted img {
         @apply opacity-60;
+    }
+    .bq-entry-muted .bq-entry-time * {
+        @apply text-bq-text-muted;
     }
     .bq-entry-main {
         @apply grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 p-3 text-left md:grid-cols-[5.5rem_auto_minmax(0,1fr)_fit-content(11rem)] md:items-center md:gap-x-4 md:px-5 md:hover:bg-bq-background;
@@ -728,64 +731,11 @@
     }
 
     /* ── Papan Jadwal blocks (BQ-162): from the Papan Jadwal prototype, tag archive/docs-2026-12 ── */
-    /* Headline figure with supporting figures (prototype .angka) */
-    /* Flex, not a two-column grid: when the supporting figures do not fit beside the headline (long
-       rupiah amounts in a narrow panel), they wrap below it instead of overflowing (T-17b). */
-    .bq-figures {
-        @apply flex flex-wrap items-end gap-6;
-    }
-    .bq-figures-main {
-        flex: 0 1 auto;
-        min-width: min(200px, 100%);
-    }
-    .bq-figures-more {
-        flex: 1 1 auto;
-    }
-    .bq-figures-main > b {
-        @apply tabular-nums block font-bq-display text-bq-figure font-bold text-bq-ink;
-        letter-spacing: -0.5px;
-    }
-    .bq-figures-main > span {
-        @apply block text-bq-body font-semibold text-bq-ink;
-    }
-    .bq-figures-main > small {
-        @apply mt-0.5 block text-bq-small text-bq-text-muted;
-    }
-    .bq-figures-more {
-        @apply flex flex-wrap gap-x-8 gap-y-4 pb-0.5;
-    }
-    .bq-figures-more b {
-        @apply tabular-nums block font-bq-display text-bq-figure-small font-bold text-bq-ink;
-    }
-    .bq-figures-more span {
-        @apply block text-bq-small text-bq-text-muted;
-    }
     .bq-delta {
         @apply tabular-nums inline-flex items-center gap-0.5 text-bq-small font-semibold;
     }
-    /* Form section: title column and fields column (prototype .form-bagian) */
-    .bq-form-row {
-        @apply grid gap-x-8 gap-y-5 border-t border-bq-border p-5 first:border-t-0;
-        grid-template-columns: 240px minmax(0, 1fr);
-    }
-    .bq-form-row-title h3 {
-        @apply text-bq-form font-semibold;
-    }
-    .bq-form-row-title p {
-        @apply mt-0.5 text-bq-small text-bq-text-muted;
-    }
-    .bq-form-fields {
-        @apply grid max-w-[640px] min-w-0 content-start gap-4;
-    }
     .bq-savebar {
         @apply sticky -bottom-10 z-10 flex items-center justify-end gap-3 rounded-b-bq-panel border-t border-bq-border bg-bq-surface px-5 py-3;
-    }
-    /* Toolbar above content, and the filter row inside a table panel (prototype .alat, .filter) */
-    .bq-toolbar {
-        @apply flex flex-wrap items-center gap-x-3 gap-y-2;
-    }
-    .bq-toolbar > * {
-        @apply max-w-full min-w-0;
     }
     .bq-filter {
         @apply flex flex-wrap items-center gap-2 border-b border-bq-border px-5 py-3;
@@ -826,26 +776,10 @@
     .bq-pager {
         @apply flex items-center gap-2 border-t border-bq-border px-5 py-3 text-bq-small text-bq-text-muted;
     }
-    /* Two columns: content and a side panel (prototype .kisi-2) */
-    .bq-split {
-        @apply grid items-start gap-5;
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    }
     @media (width < 48rem) {
-        .bq-figures {
-            @apply gap-4;
-        }
-        .bq-form-row {
-            @apply grid-cols-1 gap-4 p-4;
-        }
-        .bq-split {
-            @apply grid-cols-1;
-        }
         .bq-filter:not(.bq-filter-plain) {
             @apply px-4;
         }
-    }
-    @container (width < 33rem) {
     }
 }
 

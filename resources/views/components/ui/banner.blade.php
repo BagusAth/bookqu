@@ -14,7 +14,7 @@
     $color,
 ]) }}>
     <x-owner.icon :name="$icon ?? $fallbackIcon" class="size-5 shrink-0 {{ $iconColor }}" />
-    <div class="min-w-0 flex-1 basis-40">
+    <div class="min-w-0 flex-1 basis-40 break-words">
         <p class="font-bold">{{ $title }}</p>
         @if ($description)
             <p @class(['mt-0.5 text-bq-body', 'text-bq-warning-copy' => $tone === 'warning', 'text-bq-text-muted' => $tone !== 'warning'])>{{ $description }}</p>

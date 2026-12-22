@@ -21,7 +21,9 @@
         @php $left = 4 - $guide['done']; @endphp
         <x-owner.page-header lift :title="['Semua langkah selesai', 'Satu langkah lagi, lalu pelanggan bisa memesan', 'Dua langkah lagi, lalu pelanggan bisa memesan', 'Tiga langkah lagi, lalu pelanggan bisa memesan', 'Empat langkah, lalu pelanggan bisa memesan'][$left]" :purpose="'Selesai '.$guide['done'].' dari 4.'" />
     @else
-        <x-owner.page-header lift :purpose="$todayLabel">
+        {{-- On phone only a card may overlap the band; "Perlu Anda" starts with a heading. --}}
+        <x-owner.page-header :lift="$profileIncomplete || (bool) $banner" :purpose="$todayLabel"
+            x-bind:class="{ 'bq-page-header-lift': {{ $profileIncomplete || $banner ? 'true' : 'false' }} || current || live.actions.length === 0 }">
             <x-slot:title><span x-text="headline">Beranda</span></x-slot:title>
         </x-owner.page-header>
     @endif
@@ -199,7 +201,7 @@
                     <span class="inline-flex items-center gap-2"><span aria-hidden="true" class="size-2 rounded-full {{ $dot }}"></span>{{ $label }}</span>
                 @endforeach
                 <span x-show="live.empty_slots.length" class="inline-flex items-center gap-1.5 text-bq-text-muted"><x-owner.icon name="plus" class="size-3.5" />Jam kosong, klik untuk catat booking</span>
-                <a x-show="live.board.hidden > 0" href="{{ route('owner.calendar') }}" class="bq-link ml-auto" x-text="live.board.hidden + ' layanan lain tanpa booking'"></a>
+                <a x-show="live.board.hidden > 0" href="{{ route('owner.calendar') }}" class="bq-link ml-auto inline-flex min-h-11 items-center" x-text="live.board.hidden + ' layanan lain tanpa booking'"></a>
             </div>
         </section>
 
