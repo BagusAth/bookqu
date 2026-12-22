@@ -864,7 +864,7 @@ On Medium and Pro, a promo can be limited to chosen days of the week and a time 
 
 ### FR-STAFF-001 — Staff Management (Withdrawn 2026-11-04, D-011)
 
-Replaced by FR-TEAM. Amended 2026-12-22 (D-032 points 9, 13 and 15): bookable staff are back as people customers can book, separate from team accounts. Each has the services they do and weekly working hours, and serves one booking at a time across all services. Adding or activating staff above the plan limit is refused; staff already above it are kept.
+Replaced by FR-TEAM. Amended 2026-12-22 (D-032 points 9, 13 and 15): bookable staff are back as people customers can book, separate from team accounts. Each has the services they do and weekly working hours, and serves one booking at a time across all services. A booking made before the business had staff also needs a person: a slot closes while every free staff member is still needed for such bookings at that time (Tech Lead, 2026-12-23, BQ-190). Adding or activating staff above the plan limit is refused; staff already above it are kept.
 
 ### FR-RESOURCE-001 — Resource Management (Withdrawn 2026-11-04, D-012)
 

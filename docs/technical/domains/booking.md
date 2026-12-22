@@ -49,7 +49,7 @@ Unexpected checkout/reschedule failures return generic Indonesian messages to cu
 - **INV-BOOK-02** — transitions only via `BookingState::canTransition`: pending→paid / cancelled / completed; paid→completed / cancelled / no_show (after the session ends). `no_show` is terminal. `pending→completed` is used when the owner completes an unpaid online booking (e.g. paid on site); the online payment stays `pending` until it expires (BQ-014).
 - **INV-BOOK-03** — occupying = `paid`, `completed`, `no_show`, or `pending` while its payment is `pending` and `now < payments.expired_at + settlement margin` (ADR-0009). The rule lives only in `BookingRules::applyOccupiesSlotCondition`.
 - **INV-BOOK-04** — the participants of occupying bookings of a schedule never exceed the service capacity, and two occupying bookings that use the same active unit never overlap in time (tenant lock + seat index on `booking_seats`).
-- **INV-BOOK-04 (staff)** — a staff member never has two occupying bookings that overlap in time, in any service (tenant lock; the unique index on `active_idstaff` and `idschedule` guards one slot).
+- **INV-BOOK-04 (staff)** — a staff member never has two occupying bookings that overlap in time, in any service (tenant lock; the unique index on `active_idstaff` and `idschedule` guards one slot). A booking without a staff member, made before the business had staff, counts too: `StaffRoster` keeps a person closed for new bookings while that booking cannot be served by someone else (BQ-190).
 - **INV-BOOK-05** — stale pending is evicted inside the booking transaction.
 - **INV-BOOK-06** — multi-slot is contiguous, all-or-nothing, one payment; customers cannot cancel or reschedule it partially.
 
