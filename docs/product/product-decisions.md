@@ -59,7 +59,7 @@ Owner sudah bisa memilih bentuk tombol (pil, membulat, kotak), gaya kartu (teran
 
 ### D-032 · Paket langganan baru: Basic gratis, Basic+, dan Premium
 
-*Status:* Dijawab Product Lead, menunggu dicatat Tech Lead · *Diajukan:* 8 Des 2026 · *Dijawab:* 15 Des 2026 · *Menahan rilis:* ya (harga dan isi paket tampil di halaman utama, pendaftaran, dan checkout)
+*Status:* Dijawab Product Lead, dikerjakan lewat BQ-181 · *Diajukan:* 8 Des 2026 · *Dijawab:* 15 Des 2026 · *Menahan rilis:* ya (harga dan isi paket tampil di halaman utama, pendaftaran, dan checkout)
 
 *Masalah*
 Paket sekarang mengikuti D-017: Small Rp149.000, Medium Rp299.000, dan Pro Rp499.000 per bulan, semuanya berbayar setelah trial 7 hari. Saat langganan habis, bisnis tidak menerima booking baru (D-002). Product Lead menyusun struktur freemium baru di RAB BookQu (tab "Paket & Fitur", 7 Des 2026). Struktur ini menggantikan D-017, mengubah sebagian D-002, dan memuat beberapa fitur yang belum ada di BookQu. Dasar: temuan SUB-1 sampai SUB-7 audit 7 Des 2026.
@@ -223,15 +223,15 @@ Paket sekarang mengikuti D-017: Small Rp149.000, Medium Rp299.000, dan Pro Rp499
     - Lewat dari 14 hari, akun mulai di Basic. Tim tetap bisa memberi trial lewat kode promo.
 
 *Mengubah keputusan lain bila disetujui*
-- D-001: tidak berubah. DP mengikuti aturan refund D-001 (poin 17), ditambah pembagian biaya refund (poin 18).
-- D-002: langganan yang habis tidak lagi menghentikan booking baru, tetapi turun ke Basic. Pengingat menjadi H-7, H-3, dan H-1 (sebelumnya 3 hari, 1 hari, dan saat habis). Satu kali trial per akun tetap berlaku.
-- D-009 dan D-028: logo, warna merek, foto sampul, template tampilan, bentuk tombol, gaya kartu, dan huruf tetap di semua paket.
-- D-011: muncul konsep "staf yang bisa dibooking" (punya jadwal dan bisa dipilih customer), terpisah dari akun tim. Manajer hanya di Premium, Kasir mulai Basic+.
-- D-017 (dan tabel paket di `docs/product.md` §7): digantikan seluruhnya.
-- D-019: Google Calendar, Google Analytics, dan Meta Pixel pindah dari semua paket ke Basic+.
-- D-021: uang muka (DP), yang sebelumnya ditunda setelah rilis, dijadwalkan di rilis kedua.
-- D-026: selesai otomatis, tandai selesai sekaligus, dan ringkasan mingguan pindah ke Basic+ (poin 10).
-- D-030: pendaftar early access mendapat Premium 30 hari lewat sistem (poin 11 dan 19).
+- **D-001**: tidak berubah. DP mengikuti aturan refund D-001 (poin 17), ditambah pembagian biaya refund (poin 18).
+- **D-002**: langganan yang habis tidak lagi menghentikan booking baru, tetapi turun ke Basic. Pengingat menjadi H-7, H-3, dan H-1 (sebelumnya 3 hari, 1 hari, dan saat habis). Satu kali trial per akun tetap berlaku.
+- **D-009** dan D-028: logo, warna merek, foto sampul, template tampilan, bentuk tombol, gaya kartu, dan huruf tetap di semua paket.
+- **D-011**: muncul konsep "staf yang bisa dibooking" (punya jadwal dan bisa dipilih customer), terpisah dari akun tim. Manajer hanya di Premium, Kasir mulai Basic+.
+- **D-017** (dan tabel paket di `docs/product/product.md` §7): digantikan seluruhnya.
+- **D-019**: Google Calendar, Google Analytics, dan Meta Pixel pindah dari semua paket ke Basic+.
+- **D-021**: uang muka (DP), yang sebelumnya ditunda setelah rilis, dijadwalkan di rilis kedua.
+- **D-026**: selesai otomatis, tandai selesai sekaligus, dan ringkasan mingguan pindah ke Basic+ (poin 10).
+- **D-030**: pendaftar early access mendapat Premium 30 hari lewat sistem (poin 11 dan 19).
 - *Untuk diketahui, 1 Nov 2026:* biaya 0% untuk uang booking diganti dengan potongan biaya SingaPay dan platform fee (poin 8). Tombol "Tandai Lunas" kembali ada untuk pembayaran tunai atau transfer langsung. Booking yang masih menunggu pembayaran online tetap tidak boleh ditandai lunas, supaya customer tidak membayar dua kali.
 
 *Yang perlu dijawab atau dikonfirmasi sebelum dikerjakan*
@@ -243,7 +243,7 @@ q. ~~**DP dan D-001.**~~ DP mengikuti D-001 (poin 17).
 r. ~~**Konfirmasi ke SingaPay.**~~ Tarif SingaPay 0,7% (poin 8). Dukungan refund QRIS lewat API belum dikonfirmasi, jadi refund tetap manual oleh admin platform (poin 18).
 s. ~~**Kustomisasi tampilan lanjutan di Premium.**~~ Template tampilan, bentuk tombol, gaya kartu, dan huruf tetap di semua paket. Alasannya: fitur ini sudah dipakai pengguna, mengambilnya kembali terasa seperti hukuman, dan halaman Basic yang jelek ikut merusak citra BookQu karena memuat badge "Dibuat dengan BookQu".
 
-*Setelah disetujui:* Tech Lead membuat work item heavy lane, lalu memperbarui tabel paket di `docs/product.md` §7. Ruang lingkupnya: tabel `plans`, aturan langganan dan EntitlementRules, aktivasi Basic tanpa pembayaran, turun ke Basic, staf yang bisa dibooking, potongan biaya, kuota booking, migrasi pelanggan lama, trial early access, kode promo, dan halaman harga.
+*Setelah disetujui:* Tech Lead membuat work item heavy lane, lalu memperbarui tabel paket di `docs/product/product.md` §7. Ruang lingkupnya: tabel `plans`, aturan langganan dan EntitlementRules, aktivasi Basic tanpa pembayaran, turun ke Basic, staf yang bisa dibooking, potongan biaya, kuota booking, migrasi pelanggan lama, trial early access, kode promo, dan halaman harga.
 
 *Jawaban Product Lead:* semua poin dijawab melalui developer: a, b, c, d, g, h, dan i pada 8 Des 2026; e, f, j, k, l, m, n, dan o pada 11 Des 2026; p, q, r, dan s pada 15 Des 2026. Jawabannya tertulis di poin 1 sampai 19. Tech Lead mencatat keputusan akhirnya dan membuat work item.
 
