@@ -1,3 +1,8 @@
+﻿@extends('layouts.owner-layout')
+
+@section('title', 'Tambahan')
+
+@section('content')
 @php
     $oldForm = $errors->any() && is_string(old('_form')) ? old('_form') : '';
     $editingId = preg_match('/^addon-edit-([1-9][0-9]*)$/', $oldForm, $match) ? (int) $match[1] : null;
@@ -143,3 +148,4 @@
         </form>
     </x-owner.dialog>
 </div>
+@endsection

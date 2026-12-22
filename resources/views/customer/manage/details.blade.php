@@ -25,7 +25,7 @@
 @endphp
 
 @section('content')
-    @include('customer.partials.payment.brand-header', ['title' => 'Kelola reservasi', 'backUrl' => $storefront, 'backLabel' => 'Kembali ke layanan'])
+    @include('customer.booking.partials.payment.brand-header', ['title' => 'Kelola reservasi', 'backUrl' => $storefront, 'backLabel' => 'Kembali ke layanan'])
 
     <div class="mx-auto max-w-[1120px] px-4 pb-6 md:px-8 lg:px-14">
         @if ($errors->any())
@@ -128,12 +128,12 @@
 
             @if ($canReview)
                 <div class="[grid-area:ulasan]">
-                    @include('customer.partials.manage.review-section')
+                    @include('customer.manage.partials.review-section')
                 </div>
             @endif
 
             <div class="[grid-area:riwayat]">
-                @include('customer.partials.manage.timeline')
+                @include('customer.manage.partials.timeline')
             </div>
             </div>
 
@@ -185,7 +185,7 @@
             <section aria-labelledby="refund-help-title" class="sf-card p-[18px] [grid-area:bantuan]">
                 <h2 id="refund-help-title" class="text-[15px] font-bold">Bantuan</h2>
                 <div class="mt-2">
-                    @include('customer.partials.manage.refund-form')
+                    @include('customer.manage.partials.refund-form')
                 </div>
                 <p class="mt-3 text-[13px] text-sf-muted">Buka reservasi ini lagi lewat tautan di email Anda.</p>
             </section>

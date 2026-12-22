@@ -57,7 +57,7 @@
                     <span class="size-2 rounded-full bg-sf-success shadow-[0_0_0_4px_var(--sf-success-bg)]" aria-hidden="true"></span>
                     <span id="realtime-status-text" role="status">Status dipantau otomatis.</span>
                 </span>
-                @include('customer.partials.payment.action-buttons')
+                @include('customer.booking.partials.payment.action-buttons')
             </div>
 
             <div id="loading-overlay" class="absolute inset-0 z-30 hidden items-center justify-center bg-sf-surface/95 p-4 text-center" aria-live="polite">

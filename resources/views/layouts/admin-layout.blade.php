@@ -21,7 +21,7 @@
 
     <title>@yield('title', 'Admin') — BookQu</title>
 
-    <link rel="icon" type="image/png" href="{{ asset('logo_icon.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,7 +32,7 @@
     <header class="border-b border-bq-border bg-bq-surface">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 md:px-6">
             <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2">
-                <img src="{{ asset('logo_icon.png') }}" alt="" class="size-7">
+                <img src="{{ asset('images/logo-icon.png') }}" alt="" class="size-7">
                 <span class="font-semibold text-bq-ink">BookQu</span>
                 <x-ui.badge tone="brand">Admin platform</x-ui.badge>
             </a>

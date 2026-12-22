@@ -14,7 +14,7 @@
 
     <x-ui.panel title="Konflik mendatang" description="Dua booking yang sudah memakai unit yang sama pada jam yang sama. Pindahkan salah satunya." flush>
         @if ($upcomingConflicts)
-            @include('owner.partials.unit-conflicts', ['conflicts' => $upcomingConflicts, 'upcoming' => true])
+            @include('owner.units.partials.unit-conflicts', ['conflicts' => $upcomingConflicts, 'upcoming' => true])
         @else
             <p class="px-5 py-3 text-bq-small text-bq-text-muted">Tidak ada konflik mendatang.</p>
         @endif
@@ -24,7 +24,7 @@
                     <x-owner.icon name="chevron-right" class="h-4 w-4 transition-transform group-open:rotate-90" />{{ count($pastConflicts) }} konflik lampau
                 </summary>
                 <p class="px-5 pb-2 text-bq-small text-bq-text-muted">Sesi sudah lewat, tidak bisa ditindak lagi. Disimpan untuk catatan.</p>
-                @include('owner.partials.unit-conflicts', ['conflicts' => $pastConflicts])
+                @include('owner.units.partials.unit-conflicts', ['conflicts' => $pastConflicts])
             </details>
         @endif
     </x-ui.panel>
@@ -64,11 +64,11 @@
 </div>
 
 <x-owner.drawer id="unit-create" title="Tambah unit">
-    @include('owner.partials.unit-form', ['unit' => null])
+    @include('owner.units.partials.unit-form', ['unit' => null])
 </x-owner.drawer>
 @foreach ($units as $unit)
     <x-owner.drawer id="unit-edit-{{ $unit['id'] }}" title="Ubah unit">
-        @include('owner.partials.unit-form', ['unit' => $unit])
+        @include('owner.units.partials.unit-form', ['unit' => $unit])
         @if ($galleryUrl)
             <p class="mt-3 text-bq-small"><a class="bq-link" href="{{ $galleryUrl }}">Unggah gambar ke galeri</a></p>
         @endif

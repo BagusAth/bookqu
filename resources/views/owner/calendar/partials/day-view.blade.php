@@ -12,7 +12,7 @@
         @php $nowShown = false; @endphp
         @foreach ($byTime as $time => $slots)
             @if ($showNow && ! $nowShown && $time >= $todayTime)
-                <li>@include('owner.partials.calendar.now-line')</li>
+                <li>@include('owner.calendar.partials.now-line')</li>
                 @php $nowShown = true; @endphp
             @endif
             <li>
@@ -20,13 +20,13 @@
                 <h2 class="bq-num mb-2 text-sm font-bold text-bq-ink">{{ $time }}</h2>
                 <div class="space-y-2 border-l-2 border-bq-border pl-3">
                     @foreach ($slots as $slot)
-                        @include('owner.partials.calendar.slot')
+                        @include('owner.calendar.partials.slot')
                     @endforeach
                 </div>
             </section>
             </li>
         @endforeach
-        @if ($showNow && ! $nowShown)<li>@include('owner.partials.calendar.now-line')</li>@endif
+        @if ($showNow && ! $nowShown)<li>@include('owner.calendar.partials.now-line')</li>@endif
     </x-ui.day-rail>
 
     @if ($dayGrid['columns'] !== [])
@@ -62,6 +62,6 @@
     @endif
 
     @foreach ($day['bookings'] as $booking)
-        @include('owner.partials.calendar.booking')
+        @include('owner.calendar.partials.booking')
     @endforeach
 </div>

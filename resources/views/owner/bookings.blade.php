@@ -22,7 +22,7 @@
                         {{ $item->booking_code ?? 'BKQ-'.$item->booking_id }}
                     </button>
                     <p>{{ $item->namapelanggan }} · {{ $item->session }}</p>
-                    @include('owner.partials.bookings.cancellation-review', ['item' => $item])
+                    @include('owner.bookings.partials.cancellation-review', ['item' => $item])
                 </article>
             @endforeach
             {{ $cancellationRequests->links() }}
@@ -142,7 +142,7 @@
                             </x-ui.table.cell>
                             <x-ui.table.cell :title="$service">
                                 {{ $service }}
-                                @include('owner.partials.bookings.participants')
+                                @include('owner.bookings.partials.participants')
                             </x-ui.table.cell>
                             <x-ui.table.cell :phone="$actionTab ? null : 'end'" :title="$statusText" wrap>
                                 @if ($row['waiting'] && ! $actionTab)
@@ -173,7 +173,7 @@
                                         <details>
                                             <summary class="cursor-pointer text-bq-small font-semibold text-bq-primary">Tinjau pembatalan</summary>
                                             <div class="mt-2 space-y-2 whitespace-normal">
-                                                @include('owner.partials.bookings.cancellation-review', ['item' => $item])
+                                                @include('owner.bookings.partials.cancellation-review', ['item' => $item])
                                             </div>
                                         </details>
                                     @endif

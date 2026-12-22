@@ -9,7 +9,7 @@
 
     <title>@yield('title', 'Beranda') — BookQu</title>
 
-    <link rel="icon" type="image/png" href="{{ asset('logo_icon.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-icon.png') }}">
 
     {{-- Plus Jakarta Sans, only the weights the owner UI uses (BQ-090, BQ-161) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">

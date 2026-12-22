@@ -5,7 +5,7 @@
 @section('content')
 <div class="mx-auto max-w-5xl space-y-6" x-data="paymentPage()">
 
-    @include('owner.partials.checkout-steps', ['step' => 2])
+    @include('owner.checkout.partials.checkout-steps', ['step' => 2])
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
 

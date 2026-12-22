@@ -103,7 +103,7 @@
     <section aria-labelledby="judul-rincian-harga" class="sf-card hidden p-6 md:block lg:hidden">
         <h2 id="judul-rincian-harga" class="text-[17px] font-bold">Rincian harga</h2>
         <dl class="mt-3 space-y-2.5 text-sm">
-            @include('customer.partials.booking.checkout-summary-desktop')
+            @include('customer.booking.partials.checkout-summary-desktop')
             <div class="flex justify-between gap-4 border-t border-sf-divider pt-3 text-base font-bold">
                 <dt>Total</dt>
                 <dd class="sf-num" x-text="totalLabel">{{ $checkoutSummary['total'] }}</dd>

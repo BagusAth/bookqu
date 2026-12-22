@@ -93,6 +93,6 @@
 
     <x-owner.tabs :tabs="['layanan' => 'Layanan', 'kategori' => 'Kategori'] + (($showAddOns ?? false) ? ['add-ons' => 'Tambahan'] : [])" :active="$activeTab" :counts="$tabCounts ?? []" label="Bagian halaman Layanan" />
 
-    @include($isServicesTab ? 'owner.services.layanan' : 'owner.services.kategori')
+    @include($isServicesTab ? 'owner.services.services' : 'owner.services.categories')
 </div>
 @endsection

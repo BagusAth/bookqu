@@ -81,7 +81,7 @@
         </span>
     </div>
     <x-owner.drawer id="calendar-filter" title="Filter kalender">
-        @include('owner.partials.calendar.controls')
+        @include('owner.calendar.partials.controls')
     </x-owner.drawer>
     <p x-cloak x-show="feedback" x-text="feedback" role="status" class="text-sm"></p>
 
@@ -99,12 +99,12 @@
                 </x-ui.empty>
             </section>
         @elseif ($view === 'day')
-            @include('owner.partials.calendar.day-view', ['day' => reset($days)])
+            @include('owner.calendar.partials.day-view', ['day' => reset($days)])
         @else
-            @include('owner.partials.calendar.range-view')
+            @include('owner.calendar.partials.range-view')
         @endif
     </div>
 
-    @include('owner.partials.calendar.detail-modal')
+    @include('owner.calendar.partials.detail-modal')
 </div>
 @endsection

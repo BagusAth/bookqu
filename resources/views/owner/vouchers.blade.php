@@ -201,7 +201,7 @@
                         <x-owner.field-error name="end_date" form="promo-create" />
                     </div>
                 </div>
-                @include('owner.partials.promo-limits', ['model' => 'newVoucher', 'errorForm' => 'promo-create'])
+                @include('owner.vouchers.partials.promo-limits', ['model' => 'newVoucher', 'errorForm' => 'promo-create'])
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-bq-border">
                     <button type="button" @click="addModalOpen = false" class="bq-btn bq-btn-secondary">Batal</button>
                     <button type="submit" class="bq-btn bq-btn-primary bq-btn-sm">Simpan promo</button>
@@ -271,7 +271,7 @@
                     </select>
                         <x-owner.field-error name="is_active" :form="$promoErrorForm" x-cloak x-show="{{ \Illuminate\Support\Js::from($promoErrorForm) }} === 'promo-edit-' + activeVoucher.id" />
                 </div>
-                @include('owner.partials.promo-limits', ['model' => 'activeVoucher', 'errorForm' => $promoErrorForm])
+                @include('owner.vouchers.partials.promo-limits', ['model' => 'activeVoucher', 'errorForm' => $promoErrorForm])
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-bq-border">
                     <button type="button" @click="editModalOpen = false" class="bq-btn bq-btn-secondary">Batal</button>
                     <button type="submit" class="bq-btn bq-btn-primary bq-btn-sm">Simpan promo</button>

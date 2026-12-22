@@ -10,7 +10,7 @@
 >
     <div class="flex h-17 shrink-0 items-center justify-center gap-3 px-3 owner-wide:h-19 owner-wide:justify-start owner-wide:px-5">
         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white">
-            <img src="{{ asset('logo_icon.png') }}" alt="" class="h-7 w-7" width="28" height="28">
+            <img src="{{ asset('images/logo-icon.png') }}" alt="" class="h-7 w-7" width="28" height="28">
         </span>
         <div class="hidden min-w-0 owner-wide:block">
             <p class="text-bq-form font-bold">BookQu</p>

@@ -8,7 +8,7 @@
         </p>
     </div>
     @foreach ($slot['bookings'] as $booking)
-        @include('owner.partials.calendar.booking')
+        @include('owner.calendar.partials.booking')
     @endforeach
     @if ($slot['walkIn'] || $slot['edit'])
         <button type="button" class="rounded text-left bq-link"

@@ -5,7 +5,7 @@
 @section('content')
 <div class="mx-auto max-w-5xl space-y-6">
 
-    @include('owner.partials.checkout-steps', ['step' => 3])
+    @include('owner.checkout.partials.checkout-steps', ['step' => 3])
 
     <div class="rounded-2xl border border-bq-success bg-bq-success-bg p-6 text-center">
         {{-- Animated Checkmark --}}

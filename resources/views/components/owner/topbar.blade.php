@@ -5,7 +5,7 @@
 --}}
 <header class="sticky top-0 z-40 flex h-bq-topbar items-center gap-2 border-b border-bq-border bg-bq-surface px-3 md:gap-3 md:px-5 owner-wide:px-bq-edge">
     <a href="{{ route('owner.dashboard') }}" class="flex items-center gap-2 md:hidden" aria-label="Beranda {{ $shell['business'] }}">
-        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-bq-primary-light"><img src="{{ asset('logo_icon.png') }}" alt="" class="h-7 w-7" width="28" height="28"></span>
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-bq-primary-light"><img src="{{ asset('images/logo-icon.png') }}" alt="" class="h-7 w-7" width="28" height="28"></span>
     </a>
 
     @if ($shell['canSearch'])

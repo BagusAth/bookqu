@@ -38,7 +38,7 @@
     @endif
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('logo_icon.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-icon.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

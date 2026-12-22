@@ -75,7 +75,7 @@
                     </button>
                     <div id="ringkasan-ponsel" x-show="summaryOpen" x-cloak class="border-t border-sf-divider px-4 pb-4 pt-3">
                         <dl class="space-y-2.5 text-sm">
-                            @include('customer.partials.booking.checkout-summary-desktop')
+                            @include('customer.booking.partials.checkout-summary-desktop')
                             <div class="flex justify-between gap-4 border-t border-sf-divider pt-2.5 text-[15px] font-bold">
                                 <dt>Total</dt>
                                 <dd class="sf-num" x-text="totalLabel">{{ $checkoutSummary['total'] }}</dd>
@@ -96,12 +96,12 @@
                     <x-customer.status-note tone="danger" role="alert" :title="'Periksa '.$errors->count().' isian.'">{{ $errors->first() }}</x-customer.status-note>
                 @endif
 
-                @include('customer.partials.booking.checkout-form')
+                @include('customer.booking.partials.checkout-form')
             </div>
 
             {{-- Desktop: sticky summary with the pay button. --}}
             <x-customer.summary-panel class="relative hidden lg:-mt-12 lg:block" eyebrow="Ringkasan reservasi" :title="$service->namalayanan">
-                @include('customer.partials.booking.checkout-summary-desktop')
+                @include('customer.booking.partials.checkout-summary-desktop')
                 <x-slot:total><span x-text="totalLabel">{{ $checkoutSummary['total'] }}</span></x-slot:total>
                 <x-slot:action>
                     <button type="submit" id="submit-checkout-btn" class="sf-btn sf-btn-lg w-full" disabled

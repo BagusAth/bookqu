@@ -5,7 +5,7 @@
 @section('content')
 <div class="mx-auto max-w-5xl space-y-6" x-data="checkoutPage()">
 
-    @include('owner.partials.checkout-steps', ['step' => 1])
+    @include('owner.checkout.partials.checkout-steps', ['step' => 1])
 
     {{-- Pending Payment Alert if Available --}}
     @if (!empty($existingPayment))

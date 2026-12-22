@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Reservasi') — {{ $tenant->namabisnis ?? 'BookQu' }}</title>
     @unless (View::hasSection('minimal'))
-        <link rel="icon" href="{{ asset('logo_icon.png') }}">
+        <link rel="icon" href="{{ asset('images/logo-icon.png') }}">
     @endunless
     @vite('resources/css/app.css')
     @yield('head')

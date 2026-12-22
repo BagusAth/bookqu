@@ -26,7 +26,7 @@ class OwnerAdditionalItemController extends Controller
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
 
-        return view('owner.additional-items', app(GetAdditionalItemsPage::class)->execute($tenant, $request->input('search', '')));
+        return view('owner.services.add-ons', app(GetAdditionalItemsPage::class)->execute($tenant, $request->input('search', '')));
     }
 
     public function store(StoreAdditionalItemRequest $request, CreateAdditionalItem $createAdditionalItem): RedirectResponse

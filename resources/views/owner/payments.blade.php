@@ -130,7 +130,7 @@
                 <h2 id="latest-title" class="text-bq-section">Transaksi terbaru</h2>
                 <a href="{{ route('owner.payments', ['tab' => 'transaksi']) }}" class="bq-btn bq-btn-ghost bq-btn-sm">Lihat semua</a>
             </div>
-            @include('owner.partials.payments.transactions', ['rows' => $latest, 'toneClass' => $toneClass, 'emptyText' => 'Belum ada pembayaran pelanggan.'])
+            @include('owner.payments.partials.transactions', ['rows' => $latest, 'toneClass' => $toneClass, 'emptyText' => 'Belum ada pembayaran pelanggan.'])
         </section>
     @endif
 
@@ -154,7 +154,7 @@
                     <a href="{{ route('owner.payments', ['tab' => 'transaksi']) }}" class="bq-btn bq-btn-ghost bq-btn-sm">Hapus filter</a>
                 @endif
             </form>
-            @include('owner.partials.payments.transactions', ['rows' => $transactions, 'toneClass' => $toneClass, 'emptyText' => array_filter($transactionFilters) ? 'Tidak ada transaksi yang cocok.' : 'Belum ada pembayaran pelanggan.'])
+            @include('owner.payments.partials.transactions', ['rows' => $transactions, 'toneClass' => $toneClass, 'emptyText' => array_filter($transactionFilters) ? 'Tidak ada transaksi yang cocok.' : 'Belum ada pembayaran pelanggan.'])
             @if ($transactions->total() > 0)<x-ui.pager :paginator="$transactions" noun="transaksi" />@endif
         </section>
     @endif

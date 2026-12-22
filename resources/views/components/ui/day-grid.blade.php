@@ -20,7 +20,7 @@
                 @endif
                 @foreach ($column['slots'] as $slot)
                     <div class="bq-day-grid-slot" style="--bq-slot-top: {{ $slot['offset'] }}; --bq-slot-length: {{ $slot['length'] }}; --bq-slot-lane: {{ $slot['lane'] }}; --bq-slot-lanes: {{ $column['lanes'] }}">
-                        @include('owner.partials.calendar.grid-slot')
+                        @include('owner.calendar.partials.grid-slot')
                     </div>
                 @endforeach
             </section>
