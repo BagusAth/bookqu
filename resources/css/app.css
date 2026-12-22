@@ -259,6 +259,13 @@
     .bq-input {
         @apply min-h-bq-control rounded-bq-control border border-bq-disabled bg-bq-surface px-3.5 py-2 text-bq-form font-medium text-bq-ink transition-colors duration-150 placeholder:text-bq-text-subtle hover:border-bq-text-subtle focus:border-bq-primary focus:ring-2 focus:ring-bq-primary/20 focus:outline-none disabled:bg-bq-surface-2 disabled:text-bq-text-muted max-md:min-h-11 max-md:text-base;
     }
+    /* The same arrow in every browser; Safari draws its own grey button otherwise. */
+    select.bq-input {
+        @apply appearance-none truncate bg-no-repeat pr-9;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D1638' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-position: right 0.75rem center;
+        background-size: 1rem;
+    }
     textarea.bq-input {
         @apply min-h-24 leading-relaxed;
     }
