@@ -12,9 +12,19 @@ Under the platform escrow model, customer payments are collected with BookQu's o
 | `admin.payouts*` (`role:admin`) | `Admin/AdminPayoutController` → `Actions/Admin/ProcessOwnerPayout` |
 | `owner.payouts.request` | `Owner/OwnerBalanceController::store` → `Actions/Owner/RequestOwnerPayout` |
 
-`RequestOwnerPayout` locks the tenant row, verifies account standing and withdrawal limits via `Domain/Payout/PayoutEligibility` (email verification, complete business profile, platform payment mode, positive balance, `max_open`, saved accounts, and daily caps), holds (debits) the amount and creates an `owner_payouts` row with the chosen saved bank account snapshot in one transaction. `TenantBalanceLedger` credits a booking payment's full amount on provider success (fee 0%, idempotent through `payments.balance_credited_at`, inside the lifecycle's tenant-locked transaction) and debits a refund of a credited payment. `ProcessOwnerPayout` applies `Domain/Payout/PayoutState` transitions under the tenant lock; `rejected` and `failed` return the amount; owners get a database notification.
+`RequestOwnerPayout` locks the tenant row, verifies account standing and withdrawal limits via `Domain/Payout/PayoutEligibility` (email verification, complete business profile, platform payment mode, positive balance, `max_open`, saved accounts, and daily caps), holds (debits) the amount and creates an `owner_payouts` row with the chosen saved bank account snapshot in one transaction. `TenantBalanceLedger` credits a booking payment after fees on provider success and debits a refund of a credited payment (see Fees). `ProcessOwnerPayout` applies `Domain/Payout/PayoutState` transitions under the tenant lock; `rejected` and `failed` return the amount; owners get a database notification.
 
 The minimum payout is `payouts.min_amount` (request rule, `RequestOwnerPayout` and the balance form). Adding, editing and deleting a payout account share `throttle:3,10,payout-account-changes`; switching the primary account has its own `throttle:20,10,payout-account-default` (BQ-127).
+
+## Fees
+
+ADR-0025 decisions 6 and 7, D-032 points 8 and 18 (BQ-181). The customer always pays the service price.
+
+- **Credit.** `PaymentRules::bookingFees` takes the provider fee (0.7%, rounded up to whole rupiah) and the platform fee of the plan at that moment (`EntitlementRules::platformFee`: Rp1.000 on Basic, once per payment). `creditPaidBooking` writes `balance_credited_at`, `provider_fee`, `platform_fee` and `net_amount` in one update that only matches a payment not credited yet, and only then adds `net_amount` to the balance, inside the lifecycle's tenant-locked transaction. Repeated webhooks, status queries and late events therefore change nothing.
+- **Very small payments.** The provider fee is taken first, then as much of the platform fee as is left; the net amount is never negative.
+- **No fee:** free bookings, walk-ins and payments marked "Lunas". Payments credited before BQ-181 keep fee 0 and a null `net_amount`, which means the full amount; nothing is recalculated.
+- **Refund.** `debitRefund` takes the full refunded amount from the balance and writes `refunds.fees_returned` in the same guarded way. The value is 0 for `business_cancel` and `customer_request`, and both fees for `late_success` and `double-payment`. Refunds of these two causes belong to money that was never credited, so today they move no balance at all; the rule covers a credited payment as well. A failed or reopened transfer does not touch the balance.
+- **What the owner reads.** Net: the balance, the ledger and "Masuk saldo". Gross, what customers paid: "Dibayar pelanggan" on Pembayaran, "Dibayar" on the booking panel and lists, the revenue of Beranda and Laporan. `Support/PaymentFeeLines` prepares the breakdown for Pembayaran and, for the Pemilik only, the booking panel.
 
 ## Data
 
@@ -22,8 +32,8 @@ The minimum payout is `payouts.min_amount` (request rule, `RequestOwnerPayout` a
 
 BQ-141: the balance ledger has no table. `GetBalanceLedger` reads the records whose writes change `saldo_platform`:
 
-- credited booking payments (`balance_credited_at`), as money in;
-- refunds of credited payments, as money out;
+- credited booking payments (`balance_credited_at`), as money in after fees;
+- refunds of credited payments, minus the fees BookQu returned, as money out;
 - payout holds at request, as money out;
 - rejected or failed payouts at processing, as money back in.
 
@@ -31,7 +41,7 @@ Its total therefore equals the balance (AC-PAY-02). A balance written directly, 
 
 ## Evidence
 
-`tests/Feature/Payout/OwnerPayoutFlowTest.php`, `tests/Feature/Payout/TenantPayoutAccountTest.php`, `tests/Feature/Payout/PayoutEligibilityTest.php`, `tests/Feature/Payout/PayoutDialogAndNotificationTest.php`, `tests/Feature/Actions/OwnerApplicationActionsTest.php`, `tests/Feature/Owner/SettingsTest.php`, `tests/Feature/Owner/DeleteAccountWithOpenFundsTest.php`.
+`tests/Feature/Payment/BookingFeesTest.php`, `tests/Feature/Payout/OwnerPayoutFlowTest.php`, `tests/Feature/Payout/TenantPayoutAccountTest.php`, `tests/Feature/Payout/PayoutEligibilityTest.php`, `tests/Feature/Payout/PayoutDialogAndNotificationTest.php`, `tests/Feature/Actions/OwnerApplicationActionsTest.php`, `tests/Feature/Owner/SettingsTest.php`, `tests/Feature/Owner/DeleteAccountWithOpenFundsTest.php`.
 
 ## Status
 
@@ -42,6 +52,6 @@ Functional: Implemented (BQ-015, BQ-103, BQ-122, BQ-123, BQ-124, BQ-125) · Veri
 | Gap | Item |
 |---|---|
 | Transfers are manual (no disbursement API); the admin records the reference and proof | — (v1 decision) |
-| A refund can drive the balance below zero when the owner has already withdrawn; the admin settles it outside the app | — (v1 decision) |
+| A refund can drive the balance below zero when the owner has already withdrawn, and always by the fees that stay with the owner when nothing else is in the balance; the admin settles it outside the app | — (v1 decision) |
 
 BQ-138: an accepted partial refund debits the recorded refund amount. Admin failure and retry change transfer status and leave the existing debit in place.
