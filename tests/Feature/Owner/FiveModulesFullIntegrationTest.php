@@ -253,7 +253,7 @@ class FiveModulesFullIntegrationTest extends TestCase
         foreach ($periods as $period) {
             $response = $this->get(route('owner.analytics', ['tab' => 'okupansi', 'periode' => $period]));
             $response->assertStatus(200);
-            $response->assertSee('Okupansi');
+            $response->assertSee('Jam ramai');
             $response->assertSee('kursi terisi');
         }
     }

@@ -7,10 +7,12 @@ namespace App\Actions\Report;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Subscription\PlanCapability;
+use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Support\ReportPeriod;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The figures of Laporan (BQ-147, owner-portal.md §8.13, FR-ANALYTICS-007) for one period.
@@ -32,7 +34,7 @@ class GetReport
     public const TABS = [
         'ringkasan' => 'Ringkasan',
         'pendapatan' => 'Pendapatan',
-        'okupansi' => 'Okupansi',
+        'okupansi' => 'Jam ramai',
         'layanan' => 'Layanan',
         'pelanggan' => 'Pelanggan',
         'staf' => 'Staf',
@@ -56,6 +58,8 @@ class GetReport
      *     period: array{key: string, label: string, from: string, to: string, query: array<string, string>},
      *     locked: bool,
      *     conclusion: ?string,
+     *     neverBooked: bool,
+     *     pictures: array<string, string|null>,
      *     comparison: array<string, mixed>,
      *     summary: ?array<string, mixed>,
      *     revenue: ?array<string, mixed>,
@@ -63,7 +67,8 @@ class GetReport
      *     services: ?list<array{name: string, bookings: int, revenue: float}>,
      *     customers: ?array<string, mixed>,
      *     staff: ?list<array<string, mixed>>,
-     *     staffLocked: bool
+     *     staffLocked: bool,
+     *     unpaidCount?: int
      * }
      */
     public function execute(Tenant $tenant, ReportPeriod $period, ?string $tab): array
@@ -84,6 +89,8 @@ class GetReport
             ],
             'locked' => $locked,
             'conclusion' => null,
+            'neverBooked' => false,
+            'pictures' => [],
             'comparison' => [],
             'summary' => null,
             'revenue' => null,
@@ -101,13 +108,16 @@ class GetReport
         }
 
         $tenantId = (int) $tenant->id;
-        $bookingsPerService = $this->bookings->perService($tenantId, $period);
-        $revenue = $this->revenue->execute($tenantId, $period);
+        $services = Service::where('idtenant', $tenantId)->get(['id', 'namalayanan', 'image_url']);
+        $names = $services->mapWithKeys(fn (Service $service): array => [(int) $service->id => (string) $service->namalayanan])->all();
+        $report['pictures'] = $services->pluck('picture_url', 'namalayanan')->all();
+        $bookingsPerService = $this->bookings->perService($tenantId, $period, $names);
+        $revenue = $this->revenue->execute($tenantId, $period, $names);
         $customers = $this->customers->execute($tenantId, $period);
 
         $showUnits = ModuleRelease::state('units') === 'released'
             && EntitlementRules::canAccessFeature($subscription, 'units')['allowed'];
-        $slots = in_array($tab, ['okupansi', 'staf'], true) || $showUnits ? $this->occupancy->slots($tenantId, $period) : new Collection;
+        $slots = in_array($tab, ['ringkasan', 'okupansi', 'staf'], true) || $showUnits ? $this->occupancy->slots($tenantId, $period) : new Collection;
         $units = $showUnits ? $this->occupancy->unitUtilisation($tenantId, $slots) : null;
         $report['summary'] = $this->bookings->summary($tenantId, $period, $bookingsPerService, $revenue, $customers)
             + ['showUnits' => $showUnits, 'topUnit' => ($units[0]['usedMinutes'] ?? 0) > 0 ? $units[0]['name'] : null];
@@ -120,13 +130,21 @@ class GetReport
             $customers['advanceDays'] = $this->customers->averageAdvanceDays($tenantId, $period);
         }
 
+        $report['neverBooked'] = $tab !== 'okupansi' && $bookingsPerService === [] && $customers['active'] === 0 && $revenue['gross'] <= 0
+            && DB::table('bookings')->where('idtenant', $tenantId)->doesntExist();
+
         $report = match ($tab) {
+            'ringkasan' => [
+                'revenue' => $revenue + ['bars' => $this->revenue->bars($period, $revenue['series'])],
+                'services' => $this->bookings->rankServices($bookingsPerService, $revenue),
+                'occupancy' => $this->occupancy->execute($slots),
+                'unpaidCount' => count($this->customers->unpaidBookings($tenantId, $period)),
+            ] + $report,
             'pendapatan' => ['revenue' => $revenue] + $report,
             'okupansi' => ['occupancy' => $this->occupancy->execute($slots) + ['units' => $units]] + $report,
             'layanan' => ['services' => $this->bookings->rankServices($bookingsPerService, $revenue)] + $report,
             'pelanggan' => ['customers' => $customers] + $report,
-            'staf' => ['staff' => $this->staff->execute($tenantId, $period, $slots)] + $report,
-            default => $report,
+            default => ['staff' => $this->staff->execute($tenantId, $period, $slots)] + $report,
         };
 
         $report['comparison'] = $this->comparison->execute($tenantId, $period, $tab);

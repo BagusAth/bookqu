@@ -70,7 +70,7 @@ final class CompareReportPeriods
      * Money and customers count payments, refunds and bookings by when they were made, which is
      * never after today, so only session-dated figures (bookings, occupancy) need their own query.
      *
-     * @return array<string, int|float>
+     * @return array<string, mixed>
      */
     private function figuresToDate(int $tenantId, ReportPeriod $toDate, string $tab): array
     {
@@ -81,7 +81,7 @@ final class CompareReportPeriods
         };
     }
 
-    /** @return array<string, int|float> */
+    /** @return array<string, mixed> */
     private function figures(int $tenantId, ReportPeriod $period, string $tab): array
     {
         if ($tab === 'okupansi') {
@@ -95,6 +95,9 @@ final class CompareReportPeriods
             return ['new' => $customers['new'], 'returning' => $customers['returning']];
         }
 
+        if ($tab === 'layanan') {
+            return ['services' => array_column($this->revenue->execute($tenantId, $period)['perService'], 'net', 'name')];
+        }
         $revenue = $this->revenue->totals($tenantId, $period);
 
         return $tab === 'pendapatan' ? $revenue : $revenue + [

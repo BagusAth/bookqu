@@ -91,7 +91,7 @@ class StaffReportTest extends TestCase
         $this->seedNovember();
 
         $response = $this->get(route('owner.analytics', ['tab' => 'staf']))->assertOk()->assertDontSee('Orang lain')
-            ->assertSee('Budi menyelesaikan booking terbanyak pada periode ini.');
+            ->assertSee('Budi menyelesaikan booking terbanyak pada periode ini');
 
         // Four hours were open: 09, 10 and 11 on Monday and 09 on Tuesday.
         $this->assertSame([

@@ -56,6 +56,7 @@ final class GetReportOccupancy
             $day = CarbonImmutable::parse($slot->tanggal)->dayOfWeekIso;
             $cells[$day][(int) substr((string) $slot->jam_mulai, 0, 2)]++;
         }
+        $rates = $this->cellRates($slots);
 
         $perDay = array_map('array_sum', $cells);
         $perHour = array_fill_keys($hours, 0);
@@ -79,6 +80,8 @@ final class GetReportOccupancy
                 'days' => self::DAYS,
                 'hours' => $hours,
                 'cells' => $cells,
+                'rates' => $rates,
+                'quietest' => $quiet !== null ? [$quiet['day'], $quiet['hour']] : null,
                 'max' => max([0, ...array_map(fn (array $row): int => $row === [] ? 0 : max($row), $cells)]),
             ],
             'busiestDay' => $booked > 0 ? self::DAYS[array_key_first($perDay)] : null,
@@ -86,6 +89,29 @@ final class GetReportOccupancy
             'quietestDay' => $quiet !== null ? self::DAYS[$quiet['day']] : null,
             'quietestHour' => $quiet !== null ? sprintf('%02d.00', $quiet['hour']) : null,
         ];
+    }
+
+    /**
+     * Seats taken per weekday and start hour in whole percent; an hour without a slot is absent.
+     *
+     * @param  Collection<int, Schedule>  $slots
+     * @return array<int, array<int, int>>
+     */
+    private function cellRates(Collection $slots): array
+    {
+        $seats = [];
+        foreach ($slots as $slot) {
+            $day = CarbonImmutable::parse($slot->tanggal)->dayOfWeekIso;
+            $hour = (int) substr((string) $slot->jam_mulai, 0, 2);
+            $seats[$day][$hour] ??= [0, 0];
+            $seats[$day][$hour][0] += (int) $slot->getAttribute('seats_taken');
+            $seats[$day][$hour][1] += max(1, (int) $slot->getAttribute('kapasitas'));
+        }
+
+        return array_map(
+            fn (array $hours): array => array_map(fn (array $cell): int => (int) round($cell[0] / $cell[1] * 100), $hours),
+            $seats,
+        );
     }
 
     /**

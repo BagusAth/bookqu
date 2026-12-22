@@ -204,10 +204,12 @@ class LaporanPageTest extends TestCase
 
     public function test_the_page_has_one_period_filter_and_five_tabs_and_the_schedule_report_redirects(): void
     {
+        $this->seedMonth();
+
         $response = $this->actingAs($this->owner)->get(route('owner.analytics'))->assertOk()
             ->assertSee('role="tablist"', false)
             ->assertSee('periode=bulan-lalu', false);
-        foreach (['Ringkasan', 'Pendapatan', 'Okupansi', 'Layanan', 'Pelanggan'] as $label) {
+        foreach (['Ringkasan', 'Pendapatan', 'Jam ramai', 'Layanan', 'Pelanggan'] as $label) {
             $response->assertSee($label);
         }
         $this->assertSame('ringkasan', $response->viewData('report')['tab']);
@@ -330,6 +332,10 @@ class LaporanPageTest extends TestCase
         $this->assertSame(1, $occupancy['heatmap']['cells'][1][9]);
         $this->assertSame(1, $occupancy['heatmap']['cells'][1][10]);
         $this->assertSame(0, $occupancy['heatmap']['cells'][2][9] ?? 0);
+        // Seats: Monday 09.00 is full, Wednesday 13.00 is open and empty, and Sunday has no slot at all.
+        $this->assertSame(100, $occupancy['heatmap']['rates'][1][9]);
+        $this->assertSame(0, $occupancy['heatmap']['rates'][3][13]);
+        $this->assertArrayNotHasKey(7, $occupancy['heatmap']['rates']);
     }
 
     public function test_pelanggan_splits_new_and_returning_customers(): void

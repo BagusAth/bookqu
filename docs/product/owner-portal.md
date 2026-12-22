@@ -61,7 +61,7 @@ These rules decide where anything new goes. Breaking one needs a Tech Lead decis
 | Pemasaran | Promo | `/owner/promos` (new; replaces `/owner/vouchers`) | — |
 | Pemasaran | Ulasan | `/owner/reviews` | unanswered reviews |
 | Keuangan | Pembayaran | `/owner/payments` (new; tabs Saldo & pencairan, Transaksi, Rekening, Cara kerja) | — |
-| Keuangan | Laporan | `/owner/analytics` (tabs Ringkasan, Pendapatan, Okupansi, Layanan, Pelanggan) | — |
+| Keuangan | Laporan | `/owner/analytics` (tabs Ringkasan, Pendapatan, Jam ramai, Layanan, Pelanggan, Staf) | — |
 | Lainnya | Pengaturan | `/owner/settings` (tabs Profil Bisnis, Kebijakan Booking, Notifikasi, Integrasi, Akun, Tim) | — |
 | Lainnya | Paket & Tagihan | `/owner/subscription` | trial days left |
 | Lainnya | Bantuan | `/owner/help` (new) | — |
@@ -169,7 +169,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
 | Service | Layanan → Layanan | Kalender filter · Booking filter · Unit (read) · Promo (applies to) · Laporan |
 | Category | Layanan → Kategori | Layanan filter |
 | Add-on | Layanan → Add-on | Booking panel (read) · checkout |
-| Unit | Unit | Layanan field · Kalender filter · Laporan → Okupansi |
+| Unit | Unit | Layanan field · Kalender filter · Laporan → Jam ramai |
 | Opening hours, prices, closed dates, slots | Jam Buka & Harga | Kalender (V; close or reopen a slot) |
 | Booking page look, gallery, landing page, domain | Halaman Booking | Layanan and Unit image picker (gallery) |
 | Promo | Promo | Booking panel (read) · checkout |
@@ -637,11 +637,11 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 ### 8.13 Laporan
 
 - **Question:** "How is my business performing, and what can I improve?"
-- **Path:** `/owner/analytics`. `/owner/schedule-report` redirects to the Okupansi tab. **Access:** Pemilik, Manajer. **Plan:** Medium and up; Small sees a blurred preview with the upgrade prompt.
+- **Path:** `/owner/analytics`. `/owner/schedule-report` redirects to the Jam ramai tab. **Access:** Pemilik, Manajer. **Plan:** Medium and up; Small sees a blurred preview with the upgrade prompt.
 - **One period filter** shared by all tabs: this month, last month, 3, 6 or 12 months, or custom.
-- **Tab Ringkasan:** revenue, bookings, new customers, cancellation rate, completion rate, no-show rate, average rating, top service, most used unit (Pro).
+- **Tab Ringkasan:** revenue per week, busy and quiet hours, the services that earn most, bookings that were never paid, bookings, new customers, cancellation rate, completion rate, no-show rate, average rating, top service, most used unit (Pro).
 - **Tab Pendapatan:** revenue per period, online versus walk-in, per service, refunds, net. All from payments (rule 8).
-- **Tab Okupansi:**
+- **Tab Jam ramai:**
   - occupancy rate, total, booked and free slots;
   - heat map of busy and quiet hours and days;
   - the quietest day and hour, with a link to create a promo for them (D-026);

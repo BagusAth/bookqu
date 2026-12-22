@@ -1,0 +1,39 @@
+{{--
+    A bar chart for one series (Variation 4): lilac bars, the highest in aubergine, the running one with a dashed edge.
+    `items` is [['label', 'value', 'text', 'now'], …]. With `labels` every bar shows its amount and name; without, only the
+    first and last name are shown and the rest is on hover. More than seven bars drop the amounts and the year on a phone. Screen readers get the values as a list.
+--}}
+@props(['items', 'label', 'labels' => true, 'tall' => false])
+
+@php
+    $top = max([1, ...array_map(fn (array $item): float => abs((float) $item['value']), $items)]);
+    $dense = count($items) > 7;
+    $best = array_search(max(array_column($items, 'value') ?: [0]), array_column($items, 'value'), true);
+@endphp
+
+<figure {{ $attributes->class('m-0 min-w-0') }} aria-label="{{ $label }}">
+    <div @class(['flex items-end', 'gap-1.5 sm:gap-2.5' => $labels, 'gap-px sm:gap-1' => ! $labels, 'h-52' => $tall, 'h-40' => ! $tall]) aria-hidden="true">
+        @foreach ($items as $item)
+            @php $height = max(1.5, abs((float) $item['value']) / $top * 100); @endphp
+            <div class="group relative flex h-full min-w-0 flex-1 flex-col justify-end" title="{{ $item['label'] }}: {{ $item['text'] }}">
+                @if ($labels)<span @class(['bq-num mb-1.5 truncate text-center text-bq-small font-semibold text-bq-ink', 'max-sm:hidden' => $dense])>{{ $item['short'] ?? $item['text'] }}</span>@endif
+                <span style="height: {{ round($height * ($labels ? .84 : 1), 1) }}%" @class([
+                    'block shrink-0 group-hover:opacity-80', 'rounded-lg' => $labels, 'rounded-t-[3px] sm:rounded-md' => ! $labels,
+                    'bg-bq-danger' => $item['value'] < 0,
+                    'bg-bq-accent' => $item['value'] >= 0 && $item['now'] && ! $labels,
+                    'border border-dashed border-bq-heat-3 bg-bq-primary-light' => $item['value'] >= 0 && $item['now'] && $labels,
+                    'bg-bq-primary' => $item['value'] > 0 && ! $item['now'] && $loop->index === $best,
+                    'bg-bq-heat-2' => $item['value'] >= 0 && ! $item['now'] && $loop->index !== $best,
+                ])></span>
+            </div>
+        @endforeach
+    </div>
+    <div class="mt-2 flex justify-between gap-1.5 text-bq-small text-bq-text-muted sm:gap-2.5" aria-hidden="true">
+        @if ($labels)
+            @foreach ($items as $item)<span class="min-w-0 flex-1 text-center max-sm:text-xs">@if ($dense)<span class="sm:hidden">{{ strtok($item['label'], ' ') }}</span><span class="max-sm:hidden">{{ $item['label'] }}</span>@else{{ $item['label'] }}@endif @if ($item['now'])<span @class(['block text-xs sm:inline', 'max-sm:hidden' => $dense])>berjalan</span>@endif</span>@endforeach
+        @else
+            <span>{{ $items[0]['label'] ?? '' }}</span><span>{{ $items[array_key_last($items)]['label'] ?? '' }}</span>
+        @endif
+    </div>
+    <ul class="sr-only">@foreach ($items as $item)<li>{{ $item['label'] }}: {{ $item['text'] }}</li>@endforeach</ul>
+</figure>

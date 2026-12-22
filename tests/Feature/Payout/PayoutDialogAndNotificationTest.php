@@ -278,7 +278,7 @@ class PayoutDialogAndNotificationTest extends TestCase
         $response->assertSee('Pembayaran');
         $response->assertSee('Uang yang masuk, saldo Anda, dan kapan bisa dicairkan.');
         $response->assertSee('Bisa dicairkan sekarang');
-        $response->assertSee('Keluar masuk saldo');
+        $response->assertSee('Uang pertama akan tercatat di sini');
 
         // Check the trigger and the form
         $response->assertSee('Cairkan saldo');
