@@ -94,7 +94,8 @@ class PaketNotifikasiBantuanTest extends TestCase
             ->assertSee(route('owner.checkout.payment', 'SUB-OPEN-1'))
             ->assertSee('Bayar sekarang');
 
-        $this->assertSame(['used' => 2, 'limit' => (int) config('plans.medium.team_limit')], $response->viewData('usage')['team']);
+        // Team accounts are counted in addition to the owner (product.md §7).
+        $this->assertSame(['used' => 1, 'limit' => (int) config('plans.medium.team_limit')], $response->viewData('usage')['team']);
     }
 
     public function test_ac_pkt_03_manajer_and_kasir_are_refused(): void

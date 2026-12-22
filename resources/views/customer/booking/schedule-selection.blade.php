@@ -6,7 +6,7 @@
 
 @php
     $storefront = \App\Support\CustomerBookingRoutes::url('customer.booking.program', $tenant->slug);
-    $serviceMeta = ($service->durasi ?? 60).' '.($service->satuan_durasi ?: 'menit').' per '.($service->satuan_harga ?: 'sesi');
+    $serviceMeta = ($service->durasi ?? 60).' '.($service->satuan_durasi ?: 'menit').' per sesi';
     $priceLine = $servicePayload['price_label'].' per '.($service->satuan_harga ?: 'sesi');
     $scheduleConfig = [
         'slotsUrl' => \App\Support\CustomerBookingRoutes::url('customer.booking.schedule-slots', $tenant->slug),

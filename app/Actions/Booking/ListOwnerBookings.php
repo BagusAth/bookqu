@@ -193,6 +193,9 @@ final class ListOwnerBookings
             return null;
         }
 
-        return BookingPricing::frozenSlotAmount($payment, (int) $booking->idschedule) ?? (int) $payment->jumlah;
+        // One slot: the payment itself, add-ons and promo included (AC-BKG-02). Several slots share one payment, so each row keeps its own slot amount.
+        $sharesPayment = count($payment->price_breakdown['lines'] ?? []) > 1;
+
+        return ($sharesPayment ? BookingPricing::frozenSlotAmount($payment, (int) $booking->idschedule) : null) ?? (int) $payment->jumlah;
     }
 }

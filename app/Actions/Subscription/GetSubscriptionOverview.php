@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Subscription;
 
+use App\Actions\Team\ManageTeam;
 use App\Domain\Payment\PaymentState;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Subscription\PlanCapability;
@@ -13,7 +14,6 @@ use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
-use App\Models\TenantMember;
 use App\Support\Rupiah;
 use App\Support\StatusBadge;
 use App\Support\TenantContext;
@@ -109,7 +109,7 @@ class GetSubscriptionOverview
             ->get();
 
         // BQ-145 (owner-portal.md §8.15): status, end date, the three usage figures and billing rows.
-        $teamUsed = TenantMember::query()->where('idtenant', $idtenant)->whereNotNull('accepted_at')->count();
+        $teamUsed = app(ManageTeam::class)->seatsUsed($tenant);
         $periodEnd = $langgananaktif !== null ? SubscriptionState::periodEnd($langgananaktif)?->timezone('Asia/Jakarta') : null;
 
         return [

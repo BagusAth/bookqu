@@ -77,7 +77,7 @@ final class GetOwnerBookingPanel
             ],
             'refund_reason' => TenantPermission::allowsRole($member->role, 'refunds.decide') ? $request?->reason : null,
             'note' => $booking->catatan,
-            'walkin_method' => $walkIn ? $payment->metode : null,
+            'walkin_method' => $walkIn ? PaymentMethodLabel::for($payment->metode) : null,
             'history' => $this->history($family->flatMap(fn (Booking $row) => $row->logs)->filter(fn ($log) => $log instanceof BookingLog)->values()->all(), $tenant),
             'actions' => $this->actions($booking, $payment, $request, $member, $timeRanges[$booking->id], $family),
             'action_hint' => match (true) {

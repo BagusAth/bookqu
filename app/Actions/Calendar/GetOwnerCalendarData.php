@@ -94,7 +94,10 @@ final class GetOwnerCalendarData
 
         $addOns = $canWalkIn ? app(GetBookingAddOnOptions::class)->execute($tenant, $schedules->pluck('idlayanan')->unique()->values()->all()) : [];
         $prices = app(PriceSlots::class)->execute($tenant, $schedules);
-        $bySlot = $bookings->whereNotNull('idschedule')->groupBy('idschedule');
+        // A cancelled booking frees its slot: it is listed under the day, not inside the slot, unless the owner filters on it.
+        $fillsSlot = static fn (Booking $booking): bool => $booking->status !== BookingState::STATUS_CANCELLED
+            || $status === BookingState::STATUS_CANCELLED;
+        $bySlot = $bookings->whereNotNull('idschedule')->filter($fillsSlot)->groupBy('idschedule');
         $busyUnits = [];
         $eligible = [];
         $days = [];
@@ -167,7 +170,7 @@ final class GetOwnerCalendarData
             $days[$key]['bookingCount'] = ($days[$key]['bookingCount'] ?? 0) + 1;
             $card = $this->bookingCard($booking);
             $days[$key]['weekBookings'][] = $card;
-            if (! isset($shownSlotIds[$booking->idschedule])) {
+            if (! $fillsSlot($booking) || ! isset($shownSlotIds[$booking->idschedule])) {
                 $days[$key]['bookings'][] = $card;
             }
         }

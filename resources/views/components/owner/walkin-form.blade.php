@@ -42,7 +42,7 @@
             <x-ui.select id="{{ $idPrefix }}-service" x-model="service" x-on:change="quantities = {}; pick('')" x-bind:disabled="saving" class="mt-1 w-full">
                 <option value="">Pilih layanan</option>
                 <template x-for="item in services" :key="item.id">
-                    <option :value="item.id" x-text="item.name"></option>
+                    <option :value="item.id" :selected="String(item.id) === String(service)" x-text="item.name"></option>
                 </template>
             </x-ui.select>
         </div>
