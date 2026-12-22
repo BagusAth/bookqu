@@ -104,6 +104,14 @@ class ClaimSlotsTest extends TestCase
         $this->assertRefused(SlotRefusal::ForeignService, [$other->id]);
     }
 
+    public function test_refuses_a_schedule_on_another_date_than_requested(): void
+    {
+        $requested = $this->slot('10:00:00');
+        $otherDate = $this->slot('10:00:00', date: '2026-11-04');
+
+        $this->assertRefused(SlotRefusal::WrongDate, [$requested->id, $otherDate->id], date: '2026-11-03');
+    }
+
     public function test_refuses_a_date_closed_by_the_owner(): void
     {
         $slot = $this->slot('10:00:00');
@@ -155,18 +163,18 @@ class ClaimSlotsTest extends TestCase
      * @param  list<int>  $scheduleIds
      * @return Collection<int, Schedule>
      */
-    private function claim(array $scheduleIds): Collection
+    private function claim(array $scheduleIds, ?string $date = null): Collection
     {
-        return DB::transaction(fn () => app(ClaimSlots::class)->execute($this->tenant, (int) $this->service->id, $scheduleIds));
+        return DB::transaction(fn () => app(ClaimSlots::class)->execute($this->tenant, (int) $this->service->id, $scheduleIds, $date));
     }
 
     /**
      * @param  list<int>  $scheduleIds
      */
-    private function assertRefused(SlotRefusal $expected, array $scheduleIds): void
+    private function assertRefused(SlotRefusal $expected, array $scheduleIds, ?string $date = null): void
     {
         try {
-            $this->claim($scheduleIds);
+            $this->claim($scheduleIds, $date);
             $this->fail("Expected the claim to be refused with {$expected->value}.");
         } catch (SlotClaimRefused $refused) {
             $this->assertSame($expected, $refused->refusal);

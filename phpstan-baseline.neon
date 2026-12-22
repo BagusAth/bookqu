@@ -145,12 +145,6 @@ parameters:
 			path: app/Domain/Booking/BookingRules.php
 
 		-
-			message: '#^Instanceof between App\\Models\\Schedule and App\\Models\\Schedule will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: app/Domain/Schedule/SlotCompatibilityRules.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$namalayanan\.$#'
 			identifier: property.notFound
 			count: 1
