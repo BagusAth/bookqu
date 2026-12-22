@@ -24,7 +24,7 @@ Owns what customers can book: services and their categories.
 
 ## Cache
 
-`tenant:{id}:services:active`, `tenant:{id}:service:{id}` (`App\Services\Schedule\ScheduleAvailabilityCache`, used through `App\Traits\ClearsBookingCache`).
+`tenant:{id}:services:active`, `tenant:{id}:service:{id}` (`App\Support\ScheduleAvailabilityCache`, used through `App\Traits\ClearsBookingCache`).
 
 ## Evidence
 

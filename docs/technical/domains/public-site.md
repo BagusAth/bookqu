@@ -65,7 +65,7 @@ Evidence: `Customer/CustomerAccessTest`, `Customer/StorefrontErrorBrandingTest`.
 
 ## Evidence
 
-`tests/Feature/LandingPagePricingTest.php`, `PrivacyPolicyTest.php`, `TermsConditionsTest.php`, `SitemapTest.php`, `EarlyAccess/EarlyAccessSignupTest.php`.
+`tests/Feature/PublicSite/LandingPagePricingTest.php`, `PrivacyPolicyTest.php`, `TermsConditionsTest.php`, `SitemapTest.php` (same folder), `EarlyAccess/EarlyAccessSignupTest.php`.
 
 ## Status
 

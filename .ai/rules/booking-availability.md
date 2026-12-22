@@ -9,7 +9,7 @@ paths:
   - app/Http/Controllers/Owner/OwnerBookingController.php
   - app/Http/Controllers/Owner/OwnerScheduleController.php
   - app/Http/Controllers/Owner/OwnerCalendarController.php
-  - app/Services/Schedule/**
+  - app/Support/ScheduleAvailabilityCache.php
 ---
 
 # Booking and availability
