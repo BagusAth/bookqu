@@ -24,7 +24,7 @@
         {{-- On phone only a card may overlap the band; "Perlu Anda" starts with a heading. --}}
         <x-owner.page-header :lift="$profileIncomplete || (bool) $banner" :purpose="$todayLabel"
             x-bind:class="{ 'bq-page-header-lift': {{ $profileIncomplete || $banner ? 'true' : 'false' }} || current || live.actions.length === 0 }">
-            <x-slot:title><span x-text="headline">Beranda</span></x-slot:title>
+            <x-slot:title><span x-text="headline">{{ $live['today'] === [] ? 'Belum ada booking hari ini' : 'Beranda' }}</span></x-slot:title>
         </x-owner.page-header>
     @endif
 
@@ -145,8 +145,8 @@
                 </template>
                 <template x-if="freeSlots.length === 0">
                     <div>
-                        <p class="text-bq-title text-bq-ink">Belum ada booking hari ini</p>
-                        <p class="max-w-sm text-bq-form text-bq-text-muted">Tidak ada jam yang bisa dipesan hari ini.</p>
+                        <p class="text-bq-title text-bq-ink">Hari ini tidak ada jam yang bisa dipesan</p>
+                        <p class="max-w-sm text-bq-form text-bq-text-muted">Buka slot di Jam Buka &amp; Harga supaya pelanggan bisa memesan.</p>
                     </div>
                 </template>
                 <p x-show="live.next" class="text-bq-text-muted">Booking berikutnya: <span class="font-semibold text-bq-ink" x-text="live.next ? live.next.date + ', ' + live.next.time + ', ' + live.next.customer : ''"></span></p>

@@ -13,7 +13,7 @@
         formId: null,
         actionUrl: null,
         method: 'POST',
-        confirmText: 'Ya, Hapus',
+        confirmText: 'Ya, hapus',
         cancelText: 'Batal',
         tone: 'danger',
         accept() {
@@ -40,7 +40,7 @@
         actionUrl = $event.detail.actionUrl || null;
         method = $event.detail.method || 'POST';
         tone = $event.detail.tone === 'primary' ? 'primary' : 'danger';
-        confirmText = $event.detail.confirmText || (tone === 'danger' ? 'Ya, Hapus' : 'Lanjutkan');
+        confirmText = $event.detail.confirmText || (tone === 'danger' ? 'Ya, hapus' : 'Lanjutkan');
         cancelText = $event.detail.cancelText || 'Batal';
         show($event.detail.trigger);
     "

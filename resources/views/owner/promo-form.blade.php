@@ -69,8 +69,8 @@
                         <x-ui.field label="Kuota" for="promo-limit" name="usage_limit">
                             <x-ui.input id="promo-limit" type="number" name="usage_limit" inputmode="numeric" :value="$value('usage_limit')" min="1" placeholder="Tanpa batas" />
                         </x-ui.field>
-                        <x-ui.field label="Mulai" for="promo-start" name="start_date"><x-ui.input id="promo-start" type="date" name="start_date" :value="$value('start_date')" /></x-ui.field>
-                        <x-ui.field label="Berakhir" for="promo-end" name="end_date"><x-ui.input id="promo-end" type="date" name="end_date" :value="$value('end_date')" /></x-ui.field>
+                        <x-ui.field class="max-sm:col-span-2" label="Mulai" for="promo-start" name="start_date"><x-ui.input id="promo-start" type="date" name="start_date" :value="$value('start_date')" /></x-ui.field>
+                        <x-ui.field class="max-sm:col-span-2" label="Berakhir" for="promo-end" name="end_date"><x-ui.input id="promo-end" type="date" name="end_date" :value="$value('end_date')" /></x-ui.field>
                     </div>
                 </div>
                 <div class="grid content-start gap-5">

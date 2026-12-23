@@ -148,12 +148,20 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('scheduleBulkPreview', (openingHours) => ({
         preview: null,
         checkedFields: '',
+        started: false,
         error: '',
         busy: false,
         openingChoices: [],
         openingWarning: '',
         timer: null,
         shownTime,
+        // The dates are filled in already; the hours of that day follow.
+        start(form) {
+            if (this.started || !form.elements.tanggalmulai.value) return;
+            this.started = true;
+            if (form.elements.jammulai.value) this.changed(form);
+            else this.useOpeningHours(form);
+        },
         // Every change counts the result again, once the form is complete.
         changed(form) {
             this.preview = null;

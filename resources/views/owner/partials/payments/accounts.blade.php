@@ -48,7 +48,7 @@
                 <x-ui.input id="account-holder" name="nama_pemilik_rekening" maxlength="150" required x-model="account.nama_pemilik_rekening" />
             </x-ui.field>
             <div class="grid gap-1.5 border-t border-bq-border pt-4">
-                <label for="account-password" class="bq-label">Password akun Anda</label>
+                <label for="account-password" class="bq-label">Kata sandi akun Anda</label>
                 <x-ui.input id="account-password" type="password" name="current_password" required autocomplete="current-password" />
                 <p class="bq-hint">Untuk memastikan ini benar Anda.</p>
                 @if ($refused)<x-owner.field-error name="current_password" />@endif
@@ -96,7 +96,7 @@
                 <input type="hidden" name="_method" value="DELETE">
                 <input type="hidden" name="_action" value="delete_account">
                 <input type="hidden" name="delete_id" x-bind:value="deleteId || ''">
-                <label for="delete-password" class="bq-label">Password akun Anda</label>
+                <label for="delete-password" class="bq-label">Kata sandi akun Anda</label>
                 <x-ui.input id="delete-password" type="password" name="current_password" required autocomplete="current-password" />
                 @if ($deleting)<x-owner.field-error name="current_password" />@endif
             </form>

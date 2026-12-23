@@ -377,6 +377,11 @@
         @apply flex flex-wrap items-center justify-end gap-2 border-t border-bq-border bg-bq-background px-4 py-3.5 sm:px-6;
     }
 
+    /* Position lives here, not in utilities: those would win over .bq-menu-up. */
+    .bq-menu {
+        top: 100%;
+        margin-top: 4px;
+    }
     .bq-menu-up {
         top: auto;
         bottom: 100%;

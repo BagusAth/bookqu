@@ -4,10 +4,16 @@
     $value = fn (string $key, mixed $default = '') => $isOld ? old($key) : $default;
     $chosen = (int) $value('idlayanan', $board['serviceId']);
     $maxDate = $tenant->slot_open_days_ahead !== null ? now('Asia/Jakarta')->addDays($tenant->slot_open_days_ahead)->toDateString() : null;
+    // Starts with two weeks from the next open day, so an owner with opening hours only has to press the button.
+    $firstOffset = collect(range(1, 7))->first(fn (int $offset): bool => ! empty($openingHours[now('Asia/Jakarta')->addDays($offset)->dayOfWeekIso] ?? []));
+    $from = $firstOffset ? now('Asia/Jakarta')->addDays($firstOffset)->toDateString() : '';
+    $until = $firstOffset ? now('Asia/Jakarta')->addDays($firstOffset + 13)->toDateString() : '';
+    if ($maxDate !== null && $from > $maxDate) { [$from, $until] = ['', '']; }
+    if ($maxDate !== null && $until > $maxDate) { $until = $maxDate; }
 @endphp
 <x-owner.inline-form id="slot-bulk" title="Buka slot sekaligus" description="Pilih rentangnya, lihat hasilnya, baru simpan." reopen-for="slot-bulk" :initially-open="request()->boolean('buat')">
     <form id="slot-bulk-form" class="grid gap-5" method="POST" action="{{ route('owner.schedule.bulk-store', ['tab' => 'slots']) }}" data-preview-url="{{ route('owner.schedule.bulk-preview') }}"
-        x-data="scheduleBulkPreview(@js($openingHours))" x-on:input="changed($el)" x-on:change="changed($el)" x-on:submit="if (!canSave($el)) $event.preventDefault()">
+        x-data="scheduleBulkPreview(@js($openingHours))" x-on:focusin="start($el)" x-init="if ($el.offsetParent) start($el)" x-on:input="changed($el)" x-on:change="changed($el)" x-on:submit="if (!canSave($el)) $event.preventDefault()">
         @csrf
         <input type="hidden" name="_form" value="slot-bulk">
         <input type="hidden" name="jenisslot" value="rentang">
@@ -25,11 +31,11 @@
             <x-owner.field-error name="idlayanan" form="slot-bulk" />
         </fieldset>
         <div class="grid grid-cols-2 gap-4 lg:grid-cols-5">
-            <x-ui.field label="Dari tanggal" for="bulk-from" name="tanggalmulai" form="slot-bulk">
-                <x-ui.input id="bulk-from" type="date" name="tanggalmulai" required :min="now('Asia/Jakarta')->toDateString()" :max="$maxDate" :value="$value('tanggalmulai')" x-on:change="if (!$refs.until.value || $refs.until.value < $el.value) $refs.until.value = $el.value; useOpeningHours($el.form)" />
+            <x-ui.field class="max-sm:col-span-2" label="Dari tanggal" for="bulk-from" name="tanggalmulai" form="slot-bulk">
+                <x-ui.input id="bulk-from" type="date" name="tanggalmulai" required :min="now('Asia/Jakarta')->toDateString()" :max="$maxDate" :value="$value('tanggalmulai', $from)" x-on:change="if (!$refs.until.value || $refs.until.value < $el.value) $refs.until.value = $el.value; useOpeningHours($el.form)" />
             </x-ui.field>
-            <x-ui.field label="Sampai tanggal" for="bulk-to" name="tanggalselesai" form="slot-bulk">
-                <x-ui.input id="bulk-to" type="date" name="tanggalselesai" required :min="now('Asia/Jakarta')->toDateString()" :max="$maxDate" :value="$value('tanggalselesai')" x-ref="until" />
+            <x-ui.field class="max-sm:col-span-2" label="Sampai tanggal" for="bulk-to" name="tanggalselesai" form="slot-bulk">
+                <x-ui.input id="bulk-to" type="date" name="tanggalselesai" required :min="now('Asia/Jakarta')->toDateString()" :max="$maxDate" :value="$value('tanggalselesai', $until)" x-ref="until" />
             </x-ui.field>
             <x-ui.field label="Jam mulai" for="bulk-start" name="jammulai" form="slot-bulk"><x-ui.input id="bulk-start" type="time" name="jammulai" required :value="$value('jammulai')" /></x-ui.field>
             <x-ui.field label="Jam selesai" for="bulk-end" name="jamselesai" form="slot-bulk"><x-ui.input id="bulk-end" type="time" name="jamselesai" required :value="$value('jamselesai')" /></x-ui.field>

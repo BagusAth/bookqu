@@ -54,7 +54,7 @@ final class GetBerandaGuide
         $ownsBusiness = (int) $tenant->iduser === (int) $user->id;
         $steps = [
             ['key' => 'profile', 'label' => 'Lengkapi profil bisnis', 'hint' => 'Nama bisnis, jenis bisnis, nomor HP dan alamat.', 'done' => $profileDone, 'event' => $ownsBusiness ? 'open-complete-profile' : null, 'url' => null],
-            ['key' => 'service', 'label' => 'Tambah layanan pertama', 'hint' => 'Apa yang dipesan pelanggan, dengan harga dan durasinya.', 'done' => $serviceDone, 'event' => null, 'url' => route('owner.services')],
+            ['key' => 'service', 'label' => 'Tambah layanan pertama', 'hint' => 'Apa yang dipesan pelanggan, dengan harga dan durasinya.', 'done' => $serviceDone, 'event' => null, 'url' => route('owner.services.create')],
             ['key' => 'slots', 'label' => 'Atur jam buka dan buka slot', 'hint' => 'Pelanggan hanya bisa memilih slot yang terbuka.', 'done' => $slotsDone, 'event' => null, 'url' => route('owner.schedule')],
             ['key' => 'link', 'label' => 'Bagikan link booking', 'hint' => 'Salin atau bagikan link dari kartu di bawah.', 'done' => $linkDone, 'event' => null, 'url' => null],
         ];

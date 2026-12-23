@@ -13,7 +13,7 @@
     $counts = $summary['counts'];
     [$title, $purpose] = match ($activeTab) {
         'transaksi' => ['Transaksi', $counts['sukses'].' berhasil, '.$counts['pending'].' menunggu, '.$counts['gagal'].' tidak jadi dibayar.'],
-        'rekening' => ['Rekening pencairan', $accounts->count().' dari '.$maxAccounts.' rekening. Mengubahnya butuh password, dan kami kirim email pemberitahuan.'],
+        'rekening' => ['Rekening pencairan', $accounts->count().' dari '.$maxAccounts.' rekening. Mengubahnya butuh kata sandi, dan kami kirim email pemberitahuan.'],
         'cara' => ['Perjalanan uang Anda', 'Tidak ada yang perlu diatur di sini.'],
         default => ['Pembayaran', 'Uang yang masuk, saldo Anda, dan kapan bisa dicairkan.'],
     };

@@ -36,7 +36,7 @@
 
     <x-owner.tabs :tabs="$tabs" :active="$tab" />
 
-    @if ($short !== [] && in_array($tab, ['hours', 'slots'], true))
+    @if ($short !== [] && in_array($tab, ['hours', 'slots'], true) && ! request()->boolean('buat'))
         @php
             $only = count($short) === 1 ? $short[0] : null;
             $target = $only ?? $short[0];
@@ -47,7 +47,7 @@
                 ? $only['service'].': '.($only['open_until_label'] ? 'jam kosong hanya sampai '.$only['open_until_label'] : 'belum ada slot terbuka')
                 : count($short).' layanan hampir kehabisan jam kosong'"
             :description="($only ? '' : collect($short)->pluck('service')->take(3)->join(', ').(count($short) > 3 ? ', dan '.(count($short) - 3).' lainnya' : '').'. ')
-                .($manual > 0 ? 'Buka slot baru, atau nyalakan slot otomatis di tab Jam buka.' : 'Periksa jam buka dan tanggal tutup.')">
+                .($manual > 0 ? 'Buka slot baru, atau nyalakan slot otomatis di tab Jam buka.' : 'Slot otomatis dibuka tiap malam. Kalau besok masih kosong, periksa jam buka dan tanggal tutup.')">
             <x-slot:action>
                 <x-ui.button variant="primary" :href="route('owner.schedule', ['tab' => 'slots', 'buat' => 1, 'layanan' => $target['service_id']])">Buka slot</x-ui.button>
             </x-slot:action>
