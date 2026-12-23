@@ -42,8 +42,10 @@ class OwnerPortalWorkflowTest extends TestCase
         $tenant = Tenant::factory()->create();
         Service::factory()->create(['idtenant' => $tenant->id, 'is_active' => true]);
 
-        $this->actingAs($tenant->user)->get(route('owner.schedule', ['tab' => 'slots', 'buat' => 1]))
-            ->assertOk()->assertSeeText('belum ada slot terbuka')->assertSeeText('Buka slot baru, atau nyalakan slot otomatis di tab Jam buka.')
+        $this->actingAs($tenant->user)->get(route('owner.schedule', ['tab' => 'slots']))
+            ->assertOk()->assertSeeText('belum ada slot terbuka')->assertSeeText('Buka slot baru, atau nyalakan slot otomatis di tab Jam buka.');
+        $this->get(route('owner.schedule', ['tab' => 'slots', 'buat' => 1]))
+            ->assertOk()->assertDontSeeText('belum ada slot terbuka')
             ->assertSee(route('owner.schedule.bulk-preview'))->assertSeeText('Buka slot sekaligus')->assertSeeText('Pratinjau');
         $this->get(route('owner.schedule', ['tab' => 'prices']))
             ->assertOk()->assertSee(route('owner.schedule.price-simulator'))->assertSee(route('owner.schedule.apply-base-price'));
