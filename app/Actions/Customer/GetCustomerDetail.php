@@ -120,6 +120,7 @@ class GetCustomerDetail
             'service' => $b->layanan?->namalayanan ?? '-',
             'picture' => $b->layanan->picture_url ?? ServiceArtwork::urlFor(null),
             'price' => $b->priceLabel,
+            'month' => substr((string) $b->getRawOriginal('tanggalbooking'), 0, 7),
             'date' => $b->tanggalbooking ? $b->tanggalbooking->format('d M Y') : '-',
             'time' => $b->jam ? substr($b->jam, 0, 5) : '-',
             'status' => $b->status,

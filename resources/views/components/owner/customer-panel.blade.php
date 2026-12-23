@@ -60,6 +60,15 @@
                 </template>
             </dl>
 
+            <section x-show="data.visits && data.visits.some(visit => visit.count > 0)" aria-labelledby="customer-panel-visits">
+                <h3 id="customer-panel-visits" class="font-bold text-bq-ink">Riwayat kedatangan</h3>
+                <ol class="mt-2 grid grid-cols-6 gap-1.5 text-center text-bq-small">
+                    <template x-for="visit in data.visits || []" x-bind:key="visit.month">
+                        <li><span class="bq-num grid h-9 place-items-center rounded-[10px] font-bold" x-bind:class="visit.count ? 'bg-bq-primary text-white' : 'bg-bq-primary-light text-transparent'" x-bind:title="visit.count + ' kali datang'" x-text="visit.count"></span><span class="mt-1 block text-bq-text-muted" x-text="visit.month"></span></li>
+                    </template>
+                </ol>
+            </section>
+
             <section aria-labelledby="customer-panel-note" x-data="ownerCustomerNote(data)"
                 x-effect="$dispatch('customer-note-dirty', text !== (data.note || ''))">
                 <h3 id="customer-panel-note" class="font-bold text-bq-ink">Catatan internal</h3>

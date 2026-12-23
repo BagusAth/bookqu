@@ -9,17 +9,19 @@
     $title = match (true) {
         $counts[''] === 0 => 'Pelanggan',
         $dormant && $counts['dormant'] > 0 => $counts['dormant'].' pelanggan lama tidak datang',
+        $filter === 'new' && $counts['new'] > 0 => $counts['new'].' pelanggan baru bulan ini',
         default => $counts[''].' pelanggan, '.$counts['regular'].' tetap',
     };
     $purpose = match (true) {
         $counts[''] === 0 => 'Terisi sendiri dari booking.',
         $dormant => 'Tidak ada booking lebih dari 60 hari. Sapa satu per satu lewat WhatsApp Anda.',
+        $filter === 'new' => 'Booking pertamanya di bulan ini.',
         default => 'Tetap berarti 3 booking atau lebih.',
     };
 @endphp
 
 @section('content')
-<div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4" @unless ($dormant) x-data="ownerDockList()" @else x-data @endunless>
+<div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4" @if ($filter === 'regular') x-data="ownerDockList()" @else x-data @endif>
     <x-owner.page-header lift :title="$title" :purpose="$purpose" />
     <x-owner.tabs :tabs="$tabs" :counts="$counts" param="filter" :active="$filter ?? ''" label="Segmen pelanggan" />
 
@@ -29,7 +31,7 @@
             <x-slot:action><x-ui.button variant="primary" icon="plus" :href="route('owner.bookings.create')">Catat booking pertama</x-ui.button></x-slot:action>
         </x-owner.first-time>
     @else
-        <form method="GET" action="{{ route('owner.customers') }}" role="search" class="bq-filter bq-filter-plain">
+        <form method="GET" action="{{ route('owner.customers') }}" role="search" class="bq-filter bq-filter-plain [&_.bq-search]:max-w-none [&_.bq-search]:flex-1">
             @if ($filter)
                 <input type="hidden" name="filter" value="{{ $filter }}">
             @endif
@@ -74,7 +76,15 @@
                     </li>
                     @if ($customer->whatsapp_url)
                         <x-owner.inline-form as="li" :id="$formId" :title="'Sapa '.$name" description="Pesan dibuka di WhatsApp Anda, tidak ada yang terkirim otomatis." class="col-span-full">
-                            <div x-data="{ message: {{ \Illuminate\Support\Js::from($customer->greeting) }} }" class="grid max-w-2xl gap-3">
+                            <div x-data="{ message: {{ \Illuminate\Support\Js::from($customer->greetings[0]['text'] ?? '') }}, starts: {{ \Illuminate\Support\Js::from($customer->greetings) }} }" class="grid max-w-2xl gap-3">
+                                @if (count($customer->greetings) > 1)
+                                    <div role="group" aria-label="Mulai dari">
+                                        <p class="bq-label mb-1.5">Mulai dari</p>
+                                        <div class="flex flex-wrap gap-2">
+                                            <template x-for="start in starts" x-bind:key="start.label"><button type="button" class="bq-chip border border-bq-border-strong" x-bind:class="{ 'bq-chip-on': message === start.text }" x-bind:aria-pressed="message === start.text" x-on:click="message = start.text" x-text="start.label"></button></template>
+                                        </div>
+                                    </div>
+                                @endif
                                 <label for="{{ $formId }}-text" class="bq-label">Pesan, ubah sesuai gaya Anda</label>
                                 <div class="rounded-bq-panel bg-bq-success-bg p-3"><textarea id="{{ $formId }}-text" rows="4" x-model="message" class="bq-input w-full border-transparent"></textarea></div>
                                 <div class="flex justify-end gap-2">
@@ -89,6 +99,8 @@
             <x-ui.pager :paginator="$customers" noun="pelanggan" />
         @else
             <section aria-label="Daftar pelanggan">
+                <div class="bq-booking-table">
+                <div aria-hidden="true" class="bq-customer-head"><span class="col-span-2">Pelanggan</span><span class="text-right">Booking</span><span class="text-right">{{ $canViewRevenue ? 'Total dibayar' : '' }}</span><span>Terakhir</span><span>Berikutnya</span></div>
                 <ul class="bq-entries">
                     @foreach ($customers as $customer)
                         @php $name = $customer->name ?: 'Tanpa nama'; @endphp
@@ -102,12 +114,17 @@
                                     </span>
                                     <span class="bq-num block truncate text-bq-text-muted" title="{{ $customer->phone ?: $customer->email }}">{{ $customer->phone ?: $customer->email }}</span>
                                 </span>
-                                <span class="text-right md:text-left"><span class="bq-num block font-bold text-bq-ink">{{ $canViewRevenue ? $customer->formatted_spent : $customer->total_bookings.' booking' }}</span>@if ($canViewRevenue)<span class="block text-bq-small text-bq-text-muted">{{ $customer->total_bookings }} booking</span>@endif</span>
-                                <span class="text-bq-small max-md:col-span-2 max-md:col-start-2"><span class="text-bq-text-muted">{{ $customer->upcoming_booking ? 'Berikutnya' : 'Terakhir datang' }}</span> <span class="bq-num font-semibold text-bq-ink md:block">{{ $customer->upcoming_booking ?? ($customer->last_booking === '—' ? 'Belum pernah' : $customer->last_booking) }}</span></span>
+                                <span class="bq-num hidden text-right text-bq-ink md:@3xl/page:block">{{ $customer->total_bookings }}</span>
+                                <span class="bq-num hidden text-right font-bold text-bq-ink md:@3xl/page:block">{{ $canViewRevenue ? $customer->formatted_spent : '' }}</span>
+                                <span class="bq-num hidden text-bq-ink md:@3xl/page:block">{{ $customer->last_booking === '—' ? 'Belum pernah' : $customer->last_booking }}</span>
+                                <span @class(['bq-num hidden md:@3xl/page:block', 'text-bq-ink' => $customer->upcoming_booking, 'text-bq-text-muted' => ! $customer->upcoming_booking])>{{ $customer->upcoming_booking ?? 'Belum ada' }}</span>
+                                <span class="text-right md:text-left md:@3xl/page:hidden"><span class="bq-num block font-bold text-bq-ink">{{ $canViewRevenue ? $customer->formatted_spent : $customer->total_bookings.' booking' }}</span>@if ($canViewRevenue)<span class="block text-bq-small text-bq-text-muted">{{ $customer->total_bookings }} booking</span>@endif</span>
+                                <span class="text-bq-small max-md:col-span-2 max-md:col-start-2 md:@3xl/page:hidden"><span class="text-bq-text-muted">{{ $customer->upcoming_booking ? 'Berikutnya' : 'Terakhir datang' }}</span> <span class="bq-num font-semibold text-bq-ink md:block">{{ $customer->upcoming_booking ?? ($customer->last_booking === '—' ? 'Belum pernah' : $customer->last_booking) }}</span></span>
                             </button>
                         </li>
                     @endforeach
                 </ul>
+                </div>
             </section>
             <x-ui.pager :paginator="$customers" noun="pelanggan" />
             @if ($counts['dormant'] > 0 && $filter !== 'new' && $search === '')

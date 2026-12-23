@@ -31,7 +31,7 @@ class ListCustomers
     /** A customer is dormant after this many days without a visit and with nothing booked ahead. */
     public const DORMANT_AFTER_DAYS = 60;
 
-    public function __construct(private SumCustomerPayments $sumCustomerPayments) {}
+    public function __construct(private SumCustomerPayments $sumCustomerPayments, private PrepareGreetings $prepareGreetings) {}
 
     /**
      * @return array{
@@ -80,7 +80,8 @@ class ListCustomers
         $usual = $filter === 'dormant' ? $this->usualServices((int) $tenant->id, $identifiers) : [];
 
         $storefront = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
-        $customers->getCollection()->transform(function (object $customer) use ($spent, $upcoming, $usual, $canViewRevenue, $monthStart, $dormantBefore, $tenant, $storefront): object {
+        $greetings = $filter === 'dormant' ? $this->prepareGreetings->execute($tenant, $usual, $storefront) : null;
+        $customers->getCollection()->transform(function (object $customer) use ($spent, $upcoming, $usual, $canViewRevenue, $monthStart, $dormantBefore, $tenant, $greetings): object {
             $identifier = (string) $customer->identifier;
             $customer->total_bookings = (int) $customer->total_bookings;
             $customer->total_spent = $canViewRevenue ? ($spent[$identifier] ?? 0.0) : null;
@@ -97,10 +98,7 @@ class ListCustomers
                 $customer->first_seen >= $monthStart => 'Baru',
                 default => null,
             };
-            $firstName = explode(' ', trim((string) $customer->name), 2)[0];
-            $customer->greeting = $customer->whatsapp_url === null ? null
-                : 'Halo Kak '.$firstName.', sudah lama tidak mampir ke '.$tenant->namabisnis.'. Mau kami bantu pilih jadwal?'
-                    .($storefront ? ' Booking di '.$storefront : '');
+            $customer->greetings = $customer->whatsapp_url === null || $greetings === null ? [] : $greetings($identifier, (string) $customer->name);
 
             return $customer;
         });
