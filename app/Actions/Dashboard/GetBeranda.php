@@ -50,6 +50,7 @@ class GetBeranda
      *     link: array{url: string, share_text: string, qr_url: string|null}|null,
      *     quickActions: list<array<string, string>>,
      *     guidePicture: string,
+     *     counter: array{greeting: string, name: string}|null,
      * }
      */
     public function execute(Tenant $tenant, User $user): array
@@ -72,6 +73,7 @@ class GetBeranda
                 'qr_url' => $navigation->firstWhere('id', 'booking-page')['url'] ?? null,
             ],
             'quickActions' => $this->quickActions($navigation, $role, $subscription),
+            'counter' => $guide === null && ! TenantPermission::allowsRole($role, 'services.manage') ? $this->counter($user) : null,
             'guidePicture' => Service::where('idtenant', $tenant->id)->orderByDesc('is_active')->orderBy('id')->first()->picture_url
                 ?? ServiceArtwork::urlFor(null, $tenant->jenisbisnis),
         ];
@@ -80,7 +82,7 @@ class GetBeranda
     /**
      * Sections 2–4, also served by the live refresh: figures, needs action, today and tomorrow.
      *
-     * @return array{empty_slots: list<array<string, mixed>>, board: array<string, mixed>, figures: list<array<string, string>>, actions: list<array<string, mixed>>, today: list<array<string, mixed>>, tomorrow: array<string, mixed>, next: array<string, string>|null}
+     * @return array{empty_slots: list<array<string, mixed>>, board: array<string, mixed>, figures: list<array<string, string>>, actions: list<array<string, mixed>>, today: list<array<string, mixed>>, tomorrow: array<string, mixed>, ahead: list<array<string, mixed>>, next: array<string, string>|null}
      */
     public function live(Tenant $tenant, User $user): array
     {
@@ -92,7 +94,7 @@ class GetBeranda
         $now = Carbon::now();
 
         $allToday = Booking::where('idtenant', $tenant->id)
-            ->with(['layanan:id,namalayanan,image_url', 'payment', 'schedule'])
+            ->with(['layanan:id,namalayanan,image_url', 'payment', 'schedule', 'staff:id,name'])
             ->whereDate('tanggalbooking', $today)
             ->orderBy('jam')
             ->get();
@@ -110,7 +112,28 @@ class GetBeranda
             'today' => $this->agenda->todayRows($todayBookings, $ranges, $paymentGroups, $role, $now),
             'board' => $this->agenda->board($tenant, $todayBookings, $ranges, $today),
             'tomorrow' => $this->agenda->tomorrow($tenant),
+            'ahead' => $todayBookings->isEmpty() ? $this->agenda->ahead($tenant) : [],
             'next' => $todayBookings->isEmpty() ? $this->agenda->nextBooking($tenant) : null,
+        ];
+    }
+
+    /**
+     * The person at the counter gets a greeting and the running session instead of the board (Variation 4).
+     *
+     * @return array{greeting: string, name: string}
+     */
+    private function counter(User $user): array
+    {
+        $hour = (int) Carbon::now('Asia/Jakarta')->format('G');
+
+        return [
+            'greeting' => match (true) {
+                $hour >= 4 && $hour < 11 => 'Selamat pagi',
+                $hour >= 11 && $hour < 15 => 'Selamat siang',
+                $hour >= 15 && $hour < 18 => 'Selamat sore',
+                default => 'Selamat malam',
+            },
+            'name' => explode(' ', trim((string) $user->namalengkap))[0],
         ];
     }
 

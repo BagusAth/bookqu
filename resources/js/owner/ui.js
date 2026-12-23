@@ -431,6 +431,42 @@
             },
         }));
 
+        // Keys click the visible control that carries them (`data-shortcut`), never while someone types or a dialog is open.
+        window.Alpine.data('ownerShortcuts', () => ({
+            enabled: true,
+
+            init() {
+                try { this.enabled = localStorage.getItem('owner-shortcuts') !== 'off'; } catch { /* storage is blocked: keep the default */ }
+            },
+
+            remember() {
+                try { localStorage.setItem('owner-shortcuts', this.enabled ? 'on' : 'off'); } catch { /* only for this page */ }
+            },
+
+            press(event) {
+                if (!this.enabled || event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+                if (event.target.closest?.('input, textarea, select, [contenteditable], [role=menu], [role=tablist], [role=dialog]')) return;
+                if (Array.from(document.querySelectorAll('[aria-modal=true]')).some((dialog) => dialog.getClientRects().length > 0)) return;
+                const key = event.key.toLowerCase();
+                if (key === '?') {
+                    this.$dispatch('open-dialog', { id: 'owner-shortcuts' });
+                } else if (key === '/') {
+                    const search = document.getElementById('owner-search');
+                    if (!search) return;
+                    search.focus();
+                } else {
+                    // A wide calendar scrolls sideways with the arrows first.
+                    const frame = key.startsWith('arrow') ? event.target.closest?.('.bq-day-grid-frame') : null;
+                    if (frame && frame.scrollWidth > frame.clientWidth + 1) return;
+                    const control = Array.from(document.querySelectorAll('[data-shortcut]'))
+                        .find((element) => element.dataset.shortcut === key && element.getClientRects().length > 0);
+                    if (!control) return;
+                    control.click();
+                }
+                event.preventDefault();
+            },
+        }));
+
         // Booking and customer details. `config.hash` names the record in the address, `config.url` is the
         // JSON address with __ID__ in place of the record.
         window.Alpine.data('ownerPanel', (id, config = {}) => ({
@@ -696,7 +732,7 @@
         // BQ-136 (AC-BRD-06): Beranda sections 2–4. Refreshed every 60 seconds only while the tab is
         // visible; the timer stops when it is hidden and the data refreshes once on return. The page
         // renders the data with x-text, never as HTML.
-        window.Alpine.data('ownerBeranda', (initial, url, calendarUrl) => ({
+        window.Alpine.data('ownerBeranda', (initial, url, calendarUrl, bookingUrl = '') => ({
             live: initial,
             timer: null,
             clockTimer: null,
@@ -714,6 +750,10 @@
             },
             get upcoming() {
                 return this.live.today.filter((row) => this.minutes(row.start) > this.nowMinutes);
+            },
+            // What follows the session shown at the counter.
+            get later() {
+                return this.current ? this.upcoming : this.upcoming.slice(1);
             },
             get freeSlots() {
                 return this.live.empty_slots || [];
@@ -754,6 +794,15 @@
                 });
             },
 
+            serviceName(slot) {
+                return this.live.board.services.find((service) => service.id === slot.service_id)?.name || 'layanan Anda';
+            },
+            // WhatsApp with today's open hours, ready to send to whoever the member picks.
+            shareFree(slots, name = '') {
+                const times = [...new Set(slots.map((slot) => this.dotted(slot.start)))].sort();
+                const text = 'Hari ini masih ada jam kosong' + (name ? ' untuk ' + name : '') + ': ' + times.join(', ') + '.\nPesan di ' + bookingUrl;
+                return 'https://wa.me/?text=' + encodeURIComponent(text);
+            },
             figure(key) {
                 return this.live.figures.find((figure) => figure.key === key);
             },
@@ -856,6 +905,20 @@
         }));
 
         // BQ-136: the booking link card. Copy or share, then record the share for the new owner guide.
+        // Time left to pay: minutes and seconds, and the share of the time that remains.
+        window.Alpine.data('ownerCountdown', (from, until) => ({
+            now: Date.now(),
+            timer: null,
+            init() { this.timer = setInterval(() => { this.now = Date.now(); }, 1000); },
+            destroy() { clearInterval(this.timer); },
+            get left() {
+                const seconds = Math.max(0, Math.floor((until - this.now) / 1000));
+                const minutes = Math.floor(seconds / 60);
+                return seconds === 0 ? 'Habis' : (minutes >= 60 ? Math.floor(minutes / 60) + ' jam ' + (minutes % 60) + ' mnt' : minutes + '.' + String(seconds % 60).padStart(2, '0'));
+            },
+            get share() { return Math.max(0, Math.min(100, (until - this.now) / Math.max(1, until - from) * 100)); },
+        }));
+
         window.Alpine.data('ownerBookingLink', (link, markUrl) => ({
             copied: false,
             canShare: typeof navigator.share === 'function',

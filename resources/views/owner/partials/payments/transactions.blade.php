@@ -6,12 +6,12 @@
 
 @if ($transactions->total() === 0 && ! $filtering)
     <x-owner.first-time scene="podcast" title="Uang pertama akan tercatat di sini" description="Pembayaran pelanggan muncul begitu ada yang memesan, termasuk yang belum jadi dibayar.">
-        <x-slot:action><x-ui.button variant="primary" :href="route('owner.booking-page')">Bagikan halaman booking</x-ui.button></x-slot:action>
+        <x-slot:action><x-ui.button variant="primary" :href="route('owner.booking-page')">Bagikan halaman booking</x-ui.button><x-ui.button :href="route('owner.payments', ['tab' => 'cara'])">Lihat cara kerjanya</x-ui.button></x-slot:action>
     </x-owner.first-time>
 @else
     <form method="GET" action="{{ route('owner.payments') }}" class="bq-filter bq-filter-plain" x-data>
         <input type="hidden" name="tab" value="transaksi">
-        <div class="w-full md:max-w-80"><x-ui.search name="search" maxlength="100" :value="$transactionFilters['search']" label="Cari nama atau nomor order" wide /></div>
+        <div class="w-full min-w-0 md:w-auto md:flex-1"><x-ui.search name="search" maxlength="100" :value="$transactionFilters['search']" label="Cari nama atau nomor order" wide /></div>
         <select name="status" aria-label="Status pembayaran" class="bq-input max-md:flex-1" x-on:change="$el.form.requestSubmit()">
             <option value="">Semua status</option>
             @foreach ($transactionStatuses as $value => $label)<option value="{{ $value }}" @selected($transactionFilters['status'] === $value)>{{ $label }}</option>@endforeach
@@ -30,7 +30,8 @@
         <x-ui.empty title="Tidak ada transaksi yang cocok" description="Coba nama lain, atau hapus filternya." />
     @else
         <section class="bq-rows" aria-label="Transaksi pembayaran">
-            <ul>
+            <div class="hidden grid-cols-[4.5rem_2.75rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_11rem] gap-x-4 px-5 py-3 text-bq-small text-bq-text-muted @3xl/page:grid" aria-hidden="true"><span>Waktu</span><span class="col-span-2">Pelanggan</span><span>Cara bayar</span><span>Status</span><span class="text-right">Dibayar</span></div>
+            <ul class="@3xl/page:border-t @3xl/page:border-bq-border">
                 @foreach ($transactions as $row)
                     @php $tone = $row['status']['tone'] === 'danger' ? 'neutral' : $row['status']['tone']; @endphp
                     <li @class(['relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3.5 py-3 not-first:border-t not-first:border-bq-border sm:gap-x-4 sm:px-5 @3xl/page:grid-cols-[4.5rem_auto_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_11rem]', 'hover:bg-bq-background' => $row['bookingPanel']])>

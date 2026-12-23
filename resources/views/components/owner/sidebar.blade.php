@@ -12,7 +12,7 @@
         <img src="{{ asset('logo_icon.png') }}" alt="" class="h-9 w-9.5 shrink-0 object-contain" width="38" height="36">
         <div class="hidden min-w-0 owner-wide:block">
             <p class="text-bq-form font-bold leading-5">BookQu</p>
-            <p class="truncate text-bq-small text-bq-sidebar-muted" title="{{ $shell['business'] }}">{{ $shell['business'] }}</p>
+            <p class="truncate text-bq-small text-bq-sidebar-muted" title="{{ $shell['business'] }}">{{ $shell['user']['role'] === 'Pemilik' ? $shell['business'] : $shell['user']['role'].', '.$shell['business'] }}</p>
         </div>
     </div>
 
@@ -45,6 +45,7 @@
                                     href="{{ $item['href'] }}"
                                     data-nav-id="{{ $item['id'] }}"
                                     title="{{ $item['label'] }}"
+                                    @if ($loop->parent->first) data-shortcut="{{ $loop->iteration }}" @endif
                                     @if ($item['active']) aria-current="page" @endif
                                     @class([
                                         'relative flex h-12 items-center justify-center gap-3 rounded-bq-control text-bq-body owner-wide:h-10 owner-wide:justify-start owner-wide:px-3',

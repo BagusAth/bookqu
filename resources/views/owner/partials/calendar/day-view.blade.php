@@ -52,13 +52,14 @@
 
 {{-- From 768 px: one column per service or unit --}}
 <div class="grid grid-cols-[minmax(0,1fr)] gap-4 max-md:hidden">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2" role="toolbar" aria-label="Kolom dan tanggal">
         @if ($canViewUnits)
             <x-ui.segmented label="Kolom kalender" :selected="$unitMode ? 'unit' : 'service'" :options="[
-                'service' => ['label' => 'Per layanan', 'href' => route('owner.calendar', $dayParameters)],
-                'unit' => ['label' => 'Per unit', 'href' => route('owner.calendar', $dayParameters + ['kolom' => 'unit'])],
+                'service' => ['label' => 'Per layanan', 'key' => 'l', 'href' => route('owner.calendar', $dayParameters)],
+                'unit' => ['label' => 'Per unit', 'key' => 'u', 'href' => route('owner.calendar', $dayParameters + ['kolom' => 'unit'])],
             ]" />
         @endif
+        @include('owner.partials.calendar.date-nav')
         @if (count($dayGrid['options']) > 1)
             <x-ui.button class="ml-auto border-transparent shadow-bq-card" icon="filter" x-on:click="$dispatch('open-dialog', { id: 'calendar-service-columns', trigger: $el })">
                 {{ $unitMode ? 'Unit' : 'Layanan' }} {{ count($dayGrid['columns']) }} dari {{ count($dayGrid['options']) }}
@@ -88,7 +89,7 @@
         </form>
     </x-owner.inline-form>
     @if ($dayGrid['columns'] !== [])
-        <x-ui.day-grid :columns="$dayGrid['columns']" :hours="$dayGrid['hours']" :minutes="$dayGrid['minutes']" :now-offset="$dayGrid['nowOffset']" :now-label="str_replace(':', '.', $todayTime)" :block-tone="$blockTone" />
+        <x-ui.day-grid :columns="$dayGrid['columns']" :hours="$dayGrid['hours']" :breaks="$dayGrid['breaks']" :minutes="$dayGrid['minutes']" :now-offset="$dayGrid['nowOffset']" :now-label="str_replace(':', '.', $todayTime)" :block-tone="$blockTone" />
     @elseif (! $day['closed'])
         <div class="bq-panel"><x-ui.empty title="Belum ada jam buka di hari ini" :description="$unitMode ? 'Belum ada layanan yang memakai unit di hari ini.' : 'Pilih hari lain, atau atur jam buka.'" icon="calendar" /></div>
     @endif

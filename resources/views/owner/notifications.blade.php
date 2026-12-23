@@ -10,9 +10,13 @@
 
 @php
     $here = array_filter(['filter' => $filter === 'unread' ? 'unread' : null, 'type' => $type]);
-    $chips = [['Semua', [], $here === []], ['Belum dibaca', ['filter' => 'unread'], $filter === 'unread']];
-    foreach ($typeFilters as $key => $label) {
-        $chips[] = [$label, ['type' => $key], $type === $key && $filter !== 'unread'];
+    $chips = [['Semua', [], $here === [], 0], ['Belum dibaca', ['filter' => 'unread'], $filter === 'unread' && $type === null, $unreadCount]];
+    foreach ($groups as $key => $label) {
+        $chips[] = [$label, ['type' => $key], $type === $key, $key === 'perlu' ? $needsYouCount : 0];
+    }
+    // An older link may still ask for one category that has no chip of its own.
+    if ($type !== null && ! isset($groups[$type])) {
+        $chips[] = [$typeFilters[$type], ['type' => $type], true, 0];
     }
 @endphp
 
@@ -27,15 +31,24 @@
     </x-owner.page-header>
 
     <nav role="tablist" aria-label="Saring notifikasi" class="no-scrollbar flex gap-1.5 overflow-x-auto max-md:-mx-3 max-md:px-3">
-        @foreach ($chips as [$label, $query, $on])
-            <a role="tab" href="{{ route('owner.notifications', $query) }}" aria-selected="{{ $on ? 'true' : 'false' }}" @if ($on) aria-current="page" @endif @class(['bq-chip', 'bq-chip-on' => $on])>{{ $label }}@if ($query === ['filter' => 'unread'] && $unreadCount > 0)<span class="bq-count">{{ $unreadCount }}</span>@endif</a>
+        @foreach ($chips as [$label, $query, $on, $count])
+            <a role="tab" href="{{ route('owner.notifications', $query) }}" aria-selected="{{ $on ? 'true' : 'false' }}" @if ($on) aria-current="page" @endif @class(['bq-chip', 'bq-chip-on' => $on])>{{ $label }}@if ($count > 0)<span @class(['bq-count' => $query === ['type' => 'perlu'], 'bq-num text-bq-small font-semibold opacity-75' => $query !== ['type' => 'perlu']])>{{ $count }}</span>@endif</a>
         @endforeach
     </nav>
 
     @if ($notifications->total() === 0)
-        <x-ui.empty :title="$here === [] ? 'Belum ada notifikasi' : ($filter === 'unread' ? 'Semua notifikasi sudah dibaca' : 'Belum ada notifikasi jenis ini')" description="Booking baru, perubahan status, refund, dan kabar paket muncul di sini.">
-            @if ($here !== [])<x-slot:action><x-ui.button :href="route('owner.notifications')">Lihat semua notifikasi</x-ui.button></x-slot:action> @endif
-        </x-ui.empty>
+        @if ($here === [] || $filter === 'unread' || $type === 'perlu')
+            <x-owner.first-time scene="wisuda" :title="$here === [] ? 'Belum ada kabar' : 'Semua sudah dibaca'" description="Booking baru, refund, pencairan, dan kabar paket muncul di sini dan di lonceng. Untuk hal penting Anda juga menerima email.">
+                <x-slot:action>
+                    @if ($here !== [])<x-ui.button variant="primary" :href="route('owner.notifications')">Lihat semua notifikasi</x-ui.button>@endif
+                    <x-ui.button :href="route('owner.settings', ['tab' => 'notifications'])">Atur notifikasi</x-ui.button>
+                </x-slot:action>
+            </x-owner.first-time>
+        @else
+            <x-ui.empty title="Belum ada notifikasi jenis ini" description="Coba lihat semua notifikasi.">
+                <x-slot:action><x-ui.button :href="route('owner.notifications')">Lihat semua notifikasi</x-ui.button></x-slot:action>
+            </x-ui.empty>
+        @endif
     @else
         <div class="bq-rows overflow-clip" aria-label="Daftar notifikasi">
             @foreach ($notifications->getCollection()->groupBy('day') as $day => $items)
@@ -53,7 +66,7 @@
                                 @if ($item['time'])<time datetime="{{ $item['dateTime'] }}" title="{{ $item['timeLabel'] }}" class="shrink-0 text-bq-small text-bq-text-muted">{{ $item['time'] }}</time>@endif
                                 <x-ui.button type="submit" :variant="$item['needsYou'] && $item['unread'] ? 'primary' : 'secondary'" class="self-start sm:self-center" aria-label="{{ $item['actionLabel'] }}: {{ $item['title'] }}">{{ $item['actionLabel'] }}</x-ui.button>
                             </form>
-                            <x-ui.menu :id="'notification-menu-'.$item['id']" :label="'Opsi '.$item['title']" class="shrink-0">
+                            <x-ui.menu framed :id="'notification-menu-'.$item['id']" :label="'Opsi '.$item['title']" class="shrink-0">
                                 @if ($item['unread'])
                                     <form method="POST" action="{{ $item['readUrl'] }}" role="none">
                                         @csrf

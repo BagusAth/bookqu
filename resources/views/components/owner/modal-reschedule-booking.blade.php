@@ -25,13 +25,15 @@
     endpoint(template) {
         return template.replace('__ID__', encodeURIComponent(this.booking?.id ?? ''));
     },
-    async restore(url) {
+    async restore(url, trigger = null) {
         try {
             const response = await fetch(url, { headers: { Accept: 'application/json' } });
             if (!response.ok) throw new Error();
             const payload = await response.json();
             const action = payload.actions.find(action => action.reschedule);
-            if (action) this.start(action.reschedule, null, @js($oldReschedule));
+            // A booking that can no longer move opens its detail, which says why.
+            if (action) this.start(action.reschedule, trigger, @js($oldReschedule));
+            else $dispatch('open-booking-panel', { url, trigger });
         } catch {
             $dispatch('toast', { type: 'error', message: 'Detail booking tidak dapat dimuat.' });
         }
@@ -115,7 +117,7 @@
         }).format(value);
     }
 }"
-    @open-owner-reschedule.window="start($event.detail.booking, $event.detail.trigger)"
+    @open-owner-reschedule.window="$event.detail.panel ? restore($event.detail.panel, $event.detail.trigger) : start($event.detail.booking, $event.detail.trigger)"
     @dialog-closed="if ($event.detail.id !== 'modal-owner-reschedule') return;
         requestNumber++;
         if (moved && document.querySelector('[data-refresh-after-move]')) { window.location.reload(); return; }

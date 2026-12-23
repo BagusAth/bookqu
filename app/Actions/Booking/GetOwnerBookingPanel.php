@@ -163,7 +163,7 @@ final class GetOwnerBookingPanel
         if ($booking->status !== BookingState::STATUS_CANCELLED
             && collect($family)->every(fn (Booking $row): bool => BookingState::canTransition($row->status, BookingState::STATUS_CANCELLED))
             && ($booking->status === BookingState::STATUS_PAID || ($payment && PaymentRules::providerOf($payment) === 'manual'))) {
-            $reason = ['name' => 'reason', 'label' => 'Alasan pembatalan'];
+            $reason = ['name' => 'reason', 'label' => 'Alasan pembatalan', 'starts' => ['Alat atau ruangan sedang diperbaiki', 'Kami tutup di tanggal itu', 'Diminta pelanggan lewat telepon']];
             if ($allowed('bookings.cancel')) {
                 $fullRefund = $payment?->status === PaymentState::STATUS_SUKSES && PaymentRules::providerOf($payment) !== 'manual' && (float) $payment->jumlah > 0;
                 $actions[] = [
@@ -185,7 +185,7 @@ final class GetOwnerBookingPanel
                 $actions[] = [
                     'label' => $label, 'url' => route('owner.refunds.decide', $request->id), 'method' => 'PATCH',
                     'fields' => ['decision' => $decision], 'group' => 'refund', 'primary' => $decision === 'accepted_full', 'wide' => true,
-                    'reason' => $decision === 'rejected' ? ['name' => 'reason', 'label' => 'Alasan penolakan'] : null,
+                    'reason' => $decision === 'rejected' ? ['name' => 'reason', 'label' => 'Alasan penolakan', 'starts' => ['Sudah lewat batas waktu pembatalan', 'Silakan pindah jadwal, tidak ada biaya', 'Ruangan sudah kami siapkan']] : null,
                     'confirm' => ['title' => $label.'?', 'button' => $refundAmount === null ? 'Tolak' : 'Kembalikan', 'message' => $refundAmount === null
                         ? 'Booking tetap berlaku.'
                         : 'Booking dibatalkan. Admin akan memproses refund '.self::rupiah($refundAmount).'.'.self::feeNote($payment)],

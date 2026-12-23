@@ -1,8 +1,8 @@
 @if ($view === 'month')
     <section class="bq-panel p-2.5 sm:p-5" aria-label="Kalender bulan ini">
         <div class="grid grid-cols-7 gap-1 md:gap-2">
-            @foreach (['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $weekday)
-                <span class="pb-1 text-center text-bq-small text-bq-text-muted md:pl-2 md:text-left">{{ $weekday }}</span>
+            @foreach (['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as $weekday)
+                <span class="pb-1 text-center text-bq-small text-bq-text-muted md:pl-2 md:text-left"><span class="md:hidden">{{ substr($weekday, 0, 3) }}</span><span class="max-md:hidden">{{ $weekday }}</span></span>
             @endforeach
             @for ($offset = 0; $offset < $monthOffset; $offset++)
                 <span aria-hidden="true"></span>
@@ -39,13 +39,13 @@
                 <h3>
                     <a class="block rounded-bq-control px-1 pb-2.5 hover:text-bq-primary" href="{{ route('owner.calendar', ['view' => 'day', 'date' => $dayKey] + $filters) }}" aria-label="{{ $day['label'] }}, lihat harinya">
                         <span class="flex items-baseline justify-between gap-1"><b class="text-bq-ink">{{ \Illuminate\Support\Str::of($day['label'])->substr(0, 3) }} {{ $day['number'] }}</b><span class="bq-num text-bq-small text-bq-text-muted">{{ $day['closed'] ? 'Tutup' : ($day['total'] ? $day['occupancy'].'%' : '') }}</span></span>
-                        <x-ui.fill-line :value="$day['occupancy']" :now="$isToday" class="mt-1.5 !h-1" />
+                        <x-ui.fill-line :value="$day['occupancy']" soft :now="$isToday" class="mt-1.5 !h-1" />
                     </a>
                 </h3>
                 <ul class="grid gap-1.5">
                     @foreach ($day['weekBookings'] as $booking)
                         <li>
-                            <button type="button" class="bq-block bq-week-block {{ $blockTone($booking) ?: ($isToday ? '' : 'bq-block-later') }}" title="{{ $booking['customer'] }}, {{ $booking['service'] }}{{ $booking['staff'] ? ', '.$booking['staff'] : '' }}, {{ $booking['statusLabel'] }}"
+                            <button type="button" class="bq-block bq-week-block {{ $blockTone($booking, $booking['running']) ?: ($isToday ? '' : 'bq-block-later') }}" title="{{ $booking['customer'] }}, {{ $booking['service'] }}{{ $booking['staff'] ? ', '.$booking['staff'] : '' }}, {{ $booking['statusLabel'] }}"
                                 data-booking-panel-url="{{ $booking['url'] }}"
                                 x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">
                                 <b class="bq-num">{{ str_replace(':', '.', $booking['time']) }}<span class="sr-only">, {{ $booking['statusLabel'] }}</span></b>
@@ -55,7 +55,7 @@
                     @endforeach
                 </ul>
                 @if ($day['weekBookings'] === [])
-                    <p class="px-1 py-3 text-bq-small text-bq-text-muted @2xl/page:text-center">{{ $day['closed'] ?? 'Belum ada booking' }}</p>
+                    <p @class(['px-2 text-bq-small text-bq-text-muted @2xl/page:text-center', 'py-3' => ! $day['closed'], 'grid content-center rounded-bq-control bg-bq-surface-2 py-3 @2xl/page:min-h-40' => $day['closed']])>@if ($day['closed'])<span>Tutup</span>@if ($day['closed'] !== 'Tutup')<span>{{ $day['closed'] }}</span>@endif @else Belum ada booking @endif</p>
                 @endif
             </section>
         @endforeach

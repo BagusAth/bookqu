@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Dashboard;
 
 use App\Actions\Owner\ListWalkInSlots;
+use App\Actions\Schedule\GetDayOccupancy;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
@@ -17,6 +18,7 @@ use App\Models\Tenant;
 use App\Support\ServiceArtwork;
 use App\Support\StatusBadge;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +60,7 @@ final class GetBerandaAgenda
                 'service_id' => (int) $booking->idlayanan,
                 'picture' => $booking->layanan->picture_url ?? ServiceArtwork::urlFor(null),
                 'customer' => (string) $booking->namapelanggan,
+                'staff' => $booking->staffName(),
                 'service' => (string) ($booking->layanan->namalayanan ?? '-'),
                 'status' => array_combine(['label', 'tone'], StatusBadge::for('booking', (string) $booking->status)),
                 'payment' => $booking->payment instanceof Payment
@@ -96,6 +99,28 @@ final class GetBerandaAgenda
                 'id' => $slot['id'], 'service_id' => $slot['service'],
                 'date' => $today->toDateString(), 'start' => $slot['start'], 'end' => $slot['end'], 'label' => self::dotted($slot['label']),
                 'url' => route('owner.bookings.create', ['slot' => $slot['id'], 'layanan' => $slot['service'], 'tanggal' => $today->toDateString()]),
+            ])->values()->all();
+    }
+
+    /**
+     * The three days after today with their number of bookings and how full they are, for a day without bookings.
+     *
+     * @return list<array{label: string, bookings: int, occupancy: int, note: string|null, url: string}>
+     */
+    public function ahead(Tenant $tenant): array
+    {
+        $from = CarbonImmutable::tomorrow('Asia/Jakarta');
+        $bookings = Booking::where('idtenant', $tenant->id)->where('status', '!=', BookingState::STATUS_CANCELLED)
+            ->whereBetween('tanggalbooking', [$from->toDateString(), $from->addDays(2)->endOfDay()->toDateTimeString()])
+            ->toBase()->pluck('tanggalbooking')->countBy(fn (string $date): string => substr($date, 0, 10));
+
+        return collect(app(GetDayOccupancy::class)->execute($tenant, $from, 3))
+            ->map(fn (array $day, string $date): array => [
+                'label' => $date === $from->toDateString() ? 'Besok' : $day['label'],
+                'bookings' => (int) $bookings->get($date, 0),
+                'occupancy' => $day['occupancy'],
+                'note' => $day['closed'] ?? ($day['total'] === 0 ? 'Belum ada slot' : null),
+                'url' => route('owner.calendar', ['date' => $date]),
             ])->values()->all();
     }
 

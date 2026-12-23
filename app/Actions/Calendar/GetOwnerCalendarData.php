@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Calendar;
 
 use App\Actions\Booking\GetBookingAddOnOptions;
+use App\Actions\Schedule\GetDayOccupancy;
 use App\Actions\Schedule\PriceSlots;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
@@ -15,9 +16,11 @@ use App\Domain\Schedule\AvailabilityRules;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Team\TenantPermission;
 use App\Models\Booking;
+use App\Models\OpeningHour;
 use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
 use App\Models\Service;
+use App\Models\Staff;
 use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Models\Unit;
@@ -72,7 +75,11 @@ final class GetOwnerCalendarData
         $serviceId = $services->firstWhere('id', $request->integer('service_id'))?->id;
         $unitId = $units->firstWhere('id', $request->integer('unit_id'))?->id;
 
-        $statuses = ['available' => 'Tersedia', 'blocked' => 'Ditutup'];
+        $staff = Staff::where('idtenant', $tenant->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $staffId = $staff->firstWhere('id', $request->integer('staff_id'))?->id;
+
+        $slotStatuses = ['available' => 'Kosong', 'filled' => 'Terisi', 'full' => 'Penuh', 'blocked' => 'Ditutup'];
+        $statuses = $slotStatuses;
         $bookingStatuses = [
             BookingState::STATUS_PAID, BookingState::STATUS_PENDING, BookingState::STATUS_COMPLETED,
             BookingState::STATUS_NO_SHOW, BookingState::STATUS_CANCELLED,
@@ -82,7 +89,7 @@ final class GetOwnerCalendarData
         }
         $status = $text('status');
         $status = isset($statuses[$status]) ? $status : '';
-        $filters = array_filter(['service_id' => $serviceId, 'unit_id' => $unitId, 'status' => $status, 'kolom' => $unitMode ? 'unit' : null]);
+        $filters = array_filter(['service_id' => $serviceId, 'unit_id' => $unitId, 'staff_id' => $staffId, 'status' => $status, 'kolom' => $unitMode ? 'unit' : null]);
 
         $closedDates = OwnerBlockedDate::where('idtenant', $tenant->id)->whereBetween('tanggal', $queryBounds)->pluck('alasan', 'tanggal');
         [$taken, $bindings] = BookingRules::seatsTakenSql();
@@ -90,12 +97,14 @@ final class GetOwnerCalendarData
             ->whereBetween('tanggal', $queryBounds)
             ->when($serviceId !== null, fn ($query) => $query->where('idlayanan', $serviceId))
             ->when($unitId !== null, fn ($query) => $query->whereHas('layanan.units', fn ($unitsQuery) => $unitsQuery->whereKey($unitId)))
+            ->when($staffId !== null, fn ($query) => $query->whereHas('layanan.staff', fn ($staffQuery) => $staffQuery->whereKey($staffId)))
             ->with('layanan')->select('schedules.*')->selectRaw($taken.' AS seats_taken', $bindings)
             ->orderBy('tanggal')->orderBy('jam_mulai')->get();
         $bookings = Booking::where('idtenant', $tenant->id)->whereBetween('tanggalbooking', $queryBounds)
             ->when($serviceId !== null, fn ($query) => $query->where('idlayanan', $serviceId))
             ->when($unitId !== null, fn ($query) => $query->whereHas('layanan.units', fn ($unitsQuery) => $unitsQuery->whereKey($unitId)))
-            ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->when($staffId !== null, fn ($query) => $query->where('idstaff', $staffId))
+            ->when(in_array($status, $bookingStatuses, true), fn ($query) => $query->where('status', $status))
             ->with(['layanan', 'staff'])->orderBy('jam')->get();
 
         $addOns = $canWalkIn ? app(GetBookingAddOnOptions::class)->execute($tenant, $schedules->pluck('idlayanan')->unique()->values()->all()) : [];
@@ -104,6 +113,7 @@ final class GetOwnerCalendarData
         $fillsSlot = static fn (Booking $booking): bool => $booking->status !== BookingState::STATUS_CANCELLED
             || $status === BookingState::STATUS_CANCELLED;
         $bySlot = $bookings->whereNotNull('idschedule')->filter($fillsSlot)->groupBy('idschedule');
+        $running = [];
         $busyUnits = [];
         $rosters = [];
         $eligible = [];
@@ -134,10 +144,13 @@ final class GetOwnerCalendarData
             }
             $slotBookings = $bySlot->get($slot->id, collect());
             if (($status === 'available' && ! $available) || ($status === 'blocked' && ! $closed)
+                || ($status === 'filled' && $seats === 0) || ($status === 'full' && $seats < $capacity)
+                || ($staffId !== null && $seats > 0 && $slotBookings->isEmpty())
                 || (in_array($status, $bookingStatuses, true) && $slotBookings->isEmpty())) {
                 continue;
             }
 
+            $running[$slot->id] = $range->start->lte($now) && $range->end->gt($now);
             $days[$key]['occupied'] += (int) ($seats > 0);
             $days[$key]['slots'][] = [
                 'id' => $slot->id,
@@ -145,7 +158,7 @@ final class GetOwnerCalendarData
                 'service' => $serviceName,
                 'service_id' => $slot->idlayanan,
                 'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
-                'running' => $range->start->lte($now) && $range->end->gt($now),
+                'running' => $running[$slot->id],
                 'time' => $range->label(),
                 'start' => $range->startTime(),
                 'startMinute' => $range->start->hour * 60 + $range->start->minute,
@@ -179,7 +192,7 @@ final class GetOwnerCalendarData
                 continue;
             }
             $days[$key]['bookingCount'] = ($days[$key]['bookingCount'] ?? 0) + 1;
-            $card = $this->bookingCard($booking);
+            $card = $this->bookingCard($booking) + ['running' => $running[$booking->idschedule] ?? false];
             $days[$key]['weekBookings'][] = $card;
             if (! $fillsSlot($booking) || ! isset($shownSlotIds[$booking->idschedule])) {
                 $days[$key]['bookings'][] = $card;
@@ -210,47 +223,17 @@ final class GetOwnerCalendarData
             ))->values()->all();
         }
         $chosenColumns = array_map('intval', array_filter($request->array('columns'), fn ($value): bool => is_scalar($value)));
-        $dayGrid = $view === 'day' ? $this->arrangeDayGrid->execute($columnOptions, $todaySlots, $chosenColumns, $bounds[0] === $today ? $todayTime : null) : null;
+        $dayGrid = $view === 'day' ? $this->arrangeDayGrid->execute($columnOptions, $todaySlots, $chosenColumns, $bounds[0] === $today ? $todayTime : null,
+            OpeningHour::where('idtenant', $tenant->id)->where('day_of_week', $date->dayOfWeekIso)->orderBy('opens_at')->get()
+                ->map(fn (OpeningHour $hours): array => [(string) $hours->opens_at, (string) $hours->closes_at])->all()) : null;
         $hasEntries = array_any($days, fn (array $day): bool => $day['slots'] !== [] || $day['bookings'] !== [] || $day['closed'] !== null);
-        $strip = $view === 'day' ? $this->occupancyStrip($tenant, $date, $serviceId, $unitId) : [];
+        $strip = $view === 'day' ? app(GetDayOccupancy::class)->execute($tenant, $date->startOfWeek(), 7, $serviceId, $unitId) : [];
         $summary = $this->summary(collect($view === 'day' ? $strip : $days)->filter(fn (array $day): bool => $day['total'] > 0 && $day['closed'] === null));
         $monthOffset = $start->dayOfWeekIso - 1;
         $scheduleUrl = $canEdit ? route('owner.schedule') : null;
 
         return compact('views', 'view', 'date', 'dateLabel', 'previous', 'next', 'today', 'todayTime', 'monthOffset',
-            'filters', 'services', 'units', 'statuses', 'unitMode', 'canViewUnits', 'days', 'dayGrid', 'hasEntries', 'scheduleUrl', 'strip', 'summary');
-    }
-
-    /**
-     * The week around the shown day: how full each day is, for the day strip.
-     *
-     * @return array<string, array{weekday: string, label: string, number: int, total: int, occupancy: int, closed: ?string}>
-     */
-    private function occupancyStrip(Tenant $tenant, CarbonImmutable $date, ?int $serviceId, ?int $unitId): array
-    {
-        $from = $date->startOfWeek();
-        $bounds = [$from->toDateString(), $date->endOfWeek()->toDateTimeString()];
-        $closed = OwnerBlockedDate::where('idtenant', $tenant->id)->whereBetween('tanggal', $bounds)->pluck('alasan', 'tanggal');
-        [$taken, $bindings] = BookingRules::seatsTakenSql();
-        $slots = Schedule::where('idtenant', $tenant->id)->whereBetween('tanggal', $bounds)
-            ->when($serviceId !== null, fn ($query) => $query->where('idlayanan', $serviceId))
-            ->when($unitId !== null, fn ($query) => $query->whereHas('layanan.units', fn ($units) => $units->whereKey($unitId)))
-            ->select(['id', 'tanggal'])->selectRaw($taken.' AS seats_taken', $bindings)->toBase()->get()
-            ->groupBy(fn (object $slot): string => substr((string) $slot->tanggal, 0, 10));
-
-        $strip = [];
-        for ($offset = 0; $offset < 7; $offset++) {
-            $day = $from->addDays($offset);
-            $key = $day->toDateString();
-            $rows = $slots->get($key, collect());
-            $strip[$key] = [
-                'weekday' => $day->translatedFormat('D'), 'label' => $day->translatedFormat('l, j M'), 'number' => $day->day, 'total' => $rows->count(),
-                'occupancy' => $rows->isEmpty() ? 0 : (int) round(100 * $rows->where('seats_taken', '>', 0)->count() / $rows->count()),
-                'closed' => $closed->has($key) ? ($closed->get($key) ?: 'Tutup') : null,
-            ];
-        }
-
-        return $strip;
+            'filters', 'services', 'units', 'staff', 'slotStatuses', 'statuses', 'unitMode', 'canViewUnits', 'days', 'dayGrid', 'hasEntries', 'scheduleUrl', 'strip', 'summary');
     }
 
     /**

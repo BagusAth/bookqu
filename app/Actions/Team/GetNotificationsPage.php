@@ -34,6 +34,13 @@ final class GetNotificationsPage
         'paket' => ['label' => 'Paket', 'types' => [TrialExpiringNotification::class, SubscriptionReminderNotification::class, BookingQuotaNotification::class, PlanChangeNotification::class]],
     ];
 
+    /** What the page offers above the list: one word for several categories. */
+    private const GROUPS = [
+        'perlu' => ['label' => 'Perlu Anda', 'categories' => ['refund', 'paket']],
+        'booking' => ['label' => 'Booking', 'categories' => ['booking']],
+        'uang' => ['label' => 'Uang', 'categories' => ['refund', 'pencairan']],
+    ];
+
     /** Categories that wait for the owner, with the word on their button. */
     private const ACTIONS = ['refund' => 'Lihat refund', 'paket' => 'Lihat paket', 'pencairan' => 'Lihat saldo', 'booking' => 'Buka booking'];
 
@@ -52,7 +59,7 @@ final class GetNotificationsPage
     public function __construct(private GetVisibleNotifications $getVisibleNotifications) {}
 
     /**
-     * @return array{notifications: LengthAwarePaginator<int, array<string, mixed>>, filter: string, type: string|null, typeFilters: array<string, string>, unreadCount: int}
+     * @return array{notifications: LengthAwarePaginator<int, array<string, mixed>>, filter: string, type: string|null, typeFilters: array<string, string>, groups: array<string, string>, unreadCount: int, needsYouCount: int}
      */
     public function execute(User $user, ?string $filter, ?string $type): array
     {
@@ -67,12 +74,19 @@ final class GetNotificationsPage
             }
         }
 
+        $groups = [];
+        foreach (self::GROUPS as $key => $group) {
+            if (array_intersect($group['categories'], array_keys($typeFilters)) !== []) {
+                $groups[$key] = $group['label'];
+            }
+        }
+
         $filter = $filter === 'unread' ? 'unread' : 'all';
-        $type = array_key_exists((string) $type, $typeFilters) ? (string) $type : null;
+        $type = array_key_exists((string) $type, $typeFilters + $groups) ? (string) $type : null;
 
         $notifications = $this->getVisibleNotifications->execute($user)
             ->when($filter === 'unread', fn ($query) => $query->whereNull('read_at'))
-            ->when($type !== null, fn ($query) => $query->whereIn('type', self::CATEGORIES[$type]['types']))
+            ->when($type !== null, fn ($query) => $query->whereIn('type', self::typesOf($type)))
             ->latest()
             ->paginate(15)
             ->withQueryString()
@@ -83,8 +97,16 @@ final class GetNotificationsPage
             'filter' => $filter,
             'type' => $type,
             'typeFilters' => $typeFilters,
+            'groups' => $groups,
+            'needsYouCount' => $this->getVisibleNotifications->execute($user)->whereNull('read_at')->whereIn('type', self::typesOf('perlu'))->count(),
             'unreadCount' => $this->getVisibleNotifications->execute($user)->whereNull('read_at')->count(),
         ];
+    }
+
+    /** @return list<class-string> the notification types of a group, or of one category */
+    private static function typesOf(string $type): array
+    {
+        return array_merge(...array_map(fn (string $category): array => self::CATEGORIES[$category]['types'], self::GROUPS[$type]['categories'] ?? [$type]));
     }
 
     /**

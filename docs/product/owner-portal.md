@@ -237,6 +237,9 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
      2. add a service;
      3. set opening hours and open slots;
      4. share the booking link.
+     Below the steps: save the payout account, add staff, and help.
+  8. **Cashier view.** A Kasir gets a greeting, the running session (or the next one) with "Tandai selesai", and the rest of the day as a list, instead of the board of all services.
+  9. **An empty day** shows the hours still open today with "Bagikan jam kosong" (opens WhatsApp on the member's device; nothing is sent by BookQu), and how full the next three days are.
 - **Live refresh:** while the page is visible, sections 2–4 refresh every 60 seconds. Values are rendered as text, never as HTML (BQ-089).
 - **Actions:** open the booking panel; mark complete or no-show from a row; follow links. After creating a walk-in, show its booking code as a link to the booking panel (D-024, also from the shared form and Kalender).
 - **Not here:** charts, trends, period toggles, service ranking, export (Laporan); lists beyond today and tomorrow (Booking).
@@ -264,6 +267,9 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
   - **Week view and month view.**
   - **"Now" line,** a "Hari ini" button and date navigation. Month navigation never overflows (BQ-117).
   - **Filters:** service, unit (Pro), booking status.
+  - **Week strip** above the day: how full each day is (share of its slots with a booking) and closed days.
+  - **Dividers** between columns and hours, and a band over a closed break between two opening intervals.
+  - **Keyboard shortcuts:** arrows, T, H/M/B, L/U and F. `?` lists them and switches them off for this device.
   - **Each slot shows** its state (free, booked, closed, past), price and, when capacity is above 1, the participant count against capacity ("3/10", D-014).
 - **Actions:**
   - **Click a booking:** opens the booking panel. All booking actions live there.
@@ -719,7 +725,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 
 - **Question:** "What happened that I should know about?"
 - **Path:** bell, and `/owner/notifications`. **Access:** every user sees notifications meant for their role. **Plan:** all.
-- **Contents:** the full list by day, as chips: Semua, Belum dibaca, and one per type. Refund and plan notices are marked marigold because they wait for the owner. Each row names its action (Lihat refund, Buka booking, Lihat saldo, Lihat paket).
+- **Contents:** the full list by day, as chips: Semua, Belum dibaca, Perlu Anda (refund and plan), Booking and Uang (refund and payout). A chip shows only when the role may see one of its types. Refund and plan notices are marked marigold because they wait for the owner. Each row names its action (Lihat refund, Buka booking, Lihat saldo, Lihat paket).
 - **Actions:**
   - clicking an item marks it read and opens its target (booking panel, review, payout, invoice);
   - mark all read;

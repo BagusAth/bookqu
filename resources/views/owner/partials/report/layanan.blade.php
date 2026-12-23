@@ -1,6 +1,9 @@
 @php
     $services = $report['services'];
     $allRevenue = max(1, array_sum(array_map(fn (array $row): float => max(0, $row['revenue']), $services)));
+    // The service whose income fell most, once the drop is worth a look (15 percent).
+    $falling = collect($services)->map(fn (array $row): array => ['name' => $row['name'], 'change' => $delta($row['revenue'], $comparison['services'][$row['name']] ?? null)])
+        ->filter(fn (array $row): bool => $row['change'] !== null && $row['change'] <= -15)->sortBy('change')->first();
 @endphp
 
 @if ($services === [])
@@ -21,5 +24,10 @@
             @endforeach
         </ul>
     </section>
+    @if ($falling)
+        <x-ui.banner tone="warning" :title="$falling['name'].' turun '.abs($falling['change']).'%'" description="Pendapatannya lebih kecil dari periode sebelumnya. Periksa apakah slotnya masih terbuka dan harganya masih cocok.">
+            <x-slot:action><x-ui.button variant="primary" :href="route('owner.schedule', ['tab' => 'slots'])">Periksa slot</x-ui.button><x-ui.button :href="route('owner.services', ['search' => $falling['name']])">Lihat layanan</x-ui.button></x-slot:action>
+        </x-ui.banner>
+    @endif
     <p class="px-1 text-bq-small text-bq-text-muted">Jumlah {{ $rupiah($summary['revenue']) }} dari {{ $number($summary['bookings']) }} booking. Booking menurut tanggal sesi, uang menurut tanggal bayar.</p>
 @endif

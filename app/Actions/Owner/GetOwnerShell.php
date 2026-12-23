@@ -83,7 +83,7 @@ final class GetOwnerShell
             'ready' => true,
             'user' => [
                 'name' => (string) ($user->namalengkap ?: $user->email),
-                'initial' => mb_strtoupper(mb_substr((string) ($user->namalengkap ?: $user->email), 0, 1)),
+                'initial' => mb_strtoupper(implode('', array_map(fn (string $word): string => mb_substr($word, 0, 1), array_slice(preg_split('/\s+/', trim((string) ($user->namalengkap ?: $user->email))) ?: [], 0, 2)))),
                 'role' => match ($role) {
                     'pemilik' => 'Pemilik',
                     'manajer' => 'Manajer',
@@ -153,7 +153,7 @@ final class GetOwnerShell
         if (in_array('reviews', $visible, true)) {
             $unanswered = Review::where('idtenant', $tenant->id)->whereNull('balasan')->count();
             if ($unanswered > 0) {
-                $badges['reviews'] = ['text' => (string) $unanswered, 'tone' => 'info', 'label' => $unanswered.' ulasan belum dibalas'];
+                $badges['reviews'] = ['text' => (string) $unanswered, 'tone' => 'warning', 'label' => $unanswered.' ulasan belum dibalas'];
             }
         }
 

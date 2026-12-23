@@ -30,7 +30,7 @@
     @else
         <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_19rem]">
             <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
-                <form method="GET" action="{{ route('owner.reviews') }}" role="search" @class(['grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]', 'hidden' => $activeTab === 'belum' && ! $filtered && $tabCounts['belum'] < 6])>
+                <form method="GET" action="{{ route('owner.reviews') }}" role="search" @class(['bq-filter-plain grid gap-2 [&_.bq-search]:w-full [&_.bq-search]:max-w-none sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]', 'hidden' => $activeTab === 'belum' && ! $filtered && $tabCounts['belum'] < 6])>
                     <input type="hidden" name="tab" value="{{ $activeTab }}">
                     <x-ui.search wide id="review-search" name="search" :value="$search" label="Cari nama atau isi ulasan" />
                     <div class="grid grid-cols-2 gap-2 sm:contents">

@@ -21,6 +21,18 @@
             <template x-if="selected.walkIn">
                 <a x-bind:href="selected.walkInUrl" class="bq-btn bq-btn-primary"><x-owner.icon name="plus" class="size-4.5" />Catat booking</a>
             </template>
+            <template x-if="selected.others?.length">
+                <section class="grid gap-2">
+                    <h4 class="font-bold text-bq-ink">Layanan lain di ruangan ini</h4>
+                    <template x-for="other in selected.others" :key="other.url">
+                        <a x-bind:href="other.url" class="flex min-h-13 items-center gap-3 rounded-bq-control bg-bq-background px-3 py-2 hover:bg-bq-primary-light">
+                            <img x-bind:src="other.picture" alt="" class="size-9 shrink-0 rounded-[10px] object-cover">
+                            <span class="min-w-0 flex-1"><span class="block font-bold break-words text-bq-ink" x-text="other.service"></span><span class="bq-num block text-bq-small text-bq-text-muted" x-text="other.time.replaceAll(':', '.')"></span></span>
+                            <span class="shrink-0 font-semibold text-bq-primary">Catat</span>
+                        </a>
+                    </template>
+                </section>
+            </template>
             <template x-if="selected.edit">
                 <form method="POST" :action="selected.updateUrl" @submit.prevent="saveSlot($el, $event.submitter)" class="grid gap-2 border-t border-bq-border pt-4">
                     @csrf

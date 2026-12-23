@@ -65,6 +65,7 @@
 
     @if ($shell['ready'])
         @include('components.owner.bottom-nav')
+        <x-owner.shortcuts />
 
         {{-- The shared upgrade prompt a locked menu opens (owner-portal.md §3 rule 6) --}}
         <x-owner.dialog id="owner-upgrade-dialog" title="Fitur paket lebih tinggi" size="sm">

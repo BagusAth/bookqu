@@ -9,7 +9,7 @@
                 <span class="bq-chip peer-checked:bg-bq-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-bq-primary">{{ $option }}</span>
             </label>
         @else
-            <a href="{{ $option['href'] }}" @if ($active) aria-current="page" @endif @class(['bq-chip', 'bq-chip-on' => $active])>{{ $option['label'] }}</a>
+            <a href="{{ $option['href'] }}" @if ($active) aria-current="page" @endif @isset($option['key']) data-shortcut="{{ $option['key'] }}" title="{{ $option['label'] }} ({{ strtoupper($option['key']) }})" @endisset @class(['bq-chip', 'bq-chip-on' => $active])>{{ $option['label'] }}</a>
         @endif
     @endforeach
 </div>

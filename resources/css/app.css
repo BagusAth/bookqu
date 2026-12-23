@@ -399,8 +399,13 @@
     }
     /* The form of one row, open under it. */
     .bq-row-form {
-        @apply rounded-none border-0 border-t border-bq-border bg-bq-surface-2 shadow-none;
+        @apply relative z-1 mx-2 mb-2 rounded-bq-panel sm:mx-3 sm:mb-3;
     }
+    /* The ends of an opening-hours bar; dragging needs a wide screen and a fine pointer, typing works everywhere. */
+    .bq-hours-grip {
+        @apply absolute inset-y-0 hidden w-4 cursor-ew-resize touch-none after:absolute after:inset-y-2.5 after:left-1.5 after:w-0.5 after:rounded-full after:bg-bq-primary after:opacity-0 hover:after:opacity-100 @2xl/page:block;
+    }
+    [data-hours-bar]:hover .bq-hours-grip::after { opacity: 0.6; }
     .bq-swatch {
         @apply relative size-11 cursor-pointer rounded-bq-control outline-offset-2 has-checked:outline-3 has-checked:outline-bq-primary has-focus-visible:outline-3 has-focus-visible:outline-bq-accent;
     }
@@ -508,7 +513,42 @@
         @apply grid justify-items-end gap-0.5 text-right max-md:order-4 max-md:col-start-2 max-md:col-end-4 max-md:justify-items-start max-md:text-left;
     }
     .bq-entry-action {
-        @apply flex flex-wrap items-center justify-end gap-2 px-3 pb-3 max-md:basis-full max-md:pl-19 md:py-2.5 md:pr-5 md:pl-0;
+        @apply flex flex-wrap items-center justify-end gap-2 px-3 pb-3 max-md:basis-full max-md:pl-19 md:pr-5 @max-2xl/page:basis-full md:@2xl/page:py-2.5 md:@2xl/page:pl-0;
+    }
+
+    /* Bookings read as a table where there is room for its columns; beside an open dock they fall back to cards in a list. */
+    .bq-booking-table {
+        @apply md:overflow-clip md:rounded-bq-panel md:bg-bq-surface md:shadow-bq-card;
+    }
+    .bq-booking-table .bq-entries {
+        @apply md:rounded-none md:shadow-none md:not-first-of-type:border-t md:not-first-of-type:border-bq-border;
+    }
+    .bq-booking-head,
+    .bq-entry-booking {
+        @apply md:@min-[35rem]/page:grid-cols-[4.5rem_minmax(0,1fr)_2.75rem_minmax(0,1.2fr)_8.5rem] @3xl/page:grid-cols-[5.5rem_minmax(0,1fr)_2.75rem_minmax(0,1.35fr)_10rem];
+    }
+    .bq-entry-booking {
+        @apply md:gap-x-3 @3xl/page:gap-x-4;
+    }
+    .bq-booking-head {
+        @apply hidden gap-x-3 @3xl/page:gap-x-4 border-b border-bq-border px-5 py-3 text-bq-small font-semibold text-bq-text-muted md:@min-[35rem]/page:grid;
+    }
+    .bq-entry-booking .bq-entry-person-cell {
+        @apply md:@min-[35rem]/page:-order-1;
+    }
+    .bq-entry-booking .bq-entry-time {
+        @apply md:@min-[35rem]/page:-order-2;
+    }
+    .bq-entry-booking .bq-entry-state {
+        @apply md:@min-[35rem]/page:justify-items-start md:@min-[35rem]/page:text-left;
+    }
+
+    .bq-customer-head,
+    .bq-entry-person {
+        @apply md:@3xl/page:grid-cols-[2.75rem_minmax(0,1.5fr)_4rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)];
+    }
+    .bq-customer-head {
+        @apply hidden gap-x-4 border-b border-bq-border px-5 py-3 text-bq-small font-semibold text-bq-text-muted md:@3xl/page:grid;
     }
 
     /* The two rings in the corner of a lilac or green area (Variation 4). */
@@ -526,6 +566,13 @@
         border-radius: 50%;
         background: var(--color-bq-primary-border);
         box-shadow: 0 0 0 28px var(--color-bq-primary-light), 0 0 0 29px var(--color-bq-selected-border), 0 0 0 58px var(--color-bq-primary-light), 0 0 0 59px var(--color-bq-selected-border);
+    }
+    .bq-ringed-warning::before {
+        background: var(--color-bq-primary-border);
+        box-shadow: 0 0 0 28px var(--color-bq-accent-bg), 0 0 0 29px var(--color-bq-accent), 0 0 0 58px var(--color-bq-accent-bg), 0 0 0 59px var(--color-bq-accent);
+    }
+    .bq-board-link {
+        @apply inline-flex min-h-8 items-center rounded-[9px] px-2.5 text-bq-small font-bold whitespace-nowrap text-bq-primary hover:bg-bq-selected-border;
     }
     .bq-ringed-success::before {
         background: var(--color-bq-success-border);
@@ -598,9 +645,23 @@
         grid-template-columns: 60px repeat(var(--bq-calendar-columns), minmax(132px, 1fr));
         min-width: calc(60px + var(--bq-calendar-columns) * 132px);
     }
+    /* Scrolls sideways when the columns do not fit; otherwise the page scrolls and the names stay below the top bar. */
+    .bq-day-grid-frame {
+        @apply overflow-x-auto @4xl/page:overflow-visible;
+    }
+    .bq-day-grid-head {
+        @apply sticky top-0 border-b border-bq-border-strong bg-bq-surface @4xl/page:top-bq-topbar;
+        border-left-color: var(--color-bq-border);
+    }
     .bq-day-grid-track {
         height: calc(var(--bq-calendar-minutes) * var(--bq-calendar-minute));
-        margin-block: 10px;
+        margin-block: 14px;
+    }
+    /* A line at every hour, a lighter one at every half hour. */
+    .bq-day-grid-lines {
+        background-image: linear-gradient(var(--color-bq-border) 1px, transparent 1px), linear-gradient(var(--color-bq-surface-2) 1px, transparent 1px);
+        background-size: 100% calc(60 * var(--bq-calendar-minute));
+        background-position: 0 0, 0 calc(30 * var(--bq-calendar-minute));
     }
     .bq-day-grid-slot {
         position: absolute;
@@ -608,7 +669,7 @@
         left: calc(var(--bq-slot-lane) * 100% / var(--bq-slot-lanes));
         height: max(30px, calc(var(--bq-slot-length) * var(--bq-calendar-minute)));
         width: calc(100% / var(--bq-slot-lanes));
-        padding: 2px 4px;
+        padding: 2px 5px;
     }
     .bq-day-grid-slot:focus-within {
         z-index: 11;
@@ -645,7 +706,7 @@
         @apply place-content-center place-items-center border border-bq-border-strong bg-bq-surface text-center text-bq-primary hover:border-bq-primary hover:bg-bq-primary-light;
     }
     .bq-block-past {
-        @apply cursor-default border border-bq-border bg-transparent text-bq-text-muted hover:bg-transparent;
+        @apply cursor-default border border-bq-border bg-bq-background text-bq-text-muted hover:bg-bq-background;
     }
     .bq-block-closed {
         @apply text-bq-text-muted;

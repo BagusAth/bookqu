@@ -48,6 +48,12 @@
 @if (count($shell['phoneMore']) > 0)
     <x-ui.sheet id="owner-more-sheet" :title="$shell['business']" :description="$shell['user']['role']" class="md:hidden">
         <div class="grid gap-5">
+            @if ($shell['storefrontUrl'])
+                <div class="flex items-center gap-3 rounded-bq-control border border-bq-border p-3">
+                    <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="min-w-0 flex-1"><b class="block text-bq-ink">Link booking</b><span class="block truncate text-bq-small text-bq-text-muted" title="{{ $shell['storefrontUrl'] }}">{{ preg_replace('#^https?://#', '', $shell['storefrontUrl']) }}</span></a>
+                    <x-ui.button variant="primary" icon="whatsapp" :href="'https://wa.me/?text='.rawurlencode('Booking '.$shell['business'].' secara online: '.$shell['storefrontUrl'])" target="_blank" rel="noopener">Bagikan</x-ui.button>
+                </div>
+            @endif
             @foreach (collect($shell['phoneMore'])->groupBy(fn (array $item): string => $item['group'] ?? 'Harian') as $group => $items)
                 <section aria-label="{{ $group }}">
                     <h3 class="mb-2 text-bq-small font-bold text-bq-text-muted">{{ $group }}</h3>
@@ -71,9 +77,6 @@
                     </ul>
                 </section>
             @endforeach
-            @if ($shell['storefrontUrl'])
-                <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="bq-btn bq-btn-secondary w-full"><x-owner.icon name="external" class="size-5" />Buka halaman booking</a>
-            @endif
         </div>
     </x-ui.sheet>
 @endif

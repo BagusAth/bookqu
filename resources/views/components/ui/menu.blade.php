@@ -1,7 +1,7 @@
-@props(['id', 'label' => 'Lainnya', 'icon' => 'more'])
+@props(['id', 'label' => 'Lainnya', 'icon' => 'more', 'framed' => false])
 
 <div x-data="ownerMenu" x-on:click.outside="close()" {{ $attributes->class('relative inline-flex') }}>
-    <x-ui.button icon-only variant="ghost" :icon="$icon" x-ref="trigger" :aria-label="$label" :title="$label"
+    <x-ui.button icon-only :variant="$framed ? 'secondary' : 'ghost'" :icon="$icon" x-ref="trigger" :aria-label="$label" :title="$label"
         aria-haspopup="menu" :aria-controls="$id" x-bind:aria-expanded="open"
         x-on:click="open ? close() : show()" x-on:keydown.down.prevent="show()" x-on:keydown.up.prevent="show(true)" />
     <div id="{{ $id }}" x-ref="items" x-show="open" x-cloak role="menu" aria-label="{{ $label }}"

@@ -9,7 +9,7 @@
 
 @php
     $activeCalendarFilters = count(array_diff_key($filters, ['kolom' => true]));
-    $viewOptions = collect($views)->mapWithKeys(fn ($label, $key) => [$key => ['label' => $label, 'href' => route('owner.calendar', ['view' => $key, 'date' => $date->toDateString()] + $filters)]])->all();
+    $viewOptions = collect($views)->mapWithKeys(fn ($label, $key) => [$key => ['label' => $label, 'key' => ['day' => 'h', 'week' => 'm', 'month' => 'b'][$key], 'href' => route('owner.calendar', ['view' => $key, 'date' => $date->toDateString()] + $filters)]])->all();
     // One fill per state, the same in the grid, the week and on a phone.
     $blockTone = fn (array $booking, bool $running = false): string => match (true) {
         $booking['status'] === 'pending' => 'bq-block-pending',
@@ -25,7 +25,7 @@
     <x-owner.page-header lift title="Kalender" :purpose="$summary">
         <x-slot:action>
             <x-ui.segmented class="max-md:hidden" label="Tampilan" :selected="$view" :options="$viewOptions" />
-            <x-ui.button icon="filter" class="max-md:hidden" x-on:click="$dispatch('open-dialog', { id: 'calendar-filter', trigger: $el })">Filter{{ $activeCalendarFilters ? ' ('.$activeCalendarFilters.')' : '' }}</x-ui.button>
+            <x-ui.button icon="filter" class="max-md:hidden" data-shortcut="f" title="Filter (F)" x-on:click="$dispatch('open-dialog', { id: 'calendar-filter', trigger: $el })">Filter{{ $activeCalendarFilters ? ' ('.$activeCalendarFilters.')' : '' }}</x-ui.button>
         </x-slot:action>
     </x-owner.page-header>
     <div class="flex items-center justify-between gap-2 md:hidden">
@@ -39,14 +39,8 @@
     </x-owner.inline-form>
 
     <div data-calendar-results class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <div class="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Tanggal">
-            <x-ui.date-nav :label="$dateLabel"
-                :previous="route('owner.calendar', ['view' => $view, 'date' => $previous->toDateString()] + $filters)"
-                :today="route('owner.calendar', ['view' => $view, 'date' => $today] + $filters)"
-                :next="route('owner.calendar', ['view' => $view, 'date' => $next->toDateString()] + $filters)" />
-            @if ($scheduleUrl)
-                <a href="{{ $scheduleUrl }}" class="bq-link ml-auto inline-flex min-h-11 items-center gap-2 max-md:hidden"><x-owner.icon name="clock" class="size-4.5" />Atur jam buka</a>
-            @endif
+        <div @class(['flex flex-wrap items-center gap-2', 'md:hidden' => $view === 'day' && $hasEntries]) role="toolbar" aria-label="Tanggal">
+            @include('owner.partials.calendar.date-nav')
         </div>
         @if ($errors->any())
             <p data-calendar-error class="rounded-bq-control bg-bq-danger-bg px-4 py-3 text-bq-danger" role="alert">{{ $errors->first() }}</p>
@@ -63,7 +57,7 @@
                         @if ($day['closed'])
                             <span class="max-w-full truncate">Tutup</span>
                         @else
-                            <x-ui.fill-line :value="$day['occupancy']" :on-dark="$isShown" :now="$isShown && $dayKey === $today" class="my-1 max-w-14" />
+                            <x-ui.fill-line :value="$day['occupancy']" soft :on-dark="$isShown" :now="$isShown && $dayKey === $today" class="my-1 max-w-14" />
                             <span class="bq-num max-md:hidden">{{ $day['total'] ? $day['occupancy'].'%' : 'Belum ada jam' }}</span>
                         @endif
                     </a>

@@ -2,13 +2,28 @@
 
 @section('title', 'Booking')
 
+@php
+    $purpose = match (true) {
+        $tab === 'action' && $tabCounts['action'] > 0 => 'Urus '.$tabCounts['action'].' ini, sisanya berjalan sendiri.',
+        $tab === 'pending' && $tabCounts['pending'] > 0 => $tabCounts['pending'].' booking menunggu pembayaran.',
+        $tab === 'completed' && $tabCounts['completed'] > 0 => $tabCounts['completed'].' booking sudah selesai.',
+        $tab === 'cancelled' && $tabCounts['cancelled'] > 0 => $tabCounts['cancelled'].' booking dibatalkan.',
+        $tab === 'all' && $tabCounts['all'] > 0 => $tabCounts['all'].' booking sejak Anda memakai BookQu.',
+        default => $tabCounts['upcoming'].' akan datang, '.($tabCounts['action'] ? $tabCounts['action'].' perlu Anda urus.' : 'tidak ada yang perlu diurus.'),
+    };
+@endphp
+
 @section('content')
-<div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4" x-data="ownerDockList" data-refresh-after-move
+<div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4" @if ($tab === 'upcoming') x-data="ownerDockList" @else x-data @endif data-refresh-after-move
     @if ($initialPanelUrl)
         x-init="$nextTick(() => $dispatch('open-booking-panel', { url: @js($initialPanelUrl) }))"
     @endif
 >
-    <x-owner.page-header lift title="Booking" :purpose="$tabCounts['upcoming'].' akan datang, '.($tabCounts['action'] ? $tabCounts['action'].' perlu Anda urus.' : 'tidak ada yang perlu diurus.')" />
+    <x-owner.page-header lift title="Booking" :purpose="$purpose">
+        @if ($exportUrl)
+            <x-slot:action><a class="bq-btn bq-btn-secondary max-md:hidden" href="{{ $exportUrl }}"><x-owner.icon name="download" class="size-4.5" />Ekspor CSV</a></x-slot:action>
+        @endif
+    </x-owner.page-header>
     <x-owner.tabs :tabs="$tabs" :active="$tab" :counts="$tabCounts" label="Bagian halaman Booking" />
 
     @if ($cancellationRequests?->isNotEmpty())
@@ -58,9 +73,6 @@
                 <x-owner.icon name="filter" class="h-4 w-4" />Filter{{ $activeFilters ? ' ('.$activeFilters.')' : '' }}
             </button>
             <noscript><button class="bq-btn bq-btn-secondary bq-btn-sm">Cari</button></noscript>
-            @if ($exportUrl)
-                <a class="bq-btn bq-btn-secondary bq-btn-sm ml-auto max-md:hidden" href="{{ $exportUrl }}"><x-owner.icon name="download" class="h-4 w-4" />Ekspor CSV</a>
-            @endif
         </form>
         @if ($daftarbooking->isEmpty())
             @if ($storefrontUrl)
@@ -80,6 +92,26 @@
                 $bulk = $actionTab && $canComplete && $endedCount > 0;
             @endphp
             <div x-data="{ picked: 0 }" x-on:change="picked = $el.querySelectorAll('input[form=bulk-complete]:checked').length" class="grid grid-cols-[minmax(0,1fr)] gap-3">
+            {{-- What a customer asked for comes before the sessions to close --}}
+            @foreach ($daftarbooking->getCollection()->filter(fn ($booking) => $refunds->has($booking->id)) as $booking)
+                <article class="bq-panel grid gap-4 p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <x-ui.service-image :src="$rows[$booking->id]['picture']" class="size-13 rounded-bq-control" />
+                        <div class="min-w-0 flex-1 basis-48">
+                            <h2 class="font-bold break-words text-bq-ink">{{ $booking->namapelanggan }} minta refund {{ $refunds[$booking->id]['amount'] }}</h2>
+                            <p class="text-bq-small text-bq-text-muted">{{ $booking->layanan?->namalayanan ?? 'Layanan dihapus' }}, {{ $booking->tanggalbooking?->locale('id')->translatedFormat('l j F') }} {{ str_replace(':', '.', $rows[$booking->id]['time']) }}</p>
+                        </div>
+                        <span class="bq-badge bg-bq-accent text-bq-ink">Menunggu keputusan Anda</span>
+                    </div>
+                    @if ($refunds[$booking->id]['reason'] !== '')
+                        <blockquote class="rounded-bq-control bg-bq-background px-4 py-3 text-bq-form break-words text-bq-ink">{{ $refunds[$booking->id]['reason'] }}</blockquote>
+                    @endif
+                    <div class="flex flex-wrap gap-2">
+                        <x-ui.button variant="primary" :data-booking-panel-url="route('owner.bookings.panel', $booking)"
+                            x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">Putuskan refund</x-ui.button>
+                    </div>
+                </article>
+            @endforeach
             @if ($bulk)
                 <form id="bulk-complete" method="POST" action="{{ route('owner.bookings.complete-many') }}" class="hidden">@csrf</form>
                 <form id="bulk-complete-all" method="POST" action="{{ route('owner.bookings.complete-many') }}" class="hidden">@csrf<input type="hidden" name="all_ended" value="1"></form>
@@ -97,11 +129,16 @@
                     </span>
                 </div>
             @endif
-            @foreach ($daftarbooking->getCollection()->groupBy(fn ($booking) => $actionTab ? 'all' : $booking->tanggalbooking?->toDateString()) as $bookingsOnDate)
+            @php $listed = $daftarbooking->getCollection()->reject(fn ($booking) => $refunds->has($booking->id) && ! $cancellationsByBooking->has($booking->id)); @endphp
+            <div class="bq-booking-table">
+            @if ($listed->isNotEmpty() && ! $actionTab)
+                <div aria-hidden="true" class="bq-booking-head"><span>Waktu</span><span>Pelanggan</span><span class="col-span-2">Layanan</span><span>{{ $canViewRevenue ? 'Jumlah' : 'Status' }}</span></div>
+            @endif
+            @foreach ($listed->groupBy(fn ($booking) => $actionTab ? 'all' : $booking->tanggalbooking?->toDateString()) as $bookingsOnDate)
                 <section class="bq-entries">
                     @unless ($actionTab)
                         @php $groupDate = $bookingsOnDate->first()->tanggalbooking; @endphp
-                        <h2 class="bq-entries-title">{{ $groupDate?->isToday() ? 'Hari ini, ' : ($groupDate?->isTomorrow() ? 'Besok, ' : '') }}{{ $groupDate?->locale('id')->translatedFormat('l j M') }} <span class="font-normal text-bq-text-muted">{{ $bookingsOnDate->count() }} booking</span></h2>
+                        <h2 class="bq-entries-title md:sr-only">{{ $groupDate?->isToday() ? 'Hari ini, ' : ($groupDate?->isTomorrow() ? 'Besok, ' : '') }}{{ $groupDate?->locale('id')->translatedFormat('l j M') }} <span class="font-normal text-bq-text-muted">{{ $bookingsOnDate->count() }} booking</span></h2>
                     @endunless
                     <ul>
                     @foreach ($bookingsOnDate as $booking)
@@ -113,10 +150,10 @@
                             $people = $row['participants'] > 1 ? $row['participants'].' orang' : null;
                         @endphp
                         <x-owner.booking-row :$panel :time="$row['time']" :picture="$row['picture']" :customer="$booking->namapelanggan"
-                            :date="$actionTab ? $booking->tanggalbooking?->locale('id')->translatedFormat('j M') : null"
-                            :service="$booking->layanan?->namalayanan ?? 'Layanan dihapus'" :detail="implode(', ', array_filter([$people, $row['staff'], $row['units']]))"
-                            :status="$actionTab ? ($row['reasons'][0] ?? $statusLabel) : $statusLabel" :tone="$actionTab ? 'warning' : ($statusTone === 'info' ? 'brand' : $statusTone)"
-                            :note="$actionTab ? null : $row['waiting']" :amount="$canViewRevenue && ! $actionTab ? $row['amount'] : null" :muted="$booking->status === 'cancelled'">
+                            :date="$booking->tanggalbooking?->isToday() ? 'Hari ini' : ($booking->tanggalbooking?->isTomorrow() ? 'Besok' : $booking->tanggalbooking?->locale('id')->translatedFormat($booking->tanggalbooking->isCurrentYear() ? 'D j M' : 'j M Y'))" :always="$actionTab" :people="$people"
+                            :service="$booking->layanan?->namalayanan ?? 'Layanan dihapus'" :detail="implode(', ', array_filter([$row['staff'], $row['units']]))"
+                            :status="$actionTab ? ($row['task'] === 'complete' ? 'Belum ditutup' : $row['reasons'][0] ?? $statusLabel) : $statusLabel" :tone="$actionTab ? 'warning' : ($statusTone === 'info' ? 'brand' : $statusTone)"
+                            :note="$actionTab || $row['hold'] ? null : $row['waiting']" :reason="$row['cancelled']" :amount="$canViewRevenue && ! $actionTab ? $row['amount'] : null" :muted="$booking->status === 'cancelled'">
                             @if ($bulk)
                                 <x-slot:selection>
                                     @if ($row['task'] === 'complete')
@@ -124,7 +161,15 @@
                                     @endif
                                 </x-slot:selection>
                             @endif
-                            @if ($actionTab && ($row['task'] !== null || $item))
+                            @if ($row['hold'])
+                                <x-slot:action>
+                                    <div class="min-w-0 flex-1 basis-56" x-data="ownerCountdown(@js($row['hold']['from']), @js($row['hold']['until']))">
+                                        <p class="flex items-baseline justify-between gap-3 text-bq-small text-bq-text-muted"><span>Sisa waktu bayar, sampai {{ $row['hold']['time'] }}</span><b class="bq-num font-bq-display text-bq-section text-bq-ink" x-text="left">{{ $row['hold']['time'] }}</b></p>
+                                        <span aria-hidden="true" class="mt-1 block h-1.5 overflow-hidden rounded-full bg-bq-accent-bg"><span class="block h-full rounded-full bg-bq-accent" x-bind:style="'width:' + share + '%'"></span></span>
+                                    </div>
+                                    @if ($row['reminder'])<x-ui.button size="sm" icon="whatsapp" :href="$row['reminder']" target="_blank" rel="noopener" title="Membuka WhatsApp Anda dengan pesan yang sudah siap">Ingatkan</x-ui.button>@endif
+                                </x-slot:action>
+                            @elseif ($actionTab && ($row['task'] !== null || $item))
                                 <x-slot:action>
                                     @if ($row['task'] === 'complete')
                                         <form id="complete-booking-{{ $booking->id }}" method="POST" action="{{ route('owner.bookings.status', $booking) }}">
@@ -154,6 +199,10 @@
                 </section>
             @endforeach
             </div>
+            </div>
+            @if ($tab === 'pending')
+                <p class="flex items-start gap-2.5 rounded-bq-control bg-bq-surface-2 px-4 py-3 text-bq-text-muted"><x-owner.icon name="info" class="mt-0.5 size-4.5 shrink-0" />Pelanggan yang membayar tunai di tempat bisa Anda tandai lunas dari detail booking.</p>
+            @endif
             <x-ui.pager :paginator="$daftarbooking" noun="booking" />
         @endif
     </section>

@@ -38,8 +38,10 @@ final class GetBerandaActions
         $items = [];
 
         if (TenantPermission::allowsRole($role, 'refunds.decide')) {
-            $items[] = ['key' => 'refunds', 'label' => 'Permintaan refund menunggu keputusan', 'url' => route('owner.bookings', ['tab' => 'action']),
-                'count' => RefundRequest::where('idtenant', $tenant->id)->where('status', 'open')->count()];
+            $open = RefundRequest::where('idtenant', $tenant->id)->where('status', 'open');
+            $count = (clone $open)->count();
+            $items[] = ($count === 1 ? $this->singleRefund($open->with('booking.layanan')->first()) : []) + ['key' => 'refunds', 'label' => 'Permintaan refund menunggu keputusan', 'url' => route('owner.bookings', ['tab' => 'action']),
+                'count' => $count];
         }
 
         if (TenantPermission::allowsRole($role, 'bookings.cancel')) {
@@ -70,6 +72,17 @@ final class GetBerandaActions
             fn (array $item): array => $item + self::wording($item['key'], $item['count']),
             array_filter($items, fn (array $item): bool => $item['count'] > 0),
         ));
+    }
+
+    /** @return array<string, string> */
+    private function singleRefund(?RefundRequest $request): array
+    {
+        $booking = $request?->booking;
+
+        return $booking === null ? [] : [
+            'title' => $booking->namapelanggan.' minta refund',
+            'detail' => ($booking->layanan->namalayanan ?? 'Layanan dihapus').', '.Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('l j M').'.',
+        ];
     }
 
     /** @return array{title: string, detail: string, verb: string, icon: string} */

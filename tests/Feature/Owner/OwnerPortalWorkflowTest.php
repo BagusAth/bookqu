@@ -74,7 +74,7 @@ class OwnerPortalWorkflowTest extends TestCase
 
         $this->actingAs($tenant->user)->get(route('owner.bookings', ['tab' => 'action', 'katakunci' => 'panel@example.test']))
             ->assertOk()->assertViewHas('tabCounts', fn (array $counts): bool => $counts['action'] === 1)
-            ->assertSeeText('Permintaan refund menunggu keputusan')->assertSeeText('Putuskan refund');
+            ->assertSeeText('minta refund')->assertSeeText('Putuskan refund');
         $this->get(route('owner.bookings', ['tab' => 'all', 'katakunci' => 'panel@example.test']))
             ->assertOk()->assertSeeText('Rp75.001')->assertDontSeeText('999.000');
         $panel = route('owner.bookings.panel', $booking->id);

@@ -18,6 +18,12 @@
                     <input type="hidden" name="_form" :value="action.form_key">
                     <label class="bq-label" x-bind:for="'booking-panel-reason-' + action.index" x-text="action.reason.label"></label>
                     <textarea x-bind:id="'booking-panel-reason-' + action.index" x-bind:name="action.reason.name" :value="action.form_key === @js($bookingForm) ? @js(old('reason')) : ''" :disabled="!showReason" required maxlength="500" rows="2" class="bq-input w-full"></textarea>
+                    <div class="flex flex-wrap gap-1.5" role="group" aria-label="Mulai dari kalimat ini">
+                        <template x-for="start in (action.reason.starts || [])" x-bind:key="start">
+                            <button type="button" class="bq-chip min-h-9 border border-bq-border-strong px-3 text-bq-small whitespace-normal" x-text="start"
+                                x-on:click="const field = $root.querySelector('textarea'); field.value = start; field.focus()"></button>
+                        </template>
+                    </div>
                     @if ($reopen)
                         <x-owner.field-error name="reason" x-cloak x-show="action.form_key === {{ \Illuminate\Support\Js::from($bookingForm) }}" />
                         <x-owner.field-error name="error" x-cloak x-show="action.form_key === {{ \Illuminate\Support\Js::from($bookingForm) }}" />

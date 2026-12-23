@@ -27,20 +27,29 @@
                 </div>
             @endif
         </div>
-        <fieldset>
-            <legend class="bq-label mb-1.5">Status</legend>
-            <div class="flex flex-wrap gap-2">
-                @foreach (['' => 'Semua', 'available' => 'Kosong'] + $statuses as $value => $statusLabel)
-                    <label class="cursor-pointer">
-                        <input type="radio" name="status" value="{{ $value }}" @checked(($filters['status'] ?? '') === (string) $value) class="peer sr-only">
-                        <span class="bq-chip border border-bq-border-strong peer-checked:border-bq-primary peer-checked:bg-bq-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary">{{ $statusLabel }}</span>
-                    </label>
-                @endforeach
-            </div>
-        </fieldset>
+        <div class="grid content-start gap-4">
+            @foreach ([
+                ['status', 'Status slot', ['' => 'Semua'] + $slotStatuses],
+                ['status', 'Status booking', array_diff_key($statuses, $slotStatuses)],
+                ['staff_id', 'Staf', $staff->isEmpty() ? [] : ['' => 'Semua'] + $staff->pluck('name', 'id')->all()],
+            ] as [$field, $legend, $choices])
+                @continue($choices === [])
+                <fieldset>
+                    <legend class="bq-label mb-1.5">{{ $legend }}</legend>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($choices as $value => $choiceLabel)
+                            <label class="cursor-pointer">
+                                <input type="radio" name="{{ $field }}" value="{{ $value }}" @checked((string) ($filters[$field] ?? '') === (string) $value) class="peer sr-only">
+                                <span class="bq-chip border border-bq-border-strong peer-checked:border-bq-primary peer-checked:bg-bq-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary">{{ $choiceLabel }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            @endforeach
+        </div>
     </div>
     @if ($scheduleUrl)
-        <p class="md:hidden"><a class="bq-link inline-flex min-h-11 items-center gap-2" href="{{ $scheduleUrl }}"><x-owner.icon name="clock" class="size-4.5" />Atur jam buka</a></p>
+        <p><a class="bq-link inline-flex min-h-11 items-center gap-2" href="{{ $scheduleUrl }}"><x-owner.icon name="clock" class="size-4.5" />Atur jam buka</a></p>
     @endif
     <div class="flex justify-end gap-2">
         <a class="bq-btn bq-btn-secondary" href="{{ route('owner.calendar', ['view' => $view, 'date' => $date->toDateString()] + ($unitMode ? ['kolom' => 'unit'] : [])) }}">Hapus filter</a>

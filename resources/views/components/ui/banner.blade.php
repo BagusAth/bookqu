@@ -13,7 +13,7 @@
     'flex flex-wrap items-center gap-x-3 gap-y-3 rounded-bq-panel px-4 py-3.5 text-bq-body text-bq-text sm:px-5',
     $color,
 ]) }}>
-    <x-owner.icon :name="$icon ?? $fallbackIcon" class="size-5 shrink-0 {{ $iconColor }}" />
+    <span class="grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-surface {{ $iconColor }}"><x-owner.icon :name="$icon ?? $fallbackIcon" class="size-5" /></span>
     <div class="min-w-0 flex-1 basis-40 break-words">
         <p class="font-bold">{{ $title }}</p>
         @if ($description)
@@ -22,6 +22,6 @@
         {{ $slot }}
     </div>
     @isset($action)
-        <div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-8 sm:ml-auto">{{ $action }}</div>
+        <div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-13 sm:ml-auto">{{ $action }}</div>
     @endisset
 </div>

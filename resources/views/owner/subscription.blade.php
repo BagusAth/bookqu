@@ -94,7 +94,7 @@
                     <p class="bq-num mt-2 text-4xl font-bold text-bq-ink">{{ $paket['planId'] === null || $paket['price'] <= 0 ? 'Gratis' : \App\Support\Rupiah::format($paket['price']) }}@if ($paket['planId'] !== null && $paket['price'] > 0)<span class="font-sans text-bq-body font-normal text-bq-text-muted"> per bulan</span>@endif</p>
                     @if ($paket['price'] < $paket['listPrice'])<p class="text-bq-text-muted">Harga khusus pelanggan lama selama 12 bulan, lalu {{ \App\Support\Rupiah::format($paket['listPrice']) }}.</p>@endif
                     <p class="mt-4 text-bq-text-muted">{{ $loop->first ? 'Termasuk:' : 'Semua di '.$comparison[$loop->index - 1]['label'].', ditambah:' }}</p>
-                    <x-plan-features :plan-key="$paket['key']" class="mt-2 mb-5 flex-1 text-bq-text" />
+                    <x-plan-features :plan-key="$paket['key']" :short="4" class="mt-2 mb-5 flex-1 text-bq-text" />
                     @if ($paket['changes'] !== [])
                         <x-ui.button x-data x-on:click="$dispatch('open-dialog', { id: 'pindah-{{ $paket['key'] }}', trigger: $el })">Lihat yang berubah</x-ui.button>
                     @elseif ($paket['action'] !== null)

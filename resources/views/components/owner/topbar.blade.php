@@ -92,7 +92,7 @@
 
     <div class="ml-auto flex shrink-0 items-center gap-1">
         @if ($shell['canWalkIn'])
-            <a href="{{ route('owner.bookings.create') }}" id="owner-new-booking" class="bq-btn bq-btn-primary hidden md:inline-flex" aria-label="Catat booking" title="Catat booking">
+            <a href="{{ route('owner.bookings.create') }}" id="owner-new-booking" data-shortcut="c" class="bq-btn bq-btn-primary hidden md:inline-flex" aria-label="Catat booking" title="Catat booking (C)">
                 <x-owner.icon name="plus" class="size-4.5" />
                 <span class="md:max-lg:hidden">Catat booking</span>
             </a>
@@ -168,6 +168,7 @@
                     @if ($shell['storefrontUrl'])
                         <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="flex min-h-11 items-center gap-3 rounded-bq-control px-3 text-bq-ink hover:bg-bq-background"><x-owner.icon name="external" class="size-5" />Buka halaman booking<span class="sr-only"> (tab baru)</span></a>
                     @endif
+                    <button type="button" x-on:click="open = false; $dispatch('open-dialog', { id: 'owner-shortcuts', trigger: $el })" class="flex min-h-11 cursor-pointer items-center gap-3 rounded-bq-control px-3 text-left text-bq-ink hover:bg-bq-background max-md:hidden"><x-owner.icon name="keyboard" class="size-5" />Pintasan keyboard</button>
                     <form method="POST" action="{{ route('logout') }}" class="mt-1 border-t border-bq-border pt-1">
                         @csrf
                         <button type="submit" class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-bq-control px-3 text-left font-semibold text-bq-danger hover:bg-bq-danger-bg"><x-owner.icon name="logout" class="size-5" />Keluar</button>

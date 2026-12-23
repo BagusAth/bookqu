@@ -8,7 +8,7 @@
     ];
 @endphp
 
-<ol class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:grid-cols-2 @5xl/page:grid-cols-4">
+<ol class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:grid-cols-2 @4xl/page:grid-cols-4">
     @foreach ($steps as [$icon, $heading, $text, $time])
         <li @class(['flex gap-4 rounded-bq-panel p-5 @2xl/page:flex-col', 'bg-bq-primary-light' => $loop->index === 1, 'bg-bq-surface shadow-bq-card' => $loop->index !== 1])>
             <span @class(['grid size-11 shrink-0 place-items-center rounded-bq-control text-bq-primary', 'bg-bq-surface' => $loop->index === 1, 'bg-bq-primary-light' => $loop->index !== 1])><x-owner.icon :name="$icon" /></span>
