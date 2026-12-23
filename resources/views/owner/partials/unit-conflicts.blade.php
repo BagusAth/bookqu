@@ -24,7 +24,7 @@
             @if ($upcoming ?? false)
                 <div class="flex flex-wrap gap-2">
                     @foreach ($details as $booking)
-                        <x-ui.button size="sm" x-data x-on:click="$dispatch('open-booking-panel', { url: {{ \Illuminate\Support\Js::from($booking['url']) }}, trigger: $el })">Buka booking {{ \Illuminate\Support\Str::before($booking['customer'], ' ') }}</x-ui.button>
+                        <x-ui.button size="sm" :variant="$loop->first ? 'primary' : 'secondary'" x-data x-on:click="$dispatch('open-owner-reschedule', { panel: {{ \Illuminate\Support\Js::from($booking['url']) }}, trigger: $el })">Pindahkan {{ \Illuminate\Support\Str::before($booking['customer'], ' ') }}</x-ui.button>
                     @endforeach
                 </div>
             @endif

@@ -48,9 +48,9 @@
                     <div class="grid gap-3.5 p-4 sm:p-5">
                         <div class="flex min-w-0 items-center gap-3">
                             @if ($member['image_url'])
-                                <img src="{{ $member['image_url'] }}" alt="" loading="lazy" class="size-13 shrink-0 rounded-bq-control object-cover">
+                                <img src="{{ $member['image_url'] }}" alt="" loading="lazy" class="size-15 shrink-0 rounded-bq-control object-cover">
                             @else
-                                <x-ui.avatar :name="$member['name']" class="size-13" />
+                                <x-ui.avatar :name="$member['name']" @class(['size-15 text-bq-section', 'bg-bq-accent-bg! text-bq-warning-copy!' => $loop->even]) />
                             @endif
                             <div class="min-w-0 flex-1">
                                 <h2 class="truncate text-bq-section" title="{{ $member['name'] }}">{{ $member['name'] }}</h2>
@@ -58,7 +58,7 @@
                             </div>
                             <x-ui.button :aria-label="'Ubah '.$member['name']" x-on:click="$dispatch('open-dialog', { id: 'staff-edit-{{ $member['id'] }}', trigger: $el })">Ubah</x-ui.button>
                             @unless ($loop->first)
-                                <x-ui.menu :id="'staff-actions-'.$member['id']" :label="'Tindakan '.$member['name']">
+                                <x-ui.menu framed :id="'staff-actions-'.$member['id']" :label="'Tindakan '.$member['name']">
                                     <form method="POST" action="{{ route('owner.services.staff.first', $member['id']) }}" class="grid">
                                         @csrf
                                         @method('PATCH')
@@ -73,15 +73,25 @@
                                 <li @class(['rounded-lg py-1.5 text-center text-bq-small font-semibold', 'bg-bq-primary-light text-bq-primary' => $works, 'bg-bq-background text-bq-text-muted line-through' => ! $works])>{{ mb_substr($label, 0, 3) }}</li>
                             @endforeach
                         </ul>
-                        <p class="flex flex-wrap justify-between gap-x-3 text-bq-small text-bq-text-muted">
-                            <span>@if ($member['coming'] > 0)<b class="tabular-nums text-bq-ink">{{ $member['coming'] }} booking</b> 7 hari ke depan @else Belum ada booking 7 hari ke depan @endif</span>
-                            @if ($state)<x-ui.status-dot :tone="$member['is_active'] ? 'warning' : 'neutral'">{{ $state }}</x-ui.status-dot>@endif
-                        </p>
+                        @if ($state === null && $member['load'] !== null)
+                            <div class="grid gap-1.5 text-bq-small">
+                                <p class="flex justify-between gap-3"><span class="text-bq-text-muted">Jam kerja terisi 7 hari ke depan</span><b class="tabular-nums text-bq-ink" title="{{ $member['coming'] }} booking">{{ $member['load'] }}%</b></p>
+                                <x-ui.fill-line :value="$member['load']" :label="'Jam kerja '.$member['name'].' terisi '.$member['load'].' persen, '.$member['coming'].' booking'" />
+                            </div>
+                        @else
+                            <p class="flex flex-wrap justify-between gap-x-3 text-bq-small text-bq-text-muted">
+                                <span>{{ $member['coming'] > 0 ? $member['coming'].' booking 7 hari ke depan' : 'Belum ada booking 7 hari ke depan' }}</span>
+                                @if ($state)<x-ui.status-dot :tone="$member['is_active'] ? 'warning' : 'neutral'">{{ $state }}</x-ui.status-dot>@endif
+                            </p>
+                        @endif
                     </div>
                     @include('owner.partials.staff-form', ['member' => $member])
                 </li>
             @endforeach
         </ul>
+        @if ($closed)
+            <p class="flex items-start gap-2.5 rounded-bq-panel bg-bq-primary-light px-4 py-3.5 sm:px-5"><x-owner.icon name="info" class="mt-0.5 size-4.5 shrink-0 text-bq-primary" />Semua libur {{ $closed }}, mengikuti tanggal tutup bisnis.</p>
+        @endif
         <p class="text-bq-text-muted">Pelanggan melihat staf sesuai urutan ini. Satu staf melayani satu booking dalam satu waktu, di semua layanan.{{ $usage['active'] > $usage['max'] ? ' Staf teratas yang dipakai bila melebihi batas paket.' : '' }}</p>
     @endif
 </div>

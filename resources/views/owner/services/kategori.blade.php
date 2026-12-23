@@ -119,7 +119,7 @@
                     </span>
                     <a class="bq-link inline-flex min-h-11 w-24 items-center justify-end max-sm:hidden" href="{{ route('owner.services', ['tab' => 'layanan', 'category' => $row['id']]) }}">{{ $row['serviceCount'] }} layanan</a>
                     <span class="w-32 max-sm:hidden"><x-ui.status-dot :tone="$row['isActive'] ? 'success' : 'neutral'">{{ $row['isActive'] ? 'Tampil' : 'Disembunyikan' }}</x-ui.status-dot></span>
-                    <x-ui.menu :id="'category-actions-'.$row['id']" :label="'Tindakan '.$row['name']">
+                    <x-ui.menu framed :id="'category-actions-'.$row['id']" :label="'Tindakan '.$row['name']">
                         <button role="menuitem" tabindex="-1" type="button" x-on:click="openCategory(@js([
                             'id' => $row['id'], 'name' => $row['name'], 'description' => $row['description'], 'color' => $row['color'],
                             'sort_order' => $row['sortOrder'], 'is_active' => $row['isActive'], 'imageUrl' => $row['imageUrl'],

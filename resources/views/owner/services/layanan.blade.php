@@ -76,7 +76,7 @@
                         @endif
                     </div>
                     <div role="cell" class="bq-table-action">
-                        <x-ui.menu :id="'service-actions-'.$card['id']" :label="'Tindakan '.$card['name']">
+                        <x-ui.menu framed :id="'service-actions-'.$card['id']" :label="'Tindakan '.$card['name']">
                             @include('owner.services.service-actions', ['withToggle' => true])
                         </x-ui.menu>
                     </div>
@@ -86,12 +86,12 @@
     @else
         <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(17.5rem,100%),1fr))] gap-4" aria-label="Daftar layanan">
             @foreach ($serviceCards as $card)
-                <li class="flex min-w-0 flex-col rounded-bq-panel bg-bq-surface shadow-bq-card">
-                    <div class="relative h-36 overflow-clip rounded-t-bq-panel">
+                <li class="flex min-w-0 flex-col rounded-bq-panel bg-bq-surface shadow-bq-card max-sm:flex-row max-sm:gap-3 max-sm:p-3">
+                    <div class="relative h-36 overflow-clip rounded-t-bq-panel max-sm:size-20 max-sm:shrink-0 max-sm:rounded-bq-control">
                         <img src="{{ $card['picture'] }}" alt="" loading="lazy" @class(['size-full bg-bq-primary-light object-cover', 'opacity-50 grayscale' => ! $card['isActive']])>
-                        @if ($card['isPopular'])<span class="bq-picture-badge">Favorit</span>@endif
+                        @if ($card['isPopular'])<span class="bq-picture-badge max-sm:hidden">Favorit</span>@endif
                     </div>
-                    <div class="flex flex-1 flex-col p-4 pt-3 sm:px-4.5">
+                    <div class="flex min-w-0 flex-1 flex-col sm:p-4 sm:px-4.5 sm:pt-3">
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="line-clamp-2 min-w-0 text-bq-section break-words" title="{{ $card['name'] }}">{{ $card['name'] }}</h2>
                             @include('owner.services.toggle')
@@ -103,10 +103,10 @@
                             <p class="mt-3 text-bq-small text-bq-text-muted">Tidak tampil di halaman booking. {{ $card['futureBookingCount'] > 0 ? $card['futureBookingCount'].' booking mendatang tetap berlaku.' : '' }}</p>
                         @else
                             @if ($card['fill'] !== null)
-                                <p class="mt-3 mb-1.5 flex justify-between gap-3 text-bq-small text-bq-text-muted">Terisi 7 hari ke depan <strong class="tabular-nums text-bq-ink">{{ $card['fill'] }}%</strong></p>
+                                <p class="mt-3 mb-1.5 flex justify-between gap-3 text-bq-small text-bq-text-muted max-sm:mt-1.5">Terisi 7 hari ke depan <strong class="tabular-nums text-bq-ink">{{ $card['fill'] }}%</strong></p>
                                 <x-ui.fill-line :value="$card['fill']" :label="$card['fill'].' persen slot terisi 7 hari ke depan'" />
                             @endif
-                            <p @class(['mt-3 text-bq-small', 'text-bq-warning' => $card['needsSlots'], 'text-bq-text-muted' => ! $card['needsSlots']])>
+                            <p @class(['mt-3 text-bq-small', 'text-bq-warning' => $card['needsSlots'], 'text-bq-text-muted max-sm:hidden' => ! $card['needsSlots']])>
                                 @if (! $card['needsSlots'])
                                     Slot terbuka sampai {{ $card['openUntil'] }}
                                 @elseif ($card['openUntil'])
@@ -122,9 +122,9 @@
                             @endif
                             <x-ui.button class="flex-1" :href="route('owner.services.edit', $card['id'])" :aria-label="'Ubah '.$card['name']">Ubah</x-ui.button>
                             @unless ($card['isActive'] && $card['needsSlots'])
-                                <x-ui.button class="flex-1" :href="route('owner.schedule', ['tab' => 'prices'])">Atur harga</x-ui.button>
+                                <x-ui.button class="flex-1 max-sm:hidden" :href="route('owner.schedule', ['tab' => 'prices'])">Atur harga</x-ui.button>
                             @endunless
-                            <x-ui.menu :id="'service-actions-'.$card['id']" :label="'Tindakan '.$card['name']">
+                            <x-ui.menu framed :id="'service-actions-'.$card['id']" :label="'Tindakan '.$card['name']">
                                 @include('owner.services.service-actions', ['withToggle' => false])
                             </x-ui.menu>
                         </div>

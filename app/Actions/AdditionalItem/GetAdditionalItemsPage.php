@@ -40,10 +40,13 @@ class GetAdditionalItemsPage
             ->orderBy('namalayanan')
             ->get();
 
+        $sales = $this->addOnSales->execute($tenant);
+
         return [
             'items' => $items,
             'services' => $services,
-            'sales' => $this->addOnSales->execute($tenant),
+            'sales' => $sales['sold'],
+            'monthSales' => $sales['month'],
             'search' => $search,
             'itemRoute' => 'owner.services.add-ons',
             'tabCounts' => $this->tabCounts->execute($tenant),

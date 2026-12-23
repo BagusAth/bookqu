@@ -21,7 +21,11 @@
                 :previous="route('owner.schedule', ['tab' => 'slots', 'layanan' => $board['serviceId'], 'mulai' => $board['previous']])"
                 :today="! $board['isNow'] ? route('owner.schedule', ['tab' => 'slots', 'layanan' => $board['serviceId']]) : null"
                 :next="route('owner.schedule', ['tab' => 'slots', 'layanan' => $board['serviceId'], 'mulai' => $board['next']])" />
-            @if ($daftarlayanan->count() > 1)
+            @if ($daftarlayanan->count() > 1 && $daftarlayanan->count() <= 4)
+                <nav class="ml-auto flex flex-wrap gap-2" aria-label="Layanan">
+                    @foreach ($daftarlayanan as $service)<a href="{{ route('owner.schedule', ['tab' => 'slots', 'layanan' => $service->id, 'mulai' => $board['from']]) }}" @if ($service->id === $board['serviceId']) aria-current="true" @endif @class(['bq-chip', 'bq-chip-on' => $service->id === $board['serviceId']])>{{ $service->namalayanan }}</a>@endforeach
+                </nav>
+            @elseif ($daftarlayanan->count() > 4)
                 <form method="GET" action="{{ route('owner.schedule') }}" class="ml-auto min-w-0 max-sm:w-full">
                     <input type="hidden" name="tab" value="slots">
                     <input type="hidden" name="mulai" value="{{ $board['from'] }}">

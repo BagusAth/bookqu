@@ -34,6 +34,8 @@ document.addEventListener('alpine:init', () => {
         closed: {},
         errors: [],
         busy: false,
+        dragged: false,
+        held: null,
         init() {
             for (let day = 1; day <= 7; day++) {
                 this.days[day] = (openingHours[day] ?? []).map(interval => ({ opens_at: shownTime(interval.opens_at), closes_at: shownTime(interval.closes_at), key: ++this.nextKey }));
@@ -49,10 +51,11 @@ document.addEventListener('alpine:init', () => {
         },
         // The bars share one scale: from the earliest opening to the latest closing of the week.
         get scale() {
+            if (this.held) return this.held;
             const minutes = Object.keys(this.days).filter((day) => !this.closed[day]).flatMap((day) => this.days[day])
                 .flatMap((interval) => [toMinutes(interval.opens_at), toMinutes(interval.closes_at)]).filter((value) => value !== null);
-            const from = Math.floor(Math.min(540, ...minutes) / 60);
-            const to = Math.ceil(Math.max(1020, ...minutes) / 60);
+            const from = Math.max(0, Math.floor(Math.min(540, ...minutes) / 60) - 1);
+            const to = Math.min(24, Math.ceil(Math.max(1020, ...minutes) / 60) + 1);
             return { from, span: Math.max(1, to - from) };
         },
         get ticks() {
@@ -67,6 +70,32 @@ document.addEventListener('alpine:init', () => {
             return this.days[day].map((interval) => ({ key: interval.key, from: interval.opens_at, to: interval.closes_at, start: toMinutes(interval.opens_at), end: toMinutes(interval.closes_at) }))
                 .filter(({ start, end }) => start !== null && end !== null && end > start)
                 .map((segment) => ({ ...segment, left: ((segment.start / 60 - from) * 100) / span, width: ((segment.end - segment.start) / 60 * 100) / span }));
+        },
+        // Moves one end of a bar in half hours. The scale stands still while dragging; ranges never cross or meet.
+        drag(event, day, key, side) {
+            event.preventDefault();
+            const bar = event.target.closest('[data-hours-bar]').getBoundingClientRect();
+            const ranges = [...this.days[day]].sort((a, b) => toMinutes(a.opens_at) - toMinutes(b.opens_at));
+            const index = ranges.findIndex((interval) => interval.key === key);
+            const interval = ranges[index];
+            const scale = this.scale;
+            const lowest = side === 'opens_at' ? (toMinutes(ranges[index - 1]?.closes_at) ?? scale.from * 60 - 30) + 30 : toMinutes(interval.opens_at) + 30;
+            const highest = side === 'opens_at' ? toMinutes(interval.closes_at) - 30 : (toMinutes(ranges[index + 1]?.opens_at) ?? (scale.from + scale.span) * 60 + 30) - 30;
+            this.held = scale;
+            const move = (pointer) => {
+                this.dragged = true;
+                const minutes = Math.round((scale.from + ((pointer.clientX - bar.left) / bar.width) * scale.span) * 2) * 30;
+                interval[side] = clock(Math.max(lowest, Math.min(highest, minutes)));
+            };
+            const stop = () => {
+                window.removeEventListener('pointermove', move);
+                this.held = null;
+                // The click that ends a drag must not open the day.
+                setTimeout(() => { this.dragged = false; });
+            };
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', stop, { once: true });
+            window.addEventListener('pointercancel', stop, { once: true });
         },
         summary(day) {
             if (this.closed[day]) return 'Tutup';

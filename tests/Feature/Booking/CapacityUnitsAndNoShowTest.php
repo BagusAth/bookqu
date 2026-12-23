@@ -304,7 +304,7 @@ class CapacityUnitsAndNoShowTest extends TestCase
 
         $this->travelTo(Carbon::parse(self::DATE.' 12:00:00', 'Asia/Jakarta'));
         $this->get(route('owner.units'))->assertOk()
-            ->assertSeeInOrder(['Tidak ada konflik mendatang.', '1 konflik lampau', $a->namapelanggan, $b->namapelanggan]);
+            ->assertSeeInOrder(['Tidak ada jadwal yang bentrok mulai hari ini.', '1 konflik lampau', $a->namapelanggan, $b->namapelanggan]);
         $this->assertSame('paid', $a->fresh()->status);
     }
 

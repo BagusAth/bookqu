@@ -23,7 +23,7 @@
         if (old) this.$nextTick(() => this.edit(old));
     }
 }">
-    <x-owner.page-header lift title="Tambahan" purpose="Barang atau jasa kecil yang bisa dipilih saat memesan.">
+    <x-owner.page-header lift title="Tambahan" :purpose="$never ? 'Barang atau jasa kecil yang bisa dipilih saat memesan.' : 'Dipilih pelanggan saat memesan. '.($monthSales > 0 ? 'Bulan ini menambah '.\App\Support\Rupiah::format($monthSales).'.' : 'Belum terjual bulan ini.')">
         @unless ($never)
             <x-slot:action><x-ui.button id="btn-add-addon" variant="primary" icon="plus" x-on:click="edit(null, $el)">Tambah tambahan</x-ui.button></x-slot:action>
         @endunless
@@ -98,7 +98,7 @@
         @if ($search !== '' || $items->count() > 5)
             <form method="GET" action="{{ route('owner.services') }}" role="search">
                 <input type="hidden" name="tab" value="add-ons">
-                <x-ui.search name="search" label="Cari tambahan" :value="$search" />
+                <x-ui.search wide class="border-transparent shadow-bq-card" name="search" label="Cari tambahan" :value="$search" />
             </form>
         @endif
 
@@ -108,6 +108,7 @@
             </x-ui.empty>
         @else
             <ul class="bq-rows" aria-label="Daftar tambahan">
+                <li class="flex items-center gap-3 px-4 py-3 text-bq-small text-bq-text-muted max-md:hidden sm:px-5" aria-hidden="true"><span class="flex-1">Tambahan</span><span class="w-28 text-right">Harga</span><span class="w-28">Sisa stok</span><span class="w-28 max-lg:hidden">Ditawarkan di</span><span class="w-16 text-right">Terjual</span><span class="w-11"></span></li>
                 @foreach ($items as $item)
                     @php
                         $payload = ['price' => (float) $item->price] + $item->only(['id', 'name', 'description', 'stock']) + ['is_active' => $item->is_active ? '1' : '0', 'service_ids' => $item->services->modelKeys()];
@@ -120,14 +121,14 @@
                             <span class="block truncate text-bq-small text-bq-text-muted" title="{{ $item->description }}">{{ $item->is_active ? $item->description : 'Tidak bisa dipilih pelanggan' }}</span>
                             <span class="block text-bq-small text-bq-text-muted md:hidden">{{ $stock }}, {{ $sales[$item->id] ?? 0 }} terjual</span>
                         </span>
-                        <strong class="bq-num text-right md:w-28">Rp {{ number_format((float) $item->price, 0, ',', '.') }}</strong>
+                        <strong class="bq-num text-right md:w-28">{{ \App\Support\Rupiah::format($item->price) }}</strong>
                         <span @class(['w-28 max-md:hidden', 'font-semibold text-bq-danger' => $stock === 'Habis', 'text-bq-text-muted' => $item->stock === null])>{{ $stock }}</span>
                         <span class="flex w-28 -space-x-2.5 max-lg:hidden" title="{{ $offered }}">
                             @forelse ($item->services->take(3) as $service)<x-ui.service-image :src="$service->picture_url" class="size-9 rounded-lg ring-2 ring-bq-surface" />@empty<span class="text-bq-small text-bq-text-muted">Belum ditawarkan</span>@endforelse
                             @if ($item->services->count() > 3)<span class="grid size-9 place-items-center rounded-lg bg-bq-primary-light text-bq-small font-bold text-bq-primary ring-2 ring-bq-surface">+{{ $item->services->count() - 3 }}</span>@endif
                         </span>
-                        <span class="w-24 text-right tabular-nums max-md:hidden">{{ $sales[$item->id] ?? 0 }} terjual</span>
-                        <x-ui.menu :id="'addon-actions-'.$item->id" :label="'Tindakan '.$item->name">
+                        <b class="w-16 text-right text-bq-ink tabular-nums max-md:hidden">{{ $sales[$item->id] ?? 0 }}</b>
+                        <x-ui.menu framed :id="'addon-actions-'.$item->id" :label="'Tindakan '.$item->name">
                             <button role="menuitem" tabindex="-1" type="button" x-on:click="edit(@js($payload), $el)">Ubah</button>
                             <form method="POST" action="{{ route($itemRoute.'.toggle', $item->id) }}" class="grid">
                                 @csrf

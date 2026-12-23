@@ -6,7 +6,7 @@
         @method('PUT')
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 px-4 pt-4 pb-2 sm:px-5">
             <h2 class="text-bq-section text-bq-ink">Jam buka mingguan</h2>
-            <p class="text-bq-small text-bq-text-muted">Ketuk satu hari untuk mengubah jamnya.</p>
+            <p class="text-bq-small text-bq-text-muted"><span class="@2xl/page:hidden">Ketuk satu hari untuk mengubah jamnya.</span><span class="hidden @2xl/page:inline">Tarik ujung batang untuk mengubah jam, atau ketuk untuk mengetik.</span></p>
         </div>
         <div class="hidden grid-cols-[4.5rem_minmax(0,1fr)_3rem] gap-4 px-5 text-bq-small text-bq-text-muted @2xl/page:grid" aria-hidden="true">
             <div class="relative col-start-2 h-5"><template x-for="tick in ticks" :key="tick.label"><span class="absolute -translate-x-1/2 tabular-nums" x-bind:style="'left:' + tick.left + '%'" x-text="tick.label"></span></template></div>
@@ -18,13 +18,14 @@
         @foreach ($weekdays as $day => $label)
             <div @class(['border-t border-bq-border' => ! $loop->first])>
                 <div class="grid grid-cols-[4.5rem_minmax(0,1fr)_3rem] items-center gap-x-3 px-4 py-2 sm:gap-x-4 sm:px-5">
-                    <button type="button" class="col-span-2 grid min-h-11 cursor-pointer grid-cols-subgrid items-center text-left" x-on:click="edit = edit === {{ $day }} ? null : {{ $day }}" x-bind:aria-expanded="edit === {{ $day }}" aria-controls="hours-{{ $day }}">
+                    <button type="button" class="col-span-2 grid min-h-11 cursor-pointer grid-cols-subgrid items-center text-left" x-on:click="if (dragged) return; edit = edit === {{ $day }} ? null : {{ $day }}" x-bind:aria-expanded="edit === {{ $day }}" aria-controls="hours-{{ $day }}">
                         <b class="text-bq-ink" :class="closed[{{ $day }}] && 'text-bq-text-muted'">{{ $label }}</b>
                         <span class="min-w-0">
                             <span class="block text-bq-text-muted" :class="closed[{{ $day }}] || '@2xl/page:sr-only'" x-text="summary({{ $day }})"></span>
-                            <span x-show="!closed[{{ $day }}]" aria-hidden="true" class="relative mt-1 block h-3 overflow-clip rounded-md bg-bq-background @2xl/page:mt-0 @2xl/page:h-9 @2xl/page:rounded-lg">
+                            <span x-show="!closed[{{ $day }}]" aria-hidden="true" data-hours-bar class="relative mt-1 block h-3 overflow-clip rounded-md bg-bq-background @2xl/page:mt-0 @2xl/page:h-9 @2xl/page:rounded-lg">
                                 <template x-for="segment in segments({{ $day }})" :key="segment.key">
                                     <span class="absolute inset-y-0 flex items-center justify-between overflow-clip rounded-md bg-bq-selected-border px-2.5 text-bq-small font-bold text-bq-ink tabular-nums @2xl/page:rounded-lg" x-bind:style="'left:' + segment.left + '%;width:' + segment.width + '%'">
+                                        <span class="bq-hours-grip left-0" x-on:pointerdown="drag($event, {{ $day }}, segment.key, 'opens_at')"></span><span class="bq-hours-grip right-0" x-on:pointerdown="drag($event, {{ $day }}, segment.key, 'closes_at')"></span>
                                         <span class="hidden @2xl/page:inline" x-text="segment.from"></span><span class="hidden @2xl/page:inline" x-show="segment.width > 14" x-text="segment.to"></span>
                                     </span>
                                 </template>

@@ -18,7 +18,7 @@
 @section('content')
 @if ($isServicesTab)
 <div class="bq-page">
-    <x-owner.page-header lift title="Layanan" :purpose="$usage['used'] === 0 ? 'Apa yang bisa dipesan pelanggan.' : 'Kartu ini sama dengan yang dilihat pelanggan.'">
+    <x-owner.page-header lift title="Layanan" :purpose="$usage['used'] === 0 ? 'Apa yang bisa dipesan pelanggan.' : $usage['used'].' layanan aktif. Kartu ini sama dengan yang dilihat pelanggan.'">
         @if ($usage['canCreate'] && $usage['used'] > 0)
             <x-slot:action><x-ui.button :href="route('owner.services.create')" id="service-create-button" variant="primary" icon="plus">Tambah layanan</x-ui.button></x-slot:action>
         @endif

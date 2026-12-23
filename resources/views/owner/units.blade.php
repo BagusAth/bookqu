@@ -5,7 +5,7 @@
 {{-- Unit (owner-portal.md §8.7), Variation 4: conflicts first, then each unit with its day on one line. Forms open in their place. --}}
 
 @section('content')
-<div class="bq-page" x-data>
+<div class="bq-page" x-data data-refresh-after-move>
     <x-owner.page-header lift title="Unit" purpose="Ruangan dan alat yang dipakai layanan. Satu unit tidak bisa dipakai dua booking sekaligus.">
         @if ($units !== [])
             <x-slot:action><x-ui.button variant="primary" icon="plus" x-on:click="$dispatch('open-dialog', { id: 'unit-create', trigger: $el })">Tambah unit</x-ui.button></x-slot:action>
@@ -31,7 +31,7 @@
                 @endif
             </section>
         @else
-            <p class="flex items-center gap-2.5 rounded-bq-panel bg-bq-success-bg px-4 py-3.5 font-semibold text-bq-success sm:px-5"><x-owner.icon name="check" class="size-4.5" />Tidak ada konflik mendatang.</p>
+            <p class="flex items-center gap-2.5 rounded-bq-panel bg-bq-success-bg px-4 py-3.5 font-semibold text-bq-success sm:px-5"><x-owner.icon name="check" class="size-4.5" />Tidak ada jadwal yang bentrok mulai hari ini.</p>
         @endif
         @if ($pastConflicts)
             <details class="group bq-panel">

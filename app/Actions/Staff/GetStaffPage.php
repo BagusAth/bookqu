@@ -23,7 +23,7 @@ final class GetStaffPage
 {
     private const DAYS = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'];
 
-    public function __construct(private GetLayananTabCounts $tabCounts) {}
+    public function __construct(private GetLayananTabCounts $tabCounts, private GetStaffLoad $staffLoad) {}
 
     /** @return array<string, mixed> */
     public function execute(Tenant $tenant): array
@@ -37,11 +37,12 @@ final class GetStaffPage
             ->orderBy('position')->orderBy('id')->get();
         $bookable = array_map(fn (Staff $member): int => (int) $member->id, StaffRoster::bookable($tenantId));
         $active = $staff->where('is_active', true)->count();
+        $load = $this->staffLoad->execute($tenantId, $staff);
         $services = Service::where('idtenant', $tenantId)->orderBy('namalayanan')->get();
         $assets = Asset::where('idtenant', $tenantId)->latest('id')->get()->keyBy('file_path');
 
         return [
-            'staff' => $staff->map(function (Staff $member) use ($assets, $bookable, $openDays): array {
+            'staff' => $staff->map(function (Staff $member) use ($assets, $bookable, $load, $openDays): array {
                 $image = $assets->get((string) $member->image_path);
 
                 return [
@@ -57,12 +58,14 @@ final class GetStaffPage
                     'working_hours' => $member->working_hours,
                     'work_days' => $member->working_hours === null ? $openDays : array_map(intval(...), array_keys($member->working_hours)),
                     'coming' => (int) $member->getAttribute('coming_count'),
+                    'load' => $load['load'][(int) $member->id] ?? null,
                     'hours_label' => $this->hoursLabel($member->working_hours),
                 ];
             })->values()->all(),
             'usage' => ['active' => $active, 'bookable' => count($bookable)]
                 + EntitlementRules::canActivateStaff(Subscription::with('plan')->where('idtenant', $tenantId)->latest('id')->first(), $active),
             'notices' => $this->notices($services->all(), $staff->all(), $bookable),
+            'closed' => $load['closed'],
             'days' => self::DAYS,
             'services' => $services->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan])->all(),
             'images' => $assets->map(fn (Asset $asset): array => ['id' => (int) $asset->id, 'url' => $asset->url, 'alt' => (string) $asset->title])->values()->all(),
