@@ -25,7 +25,7 @@ Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the her
 | `x-customer.service-card` | `href`, `name`, `price`, `duration`, `category`, `description`, `image`, `favorite`, `showOpenDay`, `openDay` | Picture card: favourites carousel on phone, card grid from tablet. `openDay` (`GetNextOpenDays`) is the first day with a free session |
 | `x-customer.service-row` | `href`, `name`, `price`, `duration`, `image`, `showOpenDay`, `openDay` | List row with picture, phone only |
 | `x-customer.service-picture` | `src`, `name` | The owner's photo, or the illustration that fits the service name. Use it wherever a service is mentioned |
-| `x-customer.next-open` | `day` | "Kosong hari ini" or "Belum ada jadwal kosong" |
+| `x-customer.next-open` | `day` | "Hari ini 14.00" or "Belum ada jadwal kosong" |
 | `x-customer.chosen-service` | see the file header | Chosen service at the top of the schedule step |
 | `x-customer.date-block` | `month`, `day`, `weekday` | Date tile on the ticket and the manage page |
 | `x-customer.category-chips` | `categories` (`key`, `label`, `short`, `count`), `active`, `model` (Alpine property), `variant` (`chips` / `nav`), `label` | Chips scroll on phone and wrap from tablet; `nav` is the desktop side list |
