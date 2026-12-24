@@ -520,7 +520,7 @@ class PaymentGroupManagementTest extends TestCase
 
         // Spending should be 200,000, NOT 400,000 (which would happen if joined per booking without distinct payment)
         $this->assertEquals(200000, $data['total_spent']);
-        $this->assertEquals('Rp 200.000', $data['formatted_spent']);
+        $this->assertEquals('Rp200.000', $data['formatted_spent']);
     }
 
     public function test_payment_group_invoice_renders_without_carbon_double_time_exception(): void

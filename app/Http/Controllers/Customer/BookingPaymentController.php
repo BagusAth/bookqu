@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Actions\Booking\GetBookingTimeRanges;
+use App\Actions\Booking\GetInvoiceAmounts;
 use App\Actions\Customer\GetCustomerInvoice;
+use App\Actions\Customer\GetPaymentExtras;
 use App\Actions\CustomerAccess\CancelCheckoutPayment;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Payment\OutcomeIntakeResult;
@@ -34,6 +36,8 @@ final class BookingPaymentController extends StorefrontBookingController
         $timeRanges = app(GetBookingTimeRanges::class)->execute($payment->bookings) + [
             'displayBookings' => $payment->bookings,
             'paymentTotal' => Rupiah::format($payment->jumlah),
+            'sessionAmounts' => app(GetInvoiceAmounts::class)->execute($payment)['invoiceSlotAmounts'],
+            'paymentExtras' => app(GetPaymentExtras::class)->execute($payment),
             'paymentDeadline' => ($payment->expired_at ? Carbon::parse($payment->expired_at)->timezone('Asia/Jakarta') : now('Asia/Jakarta')->addSeconds($remainingSeconds))->format('H.i'),
             'paymentSeconds' => $remainingSeconds,
         ];

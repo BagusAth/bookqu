@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Tenant;
+use App\Support\BrandTone;
 use App\Support\CategoryColor;
 use App\Support\StorefrontBranding;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -23,7 +24,7 @@ final class StorefrontBrandingTest extends TestCase
         $this->assertStringStartsWith('rgba(23, 21, 31', $light['onPrimarySoft']);
         $this->assertStringStartsWith('rgba(255, 255, 255', $dark['onPrimaryFaint']);
         foreach ([$light, $dark] as $branding) {
-            $this->assertNotSame($branding['color'], $branding['hover']);
+            $this->assertNotSame($branding['action'], $branding['actionHover']);
             $this->assertNotSame($branding['light'], $branding['border']);
         }
     }
@@ -41,8 +42,8 @@ final class StorefrontBrandingTest extends TestCase
         $amber = StorefrontBranding::for(new Tenant(['theme_color' => '#F59E0B']));
         $dark = StorefrontBranding::for(new Tenant(['theme_color' => '#0F766E']));
 
-        // 42% brand mixed with black.
-        $this->assertSame('#674205', $amber['primaryText']);
+        // The same hue, darkened in OKLCH until it reads on the strong tint.
+        $this->assertSame('#955E02', $amber['primaryText']);
         $this->assertGreaterThanOrEqual(4.5, $this->contrast($amber['primaryText'], '#FFFFFF'));
         $this->assertSame('#382186', StorefrontBranding::for(new Tenant(['theme_color' => '#382186']))['primaryText']);
         // A mid-tone brand is darkened just enough to read on the strong tint (design A §8).
@@ -56,11 +57,12 @@ final class StorefrontBrandingTest extends TestCase
      */
     public function test_every_brand_text_pair_meets_wcag_aa(): void
     {
-        foreach (['#4F46E5', '#382186', '#0F766E', '#B45309', '#BE123C', '#0369A1', '#111827', '#F59E0B', '#FDE047', '#22C55E', '#FFFFFF', '#808080'] as $color) {
+        foreach (['#4F46E5', '#382186', '#0F766E', '#B45309', '#BE123C', '#0369A1', '#111827', '#F59E0B', '#FDE047', '#22C55E', '#FFFFFF', '#FEFCE8', '#808080', '#000000', '#5746D9', '#F9A8D4', '#38BDF8', '#A3E635', '#FF0000', '#00FFFF'] as $color) {
             $branding = StorefrontBranding::for(new Tenant(['theme_color' => $color]));
             $pairs = [
                 'on-primary on primary' => [$branding['onPrimary'], $branding['color']],
-                'on-primary on hover' => [$branding['onPrimary'], $branding['hover']],
+                'button text on button' => [$branding['onAction'], $branding['action']],
+                'button text on hover' => [$branding['onAction'], $branding['actionHover']],
                 'soft text on primary' => [$this->flatten($branding['onPrimarySoft'], $branding['color']), $branding['color']],
                 'on-primary on faint chip' => [$branding['onPrimary'], $this->flatten($branding['onPrimaryFaint'], $branding['color'])],
                 'primary text on white' => [$branding['primaryText'], '#FFFFFF'],
@@ -71,6 +73,26 @@ final class StorefrontBrandingTest extends TestCase
                 $this->assertGreaterThanOrEqual(4.5, $this->contrast($text, $background), "{$color}: {$name}");
             }
         }
+    }
+
+    public function test_a_button_stands_out_on_white_and_keeps_the_hue_of_the_brand(): void
+    {
+        foreach (['#5746D9', '#0F766E', '#F59E0B', '#FDE047', '#22C55E', '#F9A8D4', '#38BDF8', '#A3E635', '#FF0000'] as $color) {
+            $branding = StorefrontBranding::for(new Tenant(['theme_color' => $color]));
+
+            $this->assertSame($color, $branding['color'], 'The cover keeps the chosen colour.');
+            $this->assertGreaterThanOrEqual(3, $this->contrast($branding['action'], '#FFFFFF'), $color);
+            $this->assertLessThanOrEqual(35, BrandTone::of($color)->hueDistance(BrandTone::of($branding['action'])), $color);
+        }
+    }
+
+    public function test_a_white_or_grey_brand_gets_a_dark_button_and_a_closed_cover(): void
+    {
+        foreach (['#FFFFFF', '#FEFCE8', '#808080', '#D1D5DB'] as $color) {
+            $this->assertSame('#17151F', StorefrontBranding::for(new Tenant(['theme_color' => $color]))['action'], $color);
+        }
+        $this->assertSame('#D5D3DC', StorefrontBranding::for(new Tenant(['theme_color' => '#FFFFFF']))['coverEdge']);
+        $this->assertSame('#111827', StorefrontBranding::for(new Tenant(['theme_color' => '#111827']))['action']);
     }
 
     /** An `rgba()` layer over a hex colour, as hex. */

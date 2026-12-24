@@ -41,7 +41,7 @@
         @booking-reset-submitting.window="submitting = false">
         <form id="booking-checkout-form" method="POST" @submit="submit($event)"
             action="{{ \App\Support\CustomerBookingRoutes::url('customer.booking.process-checkout', $tenant->slug) }}"
-            class="relative mx-auto grid max-w-[1240px] gap-3.5 px-4 md:max-w-[760px] md:px-8 lg:max-w-[1240px] lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:px-14">
+            class="relative mx-auto grid max-w-[1240px] gap-3.5 px-4 md:px-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6 lg:px-14">
             <input type="hidden" name="_token" value="{{ csrf_token() }}" x-ref="checkoutToken">
             <input type="hidden" name="checkout_fingerprint" value="{{ $checkoutFingerprint }}" x-ref="checkoutFingerprint">
 
@@ -56,7 +56,7 @@
                             <span class="sf-num mt-0.5 block text-[13px] text-sf-muted">{{ $checkoutSummary['date'] }}, {{ $timeLabel }}</span>
                             <span class="block text-[13px] font-bold text-sf-primary-text" x-text="summaryOpen ? 'Tutup rincian' : 'Lihat rincian'">Lihat rincian</span>
                         </span>
-                        <x-customer.icon name="chevron-down" :stroke="2" class="text-sf-muted" />
+                        <x-customer.icon name="chevron-down" :stroke="2" class="text-sf-muted transition-transform duration-150 motion-reduce:transition-none" x-bind:class="summaryOpen && 'rotate-180'" />
                     </button>
                     <div id="ringkasan-ponsel" x-show="summaryOpen" x-cloak class="border-t border-sf-divider px-4 pb-4 pt-3">
                         <dl class="space-y-2.5 text-sm">

@@ -17,15 +17,7 @@
         {{-- Every value comes from StorefrontBranding, which normalises what the owner saved (design A §2–§3). --}}
         <style>
             .customer-shell {
-                --sf-primary: {{ $branding['color'] }};
-                --sf-primary-hover: {{ $branding['hover'] }};
-                --sf-on-primary: {{ $branding['onPrimary'] }};
-                --sf-on-primary-soft: {{ $branding['onPrimarySoft'] }};
-                --sf-on-primary-faint: {{ $branding['onPrimaryFaint'] }};
-                --sf-on-primary-line: {{ $branding['onPrimaryLine'] }};
-                --sf-primary-text: {{ $branding['primaryText'] }};
-                --sf-tint: {{ $branding['tint'] }};
-                --sf-tint-strong: {{ $branding['tintStrong'] }};
+                {!! \App\Support\StorefrontBranding::colorStyle($branding) !!}
                 --sf-radius-control: {{ $branding['shape']['control'] }};
                 --sf-radius-tile: {{ $branding['shape']['tile'] }};
                 --sf-radius-area: {{ $branding['shape']['area'] }};
@@ -51,8 +43,11 @@
             <a href="{{ $storefrontUrl ?? url('/') }}" class="flex min-w-0 items-center gap-3 rounded-sf-card-small">
                 @if ($businessLogo ?? null)
                     <img src="{{ $businessLogo }}" alt="" class="size-10 shrink-0 rounded-sf-card-small object-cover">
+                @elseif ($businessInitials ?? null)
+                    <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-card-small bg-sf-primary font-semibold text-sf-on-primary">{{ $businessInitials }}</span>
                 @else
-                    <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-card-small bg-sf-primary font-semibold text-sf-on-primary">{{ $businessInitials ?? 'BQ' }}</span>
+                    {{-- Written into the page: the access page loads no resources while it holds the credential. --}}
+                    <span aria-hidden="true" class="size-9 shrink-0 bg-contain bg-center bg-no-repeat" style="background-image: url(data:image/png;base64,{{ base64_encode((string) file_get_contents(public_path('logo_icon.png'))) }})"></span>
                 @endif
                 <span class="truncate font-semibold" title="{{ $tenant->namabisnis ?? 'BookQu' }}">{{ $tenant->namabisnis ?? 'BookQu' }}</span>
             </a>
@@ -78,7 +73,7 @@
     ])>
         @unless (View::hasSection('minimal'))
             @if (session('info') || session('success') || session('error'))
-                <div @class(['bg-sf-primary' => $immersive])>
+                <div @class(['sf-cover' => $immersive])>
                 <div @class(['space-y-2', 'mx-auto max-w-[1240px] px-4 pt-3 md:px-8 lg:px-14' => $immersive]) role="status">
                     @if (session('info'))
                         <x-customer.status-note>{{ session('info') }}</x-customer.status-note>
@@ -96,16 +91,16 @@
         @yield('content')
     </main>
 
-    <footer @class(['no-print border-t border-sf-divider text-[13px] text-sf-muted', 'mt-auto px-4 py-5 text-center' => ! $immersive, 'mx-auto mt-10 w-full max-w-[1240px] px-4 pb-7 pt-5 md:px-8 lg:px-14' => $immersive, 'sf-footer-bar' => $immersive && View::hasSection('bottom_bar'), 'sf-footer-bar-always' => $immersive && trim(View::yieldContent('bottom_bar')) === 'always'])>
+    <footer @class(['no-print border-t border-sf-divider text-[13px] text-sf-muted', 'mt-auto px-4 py-5 text-center' => ! $immersive, 'mt-10 pb-7 pt-5' => $immersive, 'sf-footer-bar' => $immersive && View::hasSection('bottom_bar'), 'sf-footer-bar-always' => $immersive && trim(View::yieldContent('bottom_bar')) === 'always'])>
         @if ($immersive)
-            <div class="flex flex-wrap justify-between gap-x-6 gap-y-2">
+            <div class="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 md:px-8 lg:px-14">
                 <span><a href="{{ $storefrontUrl ?? url('/') }}" class="font-semibold text-sf-text hover:underline">{{ $tenant->namabisnis ?? 'BookQu' }}</a>@if (filled($tenant->alamat ?? null)) · {{ $tenant->alamat }}@endif</span>
                 @if ($showBadge && isset($tenant))
                     <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>
                 @endif
             </div>
         @else
-            © {{ date('Y') }} {{ $tenant->namabisnis ?? 'BookQu' }}@if ($showBadge) · <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>@endif
+            © {{ date('Y') }} {{ $tenant->namabisnis ?? 'BookQu' }}@if ($showBadge && isset($tenant)) · <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>@endif
         @endif
     </footer>
 

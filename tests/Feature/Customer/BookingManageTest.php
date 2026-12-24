@@ -384,7 +384,7 @@ class BookingManageTest extends TestCase
         $notification = $owner->notifications()->latest()->first();
         $this->assertNotNull($notification);
         $this->assertEquals('rescheduled', $notification->data['event_type']);
-        $this->assertEquals('Jadwal Booking Diubah', $notification->data['title']);
+        $this->assertEquals('Jadwal booking diubah', $notification->data['title']);
     }
 
     public function test_invoice_keeps_the_recorded_charge_after_catalog_and_override_changes(): void

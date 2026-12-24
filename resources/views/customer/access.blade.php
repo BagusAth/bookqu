@@ -10,8 +10,8 @@
 {{-- Opening an access link (design A §7.9): the business is not known yet, so the page shows BookQu. --}}
 @section('content')
     <section class="sf-card mx-auto mt-6 max-w-md px-6 py-10 text-center md:mt-16">
-        {{-- Text mark, not an image: this page loads no resources while it holds the credential. --}}
-        <span class="mx-auto grid size-14 place-items-center rounded-sf-card-small bg-sf-primary text-lg font-bold text-sf-on-primary" aria-label="BookQu" role="img">BQ</span>
+        {{-- Inline icon, not an image: this page loads no resources while it holds the credential. The header names BookQu. --}}
+        <span class="mx-auto grid size-14 place-items-center rounded-sf-card-small bg-sf-tint-strong text-sf-primary-text"><x-customer.icon name="shield" :size="28" /></span>
         <h1 class="mt-5 text-[22px] font-bold">Akses reservasi</h1>
         <div id="access-progress" class="mt-4" aria-hidden="true">
             <span class="mx-auto block size-8 animate-spin rounded-full border-[3px] border-sf-divider border-t-sf-primary motion-reduce:hidden"></span>

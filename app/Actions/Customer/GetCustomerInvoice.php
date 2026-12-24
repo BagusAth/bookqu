@@ -4,19 +4,22 @@ namespace App\Actions\Customer;
 
 use App\Actions\Booking\GetBookingTimeRanges;
 use App\Actions\Booking\GetInvoiceAmounts;
+use App\Domain\Booking\BookingState;
 use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
+use App\Support\StatusBadge;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 final class GetCustomerInvoice
 {
-    public function __construct(private GetBookingTimeRanges $ranges, private GetInvoiceAmounts $amounts) {}
+    public function __construct(private GetBookingTimeRanges $ranges, private GetInvoiceAmounts $amounts, private GetPaymentExtras $extras) {}
 
     /**
      * @param  iterable<Booking>  $bookings  Bookings already authorized for this invoice.
@@ -43,14 +46,8 @@ final class GetCustomerInvoice
                 'amount' => $amounts['invoiceSlotAmounts'][$row->id] ?? $amounts['invoiceSlotAmount'],
             ];
         })->all();
-        $addOns = collect($payment->price_breakdown['add_ons'] ?? [])->map(fn (array $item): array => [
-            'label' => $item['name'].' × '.$item['quantity'],
-            'amount' => Rupiah::format($item['amount']),
-        ])->all();
-        $promo = $payment->price_breakdown['promo'] ?? null;
-        if ($promo !== null) {
-            $addOns[] = ['label' => 'Diskon promo', 'amount' => Rupiah::format(-$promo['discount'])];
-        }
+        $isCancelled = $bookings->every(fn (Booking $row): bool => $row->status === BookingState::STATUS_CANCELLED);
+        $refunds = $bookings->map(fn (Booking $row) => $row->refund)->whereInstanceOf(Refund::class)->values();
 
         $calendarUrl = 'https://calendar.google.com/calendar/render?'.http_build_query([
             'action' => 'TEMPLATE',
@@ -68,7 +65,12 @@ final class GetCustomerInvoice
             'invoice' => [
                 'number' => $payment->order_id,
                 'date' => Carbon::parse($payment->updated_at ?? $payment->created_at)->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d M Y'),
-                'status' => $bookings->every(fn (Booking $row): bool => $row->status === 'cancelled')
+                'isCancelled' => $isCancelled,
+                'refund' => $refunds->isEmpty() ? null : [
+                    'amount' => Rupiah::format($refunds->sum('jumlah')),
+                    'status' => StatusBadge::for('refund', $refunds->first()->status)[0],
+                ],
+                'status' => $isCancelled
                     ? 'Reservasi dibatalkan'
                     : PaymentState::formatLabel($payment->status, customer: true),
                 'method' => PaymentMethodLabel::for($payment->metode) ?? 'Pembayaran online',
@@ -78,7 +80,7 @@ final class GetCustomerInvoice
                 'phone' => $booking?->nomorhp,
                 'sessionDate' => $sessionDate,
                 'sessions' => $sessions,
-                'extras' => $addOns,
+                'extras' => $this->extras->execute($payment),
                 'amount' => $amounts['invoiceAmount'],
                 'note' => $amounts['invoiceAmountNote'],
             ],

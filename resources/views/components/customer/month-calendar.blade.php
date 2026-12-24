@@ -24,10 +24,10 @@
             <span>{{ $weekday }}</span>
         @endforeach
     </div>
-    <div class="mt-1.5 grid grid-cols-7 gap-y-0.5">
+    <div class="mt-1.5 grid grid-cols-7 gap-y-1">
         <template x-for="day in calendarDays" :key="day.key">
             <span class="flex justify-center">
-                <button type="button" class="sf-tile size-11 p-0 text-sm font-semibold"
+                <button type="button" class="sf-tile sf-day size-11 p-0 text-sm font-semibold"
                     x-bind:class="{ 'invisible': !day.inMonth }"
                     x-bind:disabled="day.isDisabled || !day.inMonth"
                     x-bind:aria-pressed="day.isSelected.toString()"
@@ -36,7 +36,7 @@
                     x-bind:data-empty="day.inMonth && !day.isDisabled && !day.hasSessions ? '' : null"
                     x-on:click="{{ $select }}(day.date)">
                     <span class="sf-num" x-text="day.label"></span>
-                    <span class="sf-fill mt-0.5" aria-hidden="true" x-show="day.filled !== null"><span x-bind:style="'width: ' + (day.filled ?? 0) + '%'"></span></span>
+                    <span class="sf-fill mt-0.5" aria-hidden="true" x-show="day.filled != null && !day.isDisabled"><span x-bind:style="'width: ' + (day.filled ?? 0) + '%'"></span></span>
                 </button>
             </span>
         </template>

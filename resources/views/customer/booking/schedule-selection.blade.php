@@ -174,7 +174,7 @@
                     <dt class="text-sf-muted">Sesi</dt>
                     <dd class="sf-num text-right font-bold" x-text="selectedSlots.length"></dd>
                 </div>
-                <x-slot:total><span x-text="subtotalLabel">Rp0</span></x-slot:total>
+                <x-slot:total><span x-text="selectedSlots.length ? subtotalLabel : '–'">–</span></x-slot:total>
                 <x-slot:action>
                     <button type="submit" class="sf-btn sf-btn-lg w-full" disabled
                         :disabled="!selectedSlots.length || loadingSlots || isSubmitting" :aria-busy="isSubmitting.toString()">Lanjut ke data diri</button>
@@ -184,8 +184,8 @@
 
             <x-customer.bottom-bar aria-label="Ringkasan pilihan">
                 <x-slot:summary>
-                    <p class="truncate text-[13px] text-sf-muted" x-text="selectedSlots.length ? selectedSlots.length + ' sesi · ' + selectedDayShort : 'Belum ada sesi dipilih'">Belum ada sesi dipilih</p>
-                    <p class="sf-num text-xl font-bold" x-text="subtotalLabel">Rp0</p>
+                    <p class="truncate text-[13px] text-sf-muted" x-text="selectedSlots.length ? selectedSlots.length + ' sesi · ' + selectedDayShort : 'Pilih jam untuk melihat total'">Pilih jam untuk melihat total</p>
+                    <p class="sf-num text-xl font-bold" x-show="selectedSlots.length" x-cloak x-text="subtotalLabel"></p>
                 </x-slot:summary>
                 <button type="submit" class="sf-btn sf-btn-lg px-6" disabled
                     :disabled="!selectedSlots.length || loadingSlots || isSubmitting" :aria-busy="isSubmitting.toString()">Lanjutkan</button>

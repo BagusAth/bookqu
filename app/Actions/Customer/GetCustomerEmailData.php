@@ -93,6 +93,8 @@ final class GetCustomerEmailData
             'businessName' => $tenant->namabisnis,
             'logoUrl' => $tenant->logo_path ? url(Storage::url($tenant->logo_path)) : null,
             'brandColor' => $brand['color'],
+            'buttonColor' => $brand['action'],
+            'buttonText' => $brand['onAction'],
             'brandText' => $brand['onPrimary'],
             'customerName' => $booking->namapelanggan,
             'reference' => $groupPayment->order_id ?? $booking->booking_code,

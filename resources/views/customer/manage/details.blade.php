@@ -80,7 +80,7 @@
                 </div>
                 @php
                     $quickActions = array_filter([
-                        $state !== 'cancelled' && $calendarUrl ? ['label' => 'Kalender', 'name' => 'Simpan ke Google Calendar', 'icon' => 'calendar-add', 'href' => $calendarUrl, 'new' => true] : null,
+                        ! in_array($state, ['cancelled', 'completed'], true) && $calendarUrl ? ['label' => 'Kalender', 'name' => 'Simpan ke Google Calendar', 'icon' => 'calendar-add', 'href' => $calendarUrl, 'new' => true] : null,
                         $state !== 'cancelled' && $shareUrl ? ['label' => 'Bagikan', 'name' => 'Bagikan lewat WhatsApp', 'icon' => 'share', 'href' => $shareUrl, 'new' => true] : null,
                         $invoiceUrl ? ['label' => 'Invoice', 'name' => 'Lihat invoice', 'icon' => 'receipt', 'href' => $invoiceUrl, 'new' => false] : null,
                     ]);
@@ -120,7 +120,7 @@
                         @endif
                     </x-customer.status-note>
                 @elseif ($state === 'cancelled')
-                    <x-customer.status-note class="mt-4" tone="danger" title="Reservasi ini dibatalkan">Jadwal sudah dilepas. Bantuan pengembalian dana ada di bagian Bantuan.</x-customer.status-note>
+                    <x-customer.status-note class="mt-4" tone="danger" title="Reservasi ini dibatalkan">Jadwal sudah dilepas. {{ $refundTotal ? 'Pengembalian dana Anda tercatat di bagian Pembayaran.' : 'Bantuan pengembalian dana ada di bagian Bantuan.' }}</x-customer.status-note>
                 @elseif ($deadlinePassed)
                     <x-customer.status-note class="mt-4" tone="warning" title="Batas ubah jadwal sudah lewat">Batasnya <span class="sf-num">{{ $rescheduleDeadline }} WIB</span>. Hubungi bisnis untuk bantuan.</x-customer.status-note>
                 @endif

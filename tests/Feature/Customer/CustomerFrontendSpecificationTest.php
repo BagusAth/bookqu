@@ -264,7 +264,7 @@ class CustomerFrontendSpecificationTest extends TestCase
     {
         foreach ([
             // Design A §7.8 copy.
-            ['status' => 'gagal', 'seconds' => 600, 'card' => 'failed', 'title' => 'Pembayaran gagal', 'action' => 'Coba bayar lagi'],
+            ['status' => 'gagal', 'seconds' => 600, 'card' => 'failed', 'title' => 'Pembayaran gagal', 'action' => 'Pilih jadwal lagi'],
             ['status' => 'pending', 'seconds' => -60, 'card' => 'expired', 'title' => 'Waktu pembayaran habis', 'action' => 'Pilih jadwal lagi'],
         ] as $state) {
             $payment = Payment::factory()->create([

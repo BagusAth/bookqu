@@ -41,7 +41,7 @@
         @endif
         <span class="mt-auto flex items-center justify-between gap-3 pt-3.5">
             <span class="sf-num text-lg font-bold">{{ $price }}</span>
-            <span class="sf-btn px-5" aria-hidden="true">Pilih</span>
+            <span @class(['px-5', 'sf-btn-tint group-hover:bg-sf-primary group-hover:text-sf-on-primary' => ! $showOpenDay || $openDay, 'sf-btn-secondary' => $showOpenDay && ! $openDay]) aria-hidden="true">{{ $showOpenDay && ! $openDay ? 'Lihat' : 'Pilih' }}</span>
         </span>
     </span>
 @if ($href)</a>@else</button>@endif

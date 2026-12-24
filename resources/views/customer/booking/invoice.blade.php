@@ -14,8 +14,8 @@
     $ticketTime = \Illuminate\Support\Str::before($firstTime, ' – ').' – '.\Illuminate\Support\Str::afterLast($lastTime, ' – ').' WIB';
     $isPaid = $invoice['status'] === 'Lunas';
     $actions = array_filter([
-        ['label' => 'Tambahkan ke Google Calendar', 'icon' => 'calendar-add', 'href' => $calendarUrl],
-        ['label' => 'Bagikan ke WhatsApp', 'icon' => 'whatsapp', 'href' => $shareUrl],
+        $invoice['isCancelled'] ? null : ['label' => 'Tambahkan ke Google Calendar', 'icon' => 'calendar-add', 'href' => $calendarUrl],
+        $invoice['isCancelled'] ? null : ['label' => 'Bagikan ke WhatsApp', 'icon' => 'whatsapp', 'href' => $shareUrl],
         $mapsUrl ? ['label' => 'Petunjuk arah', 'icon' => 'map-pin', 'href' => $mapsUrl] : null,
     ]);
 @endphp
@@ -42,7 +42,7 @@
             </div>
             @if ($isSuccess)
                 <div class="pt-[18px] text-center md:pt-3">
-                    <span class="mx-auto grid size-[72px] place-items-center rounded-full bg-sf-surface text-sf-success shadow-[0_0_0_10px_var(--sf-on-primary-faint)]">
+                    <span class="mx-auto grid size-[72px] place-items-center rounded-full bg-sf-surface text-sf-success shadow-[0_0_0_10px_var(--sf-hero-faint)]">
                         <x-customer.icon name="check" :size="34" :stroke="2.6" />
                     </span>
                     <h1 class="mt-[22px] text-[26px] font-bold leading-[1.15] tracking-[-0.6px] md:text-[38px]">Pembayaran berhasil</h1>
@@ -61,7 +61,7 @@
     <div class="mx-auto max-w-[1180px] px-4 pb-10 md:px-8 lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-14">
         <div class="no-print relative -mt-10 grid gap-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-start lg:grid-cols-1">
             <x-customer.ticket :month="$month" :day="$day" :weekday="$weekday" :service="$sessions->first()['service']" :image="$sessions->first()['picture']"
-                :time="$ticketTime" :location="$tenant->alamat" :code="$sessions->first()['code']" />
+                :time="$ticketTime" :location="$tenant->alamat" :code="$sessions->first()['code']" :struck="$invoice['isCancelled']" />
 
             <div class="grid gap-3">
                 <div class="grid grid-cols-2 gap-2 md:grid-cols-1 lg:grid-cols-2">
@@ -82,19 +82,20 @@
                 @if ($isSuccess)
                     <div class="flex min-h-16 items-center gap-3 rounded-sf-card-small bg-sf-tint px-[18px] py-3">
                         <span class="min-w-0 grow">
-                            <span class="block text-[15px] font-bold">Kelola reservasi</span>
+                            <span class="block text-[15px] font-bold">{{ ($manageUrl ?? null) ? 'Kelola reservasi' : 'Butuh bantuan?' }}</span>
                             @if ($manageUrl ?? null)
                                 <span class="block text-[13px] text-sf-muted">Lihat status, ubah jadwal, atau minta bantuan.</span>
                             @else
-                                <span class="block text-[13px] text-sf-muted">Ubah jadwal atau hubungi bisnis lewat tautan di email konfirmasi.</span>
+                                <span class="block text-[13px] text-sf-muted">Ubah jadwal lewat tautan di email konfirmasi, atau tanya bisnisnya.</span>
                             @endif
                         </span>
                         @if ($manageUrl ?? null)
                             <a href="{{ $manageUrl }}" class="sf-btn sf-btn-sm shrink-0">Kelola</a>
                         @endif
                         @if ($merchantWaUrl ?? null)
-                            <a href="{{ $merchantWaUrl }}" target="_blank" rel="noopener noreferrer" aria-label="Hubungi bisnis lewat WhatsApp" class="sf-btn sf-btn-icon shrink-0">
+                            <a href="{{ $merchantWaUrl }}" target="_blank" rel="noopener noreferrer" aria-label="Hubungi bisnis lewat WhatsApp" @class(['sf-btn-secondary shrink-0', 'sf-btn-icon' => $manageUrl ?? null, 'px-3.5 text-sm' => ! ($manageUrl ?? null)])>
                                 <x-customer.icon name="whatsapp" :size="18" :stroke="2" />
+                                @unless ($manageUrl ?? null) Hubungi @endunless
                             </a>
                         @endif
                     </div>
@@ -140,7 +141,7 @@
                 @foreach ($invoice['extras'] as $item)
                     <li class="flex justify-between gap-4 border-b border-sf-disabled py-3">
                         <span class="text-[15px]">{{ $item['label'] }}</span>
-                        <span @class(['sf-num shrink-0 text-[15px] font-semibold', 'text-sf-success' => str_starts_with($item['amount'], '-') || str_starts_with($item['amount'], '−')])>{{ $item['amount'] }}</span>
+                        <span @class(['sf-num shrink-0 text-[15px] font-semibold', 'text-sf-success' => $item['discount']])>{{ $item['amount'] }}</span>
                     </li>
                 @endforeach
             </ul>
@@ -152,6 +153,12 @@
                 <span class="sf-num text-[26px] font-bold">{{ $invoice['amount'] }}</span>
             </div>
             <p class="mt-0.5 text-right text-[13px] text-sf-muted">{{ $invoice['method'] }}</p>
+            @if ($invoice['refund'])
+                <div class="mt-3 flex items-baseline justify-between gap-3 border-t border-sf-divider pt-3 text-[15px]">
+                    <span>Pengembalian dana <span class="text-[13px] text-sf-muted">· {{ $invoice['refund']['status'] }}</span></span>
+                    <span class="sf-num font-bold">{{ $invoice['refund']['amount'] }}</span>
+                </div>
+            @endif
         </section>
     </div>
 @endsection

@@ -1,6 +1,6 @@
 {{-- Refund request or contact help (design A §7.6); follows `refunds_enabled` and the existing refund form. --}}
 @if ($refundRequestStatus)
-    <x-customer.status-note tone="info">Refund: {{ $refundRequestStatus }}</x-customer.status-note>
+    <x-customer.status-note tone="info">Pengembalian dana: {{ $refundRequestStatus }}</x-customer.status-note>
 @endif
 @if ($refundBookingCode)
     <div class="space-y-3" x-data="{ refundOpen: {{ $errors->hasAny(['reason', 'bank_nama', 'nomor_rekening', 'nama_pemilik_rekening']) ? 'true' : 'false' }} }">

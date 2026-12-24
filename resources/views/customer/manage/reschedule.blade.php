@@ -72,6 +72,7 @@
                     <span class="text-[13px] text-sf-muted">Waktu WIB</span>
                 </div>
                 <p class="mt-1 hidden text-[13px] text-sf-muted md:block">Jadwal saat ini: <span class="sf-num">{{ $currentLabel }} · Pukul {{ $timeRange->displayLabel() }} WIB</span></p>
+                <p class="mt-1 hidden text-[13px] text-sf-muted md:block lg:hidden">{{ $pricePolicy }}</p>
 
                 @if ($errors->any())
                     <x-customer.status-note tone="danger" role="alert" title="Jadwal belum berubah" class="mt-4">{{ $errors->first() }} Reservasi Anda tetap di jadwal lama.</x-customer.status-note>
@@ -118,8 +119,7 @@
 
             <x-customer.bottom-bar aria-label="Simpan perubahan jadwal">
                 <a href="{{ $manageUrl }}" class="sf-btn-secondary sf-btn-lg hidden md:inline-flex">Batal</a>
-                <p class="hidden min-w-0 grow text-[13px] text-sf-muted md:block">{{ $pricePolicy }}</p>
-                <button type="submit" class="sf-btn sf-btn-lg w-full md:w-auto" disabled
+                <button type="submit" class="sf-btn sf-btn-lg w-full whitespace-nowrap md:ml-auto md:w-auto md:shrink-0" disabled
                     :disabled="!selectedSlot || loadingSlots || submitting" :aria-busy="submitting.toString()">
                     <span class="md:hidden">Simpan</span><span class="hidden md:inline">Simpan jadwal baru</span>
                 </button>

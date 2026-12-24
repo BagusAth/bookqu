@@ -63,7 +63,7 @@
                 <input type="hidden" name="service_id" :value="selectedServiceId">
 
                 <div @class(['relative px-4 md:px-0', '-mt-7' => ! $landing && ! $errors->any(), 'mt-4' => $landing || $errors->any()])>
-                    <label class="sf-card flex min-h-14 cursor-text items-center gap-3 px-4 text-sf-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sf-text">
+                    <label class="sf-card sf-search flex min-h-14 cursor-text items-center gap-3 px-4 text-sf-muted focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-sf-primary-text">
                         <x-customer.icon name="search" :size="22" />
                         <span class="sr-only">Cari layanan</span>
                         <input id="service-search" type="search" x-model="searchQuery" @keydown.enter="keepSearchEnterLocal($event)" placeholder="Cari layanan"
@@ -73,7 +73,7 @@
                 </div>
 
                 @if ($categories->isNotEmpty())
-                    <div class="sticky top-0 z-20 bg-sf-page pt-1.5 lg:hidden">
+                    <div class="sticky top-0 z-20 mt-1.5 bg-sf-page lg:hidden">
                         <x-customer.category-chips model="activeCategory" active="all" label="Kategori" :categories="$categoryChips" />
                     </div>
                 @endif
@@ -117,7 +117,7 @@
                             @foreach ($services as $service)
                                 <x-customer.service-card x-show="isCardVisible({{ Js::from($service->category?->id ?? '') }}, {{ Js::from($service->namalayanan) }})"
                                     :value="$service->id" :name="$service->namalayanan" :price="$servicePrices[$service->id]" :duration="$durationLabel($service)"
-                                    :description="$service->deskripsi" :image="$serviceImages[$service->id]" :favorite="(bool) $service->is_popular"
+                                    :description="$service->deskripsi" :image="$serviceImages[$service->id]" :favorite="$favorites->contains($service)"
                                     show-open-day :open-day="$nextOpenDays[$service->id] ?? null" x-on:click.prevent="selectServiceById({{ Js::from($service->id) }})" />
                             @endforeach
                         </section>

@@ -30,7 +30,7 @@ blockquote {
 }
 
 a {
-    color: #382186;
+    color: #5746D9;
 }
 
 a img {
@@ -100,7 +100,7 @@ img {
 /* Header */
 
 .header {
-    background-color: #382186;
+    background-color: #5746D9;
     padding: 22px 0 64px;
     text-align: center;
 }
@@ -241,11 +241,11 @@ img {
 
 .button-blue,
 .button-primary {
-    background-color: #382186;
-    border-bottom: 13px solid #382186;
-    border-left: 24px solid #382186;
-    border-right: 24px solid #382186;
-    border-top: 13px solid #382186;
+    background-color: #5746D9;
+    border-bottom: 13px solid #5746D9;
+    border-left: 24px solid #5746D9;
+    border-right: 24px solid #5746D9;
+    border-top: 13px solid #5746D9;
 }
 
 .button-green,
@@ -269,7 +269,7 @@ img {
 /* Panels */
 
 .panel {
-    border-left: #382186 solid 4px;
+    border-left: #5746D9 solid 4px;
     margin: 21px 0;
 }
 

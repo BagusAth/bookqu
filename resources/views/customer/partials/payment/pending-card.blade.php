@@ -30,6 +30,7 @@
                     <span class="sf-countdown-value sf-num text-[21px] font-bold md:text-2xl" aria-hidden="true"><span id="countdown-min">00</span><span id="countdown-colon">.</span><span id="countdown-sec">00</span></span>
                 </div>
             </div>
+            <p class="sf-countdown-urgent mt-2 text-right text-[13px] font-semibold text-sf-error" role="status">Waktu bayar segera berakhir</p>
             <p id="countdown-title" class="sr-only"><span id="countdown-title-text">Sisa waktu</span></p>
             <x-customer.status-note tone="warning" icon="clock" class="mt-4">Jadwal Anda ditahan sampai <strong class="sf-num">{{ $paymentDeadline }} WIB</strong>. Setelah itu jadwal dilepas.</x-customer.status-note>
 
@@ -86,7 +87,7 @@
                     <span class="line-clamp-2 text-[15px] font-bold leading-5" title="{{ $serviceName }}">{{ $serviceName }}</span>
                     <span class="block text-[13px] font-bold text-sf-primary-text" x-text="detailsOpen ? 'Tutup rincian' : 'Lihat rincian'">Lihat rincian</span>
                 </span>
-                <x-customer.icon name="chevron-down" :stroke="2" class="text-sf-muted" />
+                <x-customer.icon name="chevron-down" :stroke="2" class="text-sf-muted transition-transform duration-150 motion-reduce:transition-none" x-bind:class="detailsOpen && 'rotate-180'" />
             </button>
             <div class="hidden md:block">
                 <x-customer.service-picture :src="$firstService?->picture_url" :name="$serviceName" class="h-32 w-full" />
@@ -110,6 +111,24 @@
                     <div class="flex justify-between gap-3">
                         <dt class="text-sf-muted">Pemesan</dt>
                         <dd class="text-right font-semibold">{{ $firstBooking->namapelanggan }}</dd>
+                    </div>
+                @endif
+                @if ($sessionAmounts !== [] || $paymentExtras !== [])
+                    <div class="mt-1 flex flex-col gap-2.5 border-t border-sf-divider pt-3">
+                        @foreach ($displayBookings as $booking)
+                            @isset($sessionAmounts[$booking->id])
+                                <div class="flex justify-between gap-3">
+                                    <dt class="text-sf-muted">Sesi @if ($loop->count > 1)<span class="sf-num">{{ $sessionRanges[$booking->id]->displayLabel() }}</span>@endif</dt>
+                                    <dd class="sf-num whitespace-nowrap">{{ $sessionAmounts[$booking->id] }}</dd>
+                                </div>
+                            @endisset
+                        @endforeach
+                        @foreach ($paymentExtras as $extra)
+                            <div class="flex justify-between gap-3">
+                                <dt class="min-w-0 text-sf-muted">{{ $extra['label'] }}</dt>
+                                <dd @class(['sf-num whitespace-nowrap', 'text-sf-success' => $extra['discount']])>{{ $extra['amount'] }}</dd>
+                            </div>
+                        @endforeach
                     </div>
                 @endif
                 <div class="flex justify-between gap-3 border-t border-sf-divider pt-2.5">
