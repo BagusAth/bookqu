@@ -40,7 +40,7 @@
                         @foreach ($choices as $value => $choiceLabel)
                             <label class="cursor-pointer">
                                 <input type="radio" name="{{ $field }}" value="{{ $value }}" @checked((string) ($filters[$field] ?? '') === (string) $value) class="peer sr-only">
-                                <span class="bq-chip border border-bq-border-strong peer-checked:border-bq-primary peer-checked:bg-bq-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary">{{ $choiceLabel }}</span>
+                                <span class="bq-chip border border-bq-border-strong peer-checked:bq-selected peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary">{{ $choiceLabel }}</span>
                             </label>
                         @endforeach
                     </div>

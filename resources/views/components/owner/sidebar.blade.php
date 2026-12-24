@@ -49,7 +49,7 @@
                                     @if ($item['active']) aria-current="page" @endif
                                     @class([
                                         'relative flex h-12 items-center justify-center gap-3 rounded-bq-control text-bq-body owner-wide:h-10 owner-wide:justify-start owner-wide:px-3',
-                                        'bg-bq-sidebar-active font-bold text-bq-sidebar-active-text' => $item['active'],
+                                        'bg-bq-sidebar-active font-bold text-bq-sidebar-active-text before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-bq-primary' => $item['active'],
                                         'font-medium hover:bg-bq-background' => ! $item['active'],
                                     ])
                                 >

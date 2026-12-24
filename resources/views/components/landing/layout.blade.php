@@ -10,7 +10,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#382186">
+    <meta name="theme-color" content="#EEECFD">
     <title>{{ $title }}</title>
     @if ($description)
         <meta name="description" content="{{ $description }}">

@@ -14,55 +14,49 @@
     /* ── Owner design tokens (BQ-162, "Papan Jadwal"): the brand palette below, applied to the portal.
        Contrast is computed in docs/work/BQ-161-owner-portal-visual-redesign.md; every text/background pair
        used for text meets WCAG AA. ── */
-    --color-bq-primary: #382186;          /* Aubergine: primary actions, active states, links */
-    --color-bq-primary-hover: #2A1869;    /* Aubergine deep */
-    --color-bq-primary-light: #ECE8FA;    /* Lilac mist: selected rows, active tab underlay */
-    --color-bq-primary-border: #D6CEF3;
-    --color-bq-primary-bright: #5A43B5;  /* The disc in the rings on aubergine bands */
+    --color-bq-primary: #5746D9;          /* Indigo violet, from the logo: what can be pressed */
+    --color-bq-primary-hover: #4635BD;    
+    --color-bq-primary-light: #EEECFD;    /* What is chosen: a tint with violet text, never a solid fill */
+    --color-bq-primary-border: #D6D1F9;
+    --color-bq-primary-bright: #C9C2F7;  /* The disc in the rings on the phone band */
     --color-bq-on-primary: #FFFFFF;
-    --color-bq-accent: #FFB84D;           /* Marigold: "now" and "needs you" only; text on it is ink */
-    --color-bq-accent-bg: #FFF1D6;
-    --color-bq-ink: #1D1638;
-    --color-bq-background: #F5F4F9;       /* Paper */
+    --color-bq-accent: #FFB433;           /* Marigold: "now" and "needs you" only; text on it is ink */
+    --color-bq-accent-bg: #FFF3DC;
+    --color-bq-ink: #1B1740;
+    --color-bq-background: #F6F6FB;       /* Paper */
     --color-bq-surface: #FFFFFF;
-    --color-bq-surface-2: #EEEDF3;
-    --color-bq-border: #E3E0EE;
-    --color-bq-border-strong: #CBC6DC;
-    --color-bq-text: #1D1638;
-    --color-bq-text-muted: #625E75;
-    --color-bq-text-subtle: #625E75;
-    --color-bq-success: #1F7A4D;
-    --color-bq-success-bg: #E4F3EA;
-    --color-bq-warning: #8A5A00;
-    --color-bq-warning-bg: #FFF1D6;
-    --color-bq-danger: #B3261E;
-    --color-bq-danger-bg: #FBE9E7;
-    --color-bq-info: #285E9F;
-    --color-bq-info-bg: #EAF2FF;
+    --color-bq-surface-2: #EEEEF6;
+    --color-bq-border: #E2E1EE;
+    --color-bq-border-strong: #C4C2DA;
+    --color-bq-text: #1B1740;
+    --color-bq-text-muted: #5D5A78;
+    --color-bq-text-subtle: #5D5A78;
+    --color-bq-success: #0B6E63;
+    --color-bq-success-bg: #DDF3EF;
+    --color-bq-warning: #855000;
+    --color-bq-warning-bg: #FFF3DC;
+    --color-bq-danger: #B0163F;
+    --color-bq-danger-bg: #FCE8ED;
+    --color-bq-info: #1F66B8;
+    --color-bq-info-bg: #E6F1FC;
 
-    /* ── Official Brand Palette ── */
-    --color-brand-purple: #382186;
-    --color-brand-purple-hover: #2d1a6d;
-    --color-brand-lavender: #b499ff;
-    --color-brand-lavender-light: #f3effe;
-    --color-brand-orange: #ffb84d;
-    --color-brand-orange-light: #fff8eb;
-    --color-brand-offwhite: #f7f7fa;
-    --color-brand-paletint: #e7e2f7;
-    --color-brand-ink: #231a3d;
-    --color-brand-mutedgray: #6e6584;
 
-    --color-bq-selected-border: #B8ABEA;
-    --color-bq-selected-hover: #E2DCF7;
-    --color-bq-warning-dot: #C77700;
+    --color-bq-selected-border: #ADA3F3;
+    --color-bq-warning-dot: #B06A00;
     --color-bq-warning-border: #F1D49B;
     --color-bq-warning-copy: #5B4A2A;
-    --color-bq-success-border: #A8D5BC;
-    --color-bq-danger-border: #EDC4C0;
-    --color-bq-disabled: #8E8AA0;
-    --color-bq-heat-1: #DAD2F5;
-    --color-bq-heat-2: #A999E4;
-    --color-bq-heat-3: #6A52C0;
+    --color-bq-success-border: #9AD9CD;
+    --color-bq-danger-border: #F0BCC9;
+    --color-bq-disabled: #87849C;
+    --color-bq-heat-1: #D3EFEA;
+    --color-bq-heat-2: #8FD3C7;
+    --color-bq-heat-3: #2F9586;
+    --color-bq-heat-4: #0B5F56;
+    /* Data: confirmed bookings, filled hours, charts and switches that are on */
+    --color-bq-data: #0C7D71;
+    --color-bq-data-text: #0B5F56;
+    --color-bq-data-bg: #CFEEE8;
+    --color-bq-data-soft: #EAF6F4;
 
     --font-bq-display: 'Barlow Semi Condensed', 'Plus Jakarta Sans', system-ui, sans-serif;
     --text-bq-body: 14px;
@@ -107,10 +101,10 @@
 
     /* Light owner sidebar */
     --color-bq-sidebar: #FFFFFF;
-    --color-bq-sidebar-active: #382186;
-    --color-bq-sidebar-text: #1D1638;
-    --color-bq-sidebar-muted: #625E75;
-    --color-bq-sidebar-active-text: #FFFFFF;
+    --color-bq-sidebar-active: #EEECFD;
+    --color-bq-sidebar-text: #1B1740;
+    --color-bq-sidebar-muted: #5D5A78;
+    --color-bq-sidebar-active-text: #5746D9;
 
     /* Panels rest on the page with a soft shadow instead of a border; overlays cast the large one. */
     --shadow-bq-card: 0 2px 10px rgb(29 22 56 / 0.05);
@@ -202,6 +196,13 @@
 
 /* ── Owner components (BQ-161): the classes behind resources/views/components/ui. Utilities on the same
    element still win, so markup keeps only layout utilities (width, margin, grid placement). ── */
+/* The chosen one of several (tabs, filters, dates, choices): tint, violet text and a thin edge. Works with variants. */
+@utility bq-selected {
+    background-color: var(--color-bq-primary-light);
+    color: var(--color-bq-primary);
+    box-shadow: inset 0 0 0 1.5px var(--color-bq-primary);
+}
+
 @layer components {
     .bq-num {
         font-variant-numeric: tabular-nums;
@@ -222,6 +223,10 @@
     .bq-btn-secondary {
         @apply border border-bq-border-strong bg-bq-surface text-bq-ink hover:border-bq-primary hover:bg-bq-primary-light;
     }
+    /* A main action that must not compete with the page's own primary button. */
+    .bq-btn-soft {
+        @apply bg-bq-primary-light text-bq-primary hover:bg-bq-primary-border;
+    }
     .bq-btn-ghost {
         @apply text-bq-primary hover:bg-bq-primary-light;
     }
@@ -229,22 +234,28 @@
         @apply border border-bq-danger/50 bg-bq-surface text-bq-danger hover:border-bq-danger hover:bg-bq-danger-bg;
     }
     .bq-btn-danger-solid {
-        @apply bg-bq-danger text-white hover:bg-[#962536];
+        @apply bg-bq-danger text-white hover:bg-bq-danger/90;
     }
     .bq-btn-accent {
         @apply bg-bq-accent text-bq-ink hover:bg-[#F5A93A];
     }
 
 
-    /* Chips: tabs, segmented choices and filters. The chosen one is aubergine (Variation 4). */
+    /* On a warning the message leads: its button is white with an edge, whatever its variant. */
+    .bg-bq-warning-bg .bq-btn-primary,
+    .bg-bq-accent-bg .bq-btn-primary {
+        @apply border border-bq-warning-border bg-bq-surface text-bq-ink hover:border-bq-warning-dot hover:bg-bq-surface;
+    }
+
+    /* Chips: tabs, segmented choices and filters. The chosen one is tinted, never filled. */
     .bq-chip {
         @apply inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-bq-control bg-bq-surface px-4 text-bq-body font-semibold whitespace-nowrap text-bq-ink transition-colors duration-150 hover:bg-bq-primary-light max-md:min-h-11;
     }
     .bq-chip-on {
-        @apply bg-bq-primary text-white hover:bg-bq-primary-hover;
+        @apply bq-selected hover:bg-bq-primary-light;
     }
     .bq-choice {
-        @apply relative inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-bq-control border border-bq-border-strong bg-bq-surface px-4 py-2 text-bq-body font-semibold text-bq-ink transition-colors duration-150 hover:bg-bq-primary-light has-checked:border-bq-primary has-checked:bg-bq-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bq-primary has-disabled:cursor-not-allowed has-disabled:opacity-60;
+        @apply relative inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-bq-control border border-bq-border-strong bg-bq-surface px-4 py-2 text-bq-body font-semibold text-bq-ink transition-colors duration-150 hover:bg-bq-primary-light has-checked:border-bq-primary has-checked:bg-bq-primary-light has-checked:text-bq-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bq-primary has-disabled:cursor-not-allowed has-disabled:opacity-60;
     }
     .bq-link {
         @apply font-semibold text-bq-primary underline-offset-2 hover:underline;
@@ -262,7 +273,7 @@
     /* The same arrow in every browser; Safari draws its own grey button otherwise. */
     select.bq-input {
         @apply appearance-none truncate bg-no-repeat pr-9;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D1638' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B1740' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
         background-position: right 0.75rem center;
         background-size: 1rem;
     }
@@ -344,10 +355,10 @@
             @apply min-h-[calc(100dvh-var(--spacing-bq-topbar))] rounded-none shadow-none;
         }
         .bq-dock-header {
-            @apply top-bq-topbar mb-4 bg-bq-primary text-white;
+            @apply top-bq-topbar mb-4 bg-bq-primary-light text-bq-ink;
         }
         .bq-dock-back {
-            @apply bg-white/15 text-white hover:bg-white/25;
+            @apply bg-bq-surface text-bq-primary hover:bg-bq-primary-border;
         }
     }
 
@@ -457,7 +468,7 @@
         @apply block w-full cursor-pointer rounded-bq-control px-3 py-2.5 text-left text-bq-text-muted hover:bg-bq-primary-light;
     }
     .bq-slot[data-state='booked'] {
-        @apply bg-bq-selected-border/60 shadow-none;
+        @apply bg-bq-data-bg shadow-none;
     }
     .bq-slot[data-state='booked'] .bq-slot-open {
         @apply text-bq-ink;
@@ -472,7 +483,7 @@
         @apply grid cursor-pointer gap-1.5 rounded-bq-control border-2 border-transparent bg-bq-surface p-1.5 text-center outline outline-bq-border hover:bg-bq-primary-light has-checked:border-bq-primary has-checked:outline-0 has-focus-visible:outline-2 has-focus-visible:outline-bq-primary;
     }
     .bq-switch {
-        @apply relative h-11 w-12 shrink-0 cursor-pointer before:absolute before:inset-x-0 before:top-2 before:h-7 before:rounded-full before:bg-bq-disabled before:transition-colors before:duration-150 after:absolute after:top-[11px] after:left-[3px] after:size-5.5 after:rounded-full after:bg-bq-surface after:transition-transform after:duration-150 aria-checked:before:bg-bq-primary aria-checked:after:translate-x-5;
+        @apply relative h-11 w-12 shrink-0 cursor-pointer before:absolute before:inset-x-0 before:top-2 before:h-7 before:rounded-full before:bg-bq-disabled before:transition-colors before:duration-150 after:absolute after:top-[11px] after:left-[3px] after:size-5.5 after:rounded-full after:bg-bq-surface after:transition-transform after:duration-150 aria-checked:before:bg-bq-data aria-checked:after:translate-x-5;
     }
 
     /* Rows of records that open in the dock (x-owner.booking-row, the customer list). */
@@ -579,7 +590,7 @@
         box-shadow: 0 0 0 28px var(--color-bq-success-bg), 0 0 0 29px var(--color-bq-success-border), 0 0 0 58px var(--color-bq-success-bg), 0 0 0 59px var(--color-bq-success-border);
     }
 
-    /* Page header. On a phone: the aubergine band with rings that continues the top bar. */
+    /* Page header. On a phone: a light band with rings that continues the top bar. */
     .bq-page-header {
         @apply flex flex-wrap items-end justify-between gap-x-4 gap-y-3 text-bq-ink;
     }
@@ -595,10 +606,10 @@
             display: none !important;
         }
         .bq-topbar {
-            @apply bg-bq-primary text-white;
+            @apply bg-bq-primary-light text-bq-ink;
         }
         .bq-page-header {
-            @apply relative isolate -mx-3 -mt-4 items-center gap-x-3 overflow-clip bg-bq-primary px-4 pt-1 pb-5 text-white;
+            @apply relative isolate -mx-3 -mt-4 items-center gap-x-3 overflow-clip bg-bq-primary-light px-4 pt-1 pb-5 text-bq-ink;
         }
         .bq-page-header::before {
             content: '';
@@ -609,8 +620,8 @@
             width: 170px;
             height: 170px;
             border-radius: 50%;
-            background: rgb(255 255 255 / 0.13);
-            box-shadow: 0 0 0 26px var(--color-bq-primary), 0 0 0 27px rgb(255 255 255 / 0.22), 0 0 0 58px var(--color-bq-primary), 0 0 0 59px rgb(255 255 255 / 0.16);
+            background: var(--color-bq-primary-border);
+            box-shadow: 0 0 0 26px var(--color-bq-primary-light), 0 0 0 27px var(--color-bq-primary-bright), 0 0 0 58px var(--color-bq-primary-light), 0 0 0 59px var(--color-bq-primary-bright);
         }
         .bq-page-header h1, .bq-dock-header h2 {
             color: inherit;
@@ -621,18 +632,18 @@
         .bq-page-header-lift + * {
             position: relative;
         }
-        /* The active tab lies half on the band of the same colour. */
+        /* The active tab lies half on the band of the same tint: it turns white. */
         .bq-page-header-lift + [role='tablist'] {
             @apply -my-0.5 py-0.5;
         }
         .bq-page-header-lift + [role='tablist'] .bq-chip-on {
-            box-shadow: 0 0 0 2px #fff;
+            background-color: var(--color-bq-surface);
         }
         .bq-page-purpose {
-            @apply text-bq-body text-white/80;
+            @apply text-bq-body text-bq-text-muted;
         }
         .bq-page-back {
-            @apply size-11 min-h-0 basis-auto justify-center rounded-bq-control bg-white/15 text-white;
+            @apply size-11 min-h-0 basis-auto justify-center rounded-bq-control bg-bq-surface text-bq-primary;
         }
         .bq-page-header .bq-btn {
             @apply border-transparent bg-white text-bq-primary hover:bg-bq-primary-light;
@@ -674,9 +685,12 @@
     .bq-day-grid-slot:focus-within {
         z-index: 11;
     }
-    /* A session in the calendar (day grid, week and phone list): one fill per state, marigold only for now. */
+    /* A session in the calendar (day grid, week and phone list): a light fill and a clear left edge per state, marigold only for now. */
     .bq-block {
-        @apply grid h-full w-full min-w-0 cursor-pointer content-start gap-0.5 overflow-hidden rounded-bq-control border-2 border-transparent bg-bq-primary px-2.5 py-1.5 text-left text-bq-small leading-4 text-white transition-colors duration-150 hover:bg-bq-primary-hover;
+        @apply grid h-full w-full min-w-0 cursor-pointer content-start gap-0.5 overflow-hidden rounded-[10px] py-1.5 pr-2.5 pl-3 text-left text-bq-small leading-4 text-bq-ink transition-[filter] duration-150 hover:brightness-95;
+        --bq-edge: var(--color-bq-data);
+        --bq-fill: var(--color-bq-data-bg);
+        background: linear-gradient(to right, var(--bq-edge) 4px, var(--bq-fill) 4px);
     }
     .bq-block b, .bq-block span {
         @apply truncate;
@@ -688,25 +702,30 @@
         @apply flex h-auto min-h-11 items-center gap-3 @2xl/page:grid @2xl/page:gap-0.5;
     }
     .bq-block-now {
-        @apply bg-bq-accent text-bq-ink hover:bg-bq-accent hover:ring-2 hover:ring-bq-ink/30;
+        --bq-edge: var(--color-bq-warning-dot);
+        --bq-fill: var(--color-bq-accent);
     }
     .bq-block-pending {
-        @apply border-dashed border-bq-warning-dot bg-bq-surface text-bq-ink hover:bg-bq-accent-bg;
+        @apply border-2 border-dashed border-bq-warning-dot pl-2.5;
+        background: var(--color-bq-surface);
     }
     .bq-block-done {
-        @apply bg-bq-success-bg text-bq-ink hover:bg-bq-success-border;
+        --bq-edge: var(--color-bq-disabled);
+        --bq-fill: var(--color-bq-surface-2);
+        @apply text-bq-text-muted;
     }
     .bq-block-off {
-        @apply bg-bq-surface-2 text-bq-text-muted hover:bg-bq-border;
-    }
-    .bq-block-later {
-        @apply bg-bq-primary-border text-bq-ink hover:bg-bq-selected-border;
+        --bq-edge: var(--color-bq-danger);
+        --bq-fill: var(--color-bq-danger-bg);
+        @apply text-bq-text-muted;
     }
     .bq-block-free {
-        @apply place-content-center place-items-center border border-bq-border-strong bg-bq-surface text-center text-bq-primary hover:border-bq-primary hover:bg-bq-primary-light;
+        @apply place-content-center place-items-center border border-dashed border-bq-border-strong px-2 text-center text-bq-primary hover:border-solid hover:border-bq-primary hover:brightness-100;
+        background: var(--color-bq-surface);
     }
     .bq-block-past {
-        @apply cursor-default border border-bq-border bg-bq-background text-bq-text-muted hover:bg-bq-background;
+        @apply cursor-default border border-bq-border text-bq-text-muted hover:brightness-100;
+        background: var(--color-bq-background);
     }
     .bq-block-closed {
         @apply text-bq-text-muted;
@@ -808,7 +827,7 @@
         @apply tabular-nums inline-flex items-center gap-0.5 text-bq-small font-semibold;
     }
     .bq-savebar {
-        @apply sticky -bottom-10 z-10 flex items-center justify-end gap-3 rounded-b-bq-panel border-t border-bq-border bg-bq-surface px-5 py-3;
+        @apply sticky bottom-24 z-10 md:bottom-0 flex items-center justify-end gap-3 rounded-b-bq-panel border-t border-bq-border bg-bq-surface px-5 py-3;
     }
     .bq-filter {
         @apply flex flex-wrap items-center gap-2 border-b border-bq-border px-5 py-3;
@@ -877,15 +896,15 @@
    The booking shell writes the business values (`--sf-*`) on `.customer-shell`; `:root` holds fallbacks only.
    Utilities: bg-sf-*, text-sf-*, rounded-sf-*, shadow-sf-*, font-sf. ── */
 :root {
-    --sf-primary: #382186;
-    --sf-primary-hover: #2A1869;
+    --sf-primary: #5746D9;
+    --sf-primary-hover: #4635BD;
     --sf-on-primary: #FFFFFF;
     --sf-on-primary-soft: rgba(255, 255, 255, 0.86);
     --sf-on-primary-faint: rgba(255, 255, 255, 0.14);
     --sf-on-primary-line: rgba(255, 255, 255, 0.24);
-    --sf-primary-text: #382186;
-    --sf-tint: #F3F0FC;
-    --sf-tint-strong: #E1DAF7;
+    --sf-primary-text: #5746D9;
+    --sf-tint: #F0EFFC;
+    --sf-tint-strong: #E4E1F9;
     --sf-radius-control: 12px;
     --sf-radius-tile: 14px;
     --sf-radius-area: 12px;

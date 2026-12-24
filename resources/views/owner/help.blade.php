@@ -19,7 +19,7 @@
 
     <div class="grid grid-cols-2 gap-3 @3xl/page:grid-cols-4 sm:gap-4" role="group" aria-label="Topik" x-show="! q.trim()">
         @foreach ($topics as $topic)
-            <button type="button" x-on:click="topic = topic === @js($topic['name']) ? '' : @js($topic['name'])" x-bind:aria-pressed="topic === @js($topic['name'])" class="flex min-h-16 cursor-pointer items-center gap-3 rounded-bq-panel bg-bq-surface p-3 text-left shadow-bq-card transition-colors hover:bg-bq-primary-light aria-pressed:bg-bq-primary aria-pressed:text-white sm:p-4">
+            <button type="button" x-on:click="topic = topic === @js($topic['name']) ? '' : @js($topic['name'])" x-bind:aria-pressed="topic === @js($topic['name'])" class="flex min-h-16 cursor-pointer items-center gap-3 rounded-bq-panel bg-bq-surface p-3 text-left shadow-bq-card transition-colors hover:bg-bq-primary-light aria-pressed:bq-selected sm:p-4">
                 <span class="grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary max-sm:hidden" aria-hidden="true"><x-owner.icon :name="$topic['icon']" /></span>
                 <span class="min-w-0"><b class="block">{{ $topic['name'] }}</b><span class="block text-bq-small opacity-75">{{ $topic['count'] }} jawaban</span></span>
             </button>

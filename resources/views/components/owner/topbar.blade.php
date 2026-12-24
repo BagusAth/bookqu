@@ -112,10 +112,10 @@
             x-on:keydown.escape="open = false"
             x-on:click.outside="open = false"
         >
-            <button type="button" x-on:click="toggle()" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="owner-notification-list" class="relative grid size-11 place-items-center rounded-bq-control text-bq-ink hover:bg-bq-surface max-md:text-white max-md:hover:bg-white/15">
+            <button type="button" x-on:click="toggle()" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="owner-notification-list" class="relative grid size-11 place-items-center rounded-bq-control text-bq-ink hover:bg-bq-surface">
                 <x-owner.icon name="bell" />
                 <span class="sr-only">Notifikasi</span>
-                <span x-show="unread > 0" x-cloak class="absolute right-2.5 top-2.5 size-2.5 rounded-full ring-2 ring-bq-background bg-bq-accent max-md:ring-bq-primary" aria-hidden="true"></span>
+                <span x-show="unread > 0" x-cloak class="absolute right-2.5 top-2.5 size-2.5 rounded-full ring-2 ring-bq-background bg-bq-accent max-md:ring-bq-primary-light" aria-hidden="true"></span>
                 <span class="sr-only" x-text="unread + ' belum dibaca'"></span>
             </button>
 
@@ -147,12 +147,12 @@
 
         <div class="relative" x-data="{ open: false }" x-on:keydown.escape="open = false" x-on:click.outside="open = false">
             <button type="button" x-on:click="open = !open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-controls="owner-account-menu" class="grid size-11 place-items-center rounded-bq-control">
-                <span class="grid size-10 place-items-center rounded-bq-control bg-bq-primary-light text-bq-body font-bold text-bq-primary hover:bg-bq-primary-border" aria-hidden="true">{{ $shell['user']['initial'] }}</span>
+                <span class="grid size-10 place-items-center rounded-bq-control bg-bq-primary-light max-md:bg-bq-surface text-bq-body font-bold text-bq-primary hover:bg-bq-primary-border" aria-hidden="true">{{ $shell['user']['initial'] }}</span>
                 <span class="sr-only">Menu akun</span>
             </button>
             <div id="owner-account-menu" x-show="open" x-cloak class="bq-panel absolute right-0 top-full z-50 mt-2 w-66 overflow-clip shadow-bq">
                 <div class="flex items-center gap-3 bg-bq-primary-light px-4 py-3.5">
-                    <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-primary font-bold text-white">{{ $shell['user']['initial'] }}</span>
+                    <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-surface font-bold text-bq-primary">{{ $shell['user']['initial'] }}</span>
                     <div class="min-w-0">
                         <p class="truncate font-bold text-bq-ink" title="{{ $shell['user']['name'] }}">{{ $shell['user']['name'] }}</p>
                         <p class="text-bq-small text-bq-text-muted">{{ $shell['user']['role'] }}, {{ $shell['business'] }}</p>

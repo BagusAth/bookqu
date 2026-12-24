@@ -841,14 +841,14 @@
             },
             dotClass(row) {
                 if (row.in_progress) return 'bg-bq-accent';
-                return { success: 'bg-bq-success', warning: 'bg-bq-warning-dot', info: 'bg-bq-primary' }[row.status.tone] || 'bg-bq-text-muted';
+                return { success: 'bg-bq-disabled', warning: 'bg-bq-warning-dot', info: 'bg-bq-data' }[row.status.tone] || 'bg-bq-text-muted';
             },
             barClass(row) {
                 if (row.in_progress) return 'bg-bq-accent text-bq-ink hover:ring-2 hover:ring-bq-ink/30';
                 return {
-                    success: 'bg-bq-success-bg text-bq-success hover:ring-2 hover:ring-bq-success/40',
+                    success: 'bg-bq-surface-2 text-bq-text-muted shadow-[inset_4px_0_0_var(--color-bq-disabled)] hover:brightness-95',
                     warning: 'border-2 border-dashed border-bq-warning-dot bg-bq-surface text-bq-ink hover:bg-bq-accent-bg',
-                    info: 'bg-bq-primary text-white hover:bg-bq-primary-hover',
+                    info: 'bg-bq-data-bg text-bq-ink shadow-[inset_4px_0_0_var(--color-bq-data)] hover:brightness-95',
                 }[row.status.tone] || 'bg-bq-surface-2 text-bq-text-muted line-through';
             },
             // A shared session has several bookings: the calendar lists them all.

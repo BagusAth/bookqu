@@ -34,7 +34,7 @@
                     </button>
                     <label class="grid min-h-11 cursor-pointer place-items-center">
                         <input type="checkbox" role="switch" class="peer sr-only" :checked="!closed[{{ $day }}]" @change="closed[{{ $day }}] = !$event.target.checked; toggle({{ $day }})" aria-label="{{ $label }} buka">
-                        <span aria-hidden="true" class="relative h-7 w-12 rounded-full bg-bq-disabled transition-colors duration-150 after:absolute after:top-[3px] after:left-[3px] after:size-5.5 after:rounded-full after:bg-bq-surface after:transition-transform after:duration-150 peer-checked:bg-bq-primary peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"></span>
+                        <span aria-hidden="true" class="relative h-7 w-12 rounded-full bg-bq-disabled transition-colors duration-150 after:absolute after:top-[3px] after:left-[3px] after:size-5.5 after:rounded-full after:bg-bq-surface after:transition-transform after:duration-150 peer-checked:bg-bq-data peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"></span>
                     </label>
                 </div>
                 <div id="hours-{{ $day }}" x-show="edit === {{ $day }}" x-cloak class="grid gap-3 bg-bq-surface-2 px-4 py-4 sm:px-5">

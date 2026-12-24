@@ -3,10 +3,10 @@
 
 @php
     [$ring, $disc, $tile] = match ($tone) {
-        'danger' => ['border-bq-danger-border', 'bg-bq-danger-bg', 'bg-bq-danger text-white'],
-        'success' => ['border-bq-success-border', 'bg-bq-success-bg', 'bg-bq-success text-white'],
+        'danger' => ['border-bq-danger-border', 'bg-bq-danger-bg', 'bg-bq-surface text-bq-danger shadow-bq-card'],
+        'success' => ['border-bq-success-border', 'bg-bq-success-bg', 'bg-bq-surface text-bq-success shadow-bq-card'],
         'warning' => ['border-bq-warning-border', 'bg-bq-accent-bg', 'bg-bq-accent text-bq-ink'],
-        default => ['border-bq-primary-border', 'bg-bq-primary-light', 'bg-bq-primary text-white'],
+        default => ['border-bq-primary-border', 'bg-bq-primary-light', 'bg-bq-surface text-bq-primary shadow-bq-card'],
     };
 @endphp
 

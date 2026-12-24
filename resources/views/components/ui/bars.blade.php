@@ -1,5 +1,5 @@
 {{--
-    A bar chart for one series (Variation 4): lilac bars, the highest in aubergine, the running one with a dashed edge.
+    A bar chart for one series (Variation 4): soft bars, the highest in full colour, the running one with a dashed edge.
     `items` is [['label', 'value', 'text', 'now'], …]. With `labels` every bar shows its amount and name; without, only the
     first and last name are shown and the rest is on hover. More than seven bars drop the amounts and the year on a phone. Screen readers get the values as a list.
 --}}
@@ -21,8 +21,9 @@
                     'block shrink-0 group-hover:opacity-80', 'rounded-lg' => $labels, 'rounded-t-[3px] sm:rounded-md' => ! $labels,
                     'bg-bq-danger' => $item['value'] < 0,
                     'bg-bq-accent' => $item['value'] >= 0 && $item['now'] && ! $labels,
-                    'border border-dashed border-bq-heat-3 bg-bq-primary-light' => $item['value'] >= 0 && $item['now'] && $labels,
-                    'bg-bq-primary' => $item['value'] > 0 && ! $item['now'] && $loop->index === $best,
+                    'border-2 border-dashed border-bq-data' => $item['value'] >= 0 && $item['now'] && $labels,
+                    'bg-bq-heat-1' => $item['value'] >= 0 && $item['now'] && $labels && $loop->index !== $best,
+                    'bg-bq-data' => $item['value'] > 0 && (! $item['now'] || $labels) && $loop->index === $best,
                     'bg-bq-heat-2' => $item['value'] >= 0 && ! $item['now'] && $loop->index !== $best,
                 ])></span>
             </div>

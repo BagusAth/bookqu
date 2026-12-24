@@ -23,7 +23,7 @@
         <meta name="robots" content="noindex, nofollow">
     @endif
     <title>{{ $title }} - BookQu</title>
-    <meta name="theme-color" content="#382186">
+    <meta name="theme-color" content="#EEECFD">
     <link rel="icon" type="image/png" href="{{ asset('logo_icon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

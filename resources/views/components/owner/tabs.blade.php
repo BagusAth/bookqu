@@ -36,7 +36,7 @@
                 @if (in_array($key, $attentionTabs, true) && $counts[$key] > 0)
                     <span class="bq-count">{{ $counts[$key] }}</span>
                 @else
-                    <span class="text-bq-small font-bold tabular-nums opacity-80">{{ $counts[$key] }}</span>
+                    <span class="text-bq-small font-bold tabular-nums">{{ $counts[$key] }}</span>
                 @endif
             @endisset
         </a>

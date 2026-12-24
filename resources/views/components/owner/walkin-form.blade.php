@@ -81,7 +81,7 @@
                             <label class="relative">
                                 <input type="radio" name="idschedule" :value="slot.id" :checked="String(slot.id) === selectedSlot"
                                     :disabled="!slot.available || saving" required x-on:change="pick(slot.id)" class="peer sr-only">
-                                <span class="bq-num grid min-h-11 cursor-pointer place-items-center rounded-bq-control bg-bq-background font-bq-display text-bq-section font-bold text-bq-ink peer-checked:bg-bq-primary peer-checked:text-white peer-disabled:cursor-not-allowed peer-disabled:font-medium peer-disabled:text-bq-text-muted peer-disabled:line-through peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"
+                                <span class="bq-num grid min-h-11 cursor-pointer place-items-center rounded-bq-control bg-bq-background font-bq-display text-bq-section font-bold text-bq-ink peer-checked:bq-selected peer-disabled:cursor-not-allowed peer-disabled:font-medium peer-disabled:text-bq-text-muted peer-disabled:line-through peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"
                                     x-text="dotted(slot.start)"></span>
                             </label>
                         </template>
@@ -171,7 +171,7 @@
                         @foreach ($methods as $value => $label)
                             <label class="cursor-pointer">
                                 <input type="radio" name="metode" value="{{ $value }}" @checked($formValue('metode', 'cash') === $value) class="peer sr-only">
-                                <span class="grid min-h-11 place-items-center rounded-bq-control border border-bq-border-strong bg-bq-surface font-bold text-bq-ink peer-checked:border-bq-primary peer-checked:bg-bq-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary">{{ $label }}</span>
+                                <span class="grid min-h-11 place-items-center rounded-bq-control border border-bq-border-strong bg-bq-surface font-bold text-bq-ink peer-checked:bq-selected peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary">{{ $label }}</span>
                             </label>
                         @endforeach
                     </div>

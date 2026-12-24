@@ -67,7 +67,7 @@
                                         <x-owner.icon name="lock" class="absolute top-2 right-2 size-3.5" /><span class="sr-only">, paket lebih tinggi</span>
                                     </button>
                                 @else
-                                    <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif class="{{ $tile }} {{ $item['active'] ? 'bg-bq-primary text-white' : 'bg-bq-primary-light text-bq-primary' }}">
+                                    <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif class="{{ $tile }} {{ $item['active'] ? 'bq-selected' : 'bg-bq-background text-bq-ink' }}">
                                         <x-owner.icon :name="$item['icon']" />{{ $item['label'] }}
                                         @if ($item['badge'])<span class="bq-count absolute top-1 right-1">{{ $item['badge']['text'] }}</span>@endif
                                     </a>

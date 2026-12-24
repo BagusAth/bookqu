@@ -171,7 +171,7 @@
                     <template x-for="slot in slots" :key="slot.id">
                         <label class="relative cursor-pointer has-[:disabled]:cursor-not-allowed">
                             <input type="radio" name="schedule_id" x-model="selected" :value="slot.id" x-bind:disabled="!slot.is_available || slot.is_current || saving" class="peer sr-only">
-                            <span class="block rounded-bq-control bg-bq-background px-2 py-2 text-center peer-checked:bg-bq-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary peer-disabled:text-bq-text-muted" :title="slot.formatted_time">
+                            <span class="block rounded-bq-control bg-bq-background px-2 py-2 text-center peer-checked:bq-selected peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary peer-disabled:text-bq-text-muted" :title="slot.formatted_time">
                                 <span class="block font-bq-display text-bq-clock font-bold" :class="{ 'line-through': !slot.is_available }" x-text="slot.jam_mulai.slice(0, 5).replace(':', '.')"></span>
                                 <span class="block text-xs" x-text="slot.is_current ? 'Saat ini' : (slot.is_available ? slot.formatted_price : 'Terisi')"></span>
                             </span>
