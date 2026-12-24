@@ -54,7 +54,7 @@
                             @endif
                             <div class="min-w-0 flex-1">
                                 <h2 class="truncate text-bq-section" title="{{ $member['name'] }}">{{ $member['name'] }}</h2>
-                                <p class="truncate text-bq-small text-bq-text-muted" title="{{ $names }}">{{ $names ?: 'Belum punya layanan' }}</p>
+                                <p class="line-clamp-2 text-bq-small text-bq-text-muted" title="{{ $names }}">{{ $names ?: 'Belum punya layanan' }}</p>
                             </div>
                             <x-ui.button :aria-label="'Ubah '.$member['name']" x-on:click="$dispatch('open-dialog', { id: 'staff-edit-{{ $member['id'] }}', trigger: $el })">Ubah</x-ui.button>
                             @unless ($loop->first)
@@ -67,12 +67,17 @@
                                 </x-ui.menu>
                             @endunless
                         </div>
-                        <ul class="grid grid-cols-7 gap-1 sm:gap-1.5" aria-label="Hari kerja: {{ $member['hours_label'] }}" title="{{ $member['hours_label'] }}">
+                        {{-- The working week: each day with its own hours, or one line when this person follows the opening hours. --}}
+                        <ul class="grid grid-cols-7 gap-1 sm:gap-1.5" aria-label="Hari kerja: {{ $member['hours_label'] }}">
                             @foreach ($days as $day => $label)
-                                @php $works = in_array($day, $member['work_days'], true); @endphp
-                                <li @class(['rounded-lg py-1.5 text-center text-bq-small font-semibold', 'bg-bq-primary-light text-bq-primary' => $works, 'font-normal! text-bq-text-muted' => ! $works])>{{ mb_substr($label, 0, 3) }}</li>
+                                @php
+                                    $works = in_array($day, $member['work_days'], true);
+                                    $hours = $works ? ($member['working_hours'][$day] ?? null) : null;
+                                @endphp
+                                <li @class(['rounded-lg py-1.5 text-center text-bq-small font-semibold', 'bg-bq-primary-light text-bq-primary' => $works, 'font-normal! text-bq-text-muted' => ! $works])>{{ mb_substr($label, 0, 3) }}@if ($member['working_hours'] !== null)<span class="bq-num block text-bq-phone-nav font-medium text-bq-text">@if ($hours){{ str_replace(':', '.', $hours['start']) }}<span class="sr-only"> sampai </span><span class="block">{{ str_replace(':', '.', $hours['end']) }}</span>@else<span class="font-normal text-bq-text-muted">Libur</span>@endif</span>@endif</li>
                             @endforeach
                         </ul>
+                        @if ($member['working_hours'] === null)<p class="-mt-1.5 text-bq-small text-bq-text-muted">Mengikuti jam buka bisnis.</p>@endif
                         @if ($state === null && $member['load'] !== null)
                             <div class="grid gap-1.5 text-bq-small">
                                 <p class="flex justify-between gap-3"><span class="text-bq-text-muted">Jam kerja terisi 7 hari ke depan</span><b class="tabular-nums text-bq-ink" title="{{ $member['coming'] }} booking">{{ $member['load'] }}%</b></p>

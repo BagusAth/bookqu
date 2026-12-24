@@ -4,7 +4,7 @@
     resources/js/owner/ui.js (ownerSearch, ownerBell). "Catat booking" is the solid button only where the page says so
     with `$topbarPrimary`; elsewhere the page has its own main action and this one is tinted.
 --}}
-<header class="bq-topbar sticky top-0 z-40 flex h-bq-topbar items-center gap-2 px-3 md:bg-bq-background md:gap-3 md:px-5 owner-wide:px-bq-edge">
+<header class="bq-topbar sticky top-0 z-40 flex h-bq-topbar items-center gap-2 px-3 md:bg-bq-background md:gap-3 md:px-5">
     <a href="{{ route('owner.dashboard') }}" class="flex items-center gap-2 md:hidden" aria-label="Beranda {{ $shell['business'] }}">
         <span class="grid size-11 place-items-center rounded-bq-control bg-white"><img src="{{ asset('logo_icon.png') }}" alt="" class="h-8 w-8.5 object-contain" width="34" height="32"></span>
     </a>

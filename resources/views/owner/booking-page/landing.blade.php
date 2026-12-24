@@ -6,7 +6,7 @@
         $state = ['template' => (string) old('template', $landing['template']), 'headline' => (string) old('headline', $landing['headline']), 'sections' => array_values(array_filter((array) old('sections', $errors->any() ? [] : $landing['sections']), is_string(...))), 'banner' => (string) old('banner_asset_id', $landing['banner_asset_id'] ?? '')];
         $brand = $appearance['theme_color'];
     @endphp
-    <form method="POST" action="{{ route('owner.booking-page.landing') }}" class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @xl/page:grid-cols-[minmax(0,1fr)_15rem] @4xl/page:grid-cols-[minmax(0,1fr)_21rem]" x-effect="dirtyAppearance = dirty"
+    <form method="POST" action="{{ route('owner.booking-page.landing') }}" class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @xl/page:grid-cols-[minmax(0,1fr)_15rem] @4xl/page:grid-cols-[minmax(0,1fr)_21rem]" data-guard x-bind:data-dirty="dirty.toString()"
         x-data="ownerLanding({{ \Illuminate\Support\Js::from(['fields' => $state, 'published' => $landing['published'], 'edited' => $errors->any(), 'previewUrl' => route('owner.booking-page.landing.preview-form')]) }})">
         @csrf
         <div class="grid grid-cols-[minmax(0,1fr)] gap-4">

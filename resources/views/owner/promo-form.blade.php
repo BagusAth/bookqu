@@ -40,7 +40,7 @@
                 <p class="mt-3 flex items-start gap-2.5 rounded-bq-control bg-bq-primary-light px-4 py-3"><x-owner.icon name="clock" class="mt-0.5 size-4.5 shrink-0 text-bq-primary" />Hari dan jam sudah diisi dengan waktu paling sepi 30 hari terakhir: {{ $quiet['dayName'] }}, sekitar pukul {{ $quiet['hour'] }}.</p>
             @endif
 
-            <form id="{{ $promo ? 'form-edit-voucher' : 'form-add-voucher' }}" method="POST" action="{{ $promo ? route('owner.promos.update', $promo->id) : route('owner.promos.store') }}" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 lg:grid-cols-2">
+            <form id="{{ $promo ? 'form-edit-voucher' : 'form-add-voucher' }}" method="POST" action="{{ $promo ? route('owner.promos.update', $promo->id) : route('owner.promos.store') }}" data-guard="{{ $errors->any() ? 'edited' : '' }}" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 lg:grid-cols-2">
                 @csrf
                 @if ($promo) @method('PUT') @endif
                 <input type="hidden" name="_form" value="{{ $formKey }}">

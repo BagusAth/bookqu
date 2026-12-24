@@ -1,6 +1,8 @@
 {{--
     Owner sidebar (BQ-128, owner-portal.md §4.1): the single navigation definition filtered by module,
     plan and role on the server (GetOwnerShell). Desktop and tablet only; phones use the bottom bar.
+    On a tablet every menu keeps its name under the icon; when the list is longer than the screen it fades at the
+    end that hides more, and the active menu scrolls into view.
     A locked menu opens the shared upgrade prompt instead of navigating.
 --}}
 <aside
@@ -16,7 +18,10 @@
         </div>
     </div>
 
-    <nav class="sidebar-scroll flex-1 overflow-y-auto px-2 pb-4 owner-wide:px-3" aria-label="Menu">
+    <nav class="sidebar-scroll bq-rail-scroll min-h-0 flex-1 overflow-y-auto px-1.5 pb-4 owner-wide:px-3" aria-label="Menu"
+        x-data="{ above: false, below: false, check() { this.above = $el.scrollTop > 4; this.below = $el.scrollTop + $el.clientHeight < $el.scrollHeight - 4 } }"
+        x-init="$el.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); check(); document.fonts?.ready.then(() => check())"
+        x-on:scroll.passive="check()" x-on:resize.window="check()" x-bind:data-above="above" x-bind:data-below="below">
         @foreach ($shell['sections'] as $section)
             <div @class(['mt-2 border-t border-bq-border pt-2 owner-wide:mt-3 owner-wide:border-0 owner-wide:pt-0' => ! $loop->first])>
                 @if ($section['title'])
@@ -33,11 +38,11 @@
                                     data-locked="true"
                                     x-data
                                     x-on:click="$dispatch('open-upgrade', { feature: @js($item['label']) }); $dispatch('open-dialog', { id: 'owner-upgrade-dialog', trigger: $el })"
-                                    class="relative flex h-12 w-full items-center justify-center gap-3 rounded-bq-control text-left text-bq-body font-medium text-bq-sidebar-muted hover:bg-bq-background owner-wide:h-10 owner-wide:justify-start owner-wide:px-3"
+                                    class="bq-rail-item w-full cursor-pointer font-medium text-bq-sidebar-muted hover:bg-bq-background"
                                 >
-                                    <x-owner.icon :name="$item['icon']" class="h-5 w-5 opacity-80" />
-                                    <span class="sr-only owner-wide:not-sr-only owner-wide:flex-1">{{ $item['label'] }}</span>
-                                    <x-owner.icon name="lock" class="absolute right-1 bottom-0.5 size-3 owner-wide:static owner-wide:size-4" />
+                                    <x-owner.icon :name="$item['icon']" class="size-5 shrink-0 opacity-80" />
+                                    <span class="owner-wide:flex-1">{{ $item['label'] }}</span>
+                                    <x-owner.icon name="lock" class="absolute top-1.5 left-1/2 ml-3.5 size-3.5 owner-wide:static owner-wide:ml-0 owner-wide:size-4" />
                                     <span class="sr-only">(perlu naik paket)</span>
                                 </button>
                             @else
@@ -48,19 +53,19 @@
                                     @if ($loop->parent->first) data-shortcut="{{ $loop->iteration }}" @endif
                                     @if ($item['active']) aria-current="page" @endif
                                     @class([
-                                        'relative flex h-12 items-center justify-center gap-3 rounded-bq-control text-bq-body owner-wide:h-10 owner-wide:justify-start owner-wide:px-3',
-                                        'bg-bq-sidebar-active font-bold text-bq-sidebar-active-text before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-bq-primary' => $item['active'],
+                                        'bq-rail-item',
+                                        'bg-bq-sidebar-active font-bold text-bq-sidebar-active-text owner-wide:before:absolute owner-wide:before:inset-y-2 owner-wide:before:left-0 owner-wide:before:w-1 owner-wide:before:rounded-r-full owner-wide:before:bg-bq-primary' => $item['active'],
                                         'font-medium hover:bg-bq-background' => ! $item['active'],
                                     ])
                                 >
                                     <x-owner.icon :name="$item['icon']" class="size-5 shrink-0" />
-                                    <span class="sr-only owner-wide:not-sr-only owner-wide:flex-1">{{ $item['label'] }}</span>
+                                    <span class="owner-wide:flex-1">{{ $item['label'] }}</span>
                                     @if ($item['badge'])
                                         <span
                                             title="{{ $item['badge']['label'] }}"
                                             @class([
-                                                'bq-num absolute right-0 top-0.5 rounded-[7px] px-1.5 text-bq-small leading-5 font-bold owner-wide:static',
-                                                'bg-bq-accent text-bq-ink' => $item['badge']['tone'] === 'warning',
+                                                'bq-num rounded-[7px] px-1 text-bq-phone-nav leading-4 font-bold owner-wide:px-1.5 owner-wide:text-bq-small owner-wide:leading-5',
+                                                'absolute top-1 left-1/2 ml-3 min-w-4 bg-bq-accent text-center text-bq-ink owner-wide:static owner-wide:ml-0' => $item['badge']['tone'] === 'warning',
                                                 'bg-bq-surface-2 text-bq-sidebar-muted' => $item['badge']['tone'] !== 'warning',
                                             ])
                                         >{{ $item['badge']['text'] }}<span class="sr-only">, {{ $item['badge']['label'] }}</span></span>

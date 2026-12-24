@@ -18,6 +18,8 @@
  *  - ownerToasts(): the toast region; any script can call
  *      window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'success', message: '…' } }))
  */
+import './unsaved.js';
+
 (function () {
     const FOCUSABLE = [
         'a[href]',
@@ -241,9 +243,9 @@
         }));
 
         // Halaman Booking, Tampilan: the phone preview follows every choice; `dirty` shows the save bar.
-        window.Alpine.data('ownerAppearance', ({ look, images, templates, shapes, surfaces, colors, colorsUrl }) => ({
+        window.Alpine.data('ownerAppearance', ({ look, savedLook, images, templates, shapes, surfaces, colors, colorsUrl }) => ({
             look, images, templates, shapes, surfaces, colors, colorsUrl,
-            saved: JSON.stringify(look),
+            saved: JSON.stringify(savedLook),
             get dirty() { return JSON.stringify(this.look) !== this.saved; },
             undo() { this.look = JSON.parse(this.saved); },
             image(id) { return this.images.find((item) => String(item.id) === String(id))?.url ?? null; },

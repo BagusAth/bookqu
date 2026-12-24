@@ -1,4 +1,4 @@
-<form method="POST" action="{{ route('owner.settings.booking-policy') }}" class="grid grid-cols-[minmax(0,1fr)] gap-4"
+<form method="POST" action="{{ route('owner.settings.booking-policy') }}" data-guard="{{ $errors->any() ? 'edited' : '' }}" class="grid grid-cols-[minmax(0,1fr)] gap-4"
     x-data="ownerPolicy({{ \Illuminate\Support\Js::from(['refunds' => (bool) old('refunds_enabled', $bookingPolicy['refunds_enabled']), 'cancel_before_hours' => (int) old('cancel_before_hours', $bookingPolicy['cancel_before_hours']), 'reschedule_before_hours' => (int) old('reschedule_before_hours', $bookingPolicy['reschedule_before_hours'])]) }})"
     x-on:input="follow($event.target)" x-on:submit="sending = true">
     @csrf

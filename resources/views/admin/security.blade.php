@@ -17,12 +17,16 @@
         </x-ui.panel>
     @endif
 
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
     <x-ui.panel title="Verifikasi dua langkah">
-        <x-ui.kv :items="[
-            'Status' => 'Aktif',
-            'Aktif sejak' => $confirmedAt?->translatedFormat('j F Y, H:i') ?? '-',
-            'Kode cadangan tersisa' => $recoveryCodesLeft.' dari '.$recoveryCodesTotal,
-        ]" />
+        <x-ui.kv>
+            <dt class="text-bq-text-muted">Status</dt>
+            <dd><x-ui.status-dot tone="success" class="font-semibold text-bq-ink">Aktif</x-ui.status-dot></dd>
+            <dt class="text-bq-text-muted">Aktif sejak</dt>
+            <dd>{{ $confirmedAt?->locale('id')->translatedFormat('j F Y, H.i') ?? '-' }}</dd>
+            <dt class="text-bq-text-muted">Kode cadangan tersisa</dt>
+            <dd>{{ $recoveryCodesLeft }} dari {{ $recoveryCodesTotal }}</dd>
+        </x-ui.kv>
     </x-ui.panel>
 
     <x-ui.panel title="Buat kode cadangan baru"
@@ -30,10 +34,11 @@
         <form method="POST" action="{{ route('admin.security.recovery-codes') }}" class="flex flex-wrap items-end gap-3">
             @csrf
             <div>
-                <label for="code" class="mb-1 block text-bq-small font-medium text-bq-text">Kode verifikasi</label>
+                <label for="code" class="bq-label mb-1.5 block">Kode verifikasi</label>
                 <x-ui.input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required placeholder="123456" class="w-40" />
             </div>
             <x-ui.button type="submit" variant="primary">Buat kode baru</x-ui.button>
         </form>
     </x-ui.panel>
+    </div>
 @endsection

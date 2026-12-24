@@ -1,6 +1,6 @@
 {{--
     Confirm dialog (BQ-129, owner-portal.md §9): replaces native confirm(). Open with
-    $dispatch('open-confirm', { title, message, formId | actionUrl + method, confirmText, cancelText, tone })
+    $dispatch('open-confirm', { title, message, formId | actionUrl + method | action (a function), confirmText, cancelText, tone })
     `tone` is 'danger' (default, for destructive actions) or 'primary'. `detail` names the record the action touches;
     `rows` ([[label, value], …]) lists what to compare, and `warning` stands right above the buttons. Accessible like x-owner.dialog.
 --}}
@@ -16,10 +16,17 @@
         formId: null,
         actionUrl: null,
         method: 'POST',
+        action: null,
         confirmText: 'Ya, hapus',
         cancelText: 'Batal',
         tone: 'danger',
         accept() {
+            if (this.action) {
+                this.returnTo = null;
+                this.hide();
+                this.action();
+                return;
+            }
             if (this.formId) {
                 const form = document.getElementById(this.formId);
                 if (form && form.reportValidity()) {
@@ -44,6 +51,7 @@
         formId = $event.detail.formId || null;
         actionUrl = $event.detail.actionUrl || null;
         method = $event.detail.method || 'POST';
+        action = $event.detail.action || null;
         tone = $event.detail.tone === 'primary' ? 'primary' : 'danger';
         confirmText = $event.detail.confirmText || (tone === 'danger' ? 'Ya, hapus' : 'Lanjutkan');
         cancelText = $event.detail.cancelText || 'Batal';

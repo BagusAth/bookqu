@@ -31,10 +31,12 @@
         <x-slot:footer><x-ui.button x-on:click="hide()">Batal</x-ui.button><x-ui.button type="submit" form="form-endpoint" variant="primary">Tambah endpoint</x-ui.button></x-slot:footer>
     </x-owner.inline-form>
 
-    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
+    {{-- Deliveries exist only once there is an address to send to; until then the two ways to connect stand side by side. --}}
+    @php $showDeliveries = $endpoints->isNotEmpty() || $deliveries->isNotEmpty(); @endphp
+    <div @class(['grid grid-cols-[minmax(0,1fr)] items-start gap-4', '@4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' => $showDeliveries])>
+        <div @class(['grid grid-cols-[minmax(0,1fr)] gap-4', '@3xl/page:grid-cols-2' => ! $showDeliveries])>
             <section class="bq-rows" aria-labelledby="keys-title">
-                <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5"><div><h2 id="keys-title" class="text-bq-section text-bq-ink">Kunci API</h2>@if ($keys->isEmpty())<p class="text-bq-text-muted">Belum ada kunci.</p>@endif</div><x-ui.button icon="plus" x-data="{ away: {{ \Illuminate\Support\Js::from(request()->query('buka') === 'buat-kunci' || old('_form') === 'buat-kunci') }} }" x-show="! away" x-on:open-dialog.window="if ($event.detail.id === 'buat-kunci') away = true" x-on:dialog-closed.window="if ($event.detail.id === 'buat-kunci') away = false" x-on:click="$dispatch('open-dialog', { id: 'buat-kunci', trigger: $el })">Buat kunci</x-ui.button></header>
+                <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5"><div class="min-w-0 flex-1 basis-56"><h2 id="keys-title" class="text-bq-section text-bq-ink">Kunci API</h2><p class="text-bq-text-muted">{{ $keys->isEmpty() ? 'Belum ada kunci. ' : '' }}Aplikasi Anda membaca layanan, jadwal, booking, dan pelanggan dari BookQu.</p></div><x-ui.button icon="plus" x-data="{ away: {{ \Illuminate\Support\Js::from(request()->query('buka') === 'buat-kunci' || old('_form') === 'buat-kunci') }} }" x-show="! away" x-on:open-dialog.window="if ($event.detail.id === 'buat-kunci') away = true" x-on:dialog-closed.window="if ($event.detail.id === 'buat-kunci') away = false" x-on:click="$dispatch('open-dialog', { id: 'buat-kunci', trigger: $el })">Buat kunci</x-ui.button></header>
                 @if ($keys->isNotEmpty())
                     <ul class="border-t border-bq-border">
                         @foreach ($keys as $key)
@@ -45,7 +47,7 @@
                 @endif
             </section>
             <section class="bq-rows" aria-labelledby="endpoints-title">
-                <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5"><div><h2 id="endpoints-title" class="text-bq-section text-bq-ink">Endpoint webhook</h2>@if ($endpoints->isEmpty())<p class="text-bq-text-muted">Belum ada alamat tujuan.</p>@endif</div><x-ui.button icon="plus" x-data="{ away: {{ \Illuminate\Support\Js::from(request()->query('buka') === 'tambah-endpoint' || old('_form') === 'tambah-endpoint') }} }" x-show="! away" x-on:open-dialog.window="if ($event.detail.id === 'tambah-endpoint') away = true" x-on:dialog-closed.window="if ($event.detail.id === 'tambah-endpoint') away = false" x-on:click="$dispatch('open-dialog', { id: 'tambah-endpoint', trigger: $el })">Tambah endpoint</x-ui.button></header>
+                <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5"><div class="min-w-0 flex-1 basis-56"><h2 id="endpoints-title" class="text-bq-section text-bq-ink">Endpoint webhook</h2><p class="text-bq-text-muted">{{ $endpoints->isEmpty() ? 'Belum ada alamat tujuan. ' : '' }}BookQu mengabari sistem Anda setiap ada perubahan booking.</p></div><x-ui.button icon="plus" x-data="{ away: {{ \Illuminate\Support\Js::from(request()->query('buka') === 'tambah-endpoint' || old('_form') === 'tambah-endpoint') }} }" x-show="! away" x-on:open-dialog.window="if ($event.detail.id === 'tambah-endpoint') away = true" x-on:dialog-closed.window="if ($event.detail.id === 'tambah-endpoint') away = false" x-on:click="$dispatch('open-dialog', { id: 'tambah-endpoint', trigger: $el })">Tambah endpoint</x-ui.button></header>
                 @if ($endpoints->isNotEmpty())
                     <ul class="border-t border-bq-border">
                         @foreach ($endpoints as $endpoint)
@@ -57,6 +59,7 @@
                 @endif
             </section>
         </div>
+        @if ($showDeliveries)
         <section class="bq-rows" aria-labelledby="deliveries-title">
             <h2 id="deliveries-title" class="px-4 pt-4 pb-3 text-bq-section text-bq-ink sm:px-5">Pengiriman terakhir</h2>
             @forelse ($deliveries as $delivery)
@@ -70,8 +73,9 @@
                     @endif
                 </div>
             @empty
-                <p class="border-t border-bq-border px-4 py-4 text-bq-text-muted sm:px-5">Belum ada pengiriman. Tambah endpoint, lalu tekan Kirim uji.</p>
+                <p class="border-t border-bq-border px-4 py-4 text-bq-text-muted sm:px-5">Belum ada pengiriman. Tekan Kirim uji untuk mencoba.</p>
             @endforelse
         </section>
+        @endif
     </div>
 @endif

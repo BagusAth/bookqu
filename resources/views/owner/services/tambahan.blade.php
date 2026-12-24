@@ -102,18 +102,18 @@
             </x-ui.empty>
         @else
             <ul class="bq-rows" aria-label="Daftar tambahan">
-                <li class="flex items-center gap-4 px-4 py-3 text-bq-small text-bq-text-muted max-md:hidden sm:px-5" aria-hidden="true"><span class="flex-1">Tambahan</span><span class="w-28 text-right">Harga</span><span class="w-28">Sisa stok</span><span class="w-28 max-lg:hidden">Ditawarkan di</span><span class="w-16 text-right">Terjual</span><span class="w-11"></span></li>
+                <li class="flex items-center gap-4 px-4 py-3 text-bq-small text-bq-text-muted max-md:hidden sm:px-5" aria-hidden="true" data-head><span class="flex-1">Tambahan</span><span class="w-28 text-right">Harga</span><span class="w-28">Sisa stok</span><span class="w-28 max-lg:hidden">Ditawarkan di</span><span class="w-16 text-right">Terjual</span><span class="w-11"></span></li>
                 @foreach ($items as $item)
                     @php
                         $payload = ['price' => (float) $item->price] + $item->only(['id', 'name', 'description', 'stock']) + ['is_active' => $item->is_active ? '1' : '0', 'service_ids' => $item->services->modelKeys()];
                         $offered = $item->services->pluck('namalayanan')->join(', ');
                         $stock = $item->stock === null ? 'Tanpa batas' : ((int) $item->stock === 0 ? 'Habis' : $item->stock.' tersisa');
                     @endphp
-                    <li class="bq-row flex-wrap">
+                    <li class="bq-row flex-wrap max-md:[[data-head]+&]:border-t-0">
                         <span class="min-w-0 flex-1">
                             <b class="line-clamp-2 text-bq-ink" title="{{ $item->name }}">{{ $item->name }}</b>
                             <span class="block truncate text-bq-small text-bq-text-muted" title="{{ $item->description }}">{{ $item->is_active ? $item->description : 'Tidak bisa dipilih pelanggan' }}</span>
-                            <span class="block text-bq-small text-bq-text-muted md:hidden">{{ $stock }}, {{ $sales[$item->id] ?? 0 }} terjual</span>
+                            <span class="block text-bq-small text-bq-text-muted md:hidden"><span @class(['font-semibold text-bq-danger' => $stock === 'Habis'])>{{ $stock }}</span>, {{ $sales[$item->id] ?? 0 }} terjual</span>
                         </span>
                         <strong class="bq-num text-right md:w-28">{{ \App\Support\Rupiah::format($item->price) }}</strong>
                         <span @class(['w-28 max-md:hidden', 'font-semibold text-bq-danger' => $stock === 'Habis', 'text-bq-text-muted' => $item->stock === null])>{{ $stock }}</span>

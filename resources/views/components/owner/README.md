@@ -18,6 +18,7 @@ Built in BQ-129 for `docs/product/owner-portal.md` §9. Every owner page uses th
 | Empty state | `<x-owner.empty-state title description action-label action-href>` | What it is, how to start, one button |
 | Dialog | `<x-owner.dialog id title>` | Only for irreversible or rare changes; forms use the in-place form. `role="dialog"`, focus trap, Escape, focus returns to the trigger (`resources/js/owner/ui.js`) |
 | Confirm dialog | `$dispatch('open-confirm', { title, message, formId, tone })` | Never native `confirm()`/`alert()` (guardrail `native-dialogs`) |
+| Unsaved changes | `data-guard` on the form (`"edited"` after a refused save), `x-bind:data-dirty` when the form keeps its own state, `data-discard` on its own "Batalkan" link | `resources/js/owner/unsaved.js` asks before the page is left; for long forms, never for search or filters |
 | Toast | session flashes, or `window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } }))` | The only place a flash message appears |
 | Permission denied, not found | `resources/views/errors/403.blade.php`, `errors/owner.blade.php` | Inside the owner shell; never repeats the exception message |
 | Calendar legend | `<x-owner.block-legend>` | The states of a booking block; the same fills as `bq-block-*` |

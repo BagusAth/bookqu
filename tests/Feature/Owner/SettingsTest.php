@@ -298,4 +298,13 @@ class SettingsTest extends TestCase
         $response->assertRedirect('/owner/dashboard');
         $response->assertSessionHasErrors('namabisnis');
     }
+
+    public function test_a_refused_form_counts_as_unsaved_and_a_fresh_one_does_not(): void
+    {
+        $page = route('owner.settings', ['tab' => 'profile']);
+
+        $this->actingAs($this->user)->get($page)->assertOk()->assertSee('data-guard=""', false);
+        $this->from($page)->followingRedirects()->post(route('owner.settings.profile'), ['namabisnis' => ''])
+            ->assertOk()->assertSee('data-guard="edited"', false);
+    }
 }

@@ -2,12 +2,14 @@
 @php
     $brand = \App\Support\StorefrontBranding::class;
     $look = collect($appearance)->only(['theme_color', 'button_style', 'card_style', 'font_family', 'logo_asset_id', 'cover_asset_id'])->map(fn ($value, $key): string => (string) old($key, $value ?? ''))->all();
+    // After a refused save the fields show the refused look, which is not the saved one.
+    $savedLook = collect($look)->map(fn ($value, $key): string => (string) ($appearance[$key] ?? ''))->all();
     $currentTemplate = $brand::templateKey($look['button_style'], $look['card_style'], $look['font_family']);
     $initials = mb_strtoupper(mb_substr($tenant->namabisnis ?: 'BQ', 0, 2));
 @endphp
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @xl/page:grid-cols-[minmax(0,1fr)_15rem] @4xl/page:grid-cols-[minmax(0,1fr)_19rem]"
-    x-data="ownerAppearance({{ \Illuminate\Support\Js::from(['look' => $look, 'images' => $pickerImages, 'templates' => $brand::TEMPLATES, 'shapes' => $brand::SHAPES, 'surfaces' => $brand::SURFACES, 'colors' => $colors, 'colorsUrl' => route('owner.booking-page.appearance.colors', [], false)]) }})" x-effect="dirtyAppearance = dirty">
-    <form method="POST" action="{{ route('owner.booking-page.appearance') }}" class="grid grid-cols-[minmax(0,1fr)] gap-4">
+    x-data="ownerAppearance({{ \Illuminate\Support\Js::from(['look' => $look, 'savedLook' => $savedLook, 'images' => $pickerImages, 'templates' => $brand::TEMPLATES, 'shapes' => $brand::SHAPES, 'surfaces' => $brand::SURFACES, 'colors' => $colors, 'colorsUrl' => route('owner.booking-page.appearance.colors', [], false)]) }})">
+    <form method="POST" action="{{ route('owner.booking-page.appearance') }}" data-guard x-bind:data-dirty="dirty.toString()" class="grid grid-cols-[minmax(0,1fr)] gap-4">
         @csrf
         <section class="bq-rows p-4 sm:p-5" x-data="{ detail: @js($currentTemplate === 'custom' || $errors->hasAny(['button_style', 'card_style', 'font_family'])) }">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -76,14 +78,14 @@
                     </div>
                     <x-ui.button class="mt-3" x-on:click="open = !open" x-bind:aria-expanded="open.toString()"><span x-text="open ? 'Tutup' : (look.{{ $name }} ? 'Ganti' : @js($pickLabel))">{{ $pickLabel }}</span></x-ui.button>
                     <div x-show="open" @unless ($errors->has($name)) x-cloak @endunless class="mt-4 border-t border-bq-border pt-4">
-                        <x-owner.gallery-picker :name="$name" :images="$pickerImages" :model="'look.'.$name" :label="$pickLabel" :gallery-url="route('owner.booking-page', ['section' => 'galeri', 'buka' => 'unggah'])" @click.capture="confirmSection($event)" />
+                        <x-owner.gallery-picker :name="$name" :images="$pickerImages" :model="'look.'.$name" :label="$pickLabel" :gallery-url="route('owner.booking-page', ['section' => 'galeri', 'buka' => 'unggah'])" />
                     </div>
                     <x-owner.field-error :name="$name" />
                 </section>
             @endforeach
         </div>
 
-        <p class="px-1 text-bq-text-muted">Nama dan deskripsi bisnis diambil dari <a @click="confirmSection($event)" href="{{ route('owner.settings', ['tab' => 'profile']) }}" class="bq-link">Profil bisnis</a>.</p>
+        <p class="px-1 text-bq-text-muted">Nama dan deskripsi bisnis diambil dari <a href="{{ route('owner.settings', ['tab' => 'profile']) }}" class="bq-link">Profil bisnis</a>.</p>
 
         <div class="bq-dirtybar" x-show="dirty" x-cloak role="status">
             <span class="mr-auto font-semibold text-bq-ink max-sm:sr-only">Belum disimpan</span>

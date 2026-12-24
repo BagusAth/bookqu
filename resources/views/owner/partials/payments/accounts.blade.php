@@ -1,4 +1,5 @@
-{{-- Payout accounts (D-004): one card each, the primary one outlined. Adding, changing and deleting ask for the password. --}}
+{{-- Payout accounts (D-004): rows in one panel, the primary one named, and beside them what a payout
+    asks for. Adding, changing and deleting ask for the password. --}}
 @php
     $canAdd = $accounts->count() < $maxAccounts;
     $deleting = old('_action') === 'delete_account' && $errors->has('current_password');
@@ -64,28 +65,44 @@
             <x-slot:action><x-ui.button variant="primary" icon="plus" id="payout-account-create" x-on:click="edit(null, $el)">Tambah rekening</x-ui.button></x-slot:action>
         </x-owner.first-time>
     @else
-        <div class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:grid-cols-2">
-            @foreach ($accounts as $account)
-                @php $edit = ['id' => $account->id, 'bank_kode' => $account->bank_kode, 'nomor_rekening' => $account->nomor_rekening, 'nama_pemilik_rekening' => $account->nama_pemilik_rekening]; @endphp
-                <article @class(['bq-rows flex flex-col p-5', 'ring-1 ring-bq-selected-border ring-inset' => $account->is_default]) aria-label="{{ $account->bank_nama }} {{ $account->masked_number }}">
-                    <div class="flex items-center justify-between gap-3">
-                        <span class="grid h-9 min-w-14 place-items-center rounded-lg bg-bq-surface-2 px-2.5 font-bold text-bq-ink">{{ $account->bank_kode }}</span>
-                        @if ($account->is_default)<x-ui.status-dot tone="success">Utama</x-ui.status-dot>@endif
-                    </div>
-                    <p class="bq-num mt-4 text-2xl font-bold text-bq-ink">{{ $account->masked_number }}</p>
-                    <p class="break-words text-bq-text-muted">{{ $account->nama_pemilik_rekening }}</p>
-                    <div class="mt-auto flex flex-wrap gap-2 pt-4">
-                        @unless ($account->is_default)
-                            <form method="POST" action="{{ route('owner.payout-accounts.default', $account->id) }}">@csrf<x-ui.button type="submit">Jadikan utama</x-ui.button></form>
-                        @endunless
-                        <x-ui.button x-on:click="edit({{ \Illuminate\Support\Js::from($edit) }}, $el)">Ubah</x-ui.button>
-                        <x-ui.button class="text-bq-danger" x-on:click="remove({{ $account->id }}, $el)">Hapus</x-ui.button>
-                    </div>
-                </article>
-            @endforeach
-            @if ($canAdd)
-                <button type="button" id="payout-account-create" x-on:click="edit(null, $el)" class="grid min-h-40 cursor-pointer place-items-center content-center gap-2 rounded-bq-panel border border-dashed border-bq-selected-border font-semibold text-bq-primary hover:bg-bq-primary-light"><x-owner.icon name="plus" />Tambah rekening</button>
-            @endif
+        <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_21rem]">
+            <ul class="bq-rows" aria-label="Rekening tersimpan">
+                @foreach ($accounts as $account)
+                    @php $edit = ['id' => $account->id, 'bank_kode' => $account->bank_kode, 'nomor_rekening' => $account->nomor_rekening, 'nama_pemilik_rekening' => $account->nama_pemilik_rekening]; @endphp
+                    <li class="flex flex-wrap items-center gap-x-4 gap-y-3 border-bq-border p-4 not-first:border-t sm:p-5" aria-label="{{ $account->bank_nama }} {{ $account->masked_number }}">
+                        <span class="grid h-13 min-w-16 shrink-0 place-items-center rounded-bq-control bg-bq-surface-2 px-2.5 font-bold text-bq-ink">{{ $account->bank_kode }}</span>
+                        <div class="min-w-0 flex-1 basis-44">
+                            <p class="flex flex-wrap items-center gap-x-3"><b class="bq-num text-bq-figure-medium text-bq-ink">{{ $account->masked_number }}</b>@if ($account->is_default)<x-ui.status-dot tone="success">Utama</x-ui.status-dot>@endif</p>
+                            <p class="break-words text-bq-text-muted">{{ $account->nama_pemilik_rekening }}</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            @unless ($account->is_default)
+                                <form method="POST" action="{{ route('owner.payout-accounts.default', $account->id) }}">@csrf<x-ui.button type="submit">Jadikan utama</x-ui.button></form>
+                            @endunless
+                            <x-ui.button x-on:click="edit({{ \Illuminate\Support\Js::from($edit) }}, $el)" :aria-label="'Ubah rekening '.$account->bank_kode.' '.$account->masked_number">Ubah</x-ui.button>
+                            <x-ui.button variant="ghost" class="text-bq-danger hover:bg-bq-danger-bg" x-on:click="remove({{ $account->id }}, $el)" :aria-label="'Hapus rekening '.$account->bank_kode.' '.$account->masked_number">Hapus</x-ui.button>
+                        </div>
+                    </li>
+                @endforeach
+                @if ($canAdd)
+                    <li class="border-t border-bq-border">
+                        <button type="button" id="payout-account-create" x-on:click="edit(null, $el)" class="flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-b-bq-panel px-4 py-3 text-left hover:bg-bq-background sm:px-5">
+                            <span class="grid h-11 min-w-16 shrink-0 place-items-center rounded-bq-control border border-dashed border-bq-selected-border text-bq-primary"><x-owner.icon name="plus" /></span>
+                            <span class="min-w-0"><b class="block text-bq-primary">Tambah rekening</b><span class="block text-bq-small text-bq-text-muted">Masih bisa {{ $maxAccounts - $accounts->count() }} lagi.</span></span>
+                        </button>
+                    </li>
+                @endif
+            </ul>
+            <section class="bq-rows p-4 sm:p-5" aria-labelledby="payout-facts-title">
+                <h2 id="payout-facts-title" class="text-bq-section text-bq-ink">Saat Anda mencairkan</h2>
+                <p class="mt-1 text-bq-text-muted">Rekening utama terpilih lebih dulu. Anda tetap bisa memilih yang lain.</p>
+                <dl class="mt-3 grid gap-2">
+                    @foreach (array_filter(['Saldo sekarang' => $rupiah(floor($summary['available'])), 'Paling sedikit' => $rupiah($payoutRules['min']), 'Paling banyak sekali cair' => $payoutRules['cap'] !== null ? $rupiah($payoutRules['cap']) : null]) as $term => $value)
+                        <div class="flex justify-between gap-3"><dt class="text-bq-text-muted">{{ $term }}</dt><dd class="bq-num font-semibold text-bq-ink">{{ $value }}</dd></div>
+                    @endforeach
+                </dl>
+                <a class="bq-link mt-2 -mb-2 inline-flex min-h-11 items-center" href="{{ route('owner.payments', ['tab' => 'saldo']) }}">Buka saldo &amp; pencairan</a>
+            </section>
         </div>
 
         <x-owner.dialog id="hapus-rekening" title="Hapus rekening ini?" size="sm" description="Rekening yang dipakai pencairan berjalan tidak bisa dihapus.">

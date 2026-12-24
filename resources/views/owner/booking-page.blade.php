@@ -26,20 +26,7 @@
 @endphp
 
 @section('content')
-<div class="bq-page" x-data="{
-    dirtyAppearance: false,
-    uploading: false,
-    confirmSection(event) {
-        const link = event.target.closest('a[href]');
-        if (!link || !this.dirtyAppearance || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        $refs.leave.action = link.href;
-        $refs.section.value = new URL(link.href).searchParams.get('section') ?? new URL(link.href).searchParams.get('tab') ?? '';
-        $refs.section.name = new URL(link.href).searchParams.has('tab') ? 'tab' : 'section';
-        $dispatch('open-confirm', { title: 'Buang perubahan?', message: 'Perubahan di halaman ini belum disimpan.', formId: 'leave-booking-page-section', confirmText: 'Buang perubahan', trigger: link });
-    }
-}">
-    <form id="leave-booking-page-section" x-ref="leave" method="GET" class="hidden"><input type="hidden" x-ref="section" name="section"></form>
+<div class="bq-page" x-data="{ uploading: false }">
     <x-owner.page-header lift title="Halaman Booking" :purpose="trim($purpose)">
         <x-slot:action>
             @if ($activeSection === 'galeri')
@@ -50,7 +37,7 @@
         </x-slot:action>
     </x-owner.page-header>
 
-    <x-owner.tabs :tabs="\App\Actions\Tenant\GetBookingPageData::SECTIONS" :counts="['galeri' => count($gallery)]" param="section" :active="$activeSection" label="Bagian Halaman Booking" class="min-w-0" @click.capture="confirmSection($event)" />
+    <x-owner.tabs :tabs="\App\Actions\Tenant\GetBookingPageData::SECTIONS" :counts="['galeri' => count($gallery)]" param="section" :active="$activeSection" label="Bagian Halaman Booking" class="min-w-0" />
 
     @include(match ($activeSection) {
         'tampilan' => 'owner.booking-page.appearance',

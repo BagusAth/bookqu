@@ -2,7 +2,7 @@
 
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]"
     x-data="{ sending: false, name: @js(old('namabisnis', $tenant->namabisnis) ?? ''), text: @js(old('deskripsi', $tenant->deskripsi) ?? ''), phone: @js(old('nomorhp', $tenant->nomorhp) ?? ''), address: @js(old('alamat', $tenant->alamat) ?? ''), slug: @js(old('slug', $tenant->slug) ?? '') }">
-    <form method="POST" action="{{ route('owner.settings.profile') }}" id="settings-profile" class="grid grid-cols-[minmax(0,1fr)] gap-4"
+    <form method="POST" action="{{ route('owner.settings.profile') }}" id="settings-profile" data-guard="{{ $errors->any() ? 'edited' : '' }}" class="grid grid-cols-[minmax(0,1fr)] gap-4"
         x-on:submit="
             if (slug.trim() !== @js($tenant->slug) && @js((bool) $tenant->slug) && ! $event.submitter?.hasAttribute('data-rename-confirmed')) {
                 $event.preventDefault();

@@ -47,7 +47,7 @@
         <div class="px-4 pb-3 pt-2 md:px-6 xl:hidden">@include('layouts.partials.admin-navigation')</div>
     </header>
 
-    <main class="mx-auto max-w-[1200px] grid grid-cols-[minmax(0,1fr)] gap-5 px-3 pt-4 pb-10 md:px-6 md:py-8">
+    <main class="mx-auto max-w-[1200px] grid grid-cols-[minmax(0,1fr)] gap-5 px-3 pt-4 pb-10 max-md:[&>.bq-page-header]:pt-4 md:px-6 md:py-8">
         @if (session('sukses'))
             <x-ui.banner tone="success" class="max-md:mb-4" :title="session('sukses')" />
         @endif

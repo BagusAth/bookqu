@@ -1,4 +1,4 @@
-<form method="POST" action="{{ route('owner.settings.notification-preferences') }}" x-data="{ sending: false }" x-on:submit="sending = true" class="grid grid-cols-[minmax(0,1fr)] gap-4">
+<form method="POST" action="{{ route('owner.settings.notification-preferences') }}" data-guard="{{ $errors->any() ? 'edited' : '' }}" x-data="{ sending: false }" x-on:submit="sending = true" class="grid grid-cols-[minmax(0,1fr)] gap-4">
     @csrf
     @method('PATCH')
     @if ($notificationEvents === [])
