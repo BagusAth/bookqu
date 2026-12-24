@@ -8,7 +8,7 @@
     $isAdminPage = request()->is('admin', 'admin/*');
     $home = $isAdminPage ? route('admin.dashboard') : route('owner.dashboard');
 @endphp
-@extends(in_array($code, [403, 404], true) && ! $isAdminPage && auth()->check() ? 'layouts.owner-layout' : 'errors.plain')
+@extends(in_array($code, [403, 404], true) && ! $isAdminPage && auth()->check() ? 'owner.layouts.app' : 'errors.plain')
 
 @section('content')
     <section class="mx-auto grid w-full max-w-3xl items-center gap-6 rounded-bq-panel bg-bq-surface px-5 py-8 shadow-bq-card sm:px-8 sm:py-12 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-10" aria-labelledby="error-title">

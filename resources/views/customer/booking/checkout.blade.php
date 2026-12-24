@@ -59,12 +59,12 @@
                     <x-customer.status-note tone="danger" role="alert" :title="'Periksa '.$errors->count().' isian.'">{{ $errors->first() }}</x-customer.status-note>
                 @endif
 
-                @include('customer.partials.booking.checkout-form')
+                @include('customer.booking.partials.checkout-form')
             </div>
 
             {{-- Desktop: sticky summary with the pay button. --}}
             <x-customer.summary-panel class="hidden lg:block" eyebrow="Ringkasan reservasi" :title="$service->namalayanan" :image="$service->picture_url">
-                @include('customer.partials.booking.checkout-summary-desktop')
+                @include('customer.booking.partials.checkout-summary-desktop')
                 <x-slot:total><span x-text="totalLabel">{{ $checkoutSummary['total'] }}</span></x-slot:total>
                 <x-slot:action>
                     <button type="submit" id="submit-checkout-btn" class="sf-btn sf-btn-lg w-full" disabled

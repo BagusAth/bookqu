@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Jam Buka & Harga')
 

@@ -33,19 +33,19 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 | Kalender | `Owner/OwnerCalendarController` | `Actions/Calendar` | `owner/calendar` | [schedule](domains/schedule.md) |
 | Booking | `Owner/OwnerBookingController`, `Owner/BookingCancellationController` | `Actions/Booking`, `Domain/Booking` | `owner/bookings` | [booking](domains/booking.md) |
 | Pelanggan | `Owner/OwnerCustomerController` | `Actions/Customer`, `Domain/Customer` | `owner/customers` | [customers-reviews](domains/customers-reviews.md) |
-| Layanan dan kategori | `Owner/OwnerProgramController`, `Owner/OwnerCategoryController` | `Actions/Service`, `Actions/Category` | `owner/services` | [catalog](domains/catalog.md) |
-| Tambahan (add-on) | `Owner/OwnerAdditionalItemController` | `Actions/AdditionalItem`, `Domain/Booking/BookingPricing` | `owner/additional-items` | [catalog](domains/catalog.md) |
+| Layanan dan kategori | `Owner/OwnerServiceController`, `Owner/OwnerCategoryController` | `Actions/Service`, `Actions/Category` | `owner/services` | [catalog](domains/catalog.md) |
+| Tambahan (add-on) | `Owner/OwnerAdditionalItemController` | `Actions/AdditionalItem`, `Domain/Booking/BookingPricing` | `owner/services/add-ons` | [catalog](domains/catalog.md) |
 | Staf (tab di Layanan) | `Owner/OwnerStaffController` | `Actions/Staff`, `Domain/Booking/StaffRoster` | `owner/staff` | [booking](domains/booking.md) |
 | Unit | `Owner/OwnerUnitController` | `Actions/Unit` | `owner/units` | [booking](domains/booking.md) |
 | Jam Buka & Harga | `Owner/OwnerScheduleController`, `Owner/OwnerPriceRuleController` | `Actions/Schedule`, `Domain/Schedule` | `owner/schedule` | [schedule](domains/schedule.md) |
 | Halaman Booking | `Owner/OwnerBookingPageController` | `Actions/Tenant`, `Actions/Media` | `owner/booking-page` | [public-site](domains/public-site.md) |
 | Promo | `Owner/OwnerVoucherController` | `Actions/Voucher`, `Domain/Booking/BookingPricing` | `owner/vouchers` | [booking](domains/booking.md) |
 | Ulasan | `Owner/OwnerReviewController` | `Actions/Review` | `owner/reviews` | [customers-reviews](domains/customers-reviews.md) |
-| Pembayaran dan pencairan | `Owner/OwnerBalanceController`, `Owner/OwnerPayoutAccountController`, `Owner/OwnerRefundController` | `Actions/Owner`, `Actions/Payment`, `Domain/Payout` | `owner/payments` | [balance-payout](domains/balance-payout.md) |
+| Pembayaran dan pencairan | `Owner/OwnerBalanceController`, `Owner/OwnerPayoutAccountController`, `Owner/OwnerRefundController` | `Actions/Payout`, `Actions/Payment`, `Domain/Payout` | `owner/payments` | [balance-payout](domains/balance-payout.md) |
 | Laporan | `Owner/OwnerAnalyticsController` | `Actions/Report` | `owner/analytics` | [insights](domains/insights.md) |
-| Pengaturan | `Owner/OwnerSettingController`, `Owner/OwnerBookingPolicyController` | `Actions/Tenant`, `Actions/Owner` | `owner/settings` | [tenancy](domains/tenancy.md) |
-| Tim dan peran | `Owner/OwnerTeamController` | `Actions/Team`, `Domain/Team` | `owner/settings/tim` | [auth](domains/auth.md) |
-| Integrasi, API, webhook | `Owner/OwnerIntegrationController`, `Owner/OwnerApiController` | `Actions/Integrations`, `Infrastructure/Integrations` | `owner/settings/integrasi` | [integrations](domains/integrations.md) |
+| Pengaturan | `Owner/OwnerSettingController`, `Owner/OwnerBookingPolicyController` | `Actions/Tenant`, `Actions/Account`, `Actions/Notifications`, `Actions/Owner` | `owner/settings` | [tenancy](domains/tenancy.md) |
+| Tim dan peran | `Owner/OwnerTeamController` | `Actions/Team`, `Domain/Team` | `owner/settings/team` | [auth](domains/auth.md) |
+| Integrasi, API, webhook | `Owner/OwnerIntegrationController`, `Owner/OwnerApiController` | `Actions/Integrations`, `Infrastructure/Integrations` | `owner/settings/integrations` | [integrations](domains/integrations.md) |
 | Paket & Tagihan | `Owner/OwnerSubscriptionController`, `Owner/OwnerCheckoutController` | `Actions/Subscription`, `Domain/Subscription` | `owner/subscription` | [subscription](domains/subscription.md) |
 | Notifikasi | `Owner/OwnerNotificationController` | `Domain/Notifications`, `app/Notifications` | `owner/notifications` | [notifications](domains/notifications.md) |
 
@@ -63,8 +63,8 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 
 | Bagian | Controller | Action dan aturan | Penjelasan |
 |---|---|---|---|
-| Notifikasi dari SingaPay dan Midtrans | `Webhook/` | `Actions/Payment/ProcessSingaPayWebhook`, `PaymentLifecycle` | [payment](domains/payment.md) |
-| Daftar, masuk, lupa password | `Auth/` | `Actions/Auth`, `Actions/Owner/RegisterOwner` | [auth](domains/auth.md) |
+| Notifikasi dari SingaPay dan Midtrans | `Webhook/` | `Actions/Payment/ProcessSingaPayWebhook`, `ProcessMidtransWebhook`, `PaymentLifecycle` | [payment](domains/payment.md) |
+| Daftar, masuk, lupa password | `Auth/` | `Actions/Auth`, `Actions/Auth/RegisterOwner` | [auth](domains/auth.md) |
 | Admin platform | `Admin/` | `Actions/Admin`, `Actions/Payment` | [admin](domains/admin.md) |
 | Halaman depan, early access | `EarlyAccessController`, `SitemapController` | `Actions/EarlyAccess` | [public-site](domains/public-site.md) |
 | Tugas terjadwal | `app/Console/Commands`, [routes/console.php](../../routes/console.php) | Memanggil Action | [operations](../operations/operations.md) §4 |
@@ -86,8 +86,8 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 | `config/` | Pengaturan. Isi paket ada di `plans.php`, menu owner di `owner-navigation.php` | Rahasia hanya di `.env` |
 | `database/migrations/` | Riwayat perubahan database | Jangan mengubah atau menghapus file lama |
 | `database/seeders/`, `factories/` | Data contoh dan data untuk tes | |
-| `resources/views/components/` | Potongan tampilan yang dipakai ulang | `owner/` dan `customer/` punya README sendiri |
-| `resources/css/`, `resources/js/` | Gaya dan perilaku halaman, dibangun oleh Vite. `js/owner/` dan `js/customer/` berisi skrip per halaman | Jalankan `npm run build` setelah menarik kode |
+| `resources/views/components/` | Potongan tampilan yang dipakai ulang per role (`owner/`, `customer/`, `public/`) dan bersama (`ui/`, `shared/`) | `owner/` dan `customer/` punya README sendiri |
+| `resources/css/`, `resources/js/` | Gaya dan perilaku halaman dipisah per role (`owner/`, `customer/`, `admin/`, `auth/`, `public/`, `shared/`), dibangun oleh Vite | Jalankan `npm run build` setelah menarik kode |
 | `public/` | File yang langsung bisa dibuka browser | |
 | `tests/` | Pengecekan otomatis. `Guardrails/` menjaga aturan arsitektur dan tautan dokumen | |
 | `lang/` | Pesan validasi berbahasa Indonesia | |

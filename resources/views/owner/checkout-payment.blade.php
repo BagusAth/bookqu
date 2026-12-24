@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Bayar paket')
 
@@ -6,7 +6,7 @@
 
 @section('content')
 <div class="bq-page" x-data="paymentPage()">
-    @include('owner.partials.checkout-steps', ['step' => 2])
+    @include('owner.checkout.partials.checkout-steps', ['step' => 2])
 
     <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section class="bq-rows grid justify-items-center gap-4 px-4 py-8 text-center sm:px-8 sm:py-10" aria-labelledby="pay-title">
@@ -31,7 +31,7 @@
 
         <aside class="grid gap-3">
             <section class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Ringkasan pesanan">
-                @include('owner.partials.checkout-summary', ['lines' => [], 'total' => $payment->jumlah])
+                @include('owner.checkout.partials.checkout-summary', ['lines' => [], 'total' => $payment->jumlah])
             </section>
             <p class="px-1 text-bq-text-muted">Nomor pesanan <span class="font-semibold break-all text-bq-text">{{ $payment->order_id }}</span>, atas nama {{ $payment->nama_pembayar }}.</p>
             <a href="{{ route('owner.subscription') }}" id="btn-back-subscription" class="bq-link inline-flex min-h-11 items-center gap-2 px-1 font-semibold"><x-owner.icon name="chevron-left" class="size-4.5" />Bayar nanti, kembali ke Paket & Tagihan</a>

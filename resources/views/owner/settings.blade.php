@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Pengaturan')
 
@@ -9,7 +9,7 @@
     <x-owner.page-header title="Pengaturan" purpose="Tiap bagian disimpan sendiri-sendiri." lift />
     <x-owner.tabs :tabs="$tabs" :active="$tab" label="Bagian pengaturan" :base-url="isset($credential) ? route('owner.settings') : null" />
     <section role="tabpanel" aria-label="{{ $tabs[$tab] }}" class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        @include('owner.settings.'.$tab)
+        @include('owner.settings.'.(['tim' => 'team', 'integrasi' => 'integrations'][$tab] ?? $tab))
     </section>
 </div>
 @endsection

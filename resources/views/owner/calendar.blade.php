@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Kalender')
 
@@ -37,12 +37,12 @@
     <h2 class="sr-only">{{ $view === 'day' ? 'Jadwal Harian · ' : '' }}{{ $dateLabel }}</h2>
 
     <x-owner.inline-form id="calendar-filter" title="Filter kalender">
-        @include('owner.partials.calendar.controls')
+        @include('owner.calendar.partials.controls')
     </x-owner.inline-form>
 
     <div data-calendar-results class="grid grid-cols-[minmax(0,1fr)] gap-4">
         <div @class(['flex flex-wrap items-center gap-2', 'md:hidden' => $view === 'day' && $hasEntries]) role="toolbar" aria-label="Tanggal">
-            @include('owner.partials.calendar.date-nav')
+            @include('owner.calendar.partials.date-nav')
         </div>
         @if ($errors->any())
             <p data-calendar-error class="rounded-bq-control bg-bq-danger-bg px-4 py-3 text-bq-danger" role="alert">{{ $errors->first() }}</p>
@@ -74,9 +74,9 @@
                 @endif
             </x-owner.first-time>
         @elseif ($view === 'day')
-            @include('owner.partials.calendar.day-view', ['day' => reset($days)])
+            @include('owner.calendar.partials.day-view', ['day' => reset($days)])
         @else
-            @include('owner.partials.calendar.range-view')
+            @include('owner.calendar.partials.range-view')
         @endif
         @if ($hasEntries && $view !== 'month')
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-bq-small text-bq-ink">
@@ -88,5 +88,5 @@
 @endsection
 
 @push('dock')
-    @include('owner.partials.calendar.slot-dock')
+    @include('owner.calendar.partials.slot-dock')
 @endpush

@@ -11,7 +11,7 @@
     class="fixed inset-y-0 left-0 z-50 hidden w-bq-rail flex-col border-r border-bq-border bg-bq-sidebar text-bq-sidebar-text md:flex owner-wide:w-bq-sidebar"
 >
     <div class="flex h-bq-topbar shrink-0 items-center justify-center gap-2.5 px-3 owner-wide:justify-start owner-wide:px-5">
-        <img src="{{ asset('logo_icon.png') }}" alt="" class="h-9 w-9.5 shrink-0 object-contain" width="38" height="36">
+        <img src="{{ asset('images/logo-icon.png') }}" alt="" class="h-9 w-9.5 shrink-0 object-contain" width="38" height="36">
         <div class="hidden min-w-0 owner-wide:block">
             <p class="text-bq-form font-bold leading-5">BookQu</p>
             <p class="truncate text-bq-small text-bq-sidebar-muted" title="{{ $shell['business'] }}">{{ $shell['user']['role'] === 'Pemilik' ? $shell['business'] : $shell['user']['role'].', '.$shell['business'] }}</p>

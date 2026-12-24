@@ -36,6 +36,6 @@ class PlanFeatures extends Component
 
     public function render(): View
     {
-        return view('components.plan-features');
+        return view('components.shared.plan-features');
     }
 }

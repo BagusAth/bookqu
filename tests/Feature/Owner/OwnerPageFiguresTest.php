@@ -8,7 +8,7 @@ use App\Actions\Booking\GetAddOnSales;
 use App\Actions\Booking\GetNextOpenDays;
 use App\Actions\Booking\ListOwnerBookings;
 use App\Actions\Customer\PrepareGreetings;
-use App\Actions\Dashboard\GetBerandaAgenda;
+use App\Actions\Dashboard\GetDashboardAgenda;
 use App\Actions\Owner\GetHelpPage;
 use App\Actions\Schedule\GetDayOccupancy;
 use App\Actions\Schedule\GetScheduleOverview;
@@ -96,7 +96,7 @@ final class OwnerPageFiguresTest extends TestCase
         $this->book($this->slot('2026-11-21', '09:00', '10:00'));
         $this->slot('2026-11-22', '09:00', '10:00');
 
-        $ahead = app(GetBerandaAgenda::class)->ahead($this->tenant);
+        $ahead = app(GetDashboardAgenda::class)->ahead($this->tenant);
 
         $this->assertSame(['Besok', 1, 100, null], [$ahead[0]['label'], $ahead[0]['bookings'], $ahead[0]['occupancy'], $ahead[0]['note']]);
         $this->assertSame([0, 0, null], [$ahead[1]['bookings'], $ahead[1]['occupancy'], $ahead[1]['note']]);

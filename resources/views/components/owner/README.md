@@ -26,7 +26,7 @@ Built in BQ-129 for `docs/product/owner-portal.md` §9. Every owner page uses th
 
 ## Visual system (BQ-162, Variation 4)
 
-Primitives live in `resources/views/components/ui/` and are styled by the `bq-*` component classes in `resources/css/app.css`.
+Primitives live in `resources/views/components/ui/` and are styled by the `bq-*` component classes in `resources/css/shared/bq-components.css`.
 
 | Component | Use | Class behind it |
 |---|---|---|
@@ -69,7 +69,7 @@ Markup that cannot use a component (Alpine templates, class variables) uses the 
 
 ## Restraint rules (adopted into `.ai/rules/frontend.md` by BQ-162)
 
-- Colours only from the `bq-*` tokens in `resources/css/app.css`; no hard-coded hex in new owner views.
+- Colours only from the `bq-*` tokens in `resources/css/shared/base.css`; no hard-coded hex in new owner views.
 - Use sentence case and at least 13 px for text. Badges, tab counts and phone navigation labels may use 12 px. Use tabular figures for times and amounts, and Barlow Semi Condensed for clock times and headline figures.
 - No infinite animations, decorative gradients, hover lift on cards, emoji in UI, or uppercase micro-labels.
 - One active-state signal per navigation item; motion only in answer to an action, and none under `prefers-reduced-motion`.

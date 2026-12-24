@@ -76,7 +76,7 @@ class GetSlotWeek
                 'amount' => $price,
                 'note' => $prices[$slot->id]['note'] ?? null,
                 'bookings' => $bookings,
-                // Same shape as the calendar's slot, so both pages use one dock (owner/partials/calendar/slot-dock).
+                // Same shape as the calendar's slot, so both pages use one dock (owner/calendar/partials/slot-dock).
                 'dock' => [
                     'id' => (int) $slot->id,
                     'picture' => $service?->picture_url,

@@ -1,11 +1,11 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Periksa pesanan')
 
 @section('content')
 <div class="bq-page" x-data="{ isSubmitting: false }">
     <x-owner.page-header title="Periksa pesanan" :back="route('owner.subscription')" back-label="Paket & Tagihan" />
-    @include('owner.partials.checkout-steps', ['step' => 1])
+    @include('owner.checkout.partials.checkout-steps', ['step' => 1])
 
     @if (! empty($existingPayment))
         <x-ui.banner tone="warning" title="Tagihan sebelumnya belum dibayar" :description="'Nomor '.$existingPayment->order_id.($existingPayment->expired_at ? ', berlaku sampai '.$existingPayment->expired_at->timezone('Asia/Jakarta')->format('H.i') : '').'. Lanjutkan yang tadi, atau buat pesanan baru di bawah.'">
@@ -35,7 +35,7 @@
 
         <aside data-checkout-summary class="order-1 grid gap-4 @4xl/page:order-2">
             <section class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Ringkasan pesanan">
-                @include('owner.partials.checkout-summary', [
+                @include('owner.checkout.partials.checkout-summary', [
                     'periodLabel' => $periodStart->locale('id')->translatedFormat('j M Y').' sampai '.$periodEnd->locale('id')->translatedFormat('j M Y'),
                     'lines' => ['Harga 1 bulan' => $price, 'Biaya pembayaran' => $biayaPlatform ?? 0],
                     'total' => $price + ($biayaPlatform ?? 0),

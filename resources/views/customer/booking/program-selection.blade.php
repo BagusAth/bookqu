@@ -165,5 +165,5 @@
     @if ($tracking ?? null)
         @include('customer.booking.partials.tracking')
     @endif
-    @vite('resources/js/customer/program.js')
+    @vite('resources/js/customer/service.js')
 @endsection

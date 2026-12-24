@@ -1,10 +1,10 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Pembayaran')
 
 {{--
     Pembayaran (owner-portal.md §8.12): the balance with its movements, customer payments, payout accounts and how the money
-    travels. Pemilik only. Data from App\Actions\Owner\GetPaymentsPage; balance changes stay in the payout, payment lifecycle
+    travels. Pemilik only. Data from App\Actions\Payout\GetPaymentsPage; balance changes stay in the payout, payment lifecycle
     and ledger actions. No gateway settings (D-016). Asking for a payout and saving an account happen on the page itself.
 --}}
 
@@ -24,8 +24,8 @@
     <x-owner.page-header :title="$title" :purpose="$purpose" lift>
     </x-owner.page-header>
 
-    <x-owner.tabs :tabs="\App\Actions\Owner\GetPaymentsPage::TABS" :active="$activeTab" :base-url="route('owner.payments')" :counts="$accounts->isNotEmpty() ? ['rekening' => $accounts->count()] : []" label="Bagian halaman Pembayaran" />
+    <x-owner.tabs :tabs="\App\Actions\Payout\GetPaymentsPage::TABS" :active="$activeTab" :base-url="route('owner.payments')" :counts="$accounts->isNotEmpty() ? ['rekening' => $accounts->count()] : []" label="Bagian halaman Pembayaran" />
 
-    @include('owner.partials.payments.'.match ($activeTab) { 'transaksi' => 'transactions', 'rekening' => 'accounts', 'cara' => 'how', default => 'balance' })
+    @include('owner.payments.partials.'.match ($activeTab) { 'transaksi' => 'transactions', 'rekening' => 'accounts', 'cara' => 'how', default => 'balance' })
 </div>
 @endsection

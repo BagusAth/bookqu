@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', $promo ? 'Ubah promo' : 'Buat promo')
 

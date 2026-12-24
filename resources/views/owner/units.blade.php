@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Unit')
 
@@ -17,7 +17,7 @@
             description="Tambahkan ruang, lapangan, atau alat, lalu hubungkan ke layanan yang memakainya. Bila dua layanan berbagi satu ruang, BookQu menutup salah satunya sendiri.">
             <x-slot:action><x-ui.button variant="primary" icon="plus" x-on:click="$dispatch('open-dialog', { id: 'unit-create', trigger: $el })">Tambah unit</x-ui.button></x-slot:action>
         </x-owner.first-time>
-        @include('owner.partials.unit-form', ['unit' => null])
+        @include('owner.units.partials.unit-form', ['unit' => null])
     @else
         @if ($upcomingConflicts)
             <section class="grid gap-3.5 rounded-bq-panel border-l-4 border-bq-accent bg-bq-surface p-4 shadow-bq-card sm:px-5" aria-labelledby="conflict-title">
@@ -25,18 +25,18 @@
                     <h2 id="conflict-title" class="flex items-center gap-2.5 text-bq-section">Konflik mendatang <span class="bq-count">{{ count($upcomingConflicts) }}</span></h2>
                     <p class="text-bq-text-muted">Satu unit dipakai dua booking. Pindahkan salah satunya{{ $upcomingConflicts[0]['is_today'] ? ' sekarang' : ' sebelum harinya' }}.</p>
                 </div>
-                <div class="grid gap-3.5">@include('owner.partials.unit-conflicts', ['conflicts' => array_slice($upcomingConflicts, 0, 1), 'upcoming' => true])</div>
+                <div class="grid gap-3.5">@include('owner.units.partials.unit-conflicts', ['conflicts' => array_slice($upcomingConflicts, 0, 1), 'upcoming' => true])</div>
                 @if (count($upcomingConflicts) > 1)
                     <details class="group">
                         <summary class="bq-link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden"><span class="group-open:hidden">Lihat {{ count($upcomingConflicts) - 1 }} konflik lainnya</span><span class="hidden group-open:inline">Ringkas</span><x-owner.icon name="chevron-down" class="size-4 transition-transform group-open:rotate-180" /></summary>
-                        <div class="grid gap-3.5 border-t border-bq-border pt-3.5">@include('owner.partials.unit-conflicts', ['conflicts' => array_slice($upcomingConflicts, 1), 'upcoming' => true])</div>
+                        <div class="grid gap-3.5 border-t border-bq-border pt-3.5">@include('owner.units.partials.unit-conflicts', ['conflicts' => array_slice($upcomingConflicts, 1), 'upcoming' => true])</div>
                     </details>
                 @endif
             </section>
         @else
             <p class="flex items-center gap-2.5 rounded-bq-panel bg-bq-success-bg px-4 py-3.5 font-semibold text-bq-success sm:px-5"><x-owner.icon name="check" class="size-4.5" />Tidak ada jadwal yang bentrok mulai hari ini.</p>
         @endif
-        @include('owner.partials.unit-form', ['unit' => null])
+        @include('owner.units.partials.unit-form', ['unit' => null])
         <ul class="bq-rows overflow-clip" aria-label="Daftar unit">
             @foreach ($units as $unit)
                 @php
@@ -68,7 +68,7 @@
                         </div>
                         <x-ui.button class="col-start-3 row-start-1 @3xl/page:col-start-4" :aria-label="'Ubah '.$unit['name']" x-on:click="$dispatch('open-dialog', { id: 'unit-edit-{{ $unit['id'] }}', trigger: $el })">Ubah</x-ui.button>
                     </div>
-                    @include('owner.partials.unit-form', ['unit' => $unit])
+                    @include('owner.units.partials.unit-form', ['unit' => $unit])
                 </li>
             @endforeach
         </ul>
@@ -79,7 +79,7 @@
                 </summary>
                 <div class="grid gap-4 px-4 pb-4 sm:px-5">
                     <p class="text-bq-text-muted">Sudah lewat, disimpan untuk catatan.</p>
-                    @include('owner.partials.unit-conflicts', ['conflicts' => $pastConflicts])
+                    @include('owner.units.partials.unit-conflicts', ['conflicts' => $pastConflicts])
                 </div>
             </details>
         @endif

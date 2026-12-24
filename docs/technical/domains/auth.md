@@ -7,12 +7,12 @@ Owns owner registration, login, email verification, password reset, roles and ac
 | Route | Controller |
 |---|---|
 | `login`, `login.store`, `logout` | `Auth/AuthenticatedSessionController` |
-| `register`, `register.store` | `Auth/RegisteredUserController` → `Actions/Owner/RegisterOwner`: creates `User` (role `owner`), `Tenant`, and a 7-day trial (`CreateTrialSubscription`) in one transaction (BQ-112); login and the verification mail follow the commit |
+| `register`, `register.store` | `Auth/RegisteredUserController` → `Actions/Auth/RegisterOwner`: creates `User` (role `owner`), `Tenant`, and a 7-day trial (`CreateTrialSubscription`) in one transaction (BQ-112); login and the verification mail follow the commit |
 | `auth.google.redirect`, `auth.google.callback`, `auth.google.complete(.store)` | `Auth/GoogleAuthController` → `Actions/Auth/ResolveGoogleSignIn`, `RegisterOwnerWithGoogle` (BQ-172) |
 | `owner.settings.account.password-link` | `Owner/OwnerPasswordSetupController`: first password for an account created through Google |
 | `verification.notice/verify/send` | `Auth/EmailVerificationController` (`signed`, `throttle:6,1`) |
 | `password.request/email/reset/store/update` | `Auth/PasswordResetLinkController`, `Auth/NewPasswordController` |
-| `owner.settings.account`, `owner.settings.account.delete` | `Owner/OwnerSettingController` → `Actions/Owner/UpdateOwnerAccount`, `DeleteOwnerAccount` |
+| `owner.settings.account`, `owner.settings.account.delete` | `Owner/OwnerSettingController` → `Actions/Account/UpdateOwnerAccount`, `DeleteOwnerAccount` |
 | `admin.two-factor.challenge(.store)`, `admin.two-factor.setup(.store)` | `Auth/AdminTwoFactorChallengeController`, `Auth/AdminTwoFactorSetupController` → `Actions/Auth/VerifyAdminTwoFactor`, `PrepareAdminTwoFactorSetup`, `ConfirmAdminTwoFactor` (BQ-177) |
 | `admin.security`, `admin.security.recovery-codes` | `Admin/AdminSecurityController` → `Actions/Auth/RegenerateAdminRecoveryCodes` (BQ-177) |
 

@@ -6,11 +6,11 @@ Under the platform escrow model, customer payments are collected with BookQu's o
 
 | Route | Code |
 |---|---|
-| `owner.payments` (Pembayaran page, BQ-141: tabs Ringkasan, Transaksi, Saldo & Pencairan, Rekening, Cara kerja); `owner.settings.balance` answers 301 to Saldo | `Owner/OwnerBalanceController` → `Actions/Owner/GetPaymentsPage`, `GetBalanceLedger` |
+| `owner.payments` (Pembayaran page, BQ-141: tabs Ringkasan, Transaksi, Saldo & Pencairan, Rekening, Cara kerja); `owner.settings.balance` answers 301 to Saldo | `Owner/OwnerBalanceController` → `Actions/Payout/GetPaymentsPage`, `GetBalanceLedger` |
 | `owner.payouts.proof` (own tenant only) | `OwnerBalanceController::proof` |
 | `owner.payout-accounts.*` (CRUD saved payout accounts) | `Owner/OwnerPayoutAccountController` → `Actions/Owner/*TenantPayoutAccount` |
 | `admin.payouts*` (`role:admin`) | `Admin/AdminPayoutController` → `Actions/Admin/ProcessOwnerPayout` |
-| `owner.payouts.request` | `Owner/OwnerBalanceController::store` → `Actions/Owner/RequestOwnerPayout` |
+| `owner.payouts.request` | `Owner/OwnerBalanceController::store` → `Actions/Payout/RequestOwnerPayout` |
 
 `RequestOwnerPayout` locks the tenant row, verifies account standing and withdrawal limits via `Domain/Payout/PayoutEligibility` (email verification, complete business profile, platform payment mode, positive balance, `max_open`, saved accounts, and daily caps), holds (debits) the amount and creates an `owner_payouts` row with the chosen saved bank account snapshot in one transaction. `TenantBalanceLedger` credits a booking payment after fees on provider success and debits a refund of a credited payment (see Fees). `ProcessOwnerPayout` applies `Domain/Payout/PayoutState` transitions under the tenant lock; `rejected` and `failed` return the amount; owners get a database notification.
 
@@ -37,7 +37,7 @@ BQ-141: the balance ledger has no table. `GetBalanceLedger` reads the records wh
 - payout holds at request, as money out;
 - rejected or failed payouts at processing, as money back in.
 
-Its total therefore equals the balance (AC-PAY-02). A balance written directly, as the local `DatabaseSeeder` does, shows up as a difference. The page is Pemilik only through `payouts.manage` (AC-PAY-01) and stays open when the subscription has ended (D-002). The owner gateway form is removed (D-016, AC-PAY-05). Evidence: `Owner/PembayaranPageTest`.
+Its total therefore equals the balance (AC-PAY-02). A balance written directly, as the local `DatabaseSeeder` does, shows up as a difference. The page is Pemilik only through `payouts.manage` (AC-PAY-01) and stays open when the subscription has ended (D-002). The owner gateway form is removed (D-016, AC-PAY-05). Evidence: `Owner/PaymentsPageTest`.
 
 ## Evidence
 

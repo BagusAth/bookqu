@@ -149,7 +149,7 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
-        View::composer(['components.landing.pricing', 'components.landing.faq'], fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
+        View::composer(['components.public.landing.pricing', 'components.public.landing.faq'], fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
 
         // Design A pages (BQ-165) draw the business hero themselves, so they get the same display data as the shell.
         View::composer(['customer.layouts.booking-shell', 'customer.booking.program-selection', 'customer.booking.schedule-selection', 'customer.booking.checkout', 'customer.booking.payment', 'customer.booking.invoice', 'customer.manage.details', 'customer.manage.reschedule', 'owner.booking-page-landing-preview'], function (\Illuminate\View\View $view): void {
@@ -222,7 +222,7 @@ class AppServiceProvider extends ServiceProvider
         $this->buildMailedAuthLinksFromAppUrl();
 
         // The owner app shell (sidebar, top bar, phone navigation) is prepared once per request (BQ-128).
-        View::composer('layouts.owner-layout', function ($view): void {
+        View::composer('owner.layouts.app', function ($view): void {
             $view->with('shell', app(GetOwnerShell::class)->execute(auth()->user(), request()->route()?->getName()));
         });
     }

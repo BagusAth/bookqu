@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Booking')
 
@@ -37,7 +37,7 @@
                         {{ $item->booking_code ?? 'BKQ-'.$item->booking_id }}
                     </button>
                     <p>{{ $item->namapelanggan }} · {{ $item->session }}</p>
-                    @include('owner.partials.bookings.cancellation-review', ['item' => $item])
+                    @include('owner.bookings.partials.cancellation-review', ['item' => $item])
                 </article>
             @endforeach
             {{ $cancellationRequests->links() }}
@@ -189,7 +189,7 @@
                                         <details class="basis-full">
                                             <summary class="flex min-h-11 cursor-pointer items-center font-semibold text-bq-primary">Tinjau pembatalan</summary>
                                             <div class="mt-1 space-y-2 whitespace-normal">
-                                                @include('owner.partials.bookings.cancellation-review', ['item' => $item])
+                                                @include('owner.bookings.partials.cancellation-review', ['item' => $item])
                                             </div>
                                         </details>
                                     @endif

@@ -21,12 +21,12 @@ class OwnerAdditionalItemController extends Controller
 {
     use ResolvesOwnerTenant;
 
-    /** Rendered by OwnerProgramController for the add-ons tab of Layanan. */
+    /** Rendered by OwnerServiceController for the add-ons tab of Layanan. */
     public function index(Request $request): View
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
 
-        return view('owner.additional-items', app(GetAdditionalItemsPage::class)->execute($tenant, is_string($request->query('search')) ? $request->query('search') : ''));
+        return view('owner.services.add-ons', app(GetAdditionalItemsPage::class)->execute($tenant, is_string($request->query('search')) ? $request->query('search') : ''));
     }
 
     public function store(StoreAdditionalItemRequest $request, CreateAdditionalItem $createAdditionalItem): RedirectResponse

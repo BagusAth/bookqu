@@ -12,21 +12,21 @@
 
 @section('content')
     @php($currentState = $paymentState)
-    @include('customer.partials.payment.brand-header', ['title' => match ($currentState) {
+    @include('customer.booking.partials.payment.brand-header', ['title' => match ($currentState) {
         'failed' => 'Pembayaran gagal',
         'expired' => 'Waktu pembayaran habis',
         default => 'Selesaikan pembayaran',
     }])
 
     <div class="sf-lift mx-auto max-w-[1120px] px-4 md:px-8 lg:px-14">
-        @include('customer.partials.payment.failed-state')
-        @include('customer.partials.payment.expired-state')
-        @include('customer.partials.payment.pending-card')
-        @include('customer.partials.payment.cancel-modal')
+        @include('customer.booking.partials.payment.failed-state')
+        @include('customer.booking.partials.payment.expired-state')
+        @include('customer.booking.partials.payment.pending-card')
+        @include('customer.booking.partials.payment.cancel-modal')
     </div>
 @endsection
 
 @section('scripts')
-    @vite('resources/js/owner/ui.js')
-    @include('customer.partials.payment.scripts', ['currentState' => $paymentState])
+    @vite('resources/js/shared/ui.js')
+    @include('customer.booking.partials.payment.scripts', ['currentState' => $paymentState])
 @endsection

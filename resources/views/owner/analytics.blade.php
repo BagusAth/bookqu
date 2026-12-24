@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Laporan')
 
@@ -100,7 +100,9 @@
             <x-slot:footer></x-slot:footer>
         </x-owner.inline-form>
 
-        @include('owner.partials.report.'.$tab)
+        @include('owner.analytics.partials.'.match ($tab) {
+            'ringkasan' => 'summary', 'pendapatan' => 'revenue', 'okupansi' => 'occupancy', 'layanan' => 'services', 'pelanggan' => 'customers', 'staf' => 'staff',
+        })
     @endif
 </div>
 @endsection

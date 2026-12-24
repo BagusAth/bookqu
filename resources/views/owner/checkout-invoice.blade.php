@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Invoice paket')
 
@@ -9,7 +9,7 @@
 
 @section('content')
 <div class="bq-page">
-    @include('owner.partials.checkout-steps', ['step' => 3])
+    @include('owner.checkout.partials.checkout-steps', ['step' => 3])
     <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section id="invoice-card" class="bq-rows order-2 p-5 sm:p-7 @4xl/page:order-1" aria-labelledby="invoice-title">
             <header class="flex items-center justify-between gap-3">

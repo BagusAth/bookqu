@@ -18,7 +18,7 @@ class EarlyAccessController extends Controller
 {
     public function show(): View
     {
-        return view('early-access', [
+        return view('public.early-access', [
             'isOpen' => EarlyAccessWindow::isOpen(),
             'closesAtLabel' => EarlyAccessWindow::label(EarlyAccessWindow::closesAt()),
             'supportWhatsapp' => config('support.whatsapp'),

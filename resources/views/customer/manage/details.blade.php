@@ -25,7 +25,7 @@
 @endphp
 
 @section('content')
-    @include('customer.partials.payment.brand-header', ['title' => 'Kelola reservasi', 'backUrl' => $storefront, 'backLabel' => 'Kembali ke layanan'])
+    @include('customer.booking.partials.payment.brand-header', ['title' => 'Kelola reservasi', 'backUrl' => $storefront, 'backLabel' => 'Kembali ke layanan'])
 
     <div class="sf-lift mx-auto max-w-[1120px] px-4 pb-6 md:px-8 lg:px-14">
         @if ($errors->any())
@@ -122,7 +122,7 @@
                 @elseif ($state === 'cancelled')
                     <x-customer.status-note class="mt-4" tone="danger" title="Reservasi ini dibatalkan">Jadwal sudah dilepas.</x-customer.status-note>
                     <div class="mt-5">
-                        @include('customer.partials.next-steps', ['steps' => [
+                        @include('customer.booking.partials.next-steps', ['steps' => [
                             ['Masih ingin datang?', 'Pilih Pesan lagi untuk memilih jadwal baru.'],
                             ['Sudah membayar?', $refundTotal ? 'Lihat jumlah yang dikembalikan di bagian Pembayaran.' : 'Buka bagian Bantuan untuk pengembalian dana.'],
                         ]])
@@ -135,12 +135,12 @@
 
             @if ($reviewBooking)
                 <div class="[grid-area:ulasan]">
-                    @include('customer.partials.manage.review-section', ['booking' => $reviewBooking])
+                    @include('customer.manage.partials.review-section', ['booking' => $reviewBooking])
                 </div>
             @endif
 
             <div class="[grid-area:riwayat]">
-                @include('customer.partials.manage.timeline')
+                @include('customer.manage.partials.timeline')
             </div>
             </div>
 
@@ -192,7 +192,7 @@
             <section aria-labelledby="refund-help-title" class="sf-card p-[18px] [grid-area:bantuan]">
                 <h2 id="refund-help-title" class="text-lg font-bold">Bantuan</h2>
                 <div class="mt-2">
-                    @include('customer.partials.manage.refund-form')
+                    @include('customer.manage.partials.refund-form')
                 </div>
                 <p class="mt-3 text-[13px] text-sf-muted">Buka reservasi ini lagi lewat tautan di email Anda.</p>
             </section>

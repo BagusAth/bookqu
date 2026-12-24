@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Reservasi') — {{ $tenant->namabisnis ?? 'BookQu' }}</title>
     @unless (View::hasSection('minimal'))
-        <link rel="icon" href="{{ asset('logo_icon.png') }}">
+        <link rel="icon" href="{{ asset('images/logo-icon.png') }}">
     @endunless
-    @vite('resources/css/app.css')
+    @vite('resources/css/customer/app.css')
     @yield('head')
     @isset ($branding)
         <meta name="theme-color" content="{{ View::hasSection('immersive') && ! View::hasSection('cover') ? $branding['tintStrong'] : $branding['color'] }}">
@@ -47,7 +47,7 @@
                     <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-card-small bg-sf-primary font-semibold text-sf-on-primary">{{ $businessInitials }}</span>
                 @else
                     {{-- Written into the page: the access page loads no resources while it holds the credential. --}}
-                    <span aria-hidden="true" class="size-9 shrink-0 bg-contain bg-center bg-no-repeat" style="background-image: url(data:image/png;base64,{{ base64_encode((string) file_get_contents(public_path('logo_icon.png'))) }})"></span>
+                    <span aria-hidden="true" class="size-9 shrink-0 bg-contain bg-center bg-no-repeat" style="background-image: url(data:image/png;base64,{{ base64_encode((string) file_get_contents(public_path('images/logo-icon.png'))) }})"></span>
                 @endif
                 <span class="truncate font-semibold" title="{{ $tenant->namabisnis ?? 'BookQu' }}">{{ $tenant->namabisnis ?? 'BookQu' }}</span>
             </a>
@@ -118,7 +118,7 @@
     {{-- Page entries register their Alpine components, so they must come before customer.js starts Alpine --}}
     @yield('scripts')
     @unless (View::hasSection('minimal'))
-        @vite('resources/js/customer.js')
+        @vite('resources/js/customer/app.js')
     @endunless
 </body>
 </html>

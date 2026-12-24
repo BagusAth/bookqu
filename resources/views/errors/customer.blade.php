@@ -29,7 +29,7 @@
             @if ($isBranded)
                 <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-tile bg-sf-primary text-sm text-sf-on-primary">{{ mb_strtoupper(mb_substr($businessName, 0, 2)) }}</span>
             @else
-                <img src="{{ asset('logo_icon.png') }}" alt="" class="size-9 shrink-0 object-contain">
+                <img src="{{ asset('images/logo-icon.png') }}" alt="" class="size-9 shrink-0 object-contain">
             @endif
             <span class="truncate" title="{{ $businessName ?? 'BookQu' }}">{{ $businessName ?? 'BookQu' }}</span>
         </a>

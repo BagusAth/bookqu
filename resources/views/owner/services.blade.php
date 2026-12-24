@@ -1,10 +1,10 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Layanan')
 
 {{--
     Layanan (BQ-132, owner-portal.md §8.6): tab Layanan (services, usage meter) and tab Kategori.
-    Data comes from App\Actions\Service\GetLayananPage; this view only renders it.
+    Data comes from App\Actions\Service\GetServicesPage; this view only renders it.
 --}}
 
 @php
@@ -24,7 +24,7 @@
         @endif
     </x-owner.page-header>
     @include('owner.services.tabs', ['active' => $activeTab])
-    @include('owner.services.layanan')
+    @include('owner.services.services')
 </div>
 @else
 <div class="bq-page" x-data="{
@@ -58,7 +58,7 @@
         @endif
     </x-owner.page-header>
     @include('owner.services.tabs', ['active' => $activeTab])
-    @include('owner.services.kategori')
+    @include('owner.services.categories')
 </div>
 @endif
 @endsection

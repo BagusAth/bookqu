@@ -38,7 +38,7 @@ The four customer booking mails share a responsive table layout with inline styl
 
 `tests/Feature/Owner/OwnerDashboardPollingTest.php`; `SingaPayIntegrationTest::test_webhook_paid_status` proves queued owner notification and ID-only customer delivery without immediate mail; `CustomerAccessTest::test_queued_delivery_captures_recipient_and_rejects_stale_family_generations` exercises worker delivery and stale-intent refusal.
 
-BQ-145: the notification centre (owner-portal.md §8.16, `Actions/Team/GetNotificationsPage`) lists what the role may see, with unread and type filters (Booking, Refund, Pencairan, Paket). Types hidden from the role are not offered (AC-NTF-02, through `GetVisibleNotifications`). Opening an item marks it read and redirects to its stored `url` (AC-NTF-01). `Support/InternalRedirect` accepts only same-site paths or the current origin, so external and `//host` targets fall back to the list (BQ-102). Delete uses the shared confirm dialog. Evidence: `Owner/PaketNotifikasiBantuanTest`.
+BQ-145: the notification centre (owner-portal.md §8.16, `Actions/Team/GetNotificationsPage`) lists what the role may see, with unread and type filters (Booking, Refund, Pencairan, Paket). Types hidden from the role are not offered (AC-NTF-02, through `GetVisibleNotifications`). Opening an item marks it read and redirects to its stored `url` (AC-NTF-01). `Support/InternalRedirect` accepts only same-site paths or the current origin, so external and `//host` targets fall back to the list (BQ-102). Delete uses the shared confirm dialog. Evidence: `Owner/SubscriptionNotificationsAndHelpTest`.
 
 ## Status
 
@@ -55,7 +55,7 @@ Implemented decision: [ADR-0013](../adr/ADR-0013-background-work-on-shared-hosti
 
 BQ-144: users store their own email preferences by event. Mail dispatch checks the preference after role filtering. In-app delivery still follows role eligibility and is independent of email preferences.
 
-BQ-135: opening a booking notification marks it read and opens the shared booking panel from the Booking page. The target is resolved within the active tenant. Evidence: Owner/PaketNotifikasiBantuanTest.
+BQ-135: opening a booking notification marks it read and opens the shared booking panel from the Booking page. The target is resolved within the active tenant. Evidence: Owner/SubscriptionNotificationsAndHelpTest.
 
 BQ-162: `Owner/WeeklySummaryTest` covers the summary period, the switched-off preference and that only the owner account sees the preference.
 

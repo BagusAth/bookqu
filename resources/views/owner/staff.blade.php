@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Staf')
 
@@ -17,7 +17,7 @@
     @error('staff')
         <x-ui.banner tone="danger" :title="$message" />
     @enderror
-    @include('owner.partials.staff-form', ['member' => null])
+    @include('owner.staff.partials.staff-form', ['member' => null])
 
     @if ($staff === [])
         <x-owner.first-time title="Biarkan pelanggan memilih orangnya" scene="salon"
@@ -90,7 +90,7 @@
                             </p>
                         @endif
                     </div>
-                    @include('owner.partials.staff-form', ['member' => $member])
+                    @include('owner.staff.partials.staff-form', ['member' => $member])
                 </li>
             @endforeach
         </ul>

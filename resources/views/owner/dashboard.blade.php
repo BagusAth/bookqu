@@ -1,4 +1,4 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
 @section('title', 'Beranda')
 
@@ -6,7 +6,7 @@
     Beranda (BQ-136, owner-portal.md §8.1), Variation 4: the heading says how the day stands, "Perlu Anda",
     the board of today (one row per service), then money, tomorrow and the booking link. A phone gets the
     running session and a list in place of the board. The new owner guide replaces the day until it is done.
-    Data from App\Actions\Dashboard\GetBeranda; the live parts refresh while the page is visible and render
+    Data from App\Actions\Dashboard\GetDashboard; the live parts refresh while the page is visible and render
     as text only. No charts (AC-BRD-07).
 --}}
 

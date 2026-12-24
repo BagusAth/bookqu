@@ -111,6 +111,6 @@
     </div>
 
     @push('dock')
-        @include('owner.partials.calendar.slot-dock')
+        @include('owner.calendar.partials.slot-dock')
     @endpush
 @endif

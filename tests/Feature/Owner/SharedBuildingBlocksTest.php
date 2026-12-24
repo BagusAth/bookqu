@@ -154,7 +154,7 @@ class SharedBuildingBlocksTest extends TestCase
 
         // The shared behaviour registers on alpine:init, so it loads before app.js starts Alpine.
         $behaviour = strpos($html, 'src="'.Vite::asset('resources/js/owner/ui.js').'"');
-        $alpineStart = strpos($html, 'src="'.Vite::asset('resources/js/app.js').'"');
+        $alpineStart = strpos($html, 'src="'.Vite::asset('resources/js/owner/app.js').'"');
         $this->assertIsInt($behaviour);
         $this->assertIsInt($alpineStart);
         $this->assertLessThan($alpineStart, $behaviour);

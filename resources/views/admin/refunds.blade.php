@@ -1,4 +1,4 @@
-@extends('layouts.admin-layout')
+@extends('admin.layouts.app')
 
 @section('title', 'Refund')
 

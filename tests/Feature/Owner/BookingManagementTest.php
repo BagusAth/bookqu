@@ -3,9 +3,9 @@
 namespace Tests\Feature\Owner;
 
 use App\Actions\Booking\ListOwnerBookings;
+use App\Actions\Booking\ListWalkInSlots;
 use App\Actions\Booking\RescheduleBooking;
 use App\Actions\Customer\GetCustomerPanel;
-use App\Actions\Owner\ListWalkInSlots;
 use App\Actions\Schedule\GetAvailableSchedules;
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Domain\Customer\CustomerIdentity;
