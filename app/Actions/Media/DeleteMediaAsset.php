@@ -79,7 +79,7 @@ class DeleteMediaAsset
             $usage[] = $services.' gambar layanan';
         }
         if (TenantLandingPage::where('idtenant', $tenant->id)->where('banner_asset_id', $asset->id)->exists()) {
-            $usage[] = 'banner landing page';
+            $usage[] = 'banner halaman depan';
         }
 
         if (Unit::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->exists()) {

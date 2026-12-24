@@ -54,3 +54,4 @@ Down payments and the Basic quota are out of scope.
 - 2026-12-24: whole suite on SQLite, 1,428 tests passed (PHP 8.4.25); PHPStan clean; the five new test files and the booking lock tests passed on MySQL 8.4.
 - Browser check on a temporary database: service form, slots until 24.00, two-hour walk-in, weekly booking, and moving 19.00–21.00 to 20.00–22.00. The customer's reschedule page was covered by tests only.
 - Known limits: one checkout cannot cross midnight; peak-price rules still end at 23.59; a mistyped closing time earlier than the opening time is read as the next day.
+- 2026-12-24, after merging `agathan` (BQ-191 to BQ-193): whole suite 1,510 tests passed, PHPStan clean. The two-hour walk-in, weekly booking, slots past midnight and the group move were checked again in the browser on the redesigned pages.

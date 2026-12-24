@@ -13,6 +13,7 @@ use App\Domain\Subscription\SubscriptionState;
 use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\Staff;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Support\Rupiah;
@@ -22,6 +23,13 @@ use Illuminate\Support\Collection;
 
 class GetSubscriptionOverview
 {
+    /** Features an owner would notice when moving down, with the name used on the page. */
+    private const COMPARED = [
+        'customers' => 'Riwayat pelanggan', 'analytics' => 'Laporan dan ekspor', 'staff-reports' => 'Laporan per staf', 'promos' => 'Promo',
+        'reviews' => 'Ulasan', 'units' => 'Unit bersama', 'add-ons' => 'Tambahan layanan', 'automation-basic' => 'Selesai otomatis',
+        'integrations' => 'Google Calendar dan pengukuran', 'landing-page' => 'Halaman depan', 'custom-domain' => 'Domain sendiri', 'api' => 'API dan webhook',
+    ];
+
     /**
      * Compute and aggregate subscription, plan, usage, limits, and payment history for a tenant.
      *
@@ -62,7 +70,8 @@ class GetSubscriptionOverview
                 'statusLabel' => 'Gratis',
                 'endDate' => null,
                 'daysRemaining' => 0,
-                'usage' => ['services' => ['used' => 0, 'limit' => 0], 'bookings' => ['used' => 0, 'limit' => 0], 'team' => ['used' => 0, 'limit' => 0]],
+                'isFree' => true,
+                'usage' => ['services' => ['used' => 0, 'limit' => 0], 'staff' => ['used' => 0, 'limit' => 0], 'bookings' => ['used' => 0, 'limit' => 0], 'team' => ['used' => 0, 'limit' => 0]],
                 'history' => [],
             ];
         }
@@ -104,11 +113,13 @@ class GetSubscriptionOverview
         $riwayatpembayaran = Payment::query()
             ->where('idtenant', $idtenant)
             ->where('tipe', 'subscription')
+            ->with('plan')
             ->orderByDesc('created_at')
             ->limit(10)
             ->get();
 
         // BQ-145 (owner-portal.md §8.15): status, end date, the three usage figures and billing rows.
+        $activeStaff = Staff::where('idtenant', $idtenant)->where('is_active', true)->count();
         $teamUsed = app(ManageTeam::class)->seatsUsed($tenant);
         $periodEnd = $langgananaktif !== null ? SubscriptionState::periodEnd($langgananaktif)?->timezone('Asia/Jakarta') : null;
 
@@ -119,13 +130,15 @@ class GetSubscriptionOverview
             'daysRemaining' => $periodEnd !== null && EntitlementRules::hasPaidPlan($langgananaktif)
                 ? (int) max(0, ceil(now()->diffInDays($periodEnd, false)))
                 : 0,
+            'isFree' => ! EntitlementRules::hasPaidPlan($langgananaktif),
             'usage' => [
+                'staff' => ['used' => $activeStaff, 'limit' => EntitlementRules::staffLimit($langgananaktif)],
                 'services' => ['used' => $jumlahlayanan, 'limit' => $serviceQuota['isUnlimited'] ? null : $maxlayanan],
                 'bookings' => ['used' => $jumlahbookingbulanini, 'limit' => $bookingQuota['isUnlimited'] ? null : $maxbooking],
                 'team' => ['used' => $teamUsed, 'limit' => EntitlementRules::teamLimit($langgananaktif)],
             ],
             'history' => $riwayatpembayaran->map(fn (Payment $payment): array => $this->historyRow($payment))->values()->all(),
-            'comparison' => $this->comparison($tenant, $langgananaktif),
+            'comparison' => $this->comparison($tenant, $langgananaktif, ['staff' => $activeStaff, 'services' => $jumlahlayanan]),
             'planLabel' => EntitlementRules::planLabel($langgananaktif),
             'canRedeemCode' => ! EntitlementRules::hasPaidPlan($langgananaktif) && $tenant->user?->trial_used_at === null,
             'jumlahlayanan' => $jumlahlayanan,
@@ -142,17 +155,55 @@ class GetSubscriptionOverview
     }
 
     /**
+     * What a move to a lower plan changes, from config/plans.php: only what the present plan has, the losses first.
+     *
+     * @param  array{staff: int, services: int}  $used
+     * @return list<array{label: string, now: string, then: string, lost: bool}>
+     */
+    private function changes(string $from, string $to, array $used): array
+    {
+        $amount = fn (string $key, string $name): string => match ($limit = PlanCapability::limit($key, $name)) {
+            0 => 'Tanpa batas',
+            default => 'Sampai '.$limit,
+        };
+        $seats = fn (string $key, string $role): string => match ($limit = config('plans.'.$key.'.team.'.$role)) {
+            null => 'Tanpa batas',
+            0 => 'Tidak ada',
+            default => $limit.' akun',
+        };
+        $rows = [
+            ['Booking online per bulan', $amount($from, 'bookings'), $amount($to, 'bookings')],
+            ['Layanan', $amount($from, 'services'), $amount($to, 'services')],
+            ['Staf', $amount($from, 'staff'), $amount($to, 'staff').($used['staff'] > PlanCapability::limit($to, 'staff') ? ', '.($used['staff'] - PlanCapability::limit($to, 'staff')).' dijeda' : '')],
+            ['Akun Kasir', $seats($from, 'kasir'), $seats($to, 'kasir')],
+            ['Akun Manajer', $seats($from, 'manajer'), $seats($to, 'manajer')],
+            ['Biaya per transaksi online', Rupiah::format((int) config('plans.'.$from.'.platform_fee')), Rupiah::format((int) config('plans.'.$to.'.platform_fee'))],
+        ];
+        foreach (self::COMPARED as $feature => $label) {
+            if (PlanCapability::has($from, $feature)) {
+                $rows[] = [$label, 'Ada', PlanCapability::has($to, $feature) ? 'Tetap ada' : 'Tidak ada'];
+            }
+        }
+        $rows = array_map(fn (array $row): array => ['label' => $row[0], 'now' => $row[1], 'then' => $row[2], 'lost' => $row[1] !== $row[2] && $row[2] !== 'Tetap ada'], $rows);
+        $rows = array_values(array_filter($rows, fn (array $row): bool => $row['now'] !== 'Tidak ada'));
+        usort($rows, fn (array $a, array $b): int => $b['lost'] <=> $a['lost']);
+
+        return $rows;
+    }
+
+    /**
      * The plans on offer, cheapest first, with the price this business pays.
      *
-     * @return list<array{key: string, label: string, planId: int|null, price: float, listPrice: float, isCurrent: bool, action: string|null, isUpgrade: bool}>
+     * @param  array{staff: int, services: int}  $used
+     * @return list<array{key: string, label: string, planId: int|null, price: float, listPrice: float, isCurrent: bool, action: string|null, isUpgrade: bool, changes: list<array{label: string, now: string, then: string, lost: bool}>}>
      */
-    private function comparison(?Tenant $tenant, ?Subscription $current): array
+    private function comparison(?Tenant $tenant, ?Subscription $current, array $used = ['staff' => 0, 'services' => 0]): array
     {
         $plans = Plan::query()->whereIn('namapaket', PlanCapability::sold())->get()->keyBy('namapaket');
         $currentKey = EntitlementRules::planKey($current);
         $successor = config('plans.'.$currentKey.'.moves_to');
 
-        return array_map(function (string $key) use ($plans, $tenant, $current, $currentKey, $successor): array {
+        return array_map(function (string $key) use ($plans, $tenant, $current, $currentKey, $successor, $used): array {
             $plan = $plans->get($key);
             $isTrial = $current?->status === SubscriptionState::STATUS_TRIAL;
             $isUpgrade = PlanCapability::getPlanLevel($key) > PlanCapability::getPlanLevel($currentKey);
@@ -165,6 +216,7 @@ class GetSubscriptionOverview
                 'listPrice' => (float) ($plan->hargabulanan ?? 0),
                 'isCurrent' => $key === $currentKey,
                 'isUpgrade' => $isUpgrade,
+                'changes' => PlanCapability::getPlanLevel($key) < PlanCapability::getPlanLevel($currentKey) ? $this->changes($currentKey, $key, $used) : [],
                 'action' => match (true) {
                     $plan === null => null,
                     $key === $currentKey && $isTrial => 'Lanjutkan dengan '.PlanCapability::label($key),
@@ -198,6 +250,7 @@ class GetSubscriptionOverview
 
         return [
             'orderId' => $orderId,
+            'plan' => $payment->plan !== null ? PlanCapability::label((string) $payment->plan->getAttribute('namapaket')) : 'Paket',
             'date' => $date?->locale('id')->translatedFormat($date->isCurrentYear() ? 'j M' : 'j M Y'),
             'amount' => Rupiah::format($payment->jumlah),
             'status' => array_combine(['label', 'tone'], StatusBadge::for('payment', (string) $payment->status)),

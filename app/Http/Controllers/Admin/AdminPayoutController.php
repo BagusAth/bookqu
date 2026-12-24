@@ -76,7 +76,7 @@ class AdminPayoutController extends Controller
     private function respond(bool $changed): RedirectResponse
     {
         return $changed
-            ? back()->with('sukses', 'Status withdraw diperbarui.')
-            : back()->withErrors(['payout' => 'Status withdraw tidak dapat diubah dari kondisi saat ini.']);
+            ? back()->with('sukses', 'Status pencairan diperbarui.')
+            : back()->withErrors(['payout' => 'Status pencairan tidak dapat diubah dari kondisi saat ini.']);
     }
 }

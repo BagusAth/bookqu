@@ -6,6 +6,7 @@ namespace App\Actions\Customer;
 
 use App\Models\Tenant;
 use App\Support\StatusBadge;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 
@@ -47,12 +48,14 @@ class GetCustomerPanel
             'note' => (string) $detail['notes'],
             'note_url' => route('owner.customers.note'),
             'stats' => $stats,
+            'visits' => self::visits($bookings),
             'bookings' => $bookings->map(fn (array $booking): array => [
                 'code' => (string) $booking['code'],
                 'service' => (string) $booking['service'],
+                'picture' => (string) $booking['picture'],
                 'date' => (string) $booking['date'],
                 'time' => (string) $booking['time'],
-                'status' => array_combine(['label', 'tone'], StatusBadge::for('booking', (string) $booking['status'])),
+                'status' => array_combine(['label', 'tone'], $booking['badge']),
                 'panel_url' => Route::has('owner.bookings.panel') ? route('owner.bookings.panel', $booking['id']) : null,
                 'href' => route('owner.bookings', ['katakunci' => $booking['code']]),
             ])->values()->all(),
@@ -65,6 +68,24 @@ class GetCustomerPanel
             // AC-PLG-04: "Buat booking" fills these walk-in form fields.
             'walkin' => ['namapelanggan' => (string) $detail['name'], 'nomorhp' => $phone, 'email' => $email],
         ];
+    }
+
+    /**
+     * How many sessions the customer came to in each of the last six months.
+     *
+     * @param  Collection<int, array<string, mixed>>  $bookings
+     * @return list<array{month: string, count: int}>
+     */
+    private static function visits(Collection $bookings): array
+    {
+        $perMonth = $bookings->where('status', 'completed')->countBy(fn (array $booking): string => (string) $booking['month']);
+        $thisMonth = Carbon::now('Asia/Jakarta')->startOfMonth();
+
+        return array_map(function (int $back) use ($perMonth, $thisMonth): array {
+            $month = $thisMonth->copy()->subMonths($back);
+
+            return ['month' => $month->locale('id')->translatedFormat('M'), 'count' => (int) $perMonth->get($month->format('Y-m'), 0)];
+        }, [5, 4, 3, 2, 1, 0]);
     }
 
     /**

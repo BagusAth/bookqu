@@ -32,7 +32,7 @@ final class SendTeamInvitation implements ShouldBeEncrypted, ShouldQueue
         }
 
         $link = rtrim((string) config('app.url'), '/').route('team-invitation.show', absolute: false).'#'.$this->credential;
-        Mail::raw("Anda diundang bergabung dengan tim BookQu. Buka tautan ini dalam 24 jam:\n".$link, function ($message) use ($invite): void {
+        Mail::raw("Anda diundang bergabung dengan tim BookQu. Buka link ini dalam 24 jam:\n".$link, function ($message) use ($invite): void {
             $message->to((string) $invite->email)->subject('Undangan tim BookQu');
         });
     }

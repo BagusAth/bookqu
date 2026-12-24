@@ -62,7 +62,7 @@ final class GetCustomerEmailData
                 return [
                     'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
                     'staff' => $row->staffName(),
-                    'date' => $range->start->locale('id')->translatedFormat('l, d M Y'),
+                    'date' => $range->start->locale('id')->translatedFormat('l, j M Y'),
                     'time' => $range->displayLabel().' WIB',
                 ];
             })->all();
@@ -73,7 +73,7 @@ final class GetCustomerEmailData
                 'jam' => $row->rescheduled_from_time,
                 'idschedule' => $row->rescheduled_from_schedule,
             ])))['timeRange'];
-            $previous = $range->start->locale('id')->translatedFormat('l, d M Y').' · '.$range->displayLabel().' WIB';
+            $previous = $range->start->locale('id')->translatedFormat('l, j M Y').' · '.$range->displayLabel().' WIB';
         }
         $refund = $booking->refund;
         $address = trim((string) $tenant->alamat);
@@ -91,6 +91,8 @@ final class GetCustomerEmailData
             'businessName' => $tenant->namabisnis,
             'logoUrl' => $tenant->logo_path ? url(Storage::url($tenant->logo_path)) : null,
             'brandColor' => $brand['color'],
+            'buttonColor' => $brand['action'],
+            'buttonText' => $brand['onAction'],
             'brandText' => $brand['onPrimary'],
             'customerName' => $booking->namapelanggan,
             'reference' => $groupPayment->order_id ?? $booking->booking_code,

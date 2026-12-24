@@ -27,7 +27,7 @@ final class ExportOwnerBookings
             if ($file === false) {
                 return;
             }
-            fputcsv($file, ['Kode booking', 'Pelanggan', 'Telepon', 'Email', 'Layanan', 'Tanggal', 'Jam', 'Dibayar'], escape: '');
+            fputcsv($file, ['Kode booking', 'Pelanggan', 'Nomor HP', 'Email', 'Layanan', 'Tanggal', 'Jam', 'Dibayar'], escape: '');
             foreach ($query->lazy(500) as $booking) {
                 $service = $booking->layanan;
                 fputcsv($file, CsvCell::row([

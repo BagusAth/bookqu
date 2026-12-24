@@ -56,7 +56,7 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
     public function test_settings_page_offers_the_current_password_fields(): void
     {
         $this->actingAs($this->user)
-            ->get(route('owner.settings'))
+            ->get(route('owner.settings', ['tab' => 'account']))
             ->assertOk()
             ->assertSee('name="current_password"', false)
             ->assertSee('name="delete_password"', false);
@@ -95,7 +95,7 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
         $this->assertSame('081200000001', $this->user->fresh()->nomorhp);
 
         $this->post(route('owner.settings.account'), $payload + ['current_password' => 'password'])
-            ->assertSessionHasNoErrors()->assertRedirect(route('owner.settings'));
+            ->assertSessionHasNoErrors()->assertRedirect(route('owner.settings', ['tab' => 'account']));
 
         $this->assertSame('Owner Baru', $this->user->fresh()->namalengkap);
         $this->assertSame('081200000002', $this->user->fresh()->nomorhp);
@@ -179,7 +179,7 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
                 'password_confirmation' => 'new-secret-123',
             ]))
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('owner.settings'));
+            ->assertRedirect(route('owner.settings', ['tab' => 'account']));
 
         $fresh = $this->user->fresh();
         $this->assertTrue(Hash::check('new-secret-123', $fresh->password));

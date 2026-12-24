@@ -20,6 +20,7 @@ This is the descriptive map of the current system. The normative rules live in `
 | Customers CRM & reviews | [customers-reviews.md](customers-reviews.md) | Implemented | Verified | Target |
 | Notifications & mail | [notifications.md](notifications.md) | Implemented | Needs Verification | Needs Refactor |
 | Insights (dashboard, calendar, analytics, reports) | [insights.md](insights.md) | Implemented | Needs Verification | Needs Refactor |
+| Owner integrations (Google Calendar, API, webhooks) | [integrations.md](integrations.md) | Implemented | Verified | Target |
 | Staged modules (Tier 2 / Tier 3) | [staged-modules.md](staged-modules.md) | Implemented, gated | Needs Verification | Needs Refactor |
 | Platform admin | [admin.md](admin.md) | Partial | Verified (partial) | Not Evaluated |
 | Public site (landing, pricing, legal, sitemap) | [public-site.md](public-site.md) | Implemented | Verified | Target |

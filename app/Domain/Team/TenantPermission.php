@@ -75,7 +75,7 @@ final class TenantPermission
             'bookings' => match ($route) {
                 'bookings.cancellation-requests.store' => 'bookings.request-cancel',
                 'bookings.cancellation-requests.decide' => 'bookings.cancel',
-                'bookings.walkin', 'bookings.walkin-slots', 'bookings.recurring.preview', 'bookings.recurring.store' => 'bookings.walkin','bookings.reschedule' => 'bookings.reschedule',
+                'bookings.create', 'bookings.walkin', 'bookings.walkin-slots', 'bookings.recurring.preview', 'bookings.recurring.store' => 'bookings.walkin','bookings.reschedule' => 'bookings.reschedule',
                 'bookings.complete-many' => 'bookings.complete',default => 'bookings.view'
             },
             'customers' => $method === 'GET' ? 'customers.view' : 'customers.manage',

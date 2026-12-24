@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Owner;
 
-use App\Actions\Owner\DeleteTenantPayoutAccount;
-use App\Actions\Owner\MakeDefaultPayoutAccount;
-use App\Actions\Owner\SaveTenantPayoutAccount;
+use App\Actions\Payout\DeleteTenantPayoutAccount;
+use App\Actions\Payout\MakeDefaultPayoutAccount;
+use App\Actions\Payout\SaveTenantPayoutAccount;
 use App\Domain\Payout\PayoutAccountData;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Owner\DestroyPayoutAccountRequest;
-use App\Http\Requests\Owner\StorePayoutAccountRequest;
-use App\Http\Requests\Owner\UpdatePayoutAccountRequest;
+use App\Http\Requests\Payout\DestroyPayoutAccountRequest;
+use App\Http\Requests\Payout\StorePayoutAccountRequest;
+use App\Http\Requests\Payout\UpdatePayoutAccountRequest;
 use App\Models\TenantPayoutAccount;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +36,7 @@ class OwnerPayoutAccountController extends Controller
 
         $action->execute($tenant, $data);
 
-        return redirect()->route('owner.payments', ['tab' => 'rekening'])->with('sukses', 'Rekening penarikan berhasil ditambahkan.');
+        return redirect()->route('owner.payments', ['tab' => 'rekening'])->with('sukses', 'Rekening penarikan ditambahkan.');
     }
 
     public function update(UpdatePayoutAccountRequest $request, int $account, SaveTenantPayoutAccount $action): RedirectResponse
@@ -56,7 +56,7 @@ class OwnerPayoutAccountController extends Controller
 
         $action->execute($tenant, $data, $accountModel);
 
-        return redirect()->route('owner.payments', ['tab' => 'rekening'])->with('sukses', 'Rekening penarikan berhasil diperbarui.');
+        return redirect()->route('owner.payments', ['tab' => 'rekening'])->with('sukses', 'Rekening penarikan diperbarui.');
     }
 
     public function destroy(DestroyPayoutAccountRequest $request, int $account, DeleteTenantPayoutAccount $action): RedirectResponse
@@ -70,7 +70,7 @@ class OwnerPayoutAccountController extends Controller
 
         $action->execute($tenant, $accountModel);
 
-        return redirect()->route('owner.payments', ['tab' => 'rekening'])->with('sukses', 'Rekening penarikan berhasil dihapus.');
+        return redirect()->route('owner.payments', ['tab' => 'rekening'])->with('sukses', 'Rekening penarikan dihapus.');
     }
 
     public function makeDefault(Request $request, int $account, MakeDefaultPayoutAccount $action): RedirectResponse
@@ -84,6 +84,6 @@ class OwnerPayoutAccountController extends Controller
 
         $action->execute($tenant, $accountModel);
 
-        return redirect()->route('owner.payments', ['tab' => 'rekening'])->with('sukses', 'Rekening utama berhasil diubah.');
+        return redirect()->route('owner.payments', ['tab' => 'rekening'])->with('sukses', 'Rekening utama diubah.');
     }
 }

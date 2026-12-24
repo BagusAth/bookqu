@@ -25,6 +25,7 @@ use App\Models\User;
 use App\Support\PaymentFeeLines;
 use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
+use App\Support\ServiceArtwork;
 use App\Support\StatusBadge;
 use Carbon\Carbon;
 
@@ -52,10 +53,12 @@ final class GetOwnerBookingPanel
             'code' => $booking->booking_code ?? 'BKQ-'.$booking->id,
             'source' => $walkIn ? 'Dicatat kasir' : 'Online',
             'service' => $service instanceof Service ? $service->namalayanan : 'Layanan dihapus',
-            'status' => self::badge('booking', $booking->status),
+            'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
+            'status' => array_combine(['label', 'tone'], StatusBadge::forBooking($booking->status,
+                BookingRules::heldPendingIds((int) $tenant->id, [(int) $booking->id]) !== [], $payment?->status)),
             'sessions' => $family->map(fn (Booking $row): array => [
                 'date' => $timeRanges[$row->id]->start->locale('id')->translatedFormat('l, j M'),
-                'time' => str_replace(':', '.', $timeRanges[$row->id]->label()),
+                'time' => $timeRanges[$row->id]->displayLabel(),
             ])->values()->all(),
             'series' => $this->series($tenant, $booking),
             'participants' => $booking->layanan instanceof Service && $booking->layanan->booking_mode === BookingMode::Private ? null : $booking->peserta,
@@ -70,18 +73,17 @@ final class GetOwnerBookingPanel
             'payment' => [
                 'status' => self::badge('payment', $payment->status ?? 'Belum tercatat'),
                 'method' => PaymentMethodLabel::for($payment?->metode), 'amount' => $amount,
-                'breakdown' => isset($breakdown['base_subtotal']) ? [
-                    ['label' => 'Subtotal sesi', 'amount' => self::rupiah((float) $breakdown['base_subtotal'])],
-                ] : [],
+                'breakdown' => self::breakdownLines($breakdown),
                 // Only for the role that sees the balance; the panel shows the other roles the amount paid, as before.
                 'balance' => $payment && TenantPermission::allowsRole($member->role, 'payouts.manage') ? PaymentFeeLines::for($payment) : [],
-                'paid_at' => $payment?->balance_credited_at ? Carbon::parse($payment->balance_credited_at)->format('d/m/Y H:i') : null,
-                'deadline' => $payment?->status === PaymentState::STATUS_PENDING && $payment->expired_at ? Carbon::parse($payment->expired_at)->format('d/m/Y H:i') : null,
+                'paid_at' => $payment?->balance_credited_at ? Carbon::parse($payment->balance_credited_at)->locale('id')->translatedFormat('j M Y, H.i') : null,
+                'deadline' => $payment?->status === PaymentState::STATUS_PENDING && $payment->expired_at ? Carbon::parse($payment->expired_at)->locale('id')->translatedFormat('j M Y, H.i') : null,
                 'refund' => $refund ? ['status' => self::badge('refund', $refund->status), 'amount' => Rupiah::format($refund->jumlah)]
                     : ($request ? ['status' => self::badge('refund_request', $request->status->value), 'amount' => null] : null),
             ],
             'refund_reason' => TenantPermission::allowsRole($member->role, 'refunds.decide') ? $request?->reason : null,
-            'note' => $booking->catatan,
+            // Older recorded bookings carry this fixed text; it was never written by the customer.
+            'note' => $booking->catatan === 'Walk-in booking via Owner Calendar' ? null : $booking->catatan,
             'walkin_method' => $walkIn ? PaymentMethodLabel::for($payment->metode) : null,
             'history' => $this->history($family->flatMap(fn (Booking $row) => $row->logs)->filter(fn ($log) => $log instanceof BookingLog)->values()->all(), $tenant),
             'actions' => $this->actions($booking, $payment, $request, $member, $timeRanges[$booking->id], $family),
@@ -143,7 +145,7 @@ final class GetOwnerBookingPanel
             foreach (PaymentState::SETTLEMENT_METHODS as $method) {
                 $actions[] = [
                     'label' => 'Lunas, '.mb_strtolower((string) PaymentMethodLabel::for($method)), 'url' => $statusUrl, 'method' => 'PATCH',
-                    'fields' => ['status' => BookingState::STATUS_PAID, 'metode' => $method],
+                    'fields' => ['status' => BookingState::STATUS_PAID, 'metode' => $method], 'group' => 'settle',
                     'confirm' => ['title' => 'Tandai lunas?', 'message' => 'Pastikan '.$money.' sudah Anda terima. Uang ini tidak masuk saldo BookQu.'],
                 ];
             }
@@ -156,7 +158,7 @@ final class GetOwnerBookingPanel
         if ($allowed('bookings.complete') && ! $undecided && $booking->status === BookingState::STATUS_PAID && BookingRules::sessionHasStarted($range)
             && BookingState::canTransition($booking->status, BookingState::STATUS_COMPLETED)) {
             $actions[] = [
-                'label' => 'Tandai selesai', 'url' => $statusUrl, 'method' => 'PATCH', 'fields' => ['status' => 'completed'],
+                'label' => 'Tandai selesai', 'url' => $statusUrl, 'method' => 'PATCH', 'fields' => ['status' => 'completed'], 'group' => 'attendance', 'primary' => true,
                 'confirm' => ['title' => 'Tandai booking selesai?', 'message' => 'Pastikan sesi pelanggan sudah selesai.'],
             ];
         }
@@ -166,14 +168,15 @@ final class GetOwnerBookingPanel
             && BookingRules::sessionHasEnded(collect($family)->values()->all())) {
             $actions[] = [
                 'label' => 'Tidak datang', 'url' => $statusUrl, 'method' => 'PATCH',
-                'fields' => ['status' => BookingState::STATUS_NO_SHOW],
+                'fields' => ['status' => BookingState::STATUS_NO_SHOW], 'group' => 'attendance',
                 'confirm' => ['title' => 'Tandai tidak datang?', 'message' => 'Pastikan pelanggan tidak datang pada sesi ini.'],
             ];
         }
 
-        if (collect($family)->every(fn (Booking $row): bool => BookingState::canTransition($row->status, BookingState::STATUS_CANCELLED))
+        if ($booking->status !== BookingState::STATUS_CANCELLED
+            && collect($family)->every(fn (Booking $row): bool => BookingState::canTransition($row->status, BookingState::STATUS_CANCELLED))
             && ($booking->status === BookingState::STATUS_PAID || ($payment && PaymentRules::providerOf($payment) === 'manual'))) {
-            $reason = ['name' => 'reason', 'label' => 'Alasan pembatalan'];
+            $reason = ['name' => 'reason', 'label' => 'Alasan pembatalan', 'starts' => ['Alat atau ruangan sedang diperbaiki', 'Kami tutup di tanggal itu', 'Diminta pelanggan lewat telepon']];
             if ($allowed('bookings.cancel')) {
                 $fullRefund = $payment?->status === PaymentState::STATUS_SUKSES && PaymentRules::providerOf($payment) !== 'manual' && (float) $payment->jumlah > 0;
                 $actions[] = [
@@ -189,13 +192,14 @@ final class GetOwnerBookingPanel
         }
 
         if ($request?->status === RefundRequestState::Open && $allowed('refunds.decide')) {
-            foreach (['accepted_full' => 'Terima 100%', 'accepted_half' => 'Terima 50%', 'rejected' => 'Tolak refund'] as $decision => $label) {
+            foreach (['accepted_full', 'accepted_half', 'rejected'] as $decision) {
                 $refundAmount = RefundRequestState::from($decision)->amount((float) $payment?->jumlah);
+                $label = $refundAmount === null ? 'Tolak refund' : 'Kembalikan '.self::rupiah($refundAmount).($decision === 'accepted_half' ? ' (separuh)' : '');
                 $actions[] = [
                     'label' => $label, 'url' => route('owner.refunds.decide', $request->id), 'method' => 'PATCH',
-                    'fields' => ['decision' => $decision],
-                    'reason' => $decision === 'rejected' ? ['name' => 'reason', 'label' => 'Alasan penolakan'] : null,
-                    'confirm' => ['title' => $label.'?', 'message' => $refundAmount === null
+                    'fields' => ['decision' => $decision], 'group' => 'refund', 'primary' => $decision === 'accepted_full', 'wide' => true,
+                    'reason' => $decision === 'rejected' ? ['name' => 'reason', 'label' => 'Alasan penolakan', 'starts' => ['Sudah lewat batas waktu pembatalan', 'Silakan pindah jadwal, tidak ada biaya', 'Ruangan sudah kami siapkan']] : null,
+                    'confirm' => ['title' => $label.'?', 'button' => $refundAmount === null ? 'Tolak' : 'Kembalikan', 'message' => $refundAmount === null
                         ? 'Booking tetap berlaku.'
                         : 'Booking dibatalkan. Admin akan memproses refund '.self::rupiah($refundAmount).'.'.self::feeNote($payment)],
                 ];
@@ -203,9 +207,9 @@ final class GetOwnerBookingPanel
         }
 
         if ($allowed('bookings.view') && filled($payment ? $payment->email_pembayar : $booking->email)) {
-            $actions[] = ['label' => 'Kirim ulang link booking', 'url' => route('owner.bookings.resend-link', $booking->id)];
+            $actions[] = ['label' => 'Kirim ulang link booking', 'url' => route('owner.bookings.resend-link', $booking->id), 'group' => 'link'];
             $actions[] = [
-                'label' => 'Ganti link booking', 'url' => route('owner.bookings.replace-link', $booking->id),
+                'label' => 'Ganti link booking', 'url' => route('owner.bookings.replace-link', $booking->id), 'group' => 'link',
                 'confirm' => ['title' => 'Ganti link booking?', 'message' => 'Pakai ini bila link pelanggan jatuh ke orang lain. Semua link lama langsung tidak berlaku, lalu link baru dikirim ke email pelanggan.'],
             ];
         }
@@ -248,26 +252,56 @@ final class GetOwnerBookingPanel
             $query->where('id', $tenant->iduser)->orWhereIn('id', TenantMember::where('idtenant', $tenant->id)->select('iduser'));
         })->pluck('namalengkap', 'id');
 
-        return collect($logs)->reject(fn (BookingLog $log): bool => (bool) ($log->getAttribute('metadata')['follows_group'] ?? false))
-            ->sortBy('created_at')->map(function (BookingLog $log) use ($names): array {
-                $metadata = $log->getAttribute('metadata');
-                $role = $metadata['actor_role'] ?? null;
-                $actor = match ($role) {
-                    'system' => 'Sistem', 'customer' => 'Pelanggan', null => 'Tidak tercatat',
-                    default => ($names[$metadata['actor_iduser'] ?? 0] ?? 'Anggota tim').' ('.ucfirst((string) $role).')',
-                };
+        // Opening the link again and again is one line in the history: the last time before anything else happened.
+        $entries = collect($logs)->reject(fn (BookingLog $log): bool => (bool) ($log->getAttribute('metadata')['follows_group'] ?? false))->sortBy('created_at')->values();
+        $entries = $entries->reject(fn (BookingLog $log, int $index): bool => $log->event === 'viewed' && $entries->get($index + 1)?->event === 'viewed');
 
-                $description = $log->description ?? $log->event_label;
-                if ($log->event === 'rescheduled' && ($metadata['role'] ?? null) === 'owner' && array_key_exists('reason', $metadata)) {
-                    $description = 'Jadwal diubah oleh '.$actor.'. Alasan: '.($metadata['reason'] ?? '—');
-                }
-                if (isset($metadata['price_difference'])) {
-                    $difference = (int) $metadata['price_difference'];
-                    $description .= ' Selisih harga: '.($difference < 0 ? '−' : ($difference > 0 ? '+' : '')).self::rupiah(abs($difference)).'.';
-                }
+        return $entries->map(function (BookingLog $log) use ($names): array {
+            $metadata = $log->getAttribute('metadata');
+            $role = $metadata['actor_role'] ?? null;
+            $actor = match ($role) {
+                'system' => 'Sistem', 'customer' => 'Pelanggan', null => 'Tidak tercatat',
+                default => ($names[$metadata['actor_iduser'] ?? 0] ?? 'Anggota tim').' ('.ucfirst((string) $role).')',
+            };
 
-                return ['at' => $log->created_at->timezone('Asia/Jakarta')->format('d/m/Y H:i'), 'text' => $description, 'actor' => $actor];
-            })->values()->all();
+            $description = $log->event === 'viewed' ? 'Link booking dibuka.' : ($log->description ?? $log->event_label);
+            if ($log->event === 'rescheduled' && ($metadata['role'] ?? null) === 'owner' && array_key_exists('reason', $metadata)) {
+                $description = 'Jadwal diubah oleh '.$actor.'. Alasan: '.($metadata['reason'] ?? '—');
+            }
+            if (isset($metadata['price_difference'])) {
+                $difference = (int) $metadata['price_difference'];
+                $description .= ' Selisih harga: '.($difference < 0 ? '−' : ($difference > 0 ? '+' : '')).self::rupiah(abs($difference)).'.';
+            }
+
+            return ['at' => $log->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H.i'), 'text' => $description, 'actor' => $actor];
+        })->values()->all();
+    }
+
+    /**
+     * What the customer paid for, line by line: the sessions, each add-on and the discount.
+     *
+     * @param  array<string, mixed>|null  $breakdown  the stored price breakdown of the payment
+     * @return list<array{label: string, amount: string}>
+     */
+    private static function breakdownLines(?array $breakdown): array
+    {
+        if (! isset($breakdown['base_subtotal'])) {
+            return [];
+        }
+
+        $subtotal = (float) $breakdown['base_subtotal'];
+        $lines = [['label' => 'Subtotal sesi', 'amount' => self::rupiah($subtotal)]];
+        foreach ((array) ($breakdown['add_ons'] ?? []) as $addOn) {
+            $quantity = (int) ($addOn['quantity'] ?? 1);
+            $subtotal += (float) ($addOn['amount'] ?? 0);
+            $lines[] = ['label' => ($addOn['name'] ?? 'Tambahan').($quantity > 1 ? ' × '.$quantity : ''), 'amount' => self::rupiah((float) ($addOn['amount'] ?? 0))];
+        }
+        $discount = $subtotal - (float) ($breakdown['total'] ?? $subtotal);
+        if ($discount > 0) {
+            $lines[] = ['label' => 'Potongan promo', 'amount' => '−'.self::rupiah($discount)];
+        }
+
+        return $lines;
     }
 
     /** @return array{label: string, tone: string} */

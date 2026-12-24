@@ -134,7 +134,7 @@ final class WalkInMultiSlotTest extends TestCase
 
         $this->getJson(route('owner.bookings.walkin-slots', ['date' => self::DATE, 'picker' => 1]))->assertOk()
             ->assertJsonPath('slots.0.start', '19:00')->assertJsonPath('slots.0.end', '20:00');
-        $this->get(route('owner.dashboard'))->assertOk()
+        $this->get(route('owner.bookings.create'))->assertOk()
             ->assertSee('name="schedule_ids[]"', false)->assertSee('Ulangi setiap minggu')->assertSee('Periksa jadwal');
     }
 

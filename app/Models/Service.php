@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Domain\Booking\BookingMode;
+use App\Support\ServiceArtwork;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -107,5 +108,11 @@ class Service extends Model
         }
 
         return Storage::url($this->image_url);
+    }
+
+    /** The uploaded photo, or the illustration that fits the service name. Never empty. */
+    public function getPictureUrlAttribute(): string
+    {
+        return $this->cover_image_url ?? ServiceArtwork::urlFor($this->namalayanan);
     }
 }

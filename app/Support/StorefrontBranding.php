@@ -14,7 +14,7 @@ use App\Models\Tenant;
  */
 final class StorefrontBranding
 {
-    public const DEFAULT_COLOR = '#4F46E5';
+    public const DEFAULT_COLOR = '#5746D9';
 
     public const DEFAULT_FONT = 'Plus Jakarta Sans';
 
@@ -87,10 +87,12 @@ final class StorefrontBranding
     ];
 
     /**
-     * Safe values for the storefront `<style>` block. The derived colours, `shape` and `surface` feed the
-     * customer `--sf-*` tokens (design A §2–§3); the other keys stay for the owner preview and emails.
+     * Safe values for the storefront `<style>` block (design A §2–§3). Two brand colours: `color` is the cover,
+     * exactly as the owner chose it, with the `onPrimary*` texts that sit on it. `action` is the button colour:
+     * the same hue, darkened when needed so a button stands out on white and its text reads. `primaryText`
+     * and the tints belong to white surfaces.
      *
-     * @return array{color: string, hover: string, light: string, border: string, onPrimary: string, onPrimarySoft: string, onPrimaryFaint: string, onPrimaryLine: string, primaryText: string, tint: string, tintStrong: string, isLight: bool, font: string, buttonStyle: string, buttonRadius: string, cardStyle: string, cardShadow: string, cardBorder: string, shape: array{control: string, tile: string, area: string, chip: string, card: string, cardSmall: string}, surface: array{card: string, raised: string}}
+     * @return array{color: string, light: string, border: string, onPrimary: string, onPrimarySoft: string, onPrimaryFaint: string, onPrimaryLine: string, coverEdge: string, action: string, actionHover: string, onAction: string, primaryText: string, tint: string, tintStrong: string, pictureWash: string, isLight: bool, font: string, buttonStyle: string, buttonRadius: string, cardStyle: string, cardShadow: string, cardBorder: string, shape: array{control: string, tile: string, area: string, chip: string, card: string, cardSmall: string}, surface: array{card: string, raised: string}}
      */
     public static function for(Tenant $tenant): array
     {
@@ -101,45 +103,46 @@ final class StorefrontBranding
             in_array($stored, CategoryColor::keys(), true) => CategoryColor::hex($stored),
             default => self::DEFAULT_COLOR,
         });
-        [$red, $green, $blue] = self::rgb($color);
-        $luminance = 0.2126 * self::linear($red) + 0.7152 * self::linear($green) + 0.0722 * self::linear($blue);
-        $isLight = $luminance > self::LIGHT_BRAND_LUMINANCE;
+        $isLight = BrandTone::luminance($color) > self::LIGHT_BRAND_LUMINANCE;
         $useWhite = ! $isLight;
         $font = in_array($tenant->font_family, self::FONTS, true) ? (string) $tenant->font_family : self::DEFAULT_FONT;
         $button = self::buttonStyle($tenant->button_style);
         $card = self::cardStyle($tenant->card_style);
         $onPrimary = $useWhite ? '#FFFFFF' : self::TEXT_ON_LIGHT;
-        $tintStrong = self::mix($color, 255, 0.84);
         // Design A §8: every text pair stays at 4.5:1 or more, also for mid-tone brands (BQ-165 session 8).
         $soft = $useWhite ? [255, 255, 255, 0.86] : [23, 21, 31, 0.80];
         $faint = $useWhite ? [255, 255, 255, 0.14] : [23, 21, 31, 0.10];
         // When the chip layer would wash the text out, it shades the other way instead (darker under white text,
         // lighter under dark text).
-        if (self::contrast(self::rgb($onPrimary), self::blend($faint, self::rgb($color))) < self::MIN_CONTRAST) {
+        if (BrandTone::contrast($onPrimary, self::blend($faint, $color)) < self::MIN_CONTRAST) {
             $faint = $useWhite ? [23, 21, 31, 0.16] : [255, 255, 255, 0.24];
         }
-        if (self::contrast(self::blend($soft, self::rgb($color)), self::rgb($color)) < self::MIN_CONTRAST) {
+        if (BrandTone::contrast(self::blend($soft, $color), $color) < self::MIN_CONTRAST) {
             $soft[3] = 1.0;
         }
-        $primaryText = $isLight ? self::mix($color, 0, 0.58) : $color;
-        for ($step = 0.06; self::contrast(self::rgb($primaryText), self::rgb($tintStrong)) < self::MIN_CONTRAST && $step <= 0.6; $step += 0.06) {
-            $primaryText = self::mix($isLight ? self::mix($color, 0, 0.58) : $color, 0, $step);
-        }
+        $brand = BrandTone::of($color);
+        [$action, $actionHover, $onAction] = self::action($brand);
+        $tint = self::tint($brand, $action, 0.91, 1.07);
+        $tintStrong = self::tint($brand, $action, 0.84, 1.16);
 
         return [
             'color' => $color,
-            'hover' => self::mix($color, $useWhite ? 0 : 255, 0.14),
             'light' => self::mix($color, 255, 0.90),
             'border' => self::mix($color, 255, 0.72),
             'onPrimary' => $onPrimary,
             'onPrimarySoft' => self::rgba($soft),
             'onPrimaryFaint' => self::rgba($faint),
             'onPrimaryLine' => $useWhite ? 'rgba(255, 255, 255, 0.24)' : 'rgba(23, 21, 31, 0.18)',
-            // A light brand is unreadable on white, so its text colour keeps 42% of the brand over black; a
-            // mid-tone brand is darkened just enough to stay readable on the strong tint.
-            'primaryText' => $primaryText,
-            'tint' => self::mix($color, 255, 0.91),
+            // A white cover would melt into the page; a thin line closes it.
+            'coverEdge' => BrandTone::contrast($color, '#FFFFFF') < 1.15 ? '#D5D3DC' : 'transparent',
+            'action' => $action->hex,
+            'actionHover' => $actionHover->hex,
+            'onAction' => $onAction,
+            'primaryText' => $action->darkenedTo($tintStrong, self::MIN_CONTRAST)->hex,
+            'tint' => $tint,
             'tintStrong' => $tintStrong,
+            // The drawings are indigo: next to another brand they take on its hue, so the page has one main colour.
+            'pictureWash' => $brand->chroma >= 0.08 && $brand->hueDistance(BrandTone::of(self::DEFAULT_COLOR)) <= 25 ? '0' : '0.78',
             'isLight' => $isLight,
             'font' => $font,
             'buttonStyle' => $button,
@@ -152,30 +155,102 @@ final class StorefrontBranding
         ];
     }
 
+    /**
+     * The colours of `for()` as CSS variables, for the storefront and for the preview in Halaman Booking, so
+     * both always show the same colours.
+     *
+     * @param  array{color: string, onPrimary: string, onPrimarySoft: string, onPrimaryFaint: string, onPrimaryLine: string, coverEdge: string, action: string, actionHover: string, onAction: string, primaryText: string, tint: string, tintStrong: string, pictureWash: string, ...}  $branding
+     */
+    public static function colorStyle(array $branding): string
+    {
+        $variables = [
+            '--sf-cover' => $branding['color'],
+            '--sf-on-cover' => $branding['onPrimary'],
+            '--sf-cover-edge' => $branding['coverEdge'],
+            '--sf-on-primary-soft' => $branding['onPrimarySoft'],
+            '--sf-on-primary-faint' => $branding['onPrimaryFaint'],
+            '--sf-on-primary-line' => $branding['onPrimaryLine'],
+            '--sf-primary' => $branding['action'],
+            '--sf-primary-hover' => $branding['actionHover'],
+            '--sf-on-primary' => $branding['onAction'],
+            '--sf-picture-wash' => $branding['pictureWash'],
+            '--sf-primary-text' => $branding['primaryText'],
+            '--sf-tint' => $branding['tint'],
+            '--sf-tint-strong' => $branding['tintStrong'],
+        ];
+
+        return implode(' ', array_map(fn (string $name, string $value): string => "{$name}: {$value};", array_keys($variables), $variables));
+    }
+
+    /** What the owner should know about the chosen colour, in one sentence. */
+    public static function colorNote(string $color): string
+    {
+        $branding = self::for(new Tenant(['theme_color' => $color]));
+
+        return $branding['action'] === $branding['color']
+            ? 'Dipakai apa adanya di sampul dan tombol. Tulisannya mudah dibaca.'
+            : 'Sampul memakai warna ini. Tombol dan tulisan memakai versi yang lebih tua supaya mudah dibaca.';
+    }
+
     /** WCAG AA for normal text (design A §8). */
     private const MIN_CONTRAST = 4.5;
 
-    /** @param array{int|float, int|float, int|float} $first @param array{int|float, int|float, int|float} $second */
-    private static function contrast(array $first, array $second): float
-    {
-        $luminance = fn (array $rgb): float => 0.2126 * self::linear((int) round($rgb[0])) + 0.7152 * self::linear((int) round($rgb[1])) + 0.0722 * self::linear((int) round($rgb[2]));
-        [$lighter, $darker] = [max($luminance($first), $luminance($second)), min($luminance($first), $luminance($second))];
-
-        return ($lighter + 0.05) / ($darker + 0.05);
-    }
+    /** A button against the white card it sits on; WCAG asks 3:1, the margin keeps it 3:1 on the page grey too. */
+    private const MIN_SURFACE_CONTRAST = 3.3;
 
     /**
-     * @param  array{int, int, int, float}  $layer
-     * @param  array{int, int, int}  $base
-     * @return array{float, float, float}
+     * The button colour, its hover and its text.
+     *
+     * @return array{BrandTone, BrandTone, string}
      */
-    private static function blend(array $layer, array $base): array
+    private static function action(BrandTone $brand): array
     {
-        return [
-            $layer[0] * $layer[3] + $base[0] * (1 - $layer[3]),
-            $layer[1] * $layer[3] + $base[1] * (1 - $layer[3]),
-            $layer[2] * $layer[3] + $base[2] * (1 - $layer[3]),
-        ];
+        if ($brand->isNeutral()) {
+            // A grey button reads as disabled and a white one disappears, so only a near-black brand keeps its own.
+            $action = BrandTone::contrast($brand->hex, '#FFFFFF') >= 7 ? $brand : BrandTone::of(self::TEXT_ON_LIGHT);
+
+            return [$action, $action->at($action->lightness + 0.1), '#FFFFFF'];
+        }
+
+        // Yellow dark enough for white text is brown. It stops at gold and carries dark text instead.
+        if ($brand->hue >= 65 && $brand->hue <= 115 && BrandTone::contrast($brand->hex, '#FFFFFF') < self::MIN_CONTRAST) {
+            // Lemon turns olive on the way down, so it leans to gold as yellow paint does in shadow.
+            $action = ($brand->hue > 85 ? $brand->turnedTo(85) : $brand)->darkenedTo('#FFFFFF', self::MIN_SURFACE_CONTRAST);
+            $hover = $action->at($action->lightness - 0.03);
+            if (BrandTone::contrast($hover->hex, self::TEXT_ON_LIGHT) >= self::MIN_CONTRAST) {
+                return [$action, $hover, self::TEXT_ON_LIGHT];
+            }
+        }
+
+        $action = $brand->darkenedTo('#FFFFFF', self::MIN_CONTRAST);
+
+        return [$action, $action->at($action->lightness + ($action->lightness < 0.3 ? 0.1 : -0.06)), '#FFFFFF'];
+    }
+
+    /** A light wash of the brand that still shows on a white card: paler brands are mixed in more strongly. */
+    private static function tint(BrandTone $brand, BrandTone $action, float $white, float $minContrast): string
+    {
+        $source = $brand->isNeutral() ? $action->hex : $brand->hex;
+        for ($ratio = $white; $ratio >= 0.4; $ratio -= 0.03) {
+            $tint = self::mix($source, 255, $ratio);
+            if (BrandTone::contrast($tint, '#FFFFFF') >= $minContrast) {
+                return $tint;
+            }
+        }
+
+        return self::mix($action->hex, 255, $white);
+    }
+
+    /** A translucent layer over a colour, as hex. @param array{int, int, int, float} $layer */
+    private static function blend(array $layer, string $base): string
+    {
+        $channels = array_map(
+            fn (int $over, int $under): int => (int) round($over * $layer[3] + $under * (1 - $layer[3])),
+            [$layer[0], $layer[1], $layer[2]],
+            self::rgb($base),
+        );
+
+        return sprintf('#%02X%02X%02X', ...$channels);
     }
 
     /** @param array{int, int, int, float} $layer */
@@ -187,14 +262,7 @@ final class StorefrontBranding
     /** @return array{int, int, int} */
     private static function rgb(string $hex): array
     {
-        return [hexdec(substr($hex, 1, 2)), hexdec(substr($hex, 3, 2)), hexdec(substr($hex, 5, 2))];
-    }
-
-    private static function linear(int $channel): float
-    {
-        $scaled = $channel / 255;
-
-        return $scaled <= 0.04045 ? $scaled / 12.92 : (($scaled + 0.055) / 1.055) ** 2.4;
+        return [(int) hexdec(substr($hex, 1, 2)), (int) hexdec(substr($hex, 3, 2)), (int) hexdec(substr($hex, 5, 2))];
     }
 
     private static function mix(string $color, int $target, float $ratio): string

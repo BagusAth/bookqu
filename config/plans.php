@@ -8,7 +8,8 @@
 | `team`          accounts per role besides the Pemilik; 0 = role not included, null = unlimited
 | `team_total`    limit over all roles together, only for the retired plans
 | `platform_fee`  rupiah per online booking payment
-| `features`      what the comparison shows; `:bookings` and `:services` are filled from the limits
+| `features`      what the comparison shows; `:bookings` and `:services` are filled from the limits,
+|                 `:fee` from `platform_fee`
 | `coming_soon`   planned features, always shown as "Segera hadir"
 */
 
@@ -53,7 +54,7 @@ return [
         'features' => [
             'bookings' => ':bookings', 'services' => ':services', 'staff' => '1 staf yang bisa dibooking',
             'public-booking' => 'Halaman booking dengan logo dan warna bisnis', 'calendar' => 'Kalender dan slot otomatis',
-            'walkin' => 'Catat booking tanpa batas', 'payments' => 'Pembayaran online, biaya Rp1.000 per transaksi',
+            'walkin' => 'Catat booking tanpa batas', 'payments' => 'Pembayaran online:fee',
             'invoices' => 'Bukti bayar otomatis', 'email' => 'Notifikasi email', 'reminder' => 'Kirim pengingat lewat WhatsApp Anda',
             'help' => 'Panduan dan FAQ',
         ],

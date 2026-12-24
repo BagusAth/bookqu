@@ -7,6 +7,7 @@ namespace Tests\Feature\Auth;
 use App\Actions\Auth\VerifyAdminTwoFactor;
 use App\Domain\Auth\RecoveryCodes;
 use App\Domain\Auth\Totp;
+use App\Http\Requests\Auth\DisableTwoFactorRequest;
 use App\Models\User;
 use App\Notifications\AdminTwoFactorChangedNotification;
 use App\Support\AdminTwoFactorSession;
@@ -17,7 +18,8 @@ use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
- * Platform admins sign in with a password and an authenticator code (BQ-177, D-031).
+ * Platform admins may turn on two-step verification; then the password alone signs nobody in
+ * (BQ-177, BQ-193, D-031).
  */
 class AdminTwoFactorTest extends TestCase
 {
@@ -38,6 +40,11 @@ class AdminTwoFactorTest extends TestCase
         ])->save();
 
         return $admin;
+    }
+
+    private function plainAdmin(): User
+    {
+        return User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
     }
 
     private function currentCode(string $secret = self::SECRET): string
@@ -126,40 +133,119 @@ class AdminTwoFactorTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_admin_without_authenticator_sets_it_up_and_gets_recovery_codes(): void
+    public function test_admin_without_two_step_verification_signs_in_with_the_password_alone(): void
     {
-        Notification::fake();
-        $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $admin = $this->plainAdmin();
 
-        $this->logIn($admin)->assertRedirect(route('admin.two-factor.setup'));
-        $this->get(route('admin.two-factor.challenge'))->assertRedirect(route('admin.two-factor.setup'));
-        $this->get(route('admin.two-factor.setup'))->assertOk()->assertSee('<svg', false);
-        $secret = (string) $admin->fresh()->two_factor_secret;
-
-        $this->post(route('admin.two-factor.setup.store'), ['code' => '000000'])->assertSessionHasErrors('code');
-        $this->assertGuest();
-
-        $response = $this->post(route('admin.two-factor.setup.store'), ['code' => $this->currentCode($secret)])
-            ->assertRedirect(route('admin.security'));
+        $this->logIn($admin)->assertRedirect(route('admin.dashboard'));
 
         $this->assertAuthenticatedAs($admin);
+        $this->get('/admin/dashboard')->assertOk();
+        $this->get(route('admin.security'))->assertOk()->assertSee('Belum aktif')->assertDontSee('<svg xmlns="http://www.w3.org/2000/svg" version="1.1"', false);
+        $this->assertNull($admin->fresh()->two_factor_secret);
+    }
+
+    public function test_admin_turns_it_on_from_the_security_page_and_gets_recovery_codes(): void
+    {
+        Notification::fake();
+        $admin = $this->plainAdmin();
+        $this->logIn($admin);
+
+        $this->post(route('admin.security.two-factor.start'), ['current_password' => 'password'])->assertRedirect(route('admin.security'));
+        $secret = (string) $admin->fresh()->two_factor_secret;
+        $this->get(route('admin.security'))->assertOk()
+            ->assertSee(trim(chunk_split($secret, 4, ' ')))
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        $this->post(route('admin.security.two-factor.confirm'), ['code' => '000000'])->assertSessionHasErrors('code');
+        $this->assertFalse($admin->fresh()->hasTwoFactorEnabled());
+
+        $response = $this->post(route('admin.security.two-factor.confirm'), ['code' => $this->currentCode($secret)])
+            ->assertRedirect(route('admin.security'));
+
         $this->assertTrue($admin->fresh()->hasTwoFactorEnabled());
         $codes = session(AdminTwoFactorSession::RECOVERY_CODES);
         $this->assertCount(RecoveryCodes::COUNT, $codes);
         $this->followRedirects($response)->assertOk()->assertSee($codes[0]);
+        $this->get('/admin/dashboard')->assertOk();
         Notification::assertSentTo($admin, AdminTwoFactorChangedNotification::class, fn ($n) => $n->event === AdminTwoFactorChangedNotification::ENABLED);
+
+        $this->post('/logout');
+        $this->logIn($admin->fresh())->assertRedirect(route('admin.two-factor.challenge'));
+        $this->assertGuest();
     }
 
-    public function test_unconfirmed_secret_cannot_pass_the_challenge(): void
+    public function test_starting_the_setup_needs_the_password(): void
     {
-        $admin = User::factory()->create(['role' => 'admin', 'email_verified_at' => now()]);
+        $admin = $this->plainAdmin();
+
+        $this->actingAs($admin)->post(route('admin.security.two-factor.start'), ['current_password' => 'wrong-password'])
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertNull($admin->fresh()->two_factor_secret);
+    }
+
+    public function test_a_setup_that_was_not_started_or_expired_cannot_be_confirmed(): void
+    {
+        $admin = $this->plainAdmin();
         $admin->forceFill(['two_factor_secret' => self::SECRET])->save();
 
-        $this->logIn($admin)->assertRedirect(route('admin.two-factor.setup'));
-        $this->post(route('admin.two-factor.challenge.store'), ['code' => $this->currentCode()])
-            ->assertRedirect(route('admin.two-factor.setup'));
+        $this->actingAs($admin)->post(route('admin.security.two-factor.confirm'), ['code' => $this->currentCode()])
+            ->assertSessionHasErrors('code');
+        $this->get(route('admin.security'))->assertDontSee(trim(chunk_split(self::SECRET, 4, ' ')));
 
-        $this->assertGuest();
+        $this->post(route('admin.security.two-factor.start'), ['current_password' => 'password']);
+        $secret = (string) $admin->fresh()->two_factor_secret;
+        $this->assertNotSame(self::SECRET, $secret);
+        $this->travel(AdminTwoFactorSession::SETUP_SECONDS + 1)->seconds();
+        $this->post(route('admin.security.two-factor.confirm'), ['code' => $this->currentCode($secret)])
+            ->assertSessionHasErrors('code');
+
+        $this->assertFalse($admin->fresh()->hasTwoFactorEnabled());
+    }
+
+    public function test_starting_again_does_not_replace_an_active_authenticator(): void
+    {
+        $admin = $this->enrolledAdmin();
+
+        $this->actingAsAdmin($admin)->post(route('admin.security.two-factor.start'), ['current_password' => 'password'])
+            ->assertRedirect(route('admin.security'));
+
+        $this->assertSame(self::SECRET, $admin->fresh()->two_factor_secret);
+        $this->assertTrue($admin->fresh()->hasTwoFactorEnabled());
+    }
+
+    public function test_turning_it_off_needs_the_password_and_a_code(): void
+    {
+        Notification::fake();
+        $admin = $this->enrolledAdmin();
+        $url = route('admin.security.two-factor.destroy');
+
+        $this->actingAsAdmin($admin)->delete($url, ['current_password' => 'wrong-password', 'code' => $this->currentCode()])
+            ->assertSessionHasErrorsIn(DisableTwoFactorRequest::ERROR_BAG, 'current_password');
+        $this->delete($url, ['current_password' => 'password', 'code' => '000000'])
+            ->assertSessionHasErrorsIn(DisableTwoFactorRequest::ERROR_BAG, 'code');
+        $this->assertTrue($admin->fresh()->hasTwoFactorEnabled());
+
+        $this->delete($url, ['current_password' => 'password', 'code' => $this->currentCode()])
+            ->assertRedirect(route('admin.security'));
+
+        $admin->refresh();
+        $this->assertFalse($admin->hasTwoFactorEnabled());
+        $this->assertNull($admin->two_factor_secret);
+        $this->assertNull($admin->two_factor_recovery_codes);
+        Notification::assertSentTo($admin, AdminTwoFactorChangedNotification::class, fn ($n) => $n->event === AdminTwoFactorChangedNotification::DISABLED);
+        $this->post('/logout');
+        $this->logIn($admin)->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_an_owner_cannot_reach_the_two_step_settings(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
+
+        $this->actingAs($owner)->post(route('admin.security.two-factor.start'), ['current_password' => 'password']);
+
+        $this->assertNull($owner->fresh()->two_factor_secret);
     }
 
     public function test_signed_in_admin_session_without_second_factor_must_pass_it(): void
@@ -229,7 +315,7 @@ class AdminTwoFactorTest extends TestCase
         $this->assertNull($admin->two_factor_secret);
         $this->assertNull($admin->two_factor_recovery_codes);
         Notification::assertSentTo($admin, AdminTwoFactorChangedNotification::class, fn ($n) => $n->event === AdminTwoFactorChangedNotification::RESET);
-        $this->logIn($admin)->assertRedirect(route('admin.two-factor.setup'));
+        $this->logIn($admin)->assertRedirect(route('admin.dashboard'));
     }
 
     public function test_secret_and_recovery_codes_are_encrypted_and_hidden(): void

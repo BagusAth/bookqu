@@ -33,12 +33,12 @@ class AuthenticatedSessionController extends Controller
     {
         $credentials = $request->validated();
 
-        // A platform admin is not signed in by the password alone (BQ-177, D-031)
+        // An admin who turned two-step verification on is not signed in by the password alone (BQ-177, BQ-193)
         $user = Auth::getProvider()->retrieveByCredentials(['email' => $credentials['email']]);
-        if ($user instanceof User && $user->isAdmin()) {
+        if ($user instanceof User && $user->isAdmin() && $user->hasTwoFactorEnabled()) {
             if (! Auth::validate($credentials)) {
                 return back()
-                    ->withErrors(['email' => 'Email atau password salah.'])
+                    ->withErrors(['email' => 'Email atau kata sandi salah.'])
                     ->onlyInput('email', 'remember');
             }
 
@@ -47,7 +47,7 @@ class AuthenticatedSessionController extends Controller
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
-                ->withErrors(['email' => 'Email atau password salah.'])
+                ->withErrors(['email' => 'Email atau kata sandi salah.'])
                 ->onlyInput('email', 'remember');
         }
 

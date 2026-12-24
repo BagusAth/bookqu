@@ -38,6 +38,24 @@ enum SlotRefusal: string
     }
 
     /**
+     * The same reason in a few words for the owner, who sees it on the slot itself.
+     */
+    public function ownerLabel(): string
+    {
+        return match ($this) {
+            self::NotOpen => 'Ditutup',
+            self::DateClosed => 'Hari tutup',
+            self::Past => 'Sudah lewat',
+            self::ServiceUnavailable => 'Layanan tidak aktif',
+            self::Occupied => 'Sudah terisi',
+            self::NotEnoughRoom => 'Tempat tidak cukup',
+            self::UnitBusy => 'Unit sedang dipakai',
+            self::StaffBusy => 'Tidak ada staf bebas',
+            default => 'Tidak bisa dipesan',
+        };
+    }
+
+    /**
      * Customer-facing message; `$time` is the slot start (HH:MM).
      */
     public function message(string $time = ''): string

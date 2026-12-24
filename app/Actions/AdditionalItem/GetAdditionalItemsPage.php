@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\AdditionalItem;
 
 use App\Actions\Booking\GetAddOnSales;
-use App\Actions\Service\GetLayananTabCounts;
+use App\Actions\Service\GetServiceTabCounts;
 use App\Models\AdditionalItem;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -17,7 +17,7 @@ class GetAdditionalItemsPage
 {
     public function __construct(
         private GetAddOnSales $addOnSales,
-        private GetLayananTabCounts $tabCounts,
+        private GetServiceTabCounts $tabCounts,
     ) {}
 
     /**
@@ -40,10 +40,13 @@ class GetAdditionalItemsPage
             ->orderBy('namalayanan')
             ->get();
 
+        $sales = $this->addOnSales->execute($tenant);
+
         return [
             'items' => $items,
             'services' => $services,
-            'sales' => $this->addOnSales->execute($tenant),
+            'sales' => $sales['sold'],
+            'monthSales' => $sales['month'],
             'search' => $search,
             'itemRoute' => 'owner.services.add-ons',
             'tabCounts' => $this->tabCounts->execute($tenant),

@@ -66,7 +66,7 @@ class BookingTimeRangeAfterDurationChangeTest extends TestCase
         $show->assertSee('14.00 – 15.00', false)
             ->assertSee(str_replace('-', '', $this->date).'T140000/'.str_replace('-', '', $this->date).'T150000', false)
             ->assertSee('60 menit')
-            ->assertSee('03 Nov 2026, 14.00')
+            ->assertSee('3 Nov 2026, 14.00')
             ->assertDontSee('17:32')
             ->assertDontSee('15:30')
             ->assertDontSee('90 menit');
@@ -82,7 +82,7 @@ class BookingTimeRangeAfterDurationChangeTest extends TestCase
 
         $this->grantCustomerAccess($payment, AccessProfile::Checkout)->get('/my-business/booking/payment/'.$payment->order_id.'/invoice')
             ->assertOk()
-            ->assertSee(urlencode('14:00 - 15:00 WIB'), false)
+            ->assertSee(urlencode('14.00 – 15.00 WIB'), false)
             ->assertSee(str_replace('-', '', $this->date).'T140000/'.str_replace('-', '', $this->date).'T150000', false)
             ->assertSee('60 menit')
             ->assertDontSee('15:30');
@@ -104,7 +104,7 @@ class BookingTimeRangeAfterDurationChangeTest extends TestCase
             $html = $mail->render();
             $this->assertStringContainsString(e($this->tenant->namabisnis), $html);
             $this->assertStringContainsString('14.00 – 15.00 WIB', $html);
-            $this->assertStringContainsString('Rabu, 04 Nov 2026', $html);
+            $this->assertStringContainsString('Rabu, 4 Nov 2026', $html);
             $this->assertStringContainsString('Rp150.000', $html);
             $this->assertStringContainsString('bgcolor="#FDE047"', $html);
             $this->assertStringContainsString('color:#17151F', $html); // Design A §2.1 dark text on a light brand.

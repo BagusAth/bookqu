@@ -18,7 +18,7 @@ class EarlyAccessController extends Controller
 {
     public function show(): View
     {
-        return view('early-access', [
+        return view('public.early-access', [
             'isOpen' => EarlyAccessWindow::isOpen(),
             'closesAtLabel' => EarlyAccessWindow::label(EarlyAccessWindow::closesAt()),
             'supportWhatsapp' => config('support.whatsapp'),
@@ -36,6 +36,6 @@ class EarlyAccessController extends Controller
         }
 
         return redirect()->to($formUrl)
-            ->with('early_access_registered', 'Terima kasih! Pendaftaran early access kamu sudah kami terima. Tim BookQu akan menghubungi lewat WhatsApp dalam 1–2 hari kerja.');
+            ->with('early_access_registered', 'Terima kasih! Pendaftaran early access Anda sudah kami terima. Tim BookQu akan menghubungi lewat WhatsApp dalam 1–2 hari kerja.');
     }
 }

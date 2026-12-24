@@ -8,13 +8,13 @@ use App\Actions\Schedule\BulkCreateSchedules;
 use App\Actions\Schedule\ChangeSelectedSlots;
 use App\Actions\Schedule\DeleteBlockedDate;
 use App\Actions\Schedule\DeleteSchedule;
+use App\Actions\Schedule\GetClosedDates;
 use App\Actions\Schedule\GetScheduleOverview;
 use App\Actions\Schedule\GetSlotRunway;
-use App\Actions\Schedule\PriceSlots;
+use App\Actions\Schedule\GetSlotWeek;
 use App\Actions\Schedule\UpdateScheduleAvailability;
 use App\Actions\Schedule\UpdateSlot;
 use App\Domain\Booking\BookingRules;
-use App\Domain\Booking\BookingTimeRange;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Schedule\BulkCreateScheduleRequest;
 use App\Http\Requests\Schedule\ChangeSelectedSlotsRequest;
@@ -23,7 +23,6 @@ use App\Http\Requests\Schedule\UpdateSlotRequest;
 use App\Models\Booking;
 use App\Models\OpeningHour;
 use App\Models\PeakHourRule;
-use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\SpecialDatePrice;
 use App\Models\Tenant;
@@ -32,7 +31,7 @@ use App\Support\ServiceCache;
 use App\Support\WeekdayRange;
 use App\Traits\ResolvesOwnerTenant;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,7 +45,7 @@ class OwnerScheduleController extends Controller
     /**
      * Halaman manajemen jadwal.
      */
-    public function index(Request $request, GetSlotRunway $getSlotRunway, GetScheduleOverview $getScheduleOverview, PriceSlots $priceSlots): View
+    public function index(Request $request, GetSlotRunway $getSlotRunway, GetScheduleOverview $getScheduleOverview, GetSlotWeek $getSlotWeek, GetClosedDates $getClosedDates): View
     {
         $tenant = $this->resolveTenant() ?? abort(404);
         $tabs = ['hours' => 'Jam buka', 'prices' => 'Harga', 'closed' => 'Libur & tutup', 'slots' => 'Slot'];
@@ -61,13 +60,15 @@ class OwnerScheduleController extends Controller
         $overview = $getScheduleOverview->execute($tenant, $runway);
         $daftarlayanan = Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->get();
         $maxDaysAhead = BookingRules::maximumAdvanceDays($tenant);
-        $data = compact('tenant', 'tabs', 'tab', 'weekdays', 'runway', 'overview', 'daftarlayanan', 'maxDaysAhead');
+        $exampleDate = Carbon::today('Asia/Jakarta')->next(Carbon::SATURDAY);
+        $data = compact('exampleDate', 'tenant', 'tabs', 'tab', 'weekdays', 'runway', 'overview', 'daftarlayanan', 'maxDaysAhead');
 
         if ($tab === 'hours') {
             $data['openingHours'] = $this->openingHours($tenant);
+            $data['nextClosed'] = array_slice($getClosedDates->execute($tenant)['upcoming'], 0, 3);
         } elseif ($tab === 'prices') {
             $data['peakRules'] = PeakHourRule::where('idtenant', $tenant->id)->with('services')->orderBy('name')->get();
-            $data['specialDates'] = SpecialDatePrice::where('idtenant', $tenant->id)->with('service')->orderBy('tanggal')->get();
+            $data['specialDates'] = SpecialDatePrice::where('idtenant', $tenant->id)->with('service')->whereDate('tanggal', '>=', Carbon::today('Asia/Jakarta')->toDateString())->orderBy('tanggal')->get();
             $data['peakRows'] = $data['peakRules']->map(fn (PeakHourRule $rule): array => [
                 'rule' => $rule,
                 'days' => WeekdayRange::label((array) $rule->days),
@@ -77,16 +78,24 @@ class OwnerScheduleController extends Controller
                 'services_title' => $rule->services->pluck('namalayanan')->join(', '),
             ])->all();
         } elseif ($tab === 'closed') {
-            $data['blockedDates'] = $tenant->blockedDates()->orderByDesc('tanggal')->get();
+            $data['closedDates'] = $getClosedDates->execute($tenant);
+            $data['bookedDates'] = $getClosedDates->bookedDates($tenant);
             // Weekly days off come from the opening hours (prototype: "Minggu, setiap minggu").
             $openDays = array_keys($this->openingHours($tenant));
             $data['weeklyClosed'] = $openDays === [] ? [] : array_values(array_diff_key($weekdays, array_flip($openDays)));
         } else {
-            $data += $this->slotPage($request, $tenant, $priceSlots);
+            $data['board'] = $getSlotWeek->execute($tenant, $daftarlayanan, $request->integer('layanan'), $this->dayFrom($request->query('mulai')));
             $data['openingHours'] = $this->openingHours($tenant);
         }
 
         return view('owner.schedule', $data);
+    }
+
+    /** The first day of the slot board; anything that is not a date shows today. */
+    private function dayFrom(mixed $value): ?CarbonImmutable
+    {
+        return is_string($value) && preg_match('/^20\d{2}-\d{2}-\d{2}$/', $value) === 1 && strtotime($value) !== false
+            ? CarbonImmutable::parse($value, 'Asia/Jakarta')->startOfDay() : null;
     }
 
     /** @return array<int, list<array{opens_at: string, closes_at: string}>> */
@@ -97,53 +106,6 @@ class OwnerScheduleController extends Controller
                 'opens_at' => substr((string) $interval->opens_at, 0, 5),
                 'closes_at' => substr((string) $interval->closes_at, 0, 5),
             ])->values()->all())->all();
-    }
-
-    /** @return array<string, mixed> */
-    private function slotPage(Request $request, Tenant $tenant, PriceSlots $prices): array
-    {
-        $offsetminggu = max(-520, min(520, $request->integer('minggu')));
-        $awalminggu = Carbon::now()->startOfWeek()->addWeeks($offsetminggu);
-        $akhirminggu = $awalminggu->copy()->endOfWeek();
-        $selectedService = $request->integer('layanan');
-        $slots = Schedule::where('idtenant', $tenant->id)
-            ->whereBetween('tanggal', [$awalminggu->toDateString(), $akhirminggu->toDateString()])
-            ->when($selectedService > 0, fn (Builder $query) => $query->where('idlayanan', $selectedService))
-            ->with('layanan')
-            ->withExists(['bookings as occupied' => fn (Builder $query) => BookingRules::applyOccupiesSlotCondition($query)])
-            ->with(['bookings' => fn ($query) => BookingRules::applyOccupiesSlotCondition($query->getQuery())->select(['id', 'idschedule', 'booking_code', 'namapelanggan'])])
-            ->orderBy('tanggal')->orderBy('jam_mulai')->get();
-        $slotPriceNotes = $prices->explain($tenant, $slots);
-        $slotPrices = array_map(fn (array $price): int => $price['price'], $slotPriceNotes);
-        $now = Carbon::now('Asia/Jakarta');
-        $slotStates = $slots->mapWithKeys(function (Schedule $slot) use ($now): array {
-            $date = Carbon::parse($slot->tanggal)->toDateString();
-            $ended = BookingTimeRange::forSlot($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)->end?->lte($now) ?? false;
-            $names = $slot->bookings->pluck('namapelanggan')->filter()->unique()->join(', ');
-
-            return [$slot->id => match (true) {
-                (bool) $slot->getAttribute('occupied') => ['label' => 'Terisi'.($names !== '' ? ' · '.$names : ''), 'tone' => 'brand', 'state' => 'booked'],
-                $ended => ['label' => 'Lewat', 'tone' => null, 'state' => 'past'],
-                $slot->status !== 'tersedia' => ['label' => 'Ditutup', 'tone' => 'danger', 'state' => 'closed'],
-                default => ['label' => 'Kosong', 'tone' => null, 'state' => 'open'],
-            }];
-        });
-        $today = $now->toDateString();
-        $tomorrow = $now->copy()->addDay()->toDateString();
-        $dayHeadings = $slots->map(fn (Schedule $slot): string => Carbon::parse($slot->tanggal)->toDateString())->unique()
-            ->mapWithKeys(fn (string $date): array => [$date => ($date === $today ? 'Hari ini · ' : ($date === $tomorrow ? 'Besok · ' : ''))
-                .Carbon::parse($date)->locale('id')->translatedFormat('l, j M')])->all();
-        $weekLabel = $awalminggu->month === $akhirminggu->month
-            ? $awalminggu->format('j').'–'.$akhirminggu->locale('id')->translatedFormat('j M')
-            : $awalminggu->locale('id')->translatedFormat('j M').' – '.$akhirminggu->locale('id')->translatedFormat('j M');
-        $slotTimes = $slots->mapWithKeys(fn (Schedule $slot): array => [
-            $slot->id => BookingTimeRange::forSlot(Carbon::parse($slot->tanggal)->toDateString(), (string) $slot->jam_mulai, (string) $slot->jam_selesai)->label(),
-        ]);
-        $slotLabels = $slots->mapWithKeys(fn (Schedule $slot): array => [
-            $slot->id => $slot->getAttribute('occupied') ? 'Terisi' : ($slot->status === 'tersedia' ? 'Terbuka' : 'Tutup'),
-        ]);
-
-        return compact('slots', 'slotPrices', 'slotPriceNotes', 'slotTimes', 'slotLabels', 'slotStates', 'dayHeadings', 'weekLabel', 'selectedService', 'offsetminggu', 'awalminggu', 'akhirminggu');
     }
 
     /**
@@ -160,14 +122,20 @@ class OwnerScheduleController extends Controller
 
         $destination = $request->query('tab') === 'slots' ? route('owner.schedule', ['tab' => 'slots']) : '/owner/schedule';
         if (! $result['success']) {
-            return redirect($destination)->withErrors([
+            return redirect($destination)->withInput()->withErrors([
                 $result['error_field'] ?? 'idlayanan' => $result['error'],
             ]);
         }
 
+        if ($request->query('tab') === 'slots') {
+            // Back to the service and the seven days that were just opened.
+            $first = Carbon::parse($request->validated('jenisslot') === 'harian' ? $request->validated('tanggal') : $request->validated('tanggalmulai'), 'Asia/Jakarta');
+            $destination = route('owner.schedule', ['tab' => 'slots', 'layanan' => $request->validated('idlayanan'), 'mulai' => $first->toDateString()]);
+        }
+
         return redirect($destination)->with(
             'sukses',
-            $result['created_count'].' slot jadwal berhasil dibuat untuk '.$result['days_count'].' hari!'
+            $result['created_count'].' slot dibuka untuk '.$result['days_count'].' hari.'
         );
     }
 
@@ -178,10 +146,10 @@ class OwnerScheduleController extends Controller
         $updateSlot->execute($tenant, $slot, (string) $request->validated('operation'), $price === null ? null : (int) $price);
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => 'Slot berhasil diperbarui.']);
+            return response()->json(['message' => 'Slot diperbarui.']);
         }
 
-        return back()->with('sukses', 'Slot berhasil diperbarui.');
+        return back()->with('sukses', 'Slot diperbarui.');
     }
 
     public function changeSelectedSlots(ChangeSelectedSlotsRequest $request, ChangeSelectedSlots $change): RedirectResponse
@@ -189,7 +157,7 @@ class OwnerScheduleController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404);
         $change->execute($tenant, $request->validated('slot_ids'), (string) $request->validated('operation'));
 
-        return back()->with('sukses', 'Slot yang dipilih berhasil diperbarui.');
+        return back()->with('sukses', 'Slot yang dipilih diperbarui.');
     }
 
     /**
@@ -218,7 +186,7 @@ class OwnerScheduleController extends Controller
             abort($result['code'] ?? 403, $result['error'] ?? 'Tidak dapat menghapus slot.');
         }
 
-        return redirect($destination)->with('sukses', 'Slot berhasil dihapus.');
+        return redirect($destination)->with('sukses', 'Slot dihapus.');
     }
 
     /**
@@ -245,7 +213,7 @@ class OwnerScheduleController extends Controller
 
         ServiceCache::forget((int) $tenant->id, (int) $data['idlayanan']);
 
-        return redirect('/owner/schedule')->with('sukses', 'Harga default berhasil diperbarui.');
+        return redirect('/owner/schedule')->with('sukses', 'Harga default diperbarui.');
     }
 
     /**
@@ -279,7 +247,7 @@ class OwnerScheduleController extends Controller
                 ]);
         }
 
-        return redirect($destination)->with('sukses', 'Pengaturan jadwal berhasil disimpan.');
+        return redirect($destination)->with('sukses', $tab === 'closed' ? 'Tanggal ditutup.' : 'Pengaturan jadwal disimpan.');
     }
 
     /**

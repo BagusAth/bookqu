@@ -4,11 +4,26 @@ Dokumen ini berisi keputusan yang perlu divalidasi Product Lead, dan catatan kep
 
 **Cara menjawab:** balas dengan nomor entri dan poinnya, misalnya "D-001 setuju semua" atau "D-001 setuju kecuali poin 3: …". Setelah disetujui, Tech Lead membuat pekerjaannya. Keputusan yang sudah diambil bisa dibuka lagi kapan saja dengan menyebut nomornya.
 
-Terakhir diperbarui: 7 Desember 2026
+Terakhir diperbarui: 24 Desember 2026
 
 ---
 
 ## Menunggu keputusan
+
+### D-033 · Bunyi penawaran early access setelah ada paket Basic gratis
+
+*Status:* Menunggu · *Diajukan:* 24 Des 2026 · *Menahan rilis:* tidak
+
+*Masalah*
+Halaman early access ditulis sebelum paket Basic gratis ada (D-032). Tertulis "gratis 1 bulan", lalu pendaftar memilih "lanjut berlangganan atau berhenti". Aturan yang berlaku sekarang: pendaftar mendapat Premium selama 30 hari, lalu bisnisnya lanjut di Basic yang gratis. Halaman itu juga menjanjikan "Harga spesial setelah uji coba" tanpa menyebut harga atau syaratnya.
+
+*Usulan keputusan*
+1. Penawaran ditulis "Premium gratis 30 hari, tanpa kartu kredit".
+2. Jawaban "Apakah benar-benar gratis?" menjelaskan bahwa setelah 30 hari bisnis lanjut di Basic yang gratis, dan pemilik bebas memilih paket berbayar.
+3. Product Lead menentukan harga spesial dan masa berlakunya, atau janji itu dihapus dari halaman.
+4. Tanggal tutup 31 Januari 2027 pukul 23.59 WIB tidak berubah.
+
+*Jawaban Product Lead:* —
 
 ### D-003 · Apa saja yang bisa dilakukan admin platform di v1
 
@@ -41,6 +56,8 @@ Admin platform masuk hanya dengan email dan password. Dari halaman admin, admin 
 6. Owner dan anggota tim tidak berubah. Verifikasi dua langkah untuk owner bisa diajukan terpisah nanti.
 
 *Jawaban Product Lead:* Disetujui sesuai usulan; Tech Lead juga menyetujui BQ-177 (dikonfirmasi melalui developer, 7 Des 2026).
+
+*Diubah 24 Des 2026:* Verifikasi dua langkah menjadi pilihan, menggantikan poin 1 dan 2. Admin masuk dengan password saja sampai ia mengaktifkannya sendiri di menu Keamanan; setelah aktif, poin 3 berlaku. Mengaktifkan meminta password, menonaktifkan meminta password dan kode, dan email poin 5 juga dikirim saat dinonaktifkan. Risiko yang diterima: selama belum aktif, password admin yang bocor membuka semua halaman admin. Disetujui Product Lead dan Tech Lead (dikonfirmasi melalui developer, BQ-193).
 
 ### D-028 · Template tampilan siap pakai di menu Tampilan
 

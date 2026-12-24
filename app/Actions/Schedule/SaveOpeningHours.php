@@ -19,12 +19,15 @@ use Illuminate\Validation\ValidationException;
  */
 class SaveOpeningHours
 {
+    public function __construct(private OpenAutomaticSlots $openAutomaticSlots) {}
+
     /**
      * @param  array<int, list<array{opens_at: string, closes_at: string}>>  $days  intervals by ISO weekday (1 = Monday)
      * @param  ?bool  $autoOpenSlots  The page-level "Buka slot otomatis" switch (FR-SCHEDULE-015): on or off for every
      *                                active service of the tenant; null leaves each service's own choice.
+     * @return ?int slots opened right away for the services that open automatically; null when that failed
      */
-    public function execute(Tenant $tenant, array $days, ?int $slotOpenDaysAhead, ?bool $autoOpenSlots = null): void
+    public function execute(Tenant $tenant, array $days, ?int $slotOpenDaysAhead, ?bool $autoOpenSlots = null): ?int
     {
         $rows = [];
         $week = [];
@@ -57,6 +60,8 @@ class SaveOpeningHours
                     ->update(['auto_open_slots' => $autoOpenSlots]);
             }
         }));
+
+        return $this->openAutomaticSlots->afterSaving($tenant);
     }
 
     /**

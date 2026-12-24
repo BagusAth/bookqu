@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Owner;
 
-use App\Actions\Owner\ListWalkInSlots;
+use App\Actions\Booking\ListWalkInSlots;
 use App\Actions\Owner\SearchOwnerRecords;
 use App\Http\Controllers\Controller;
 use App\Traits\ResolvesOwnerTenant;
@@ -34,7 +34,7 @@ class OwnerShellController extends Controller
         abort_unless($tenant !== null, 404);
 
         return response()->json($request->boolean('picker')
-            ? $listWalkInSlots->picker($tenant, $validated['date'])
+            ? $listWalkInSlots->picker($tenant, $validated['date']) + ['next' => $listWalkInSlots->nextOpenDays($tenant, $validated['date'])]
             : ['slots' => $listWalkInSlots->execute($tenant, $validated['date'])]);
     }
 }

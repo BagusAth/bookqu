@@ -106,7 +106,7 @@ final class BookingCheckoutController extends StorefrontBookingController
         $staffName = $booking->staffId === null ? null
             : collect(app(GetStaffChoices::class)->execute($tenant, $service))->firstWhere('id', $booking->staffId)['name'] ?? null;
         $checkoutSummary = [
-            'date' => Carbon::parse($selectedDate)->locale('id')->translatedFormat('l, d M Y'),
+            'date' => Carbon::parse($selectedDate)->locale('id')->translatedFormat('l, j M Y'),
             'sessions' => array_map(fn (BookingTimeRange $range, $price): array => [
                 'time' => $range->displayLabel(),
                 'price' => Rupiah::format($price),

@@ -1,0 +1,876 @@
+/* ── Owner portal base (BQ-161): scoped to the owner layout's body ── */
+@layer base {
+    .bq-owner {
+        font-family: var(--font-owner);
+        --bq-row: 60px;
+        --bq-row-double: 72px;
+        font-size: var(--text-bq-body);
+        line-height: var(--text-bq-body--line-height);
+        font-feature-settings: 'cv11';
+    }
+    .bq-owner[data-density="compact"] {
+        --bq-row: 48px;
+        --bq-row-double: 60px;
+    }
+    /* Focus and invalid fields stop below the top bar and above the phone navigation. */
+    html:has(> .bq-owner) {
+        scroll-padding-top: calc(var(--spacing-bq-topbar) + 16px);
+        scroll-padding-bottom: calc(var(--spacing-bq-bottom-nav) + 16px);
+    }
+    .bq-owner input[type='search']::-webkit-search-cancel-button {
+        appearance: none;
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235D5A78' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    .bq-owner :focus-visible {
+        outline: 2px solid var(--color-bq-primary);
+        outline-offset: 2px;
+        border-radius: 0.75rem;
+    }
+    .bq-owner ::selection {
+        background: var(--color-bq-primary-light);
+        color: var(--color-bq-ink);
+    }
+    .bq-owner h1,
+    .bq-owner h2,
+    .bq-owner h3 {
+        color: var(--color-bq-ink);
+        letter-spacing: -0.01em;
+    }
+    /* Form labels written as <label class="grid ...">Text <input></label> get the label style; controls keep theirs. */
+    .bq-owner label.grid {
+        font-weight: 500;
+        color: var(--color-bq-ink);
+    }
+    .bq-owner input[type='checkbox'],
+    .bq-owner input[type='radio'] {
+        accent-color: var(--color-bq-primary);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .bq-owner *,
+        .bq-owner *::before,
+        .bq-owner *::after {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+        }
+    }
+}
+
+/* ── Owner components (BQ-161): the classes behind resources/views/components/ui. Utilities on the same
+   element still win, so markup keeps only layout utilities (width, margin, grid placement). ── */
+/* The chosen one of several (tabs, filters, dates, choices): tint, violet text and a thin edge. Works with variants. */
+@utility bq-selected {
+    background-color: var(--color-bq-primary-light);
+    color: var(--color-bq-primary);
+    box-shadow: inset 0 0 0 1.5px var(--color-bq-primary);
+}
+
+@layer components {
+    .bq-num {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .bq-btn {
+        @apply inline-flex min-h-bq-control items-center justify-center gap-2 rounded-bq-control px-4.5 text-bq-body font-bold whitespace-nowrap transition-colors duration-150 max-md:min-h-11;
+    }
+    .bq-btn-sm {
+        @apply min-h-10 px-3.5 text-bq-body max-md:min-h-11;
+    }
+    .bq-btn-icon {
+        @apply min-w-bq-control px-0;
+    }
+    .bq-btn-primary {
+        @apply bg-bq-primary text-white hover:bg-bq-primary-hover;
+    }
+    .bq-btn-secondary {
+        @apply border border-bq-border-strong bg-bq-surface text-bq-ink hover:border-bq-primary hover:bg-bq-primary-light;
+    }
+    /* A main action that must not compete with the page's own primary button. */
+    .bq-btn-soft {
+        @apply bg-bq-primary-light text-bq-primary hover:bg-bq-primary-border;
+    }
+    .bq-btn-ghost {
+        @apply text-bq-primary hover:bg-bq-primary-light;
+    }
+    .bq-btn-danger {
+        @apply border border-bq-danger/50 bg-bq-surface text-bq-danger hover:border-bq-danger hover:bg-bq-danger-bg;
+    }
+    .bq-btn-danger-solid {
+        @apply bg-bq-danger text-white hover:bg-bq-danger/90;
+    }
+
+
+    /* On a warning the message leads: its button is white with an edge, whatever its variant. */
+    .bg-bq-warning-bg .bq-btn-primary,
+    .bg-bq-accent-bg .bq-btn-primary {
+        @apply border border-bq-warning-border bg-bq-surface text-bq-ink hover:border-bq-warning-dot hover:bg-bq-surface;
+    }
+
+    /* A button that cannot be pressed looks switched off, whatever its variant. */
+    .bq-owner .bq-btn:disabled {
+        @apply cursor-not-allowed border-transparent bg-bq-surface-2 text-bq-text-muted;
+    }
+
+    /* Chips: tabs, segmented choices and filters. The chosen one is tinted, never filled. */
+    .bq-chip {
+        @apply inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-bq-control bg-bq-surface px-4 text-bq-body font-semibold whitespace-nowrap text-bq-ink transition-colors duration-150 hover:bg-bq-primary-light max-md:min-h-11;
+    }
+    .bq-chip-on {
+        @apply bq-selected hover:bg-bq-primary-light;
+    }
+    .bq-choice {
+        @apply relative inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-bq-control border border-bq-border-strong bg-bq-surface px-4 py-2 text-bq-body font-semibold text-bq-ink transition-colors duration-150 hover:bg-bq-primary-light has-checked:border-bq-primary has-checked:bg-bq-primary-light has-checked:text-bq-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bq-primary has-disabled:cursor-not-allowed has-disabled:opacity-60;
+    }
+    .bq-link {
+        @apply font-semibold text-bq-primary underline-offset-2 hover:underline;
+    }
+
+    .bq-label {
+        @apply text-bq-label text-bq-ink;
+    }
+    .bq-hint {
+        @apply text-bq-small text-bq-text-muted;
+    }
+    .bq-input {
+        @apply min-h-bq-control rounded-bq-control border border-bq-disabled bg-bq-surface px-3.5 py-2 text-bq-form font-medium text-bq-ink transition-colors duration-150 placeholder:text-bq-text-subtle hover:border-bq-text-subtle focus:border-bq-primary focus:ring-2 focus:ring-bq-primary/20 focus:outline-none disabled:bg-bq-surface-2 disabled:text-bq-text-muted max-md:min-h-11 max-md:text-base;
+    }
+    /* The same arrow in every browser; Safari draws its own grey button otherwise. */
+    select.bq-input {
+        @apply appearance-none truncate bg-no-repeat pr-9;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B1740' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-position: right 0.75rem center;
+        background-size: 1rem;
+    }
+    textarea.bq-input {
+        @apply min-h-24 leading-relaxed;
+    }
+    .bq-input[aria-invalid='true'] {
+        @apply border-bq-danger focus:ring-bq-danger/20;
+    }
+
+    .bq-panel {
+        @apply rounded-bq-panel bg-bq-surface shadow-bq-card;
+    }
+    .bq-panel-pad {
+        @apply p-4 sm:p-5;
+    }
+
+    /* Page and dock (x-owner.dock). Beside each other from 1200 px; below that the dock takes the page's place. */
+    .bq-shell-body {
+        @apply flex min-w-0 flex-1 items-start;
+    }
+    .bq-page-area {
+        @apply @container/page min-w-0 flex-1 px-3 pt-4 pb-24 md:px-5 md:pt-3 md:pb-10 owner-wide:px-bq-edge;
+    }
+    .bq-dock-column {
+        display: none;
+    }
+    body[data-dock='open'] .bq-dock-column {
+        @apply block;
+    }
+    .bq-dock {
+        @apply overflow-clip rounded-bq-panel bg-bq-surface shadow-bq-card;
+    }
+    .bq-dock-header {
+        @apply sticky top-0 z-10 flex items-center gap-3 bg-bq-surface px-4 py-3.5 text-bq-ink sm:px-5;
+    }
+    .bq-dock-back {
+        @apply grid size-11 shrink-0 cursor-pointer place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary hover:bg-bq-selected-border;
+    }
+    .bq-dock-close {
+        @apply hidden size-11 shrink-0 cursor-pointer place-items-center rounded-bq-control text-bq-text-muted hover:bg-bq-background hover:text-bq-ink;
+    }
+    .bq-dock-footer {
+        @apply sticky bottom-0 z-10 border-t border-bq-border bg-bq-surface px-4 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5;
+    }
+    /* While one action asks for a reason, only that action is left. */
+    .bq-actions:has([data-asking]) > :not([data-asking], :has([data-asking])) {
+        display: none !important;
+    }
+    .bq-dock-footer:not(:has(> :not(template))) {
+        display: none;
+    }
+    @media (width >= 75rem) {
+        .bq-dock-column {
+            @apply sticky top-bq-topbar w-90 shrink-0 self-start pt-3 pr-5 pb-6 2xl:w-100 2xl:pr-bq-edge;
+        }
+        .bq-dock {
+            @apply max-h-[calc(100dvh-var(--spacing-bq-topbar)-2.25rem)] overflow-y-auto;
+        }
+        .bq-dock-back {
+            display: none;
+        }
+        .bq-dock-close {
+            display: grid;
+        }
+        body[data-dock='open'] .bq-page-area {
+            @apply pr-5;
+        }
+        /* Every chosen column stays in view beside the dock: narrower columns, never a cut one. */
+        body[data-dock='open'] .bq-day-grid {
+            grid-template-columns: 56px repeat(var(--bq-calendar-columns), minmax(0, 1fr));
+            min-width: 0;
+        }
+        body[data-dock='open'] .bq-day-grid-frame {
+            overflow: visible;
+        }
+        body[data-dock='open'] .bq-day-grid-head {
+            @apply top-bq-topbar px-1.5;
+        }
+        body[data-dock='open'] .bq-day-grid-slot {
+            padding-inline: 3px;
+        }
+        body[data-dock='open'] .bq-day-grid .bq-block:not(.bq-block-free) {
+            @apply pr-1 pl-2;
+        }
+    }
+    @media (width < 75rem) {
+        body[data-dock='open'] .bq-page-area, body[data-dock='open'] #owner-bottom-nav {
+            display: none !important;
+        }
+        body[data-dock='open'] .bq-dock-column {
+            @apply mx-auto w-full max-w-170 px-3 pb-4 md:px-5 md:pt-3;
+        }
+    }
+    @media (width < 48rem) {
+        body[data-dock='open'] .bq-dock-column {
+            @apply px-0 pb-0;
+        }
+        .bq-dock {
+            @apply min-h-[calc(100dvh-var(--spacing-bq-topbar))] rounded-none shadow-none;
+        }
+        .bq-dock-header {
+            @apply top-bq-topbar mb-4 bg-bq-primary-light text-bq-ink;
+        }
+        .bq-dock-back {
+            @apply bg-bq-surface text-bq-primary hover:bg-bq-primary-border;
+        }
+    }
+
+    .bq-inline {
+        @apply scroll-mt-20 overflow-clip rounded-bq-panel border-2 border-bq-primary bg-bq-surface shadow-bq-card;
+    }
+    .bq-no-spin {
+        appearance: textfield;
+        &::-webkit-inner-spin-button { appearance: none; }
+    }
+    .bq-thumb {
+        @apply size-20 shrink-0 cursor-pointer overflow-hidden rounded-bq-control bg-bq-primary-light outline-offset-2 hover:opacity-90 aria-pressed:outline-3 aria-pressed:outline-bq-primary aria-checked:outline-3 aria-checked:outline-bq-primary;
+    }
+    .bq-thumb-none {
+        @apply border border-dashed border-bq-selected-border bg-transparent px-1 text-bq-small font-semibold text-bq-text-muted;
+    }
+    .bq-thumb img {
+        @apply size-full object-cover;
+    }
+    .bq-thumb-upload {
+        @apply relative grid size-20 shrink-0 cursor-pointer place-items-center content-center gap-1 rounded-bq-control border border-dashed border-bq-selected-border text-bq-small font-semibold text-bq-primary hover:bg-bq-primary-light has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bq-primary;
+    }
+    .bq-picture-badge {
+        @apply absolute top-3 left-3 rounded-lg bg-bq-surface px-2.5 py-1 text-bq-small font-bold text-bq-ink;
+    }
+    /* The part two bookings share on one unit: striped, so it is not told by colour alone. */
+    .bq-clash {
+        @apply rounded-sm border-x-2 border-bq-danger;
+        background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-bq-danger) 45%, white) 0 3px, var(--color-bq-danger-bg) 3px 7px);
+    }
+    .bq-inline-footer {
+        @apply flex flex-wrap items-center justify-end gap-2 border-t border-bq-border bg-bq-background px-4 py-3.5 sm:px-6;
+    }
+
+    /* Position lives here, not in utilities: those would win over .bq-menu-up. */
+    .bq-menu {
+        top: 100%;
+        margin-top: 4px;
+    }
+    .bq-menu-up {
+        top: auto;
+        bottom: 100%;
+        margin: 0 0 4px;
+    }
+    .bq-page {
+        @apply mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4;
+    }
+    /* A list of things the owner manages: one card, a line between rows. */
+    .bq-rows {
+        @apply min-w-0 rounded-bq-panel bg-bq-surface shadow-bq-card;
+    }
+    .bq-row {
+        @apply flex min-w-0 items-center gap-3 px-3.5 py-3 text-bq-body not-first:border-t not-first:border-bq-border sm:gap-4 sm:px-5;
+    }
+    /* The form of one row, open under it. */
+    .bq-row-form {
+        @apply relative z-1 mx-2 mb-2 rounded-bq-panel sm:mx-3 sm:mb-3;
+    }
+    /* The ends of an opening-hours bar; dragging needs a wide screen and a fine pointer, typing works everywhere. */
+    .bq-hours-grip {
+        @apply absolute inset-y-0 hidden w-4 cursor-ew-resize touch-none after:absolute after:inset-y-2.5 after:left-1.5 after:w-0.5 after:rounded-full after:bg-bq-primary after:opacity-0 hover:after:opacity-100 @2xl/page:block;
+    }
+    [data-hours-bar]:hover .bq-hours-grip::after { opacity: 0.6; }
+    /* The times on a bar follow the width of the bar itself: both ends, "9–12" on a short one, nothing when even that does not fit. */
+    .bq-hours-segment {
+        container: hours / inline-size;
+    }
+    .bq-hours-long, .bq-hours-short {
+        @apply hidden;
+    }
+    @container page (width >= 42rem) {
+        @container hours (width >= 7rem) {
+            .bq-hours-long { display: inline; }
+        }
+        @container hours (3.75rem <= width < 7rem) {
+            .bq-hours-short { @apply inline w-full text-center; }
+        }
+    }
+    .bq-swatch {
+        @apply relative size-11 cursor-pointer rounded-bq-control outline-offset-2 has-checked:outline-3 has-checked:outline-bq-primary has-focus-visible:outline-3 has-focus-visible:outline-bq-accent ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-bq-ink;
+    }
+    /* A look or layout to choose: a picture of it above its name. */
+    .bq-look {
+        @apply grid cursor-pointer content-start gap-2 rounded-bq-panel border-2 border-transparent bg-bq-surface p-2.5 text-left outline outline-bq-border hover:bg-bq-background has-checked:border-bq-primary has-checked:outline-0 has-focus-visible:outline-2 has-focus-visible:outline-bq-primary aria-pressed:border-bq-primary aria-pressed:outline-0;
+    }
+    /* Unsaved changes: stays in view above the phone navigation until saved or undone. */
+    .bq-dirtybar {
+        @apply sticky bottom-24 z-20 flex flex-wrap items-center gap-2 rounded-bq-panel bg-bq-surface px-4 py-3 shadow-bq md:bottom-4;
+    }
+    /* Pages above the plan: a soft picture of the page behind the offer. */
+    .bq-locked-art {
+        @apply absolute inset-0 -z-10 grid content-start gap-4 p-4 blur-[4px] sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)];
+    }
+    .bq-locked-art > * {
+        @apply h-28 rounded-bq-panel bg-bq-surface sm:h-36;
+    }
+    /* A promo as a ticket: the code on the stub, the rules beside the dashed line. */
+    .bq-promo {
+        --notch: var(--color-bq-background);
+        @apply grid grid-cols-[minmax(0,1fr)] gap-3 overflow-clip rounded-bq-panel bg-bq-surface shadow-bq-card @3xl/page:grid-cols-[15rem_minmax(0,1fr)_13rem_auto] @3xl/page:gap-0;
+    }
+    .bq-promo-stub {
+        @apply relative isolate grid min-w-0 content-center gap-1 border-b-2 border-dashed border-bq-primary-border bg-bq-primary-light px-6 py-4 @3xl/page:min-h-30 @3xl/page:border-r-2 @3xl/page:border-b-0;
+    }
+    .bq-promo-stub[data-off] {
+        @apply border-bq-border-strong bg-bq-surface-2;
+    }
+    /* The two notches at the ends of the tear line, in the colour behind the ticket. */
+    .bq-promo-stub::before,
+    .bq-promo-stub::after {
+        content: '';
+        @apply absolute -bottom-2.75 -left-2.5 z-1 size-5 rounded-full @3xl/page:-right-2.75 @3xl/page:-bottom-2.5 @3xl/page:left-auto;
+        background: var(--notch);
+    }
+    .bq-promo-stub::after {
+        @apply -right-2.5 left-auto @3xl/page:-top-2.5 @3xl/page:-right-2.75 @3xl/page:bottom-auto;
+    }
+    /* A large, faint sign on the stub marks a percentage; an amount is too long to share the stub with one. */
+    .bq-promo-mark {
+        @apply absolute right-4 bottom-0 -z-1 font-bq-display text-8xl leading-none font-bold text-bq-primary-border select-none;
+    }
+    /* The clock on the quiet-hour suggestion. */
+    .bq-promo-coin {
+        @apply -right-3 -bottom-4 size-24!;
+    }
+    .bq-promo-stub[data-off] .bq-promo-mark {
+        @apply text-bq-border;
+    }
+    /* The ticket in the promo form lies on a white panel and has two parts only. */
+    .bq-ticket {
+        --notch: var(--color-bq-surface);
+        @apply border border-bq-primary-border shadow-none @3xl/page:grid-cols-[17rem_minmax(0,1fr)];
+    }
+    /* A suggested promo: a ticket not filled in yet. */
+    .bq-promo-empty {
+        @apply border-2 border-dashed border-bq-selected-border bg-transparent shadow-none;
+    }
+    .bq-promo-empty .bq-promo-stub {
+        @apply border-bq-selected-border bg-transparent before:hidden after:hidden;
+    }
+    /* Slot tab: seven day columns where they fit; otherwise a strip of days and one day under it. */
+    .bq-slot-board {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-2 @min-[44rem]/page:grid-cols-[repeat(7,minmax(0,1fr))];
+    }
+    .bq-day-strip {
+        @apply sticky top-bq-topbar z-10 -mx-3 grid grid-cols-7 gap-1 bg-bq-background px-3 py-2 md:mx-0 md:px-0 @min-[44rem]/page:hidden;
+    }
+    .bq-day-strip-day {
+        @apply grid min-h-16 cursor-pointer content-center justify-items-center gap-0.5 rounded-bq-control bg-bq-surface text-bq-ink aria-pressed:bq-selected;
+    }
+    /* The name and the usual price of a day stay in view while its slots scroll. */
+    .bq-slot-day {
+        @apply mb-1 flex min-h-12 items-center justify-between gap-1 @min-[44rem]/page:sticky @min-[44rem]/page:top-bq-topbar @min-[44rem]/page:z-10 @min-[44rem]/page:min-h-13 @min-[44rem]/page:bg-bq-background @min-[44rem]/page:py-1;
+    }
+    .bq-slot {
+        @apply relative min-w-0 rounded-bq-control border border-transparent bg-bq-surface shadow-bq-card has-checked:border-bq-primary has-checked:bg-bq-primary-light;
+    }
+    .bq-slot-open {
+        @apply flex min-h-11 w-full cursor-pointer flex-wrap items-baseline content-center gap-x-2 rounded-bq-control px-3 py-1.5 text-left text-bq-text-muted hover:bg-bq-primary-light;
+    }
+    .bq-slot[data-state='booked'] {
+        @apply bg-bq-data-bg shadow-none;
+    }
+    .bq-slot[data-state='booked'] .bq-slot-open {
+        @apply text-bq-ink;
+    }
+    .bq-slot[data-state='booked'] .bq-slot-label {
+        @apply basis-full font-semibold;
+    }
+    .bq-slot:has(.bq-slot-pick) .bq-slot-open {
+        @apply pr-11;
+    }
+    .bq-slot[data-state='closed'], .bq-slot[data-state='past'] {
+        @apply bg-transparent shadow-none border-bq-border;
+    }
+    .bq-slot-pick {
+        @apply absolute top-0 right-0 grid size-11 cursor-pointer place-items-center;
+    }
+    .bq-service-choice {
+        @apply grid cursor-pointer gap-1.5 rounded-bq-control border-2 border-transparent bg-bq-surface p-1.5 text-center outline outline-bq-border hover:bg-bq-primary-light has-checked:border-bq-primary has-checked:outline-0 has-focus-visible:outline-2 has-focus-visible:outline-bq-primary;
+    }
+    .bq-switch {
+        @apply relative h-11 w-12 shrink-0 cursor-pointer before:absolute before:inset-x-0 before:top-2 before:h-7 before:rounded-full before:bg-bq-disabled before:transition-colors before:duration-150 after:absolute after:top-[11px] after:left-[3px] after:size-5.5 after:rounded-full after:bg-bq-surface after:transition-transform after:duration-150 aria-checked:before:bg-bq-data aria-checked:after:translate-x-5;
+    }
+
+    /* Rows of records that open in the dock (x-owner.booking-row, the customer list). */
+    .bq-entries {
+        @apply md:overflow-clip md:rounded-bq-panel md:bg-bq-surface md:shadow-bq-card;
+    }
+    .bq-entries-title {
+        @apply px-1 pt-1 pb-2.5 text-bq-body font-bold text-bq-ink md:border-b md:border-bq-border md:bg-bq-surface-2 md:px-5 md:py-2.5;
+    }
+    .bq-entry {
+        @apply relative flex flex-wrap items-center bg-bq-surface max-md:mb-2.5 max-md:rounded-bq-panel max-md:shadow-bq-card md:border-t md:border-bq-border md:first:border-t-0;
+    }
+    .bq-entry[data-selected] {
+        @apply bg-bq-primary-light;
+    }
+    .bq-entry-muted img {
+        @apply opacity-60;
+    }
+    .bq-entry-muted .bq-entry-time * {
+        @apply text-bq-text-muted;
+    }
+    .bq-entry-main {
+        @apply grid min-w-0 flex-1 cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 p-3 text-left md:grid-cols-[5.5rem_auto_minmax(0,1fr)_fit-content(11rem)] md:items-center md:gap-x-4 md:px-5 md:hover:bg-bq-background;
+    }
+    .bq-entry-person {
+        @apply md:grid-cols-[auto_minmax(0,1fr)_minmax(7rem,auto)_9.5rem];
+    }
+    .bq-entry[data-selected] .bq-entry-main {
+        @apply hover:bg-transparent;
+    }
+    .bq-entry-time {
+        @apply whitespace-nowrap max-md:order-3 max-md:text-right;
+    }
+    .bq-entry-pick {
+        @apply grid shrink-0 place-items-center max-md:absolute max-md:bottom-3 max-md:left-3 max-md:size-13 md:-mr-2 md:w-11 md:pl-2;
+    }
+    .bq-entry-state {
+        @apply grid justify-items-end gap-0.5 text-right max-md:order-4 max-md:col-start-2 max-md:col-end-4 max-md:justify-items-start max-md:text-left;
+    }
+    .bq-entry-action {
+        @apply flex flex-wrap items-center justify-end gap-2 px-3 pb-3 max-md:basis-full max-md:pl-19 md:pr-5 @max-2xl/page:basis-full md:@2xl/page:py-2.5 md:@2xl/page:pl-0;
+    }
+
+    /* Bookings read as a table where there is room for its columns; beside an open dock they fall back to cards in a list. */
+    .bq-booking-table {
+        @apply md:overflow-clip md:rounded-bq-panel md:bg-bq-surface md:shadow-bq-card;
+    }
+    .bq-booking-table .bq-entries {
+        @apply md:rounded-none md:shadow-none md:not-first-of-type:border-t md:not-first-of-type:border-bq-border;
+    }
+    .bq-booking-head,
+    .bq-entry-booking {
+        @apply md:@min-[35rem]/page:grid-cols-[4.5rem_minmax(0,1fr)_2.75rem_minmax(0,1.2fr)_8.5rem] @3xl/page:grid-cols-[5.5rem_minmax(0,1fr)_2.75rem_minmax(0,1.35fr)_10rem];
+    }
+    .bq-entry-booking {
+        @apply md:gap-x-3 @3xl/page:gap-x-4;
+    }
+    .bq-booking-head {
+        @apply hidden gap-x-3 @3xl/page:gap-x-4 border-b border-bq-border px-5 py-3 text-bq-small font-semibold text-bq-text-muted md:@min-[35rem]/page:grid;
+    }
+    .bq-entry-booking .bq-entry-person-cell {
+        @apply md:@min-[35rem]/page:-order-1;
+    }
+    .bq-entry-booking .bq-entry-time {
+        @apply md:@min-[35rem]/page:-order-2;
+    }
+    .bq-entry-booking .bq-entry-state {
+        @apply md:@min-[35rem]/page:justify-items-start md:@min-[35rem]/page:text-left;
+    }
+
+    .bq-customer-head,
+    .bq-entry-person {
+        @apply md:@3xl/page:grid-cols-[2.75rem_minmax(0,1.5fr)_4rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)];
+    }
+    .bq-customer-head {
+        @apply hidden gap-x-4 border-b border-bq-border px-5 py-3 text-bq-small font-semibold text-bq-text-muted md:@3xl/page:grid;
+    }
+
+    /* The new booking on the example board of the public home arrives once, after the page opens. */
+    @media (prefers-reduced-motion: no-preference) {
+        .bq-board-new {
+            animation: bq-board-new 600ms var(--ease-out-craft) 500ms both;
+        }
+    }
+    @keyframes bq-board-new {
+        from { clip-path: inset(0 100% 0 0 round 10px); }
+        to { clip-path: inset(0 0 0 0 round 10px); }
+    }
+    /* The two rings in the corner of a lilac or green area (Variation 4). */
+    .bq-ringed {
+        @apply relative isolate overflow-clip;
+    }
+    .bq-ringed::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        top: -70px;
+        right: -40px;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        background: var(--color-bq-primary-border);
+        box-shadow: 0 0 0 28px var(--color-bq-primary-light), 0 0 0 29px var(--color-bq-selected-border), 0 0 0 58px var(--color-bq-primary-light), 0 0 0 59px var(--color-bq-selected-border);
+    }
+    .bq-ringed-warning::before {
+        background: var(--color-bq-primary-border);
+        box-shadow: 0 0 0 28px var(--color-bq-accent-bg), 0 0 0 29px var(--color-bq-accent), 0 0 0 58px var(--color-bq-accent-bg), 0 0 0 59px var(--color-bq-accent);
+    }
+    .bq-board-link {
+        @apply inline-flex min-h-8 items-center rounded-[9px] px-2.5 text-bq-small font-bold whitespace-nowrap text-bq-primary hover:bg-bq-selected-border;
+    }
+    .bq-ringed-success::before {
+        background: var(--color-bq-success-border);
+        box-shadow: 0 0 0 28px var(--color-bq-success-bg), 0 0 0 29px var(--color-bq-success-border), 0 0 0 58px var(--color-bq-success-bg), 0 0 0 59px var(--color-bq-success-border);
+    }
+
+    /* Page header. On a phone: a light band with rings that continues the top bar. */
+    .bq-page-header {
+        @apply flex flex-wrap items-end justify-between gap-x-4 gap-y-3 text-bq-ink;
+    }
+    .bq-page-purpose {
+        @apply mt-1 max-w-2xl text-bq-form text-bq-text-muted;
+    }
+    .bq-page-back {
+        @apply inline-flex min-h-8 basis-full items-center gap-1 font-semibold text-bq-primary hover:underline;
+    }
+    @media (width < 48rem) {
+        /* A page that is one form keeps only its own buttons at the bottom. */
+        body:has([data-focus-form]) #owner-bottom-nav {
+            display: none !important;
+        }
+        .bq-topbar {
+            @apply bg-bq-primary-light text-bq-ink;
+        }
+        .bq-page-header {
+            @apply relative isolate -mx-3 -mt-4 items-center gap-x-3 overflow-clip bg-bq-primary-light px-4 pt-1 pb-5 text-bq-ink;
+        }
+        .bq-page-header::before {
+            content: '';
+            position: absolute;
+            z-index: -1;
+            top: -90px;
+            right: -50px;
+            width: 170px;
+            height: 170px;
+            border-radius: 50%;
+            background: var(--color-bq-primary-border);
+            box-shadow: 0 0 0 26px var(--color-bq-primary-light), 0 0 0 27px var(--color-bq-primary-bright), 0 0 0 58px var(--color-bq-primary-light), 0 0 0 59px var(--color-bq-primary-bright);
+        }
+        .bq-page-header h1, .bq-dock-header h2 {
+            color: inherit;
+        }
+        .bq-page-header-lift {
+            @apply -mb-7 pb-12;
+        }
+        .bq-page-header-lift + * {
+            position: relative;
+        }
+        /* The active tab lies half on the band of the same tint: it turns white. */
+        .bq-page-header-lift + [role='tablist'] {
+            @apply -my-0.5 py-0.5;
+        }
+        .bq-page-header-lift + [role='tablist'] .bq-chip-on,
+        .bq-page-header-lift + div > [role='group'] .bq-chip-on {
+            background-color: var(--color-bq-surface);
+        }
+        .bq-page-purpose {
+            @apply text-bq-body text-bq-text-muted;
+        }
+        .bq-page-back {
+            @apply size-11 min-h-0 basis-auto justify-center rounded-bq-control bg-bq-surface text-bq-primary;
+        }
+        .bq-page-header .bq-btn {
+            @apply border-transparent bg-white text-bq-primary hover:bg-bq-primary-light;
+        }
+    }
+
+    .bq-day-grid {
+        --bq-calendar-minute: 0.95px;
+        display: grid;
+        grid-template-columns: 60px repeat(var(--bq-calendar-columns), minmax(132px, 1fr));
+        min-width: calc(60px + var(--bq-calendar-columns) * 132px);
+    }
+    /* Scrolls sideways when the columns do not fit; otherwise the page scrolls and the names stay below the top bar. */
+    .bq-day-grid-frame {
+        @apply overflow-x-auto @4xl/page:overflow-visible;
+    }
+    .bq-day-grid-head {
+        @apply sticky top-0 border-b border-bq-border-strong bg-bq-surface @4xl/page:top-bq-topbar;
+        border-left-color: var(--color-bq-border);
+    }
+    .bq-day-grid-track {
+        height: calc(var(--bq-calendar-minutes) * var(--bq-calendar-minute));
+        margin-block: 14px;
+    }
+    /* A line at every hour, a lighter one at every half hour. */
+    .bq-day-grid-lines {
+        background-image: linear-gradient(var(--color-bq-border) 1px, transparent 1px), linear-gradient(var(--color-bq-surface-2) 1px, transparent 1px);
+        background-size: 100% calc(60 * var(--bq-calendar-minute));
+        background-position: 0 0, 0 calc(30 * var(--bq-calendar-minute));
+    }
+    .bq-day-grid-slot {
+        position: absolute;
+        top: calc(var(--bq-slot-top) * var(--bq-calendar-minute));
+        left: calc(var(--bq-slot-lane) * 100% / var(--bq-slot-lanes));
+        height: max(30px, calc(var(--bq-slot-length) * var(--bq-calendar-minute)));
+        width: calc(100% / var(--bq-slot-lanes));
+        padding: 2px 5px;
+    }
+    .bq-day-grid-slot:focus-within {
+        z-index: 11;
+    }
+    /* A session in the calendar (day grid, week and phone list): a light fill and a clear left edge per state, marigold only for now. */
+    .bq-block {
+        @apply grid h-full w-full min-w-0 cursor-pointer content-start gap-0.5 overflow-hidden rounded-[10px] py-1.5 pr-2.5 pl-3 text-left text-bq-small leading-4 text-bq-ink transition-[filter] duration-150 hover:brightness-95;
+        --bq-edge: var(--color-bq-data);
+        --bq-fill: var(--color-bq-data-bg);
+        background: linear-gradient(to right, var(--bq-edge) 4px, var(--bq-fill) 4px);
+    }
+    .bq-block b, .bq-block span {
+        @apply truncate;
+    }
+    .bq-block b {
+        @apply font-bold;
+    }
+    /* Shape says the state too: a tick for done, a cross for cancelled or not come. */
+    .bq-block-done b::before, .bq-mark-done::before {
+        content: '✓ ';
+        content: '✓ ' / '';
+    }
+    .bq-block-off b::before, .bq-mark-off::before {
+        content: '✕ ';
+        content: '✕ ' / '';
+    }
+    .bq-block-key {
+        @apply inline-grid h-4 w-6 place-items-center rounded-[5px] text-[10px] leading-none font-bold outline outline-bq-border;
+    }
+    /* The same fill and edge on the board of Beranda and in a legend. */
+    .bq-bar, .bq-block-key {
+        --bq-edge: var(--color-bq-data);
+        --bq-fill: var(--color-bq-data-bg);
+        background: linear-gradient(to right, var(--bq-edge) 4px, var(--bq-fill) 4px);
+    }
+    .bq-block-key.bq-block-pending {
+        @apply pl-0;
+    }
+    .bq-block-key.bq-block-done::before {
+        content: '✓';
+    }
+    .bq-block-key.bq-block-off::before {
+        content: '✕';
+    }
+    .bq-week-block {
+        @apply flex h-auto min-h-11 items-center gap-3 @2xl/page:grid @2xl/page:gap-0.5;
+    }
+    .bq-block-now {
+        --bq-edge: var(--color-bq-warning-dot);
+        --bq-fill: var(--color-bq-accent);
+    }
+    /* Over, but nobody marked it yet: it waits for the owner. */
+    .bq-block-due {
+        --bq-edge: var(--color-bq-warning-dot);
+        --bq-fill: var(--color-bq-accent-bg);
+    }
+    .bq-block-pending {
+        @apply border-2 border-dashed border-bq-warning-dot pl-2.5;
+        background: var(--color-bq-surface);
+    }
+    .bq-block-done {
+        --bq-edge: var(--color-bq-disabled);
+        --bq-fill: var(--color-bq-surface-2);
+        @apply text-bq-text-muted;
+    }
+    .bq-block-off {
+        --bq-edge: var(--color-bq-danger);
+        --bq-fill: var(--color-bq-danger-bg);
+        @apply text-bq-text-muted;
+    }
+    .bq-block-free {
+        @apply place-content-center place-items-center border border-dashed border-bq-border-strong px-2 text-center text-bq-primary hover:border-solid hover:border-bq-primary hover:brightness-100;
+        background: var(--color-bq-surface);
+    }
+    .bq-block-past {
+        @apply cursor-default border border-bq-border text-bq-text-muted hover:brightness-100;
+        background: var(--color-bq-background);
+    }
+    /* Open, but nobody can book it (unit in use, no staff free): grey and quiet, with the reason. */
+    .bq-block-blocked {
+        @apply text-bq-text-muted;
+        background: var(--color-bq-surface-2);
+    }
+    /* The chosen date: white with a violet edge. A marigold dot is today. */
+    .bq-date-on {
+        @apply border-transparent bg-bq-surface text-bq-primary ring-2 ring-bq-primary ring-inset hover:bg-bq-primary-light;
+    }
+    .bq-today-dot {
+        @apply inline-block size-2 shrink-0 rounded-full bg-bq-accent ring-1 ring-bq-warning;
+    }
+    .bq-block-closed {
+        @apply text-bq-text-muted;
+        background: repeating-linear-gradient(135deg, var(--color-bq-surface-2) 0 6px, var(--color-bq-background) 6px 12px);
+    }
+
+    .bq-table {
+        --bq-choice-track: ;
+        --bq-action-track: ;
+        display: grid;
+        grid-template-columns: var(--bq-choice-track) var(--bq-cols, repeat(var(--bq-data-columns), minmax(0, 1fr))) var(--bq-action-track);
+    }
+    .bq-table-selectable {
+        --bq-choice-track: auto;
+    }
+    .bq-table-actions {
+        --bq-action-track: auto;
+    }
+    .bq-table-row {
+        @apply col-span-full grid grid-cols-subgrid items-center gap-x-4 border-t border-bq-border px-4 text-bq-body sm:px-5;
+        min-height: var(--bq-row);
+    }
+    .bq-table-double {
+        min-height: var(--bq-row-double);
+    }
+    .bq-table-header {
+        @apply min-h-bq-control border-t-0 text-bq-label text-bq-text-muted;
+    }
+    .bq-table-group {
+        @apply min-h-9 bg-bq-background py-2 text-bq-label;
+    }
+    .bq-table-action {
+        @apply justify-self-end;
+    }
+    .bq-table-caption {
+        @apply mt-0.5;
+    }
+
+    @media (width < 48rem) {
+        .bq-table {
+            grid-template-columns: var(--bq-choice-track) minmax(0, 1fr) minmax(0, auto) var(--bq-action-track);
+        }
+        .bq-table-header {
+            @apply sr-only;
+        }
+        .bq-table-selectable .bq-table-header {
+            @apply not-sr-only grid border-t-0;
+        }
+        .bq-table-header > :not(.bq-table-choice) {
+            @apply sr-only;
+        }
+        .bq-table-cell:not(.bq-table-main, .bq-table-sub, .bq-table-end) {
+            @apply hidden;
+        }
+        .bq-table-main, .bq-table-sub {
+            grid-column: 1;
+        }
+        .bq-table-end {
+            grid-column: 2;
+            @apply row-start-1 row-span-2;
+        }
+        .bq-table-selectable .bq-table-main, .bq-table-selectable .bq-table-sub {
+            grid-column: 2;
+        }
+        .bq-table-selectable .bq-table-end {
+            grid-column: 3;
+        }
+        .bq-table-choice {
+            @apply col-start-1 row-start-1 row-span-2;
+        }
+        .bq-table-action {
+            @apply col-start-[-2] row-start-1 row-span-2;
+        }
+        .bq-table-main {
+            @apply row-start-1 self-end;
+        }
+        .bq-table-main:last-child,
+        .bq-table-main:not(:has(.bq-table-caption)):not(:has(~ .bq-table-sub)) {
+            @apply self-center;
+        }
+        .bq-table-sub {
+            @apply row-start-2 self-start;
+        }
+    }
+
+    .bq-badge {
+        @apply inline-flex items-center gap-1.5 rounded-[9px] px-2.5 py-1 text-bq-small font-semibold whitespace-nowrap;
+    }
+    .bq-badge::before {
+        content: '';
+        @apply h-1.5 w-1.5 rounded-full bg-current opacity-80;
+    }
+    .bq-count {
+        @apply inline-flex min-w-6 items-center justify-center rounded-[7px] bg-bq-accent px-1.5 text-bq-small leading-5 font-bold text-bq-ink;
+    }
+
+    /* ── Papan Jadwal blocks (BQ-162): from the Papan Jadwal prototype, tag archive/docs-2026-12 ── */
+    .bq-delta {
+        @apply tabular-nums inline-flex items-center gap-0.5 text-bq-small font-semibold;
+    }
+    .bq-savebar {
+        @apply sticky bottom-24 z-10 md:bottom-0 flex items-center justify-end gap-3 rounded-b-bq-panel border-t border-bq-border bg-bq-surface px-5 py-3;
+    }
+    .bq-filter {
+        @apply flex flex-wrap items-center gap-2 border-b border-bq-border px-5 py-3;
+    }
+    .bq-filter-plain {
+        @apply border-0 p-0;
+    }
+    .bq-filter-plain .bq-search {
+        @apply max-md:w-auto max-md:max-w-none max-md:flex-1;
+    }
+    .bq-filter-plain .bq-btn-secondary {
+        @apply border-transparent shadow-bq-card;
+    }
+    .bq-filter-plain .bq-input {
+        @apply border-transparent shadow-bq-card;
+    }
+    .bq-filter .bq-input {
+        @apply w-auto py-1 text-bq-body;
+    }
+    .bq-filter .bq-search > input {
+        @apply w-full;
+    }
+    .bq-search {
+        @apply relative block w-full max-w-80;
+    }
+    .bq-search > svg {
+        @apply pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-bq-text-muted;
+    }
+    .bq-search > input {
+        @apply w-full pl-10;
+    }
+    .bq-date-nav {
+        @apply flex items-center gap-1;
+    }
+    .bq-date-nav > b {
+        @apply ml-2 text-bq-body font-semibold whitespace-nowrap;
+    }
+    .bq-pager {
+        @apply flex items-center gap-2 border-t border-bq-border px-5 py-3 text-bq-small text-bq-text-muted;
+    }
+    @media (width < 48rem) {
+        .bq-filter:not(.bq-filter-plain) {
+            @apply px-4;
+        }
+    }
+}

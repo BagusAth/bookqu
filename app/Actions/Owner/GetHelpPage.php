@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Owner;
 
 use App\Actions\Subscription\TenantHasFeature;
+use App\Domain\Team\TenantPermission;
 use App\Models\Tenant;
 
 /**
@@ -15,10 +16,21 @@ final class GetHelpPage
 {
     public function __construct(private TenantHasFeature $hasFeature) {}
 
+    private const ICONS = [
+        'Booking' => 'bookings', 'Jam buka dan slot' => 'clock', 'Pembayaran' => 'wallet', 'Beranda' => 'dashboard',
+        'Pelanggan' => 'customers', 'Layanan' => 'services', 'Paket & Tagihan' => 'card',
+    ];
+
+    /** The page a topic explains; a role that cannot open the page does not get the topic. */
+    private const ABILITIES = [
+        'Booking' => 'bookings.view', 'Jam buka dan slot' => 'schedule.manage', 'Pembayaran' => 'payouts.manage', 'Beranda' => 'dashboard.view',
+        'Pelanggan' => 'customers.view', 'Layanan' => 'services.manage', 'Paket & Tagihan' => 'subscription.manage',
+    ];
+
     /** @var array<string, list<array{q: string, a: string}>> */
     private const FAQ = [
         'Booking' => [
-            ['q' => 'Bagaimana mencatat pelanggan yang datang langsung?', 'a' => 'Tekan "+ Booking" di bagian atas, pilih tanggal dan slot kosong, lalu isi nama dan nomor HP pelanggan.'],
+            ['q' => 'Bagaimana mencatat pelanggan yang datang langsung?', 'a' => 'Tekan "Catat booking" di bagian atas, pilih tanggal dan slot kosong, lalu isi nama dan nomor HP pelanggan.'],
             ['q' => 'Kapan booking ditandai selesai?', 'a' => 'Setelah jam booking lewat, tekan "Tandai selesai" di halaman Booking. Mulai paket Basic+, booking ditandai selesai otomatis 6 jam setelah sesi berakhir.'],
         ],
         'Jam buka dan slot' => [
@@ -45,17 +57,19 @@ final class GetHelpPage
     ];
 
     /**
-     * @return array{faq: array<string, list<array{q: string, a: string}>>, hasWhatsappSupport: bool, contacts: array{whatsapp: string|null, whatsappUrl: string|null, email: string|null, hours: string}, guideUrl: string}
+     * @return array{faq: array<string, list<array{q: string, a: string}>>, topics: list<array{name: string, icon: string, count: int}>, hasWhatsappSupport: bool, contacts: array{whatsapp: string|null, whatsappUrl: string|null, email: string|null, hours: string}, guideUrl: string|null, canSeePlan: bool}
      */
-    public function execute(?Tenant $tenant): array
+    public function execute(?Tenant $tenant, string $role): array
     {
+        $faq = array_filter(self::FAQ, fn (string $topic): bool => TenantPermission::allowsRole($role, self::ABILITIES[$topic]), ARRAY_FILTER_USE_KEY);
         // D-032 point 4: Basic gets help through this page; WhatsApp support starts at Basic+.
         $hasSupport = $tenant !== null && $this->hasFeature->execute($tenant, 'whatsapp-support');
         $whatsapp = $hasSupport ? (preg_replace('/\D+/', '', (string) config('support.whatsapp', '')) ?: null) : null;
         $email = filter_var((string) config('support.email', ''), FILTER_VALIDATE_EMAIL) ?: null;
 
         return [
-            'faq' => self::FAQ,
+            'faq' => $faq,
+            'topics' => array_map(fn (string $name): array => ['name' => $name, 'icon' => self::ICONS[$name], 'count' => count(self::FAQ[$name])], array_keys($faq)),
             'hasWhatsappSupport' => $hasSupport,
             'contacts' => [
                 'whatsapp' => $whatsapp,
@@ -63,7 +77,9 @@ final class GetHelpPage
                 'email' => $email,
                 'hours' => (string) config('support.hours', ''),
             ],
-            'guideUrl' => route('owner.dashboard'),
+            // The guide is about setting the business up.
+            'guideUrl' => TenantPermission::allowsRole($role, 'services.manage') ? route('owner.dashboard') : null,
+            'canSeePlan' => TenantPermission::allowsRole($role, 'subscription.manage'),
         ];
     }
 }

@@ -20,7 +20,7 @@ Spending (rule 8, AC-PLG-02) is `Actions/Customer/SumCustomerPayments`: successf
 
 ## Evidence
 
-`tests/Feature/Owner/CustomerManagementTest.php`, `Owner/PelangganPageTest.php`, `Customer/BookingReviewTest.php`.
+`tests/Feature/Owner/CustomerManagementTest.php`, `Owner/CustomersPageTest.php`, `Customer/BookingReviewTest.php`.
 
 BQ-143: the Ulasan page (`owner-portal.md` §8.11). It shows:
 
@@ -30,7 +30,7 @@ BQ-143: the Ulasan page (`owner-portal.md` §8.11). It shows:
 - 15 reviews per page;
 - a link from each review to its booking.
 
-Replies hold up to 1000 characters, with three suggested sentences chosen by the rating (4–5 positive, 1–3 negative). The review is looked up before validation, so another business's review answers 404. The public booking page shows no reviews today, so a hidden review never appears there (AC-ULS-01). Evidence: `Owner/UlasanPageTest`.
+Replies hold up to 1000 characters, with three suggested sentences chosen by the rating (4–5 positive, 1–3 negative). The review is looked up before validation, so another business's review answers 404. The public booking page shows no reviews today, so a hidden review never appears there (AC-ULS-01). Evidence: `Owner/ReviewsPageTest`.
 
 ## Status
 
