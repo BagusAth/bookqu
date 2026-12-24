@@ -13,9 +13,11 @@ Owns bookable time slots, blocked dates, slot pricing, and the definition of "av
 
 ## Operations
 
-`Actions/Schedule/BulkCreateSchedules` (`execute`, `preview`), `OpenAutomaticSlots`, `SaveOpeningHours`, `SavePriceRules`, `SimulateSlotPrices`, `ApplyBasePriceToOpenSlots`, `GetSlotRunway`, `PriceSlots`, `DeleteSchedule`, `UpdateScheduleAvailability`, `DeleteBlockedDate`, `GetAvailableSchedules` (`getDateAvailability`, `countAvailableSlotsOnDate`, `getTimeSlots`, `getSlotsForReschedule`, `getCustomerRescheduleSlots`).
+`Actions/Schedule/BulkCreateSchedules` (`execute`, `preview`, `openDays`), `OpenAutomaticSlots`, `SaveOpeningHours`, `SavePriceRules`, `SimulateSlotPrices`, `ApplyBasePriceToOpenSlots`, `GetSlotRunway`, `PriceSlots`, `DeleteSchedule`, `UpdateScheduleAvailability`, `DeleteBlockedDate`, `GetAvailableSchedules` (`getDateAvailability`, `countAvailableSlotsOnDate`, `getTimeSlots`, `getSlotsForReschedule`, `getCustomerRescheduleSlots`).
 
-Automatic slots (FR-SCHEDULE-015, BQ-162): the nightly `slots:open-automatic` command (01:00) runs `OpenAutomaticSlots` for every tenant with an effective plan (`EntitlementRules::hasEffectivePlan`), under that tenant's context. For each active service with `services.auto_open_slots` it calls `BulkCreateSchedules` per day and per opening-hour interval, with the service duration as interval, up to min(30, `slot_open_days_ahead`, the maximum days ahead). Closed dates are compared by day, existing slots are kept, and closed slots are not reopened.
+Automatic slots (FR-SCHEDULE-015, BQ-162, BQ-191): `OpenAutomaticSlots` runs every night for every tenant (`slots:open-automatic`, 01:00) and right after `SaveOpeningHours` and after a service is created, switched on or reactivated with automatic opening (`afterSaving`, outside the transaction of the save; a failure is reported and left to the nightly run). Every plan includes it, also Basic after a paid plan ends. For each active service with `services.auto_open_slots` it calls `BulkCreateSchedules::openDays` once: one tenant lock, one read of the existing slots and batched inserts for all days, with the service duration as interval, from tomorrow up to min(30, `slot_open_days_ahead`, the maximum days ahead). Closed dates are compared by day, existing slots are kept, and closed slots are not reopened.
+
+`SimulateSlotPrices` answers `status` (`open`, `closed`, `closed_date`, `no_hours`), `message` and `hours` (FR-SCHEDULE-012); a closed weekday lists only open slots that really exist.
 
 ## Rules (authoritative)
 

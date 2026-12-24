@@ -51,7 +51,7 @@
         @endphp
         <form method="GET" action="{{ route('owner.bookings') }}" class="bq-filter bq-filter-plain" x-data="{ more: false }">
             <input type="hidden" name="tab" value="{{ $tab }}">
-            <x-ui.search name="katakunci" :value="$filters['katakunci'] ?? ''" label="Cari nama, kode atau layanan" />
+            <x-ui.search name="katakunci" :value="$filters['katakunci'] ?? ''" label="Cari nama, kode atau nomor HP" />
             <div class="contents" :class="more ? '' : 'max-md:hidden'">
                 <select name="range" aria-label="Tanggal" @change="$el.form.requestSubmit()" class="bq-input max-md:w-full">
                     @foreach (['' => 'Semua tanggal', 'today' => 'Hari ini', 'next7' => '7 hari ke depan', 'month' => 'Bulan ini'] as $key => $label)
@@ -75,6 +75,7 @@
             </button>
             <noscript><button class="bq-btn bq-btn-secondary bq-btn-sm">Cari</button></noscript>
         </form>
+        @if ($resultLabel)<p role="status" class="break-words text-bq-text-muted">{{ $resultLabel }}</p>@endif
         @if ($daftarbooking->isEmpty())
             @if ($storefrontUrl)
                 <x-owner.first-time scene="foto" title="Belum ada booking" description="Booking masuk dari halaman booking Anda. Bagikan linknya ke pelanggan, atau catat booking yang datang lewat telepon."
@@ -145,7 +146,7 @@
                     @foreach ($bookingsOnDate as $booking)
                         @php
                             $row = $rows[$booking->id];
-                            [$statusLabel, $statusTone] = \App\Support\StatusBadge::for('booking', $booking->status);
+                            [$statusLabel, $statusTone] = $row['status'];
                             $panel = route('owner.bookings.panel', $booking);
                             $item = $cancellationsByBooking->get($booking->id);
                             $people = $row['participants'] > 1 ? $row['participants'].' orang' : null;

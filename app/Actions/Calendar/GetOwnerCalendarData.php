@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Calendar;
 
 use App\Actions\Booking\GetBookingAddOnOptions;
+use App\Actions\Booking\GetBookingBadges;
 use App\Actions\Schedule\GetDayOccupancy;
 use App\Actions\Schedule\PriceSlots;
 use App\Domain\Booking\BookingRules;
@@ -26,7 +27,6 @@ use App\Models\TenantMember;
 use App\Models\Unit;
 use App\Support\Rupiah;
 use App\Support\ServiceArtwork;
-use App\Support\StatusBadge;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -34,7 +34,7 @@ use Illuminate\Support\Collection;
 
 final class GetOwnerCalendarData
 {
-    public function __construct(private ArrangeDayGrid $arrangeDayGrid) {}
+    public function __construct(private ArrangeDayGrid $arrangeDayGrid, private GetBookingBadges $badges) {}
 
     /** @return array<string, mixed> */
     public function execute(Tenant $tenant, Request $request): array
@@ -105,7 +105,8 @@ final class GetOwnerCalendarData
             ->when($unitId !== null, fn ($query) => $query->whereHas('layanan.units', fn ($unitsQuery) => $unitsQuery->whereKey($unitId)))
             ->when($staffId !== null, fn ($query) => $query->where('idstaff', $staffId))
             ->when(in_array($status, $bookingStatuses, true), fn ($query) => $query->where('status', $status))
-            ->with(['layanan', 'staff'])->orderBy('jam')->get();
+            ->with(['layanan', 'staff', 'payment'])->orderBy('jam')->get();
+        $badges = $this->badges->execute((int) $tenant->id, $bookings->toBase());
 
         $addOns = $canWalkIn ? app(GetBookingAddOnOptions::class)->execute($tenant, $schedules->pluck('idlayanan')->unique()->values()->all()) : [];
         $prices = app(PriceSlots::class)->execute($tenant, $schedules);
@@ -174,7 +175,7 @@ final class GetOwnerCalendarData
                 'price' => isset($prices[$slot->id]) ? Rupiah::format($prices[$slot->id]) : null,
                 'capacity' => $capacity > 1 ? $seats.'/'.$capacity : null,
                 'seatsLeft' => max(0, $capacity - $seats),
-                'bookings' => $slotBookings->map(fn (Booking $booking): array => $this->bookingCard($booking, $ended[$slot->id]))->values()->all(),
+                'bookings' => $slotBookings->map(fn (Booking $booking): array => $this->bookingCard($booking, $badges[$booking->id][0], $ended[$slot->id]))->values()->all(),
                 'walkIn' => $available && $canWalkIn,
                 'addOns' => $addOns[$slot->idlayanan] ?? [],
                 'walkInUrl' => route('owner.bookings.create', ['slot' => $slot->id, 'layanan' => $slot->idlayanan, 'tanggal' => $key, 'dari' => 'kalender']),
@@ -193,7 +194,7 @@ final class GetOwnerCalendarData
                 continue;
             }
             $days[$key]['bookingCount'] = ($days[$key]['bookingCount'] ?? 0) + 1;
-            $card = $this->bookingCard($booking, $ended[$booking->idschedule] ?? $key < $today) + ['running' => $running[$booking->idschedule] ?? false];
+            $card = $this->bookingCard($booking, $badges[$booking->id][0], $ended[$booking->idschedule] ?? $key < $today) + ['running' => $running[$booking->idschedule] ?? false];
             $days[$key]['weekBookings'][] = $card;
             if (! $fillsSlot($booking) || ! isset($shownSlotIds[$booking->idschedule])) {
                 $days[$key]['bookings'][] = $card;
@@ -256,7 +257,7 @@ final class GetOwnerCalendarData
     }
 
     /** @return array{url: string, customer: string, service: string, staff: ?string, picture: string, status: string, statusLabel: string, toClose: bool, time: string} */
-    private function bookingCard(Booking $booking, bool $ended): array
+    private function bookingCard(Booking $booking, string $label, bool $ended): array
     {
         $service = $booking->layanan;
         $toClose = $ended && $booking->status === BookingState::STATUS_PAID;
@@ -268,7 +269,7 @@ final class GetOwnerCalendarData
             'staff' => $booking->staffName(),
             'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
             'status' => $booking->status,
-            'statusLabel' => $toClose ? 'Belum ditutup' : StatusBadge::for('booking', $booking->status)[0],
+            'statusLabel' => $toClose ? 'Belum ditutup' : $label,
             'toClose' => $toClose,
             'time' => substr((string) $booking->jam, 0, 5),
         ];

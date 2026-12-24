@@ -162,6 +162,7 @@ document.addEventListener('alpine:init', () => {
                 if (response.headers.get('content-type')?.includes('application/json')) {
                     const data = await response.json();
                     if (response.ok && data.success === true) {
+                        window.dispatchEvent(new CustomEvent('owner-saved'));
                         window.location.reload();
                         return;
                     }
@@ -262,6 +263,9 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('schedulePriceSimulator', (serviceId = '') => ({
         serviceId,
         hours: [],
+        // Why a day has no prices, or what to know about the prices shown (SimulateSlotPrices).
+        status: '',
+        message: '',
         error: '',
         busy: false,
         // Bars start at the lowest price minus a base height, so a small difference is still visible.
@@ -297,16 +301,25 @@ document.addEventListener('alpine:init', () => {
             }
             return [...groups.values()];
         },
+        get closed() {
+            return ['closed', 'closed_date'].includes(this.status) && this.hours.length === 0;
+        },
         rupiah: (amount) => 'Rp' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0)),
         async simulate(form) {
             if (this.busy) return;
             this.busy = true;
             this.hours = [];
+            this.status = '';
+            this.message = '';
             this.error = '';
             const params = new URLSearchParams(new FormData(form)).toString();
             try {
                 const data = await json(form.action + '?' + params);
-                if (params === new URLSearchParams(new FormData(form)).toString()) this.hours = data.hours;
+                if (params === new URLSearchParams(new FormData(form)).toString()) {
+                    this.hours = data.hours;
+                    this.status = data.status;
+                    this.message = data.message ?? '';
+                }
             } catch (error) {
                 this.error = error.message;
             } finally {

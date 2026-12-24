@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Owner;
 use App\Actions\Schedule\ApplyBasePriceToOpenSlots;
 use App\Actions\Schedule\BulkCreateSchedules;
 use App\Actions\Schedule\GetSlotRunway;
+use App\Actions\Schedule\OpenAutomaticSlots;
 use App\Actions\Schedule\SaveOpeningHours;
 use App\Actions\Schedule\SavePriceRules;
 use App\Actions\Schedule\SimulateSlotPrices;
@@ -38,14 +39,14 @@ class OwnerPriceRuleController extends Controller
     {
         $slotOpenDaysAhead = $request->validated('slot_open_days_ahead');
         $autoOpenSlots = $request->validated('auto_open_slots');
-        $action->execute(
+        $opened = $action->execute(
             $this->tenant(),
             $request->days(),
             $slotOpenDaysAhead !== null ? (int) $slotOpenDaysAhead : null,
             $autoOpenSlots !== null ? (bool) $autoOpenSlots : null,
         );
 
-        $request->session()->flash('sukses', 'Jam buka berhasil disimpan.');
+        $request->session()->flash('sukses', 'Jam buka berhasil disimpan.'.OpenAutomaticSlots::notice($opened));
 
         return $request->expectsJson() ? response()->json(['success' => true]) : back(303);
     }
@@ -90,9 +91,9 @@ class OwnerPriceRuleController extends Controller
     {
         $tenant = $this->tenant();
 
-        return response()->json([
-            'hours' => $action->execute($tenant, $this->service($tenant, (int) $request->validated('idlayanan')), (string) $request->validated('tanggal')),
-        ]);
+        return response()->json(
+            $action->execute($tenant, $this->service($tenant, (int) $request->validated('idlayanan')), (string) $request->validated('tanggal')),
+        );
     }
 
     public function applyBasePrice(Request $request, ApplyBasePriceToOpenSlots $action): RedirectResponse

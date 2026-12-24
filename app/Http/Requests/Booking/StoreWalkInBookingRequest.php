@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Booking;
 
+use App\Rules\PhoneNumber;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,7 @@ class StoreWalkInBookingRequest extends FormRequest
             // Whether this person does the service and is free is decided by the claim (D-032 point 9)
             'idstaff' => ['nullable', 'integer', Rule::exists('staff', 'id')->where('idtenant', app(TenantContext::class)->getTenantId())],
             'namapelanggan' => ['required', 'string', 'max:150'],
-            'nomorhp' => ['required', 'string', 'max:30'],
+            'nomorhp' => ['bail', 'required', 'string', new PhoneNumber],
             'email' => ['nullable', 'email', 'max:100'],
             'catatan' => ['nullable', 'string', 'max:500'],
             'metode' => ['nullable', 'string', 'in:cash,transfer,manual,qris'],

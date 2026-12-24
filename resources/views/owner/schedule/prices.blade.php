@@ -120,6 +120,7 @@
                     <x-ui.input id="simulator-date" type="date" name="tanggal" required :value="$exampleDate->toDateString()" />
                 </x-ui.field>
                 <p x-show="error" x-cloak x-text="error" role="alert" class="text-bq-danger"></p>
+                <x-owner.price-day-note role="status" />
                 <ul class="grid divide-y divide-bq-border" aria-label="Harga tiap jam" aria-live="polite" x-bind:class="busy && 'opacity-60'">
                     <template x-for="range in ranges" :key="range.from">
                         <li class="flex items-center gap-3 py-2.5">
@@ -128,7 +129,6 @@
                         </li>
                     </template>
                 </ul>
-                <p x-show="!busy && !error && hours.length === 0" x-cloak class="text-bq-text-muted">Tidak ada jam buka di tanggal ini.</p>
                 <input type="hidden" name="idlayanan" form="apply-base-price" :value="serviceId">
             </form>
             <form method="POST" action="{{ route('owner.schedule.apply-base-price') }}" id="apply-base-price">

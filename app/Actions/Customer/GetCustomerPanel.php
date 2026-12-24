@@ -55,7 +55,7 @@ class GetCustomerPanel
                 'picture' => (string) $booking['picture'],
                 'date' => (string) $booking['date'],
                 'time' => (string) $booking['time'],
-                'status' => array_combine(['label', 'tone'], StatusBadge::for('booking', (string) $booking['status'])),
+                'status' => array_combine(['label', 'tone'], $booking['badge']),
                 'panel_url' => Route::has('owner.bookings.panel') ? route('owner.bookings.panel', $booking['id']) : null,
                 'href' => route('owner.bookings', ['katakunci' => $booking['code']]),
             ])->values()->all(),

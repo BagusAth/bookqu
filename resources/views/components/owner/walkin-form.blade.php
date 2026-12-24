@@ -148,7 +148,7 @@
                     </div>
                     <div>
                         <label for="{{ $idPrefix }}-phone" class="bq-label">Nomor WhatsApp</label>
-                        <x-ui.input id="{{ $idPrefix }}-phone" x-ref="phone" type="tel" inputmode="tel" name="nomorhp" required maxlength="30" :value="$formValue('nomorhp', $prefill['nomorhp'] ?? null)" class="mt-1 w-full" />
+                        <x-ui.input id="{{ $idPrefix }}-phone" x-ref="phone" type="tel" inputmode="tel" name="nomorhp" required maxlength="20" placeholder="0812 3456 7890" :value="$formValue('nomorhp', $prefill['nomorhp'] ?? null)" class="mt-1 w-full" />
                         <p x-show="errors.nomorhp" x-text="errors.nomorhp?.[0]" class="mt-1 text-bq-danger" role="alert"></p>
                         <x-owner.field-error name="nomorhp" :form="$idPrefix" />
                     </div>

@@ -118,7 +118,7 @@ class SharedBuildingBlocksTest extends TestCase
             $this->assertStringContainsString('name="'.$field.'"', $html);
         }
         $this->assertStringContainsString('maxlength="150"', $html);
-        $this->assertStringContainsString('maxlength="30"', $html);
+        $this->assertStringContainsString('maxlength="20"', $html);
         $this->assertStringContainsString('maxlength="500"', $html);
         foreach (['cash', 'transfer', 'manual', 'qris'] as $method) {
             $this->assertStringContainsString('value="'.$method.'"', $html);

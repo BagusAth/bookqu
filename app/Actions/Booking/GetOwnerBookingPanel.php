@@ -53,7 +53,8 @@ final class GetOwnerBookingPanel
             'source' => $walkIn ? 'Dicatat kasir' : 'Online',
             'service' => $service instanceof Service ? $service->namalayanan : 'Layanan dihapus',
             'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
-            'status' => self::badge('booking', $booking->status),
+            'status' => array_combine(['label', 'tone'], StatusBadge::forBooking($booking->status,
+                BookingRules::heldPendingIds((int) $tenant->id, [(int) $booking->id]) !== [], $payment?->status)),
             'sessions' => $family->map(fn (Booking $row): array => [
                 'date' => $timeRanges[$row->id]->start->locale('id')->translatedFormat('l, j M'),
                 'time' => str_replace(':', '.', $timeRanges[$row->id]->label()),

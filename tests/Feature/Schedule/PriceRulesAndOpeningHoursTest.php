@@ -10,6 +10,7 @@ use App\Actions\Booking\StorefrontCheckoutState;
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Booking;
 use App\Models\OpeningHour;
+use App\Models\OwnerBlockedDate;
 use App\Models\Payment;
 use App\Models\PeakHourRule;
 use App\Models\Schedule;
@@ -22,6 +23,7 @@ use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -124,6 +126,53 @@ class PriceRulesAndOpeningHoursTest extends TestCase
         $this->assertSame(['09:00', '10:00', '13:00'], array_column($hours, 'time'));
         $this->assertSame([80000, 80000, 105000], array_column($hours, 'price'));
         $this->assertSame(['Harga tanggal khusus', 'Harga tanggal khusus', 'Harga tanggal khusus + jam ramai: Siang'], array_column($hours, 'rule_label'));
+    }
+
+    public function test_simulator_answers_closed_without_prices_on_a_weekly_day_off(): void
+    {
+        OpeningHour::create(['idtenant' => $this->tenant->id, 'day_of_week' => 1, 'opens_at' => '09:00:00', 'closes_at' => '11:00:00']);
+        // Slots that do not open the day: one the owner closed, one of another business.
+        $this->slot('2026-11-07', '08:00', 90000)->update(['status' => 'tidak_tersedia']);
+        $this->slot('2026-11-07', '10:00', null, Service::factory()->create(['idtenant' => Tenant::factory()->create()->id]));
+
+        $this->simulate('2026-11-07')->assertExactJson(['status' => 'closed', 'message' => 'Usaha Anda tidak buka setiap Sabtu.', 'hours' => []]);
+        $this->simulate('2026-11-09')->assertJsonPath('status', 'open')->assertJsonPath('message', null)->assertJsonCount(2, 'hours');
+    }
+
+    public function test_simulator_shows_only_the_slots_opened_by_hand_on_a_weekly_day_off(): void
+    {
+        OpeningHour::create(['idtenant' => $this->tenant->id, 'day_of_week' => 1, 'opens_at' => '09:00:00', 'closes_at' => '11:00:00']);
+        $this->slot('2026-11-07', '10:00');
+        $this->slot('2026-11-07', '13:30', 150000);
+
+        $response = $this->simulate('2026-11-07')->assertJsonPath('status', 'closed');
+
+        $this->assertSame([['10:00', 100000], ['13:30', 150000]], array_map(fn (array $hour): array => [$hour['time'], $hour['price']], $response->json('hours')));
+        $this->assertStringContainsString('slot yang sudah Anda buka', $response->json('message'));
+    }
+
+    public function test_simulator_answers_closed_on_a_closed_date_even_with_slots_and_a_special_price(): void
+    {
+        OpeningHour::create(['idtenant' => $this->tenant->id, 'day_of_week' => 6, 'opens_at' => '09:00:00', 'closes_at' => '11:00:00']);
+        $this->slot('2026-11-07', '09:00');
+        SpecialDatePrice::create(['idtenant' => $this->tenant->id, 'service_id' => $this->service->id, 'tanggal' => '2026-11-07', 'price' => 80000]);
+        OwnerBlockedDate::withoutGlobalScopes()->create(['idtenant' => $this->tenant->id, 'tanggal' => '2026-11-07', 'alasan' => 'Cuti bersama']);
+        OwnerBlockedDate::withoutGlobalScopes()->create(['idtenant' => Tenant::factory()->create()->id, 'tanggal' => '2026-11-14']);
+
+        $this->simulate('2026-11-07')->assertExactJson(['status' => 'closed_date', 'message' => 'Tanggal ini Anda liburkan: Cuti bersama.', 'hours' => []]);
+        $this->simulate('2026-11-14')->assertJsonPath('status', 'open')->assertJsonCount(2, 'hours');
+    }
+
+    public function test_simulator_shows_the_whole_day_while_no_opening_hours_are_filled_in(): void
+    {
+        $this->simulate('2026-11-07')->assertJsonPath('status', 'no_hours')->assertJsonCount(24, 'hours')
+            ->assertJsonPath('message', 'Jam buka belum diisi, jadi harga ditampilkan untuk 24 jam.');
+    }
+
+    private function simulate(string $date): TestResponse
+    {
+        return $this->actingAs($this->owner)
+            ->getJson(route('owner.schedule.price-simulator', ['idlayanan' => $this->service->id, 'tanggal' => $date]))->assertOk();
     }
 
     public function test_simulator_labels_existing_slot_overrides_at_their_exact_start_time(): void

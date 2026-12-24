@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Customer;
 
+use App\Actions\Booking\GetBookingBadges;
 use App\Domain\Customer\CustomerIdentity;
 use App\Models\Booking;
 use App\Models\CustomerNote;
@@ -115,6 +116,7 @@ class GetCustomerDetail
                 ];
             });
 
+        $badges = app(GetBookingBadges::class)->execute((int) $idtenant, $bookings->toBase());
         $bookingHistory = $bookings->map(fn ($b) => [
             'id' => $b->id,
             'code' => $b->booking_code ?? ('BKQ-'.$b->id),
@@ -125,6 +127,7 @@ class GetCustomerDetail
             'date' => $b->tanggalbooking ? ListCustomers::shortDate((string) $b->tanggalbooking) : '-',
             'time' => $b->jam ? self::clock($b->jam) : '-',
             'status' => $b->status,
+            'badge' => $badges[(int) $b->id],
             'notes' => $b->catatan ?: null,
         ])->values();
 

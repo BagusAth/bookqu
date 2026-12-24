@@ -1,6 +1,6 @@
 {{-- Jam buka: one line per day; the bar shows the open hours, tapping it opens the times under it. --}}
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_19rem]">
-    <form class="bq-rows" x-data="scheduleOpeningHours(@js($openingHours))"
+    <form class="bq-rows" x-data="scheduleOpeningHours(@js($openingHours))" data-guard x-bind:data-dirty="(changed || other).toString()"
         action="{{ route('owner.schedule.opening-hours') }}" method="POST" @submit.prevent="save($event.currentTarget)">
         @csrf
         @method('PUT')
@@ -66,7 +66,7 @@
                     @endif
                     <x-ui.choice-chip type="radio" name="auto_open_slots" value="0" label="Mati" :checked="$overview['auto_open'] === 0" />
                 </div>
-                <p class="bq-hint">Setiap hari BookQu membuka slot baru mengikuti jam buka di atas. <a class="bq-link" href="{{ route('owner.services') }}">Atur per layanan</a></p>
+                <p class="bq-hint">Slot mulai besok langsung dibuka saat Anda menyimpan, lalu ditambah setiap malam mengikuti jam buka di atas. <a class="bq-link" href="{{ route('owner.services') }}">Atur per layanan</a></p>
             </fieldset>
             <x-ui.field label="Pelanggan bisa memesan sampai" for="slot-open-days-ahead" hint="Kosongkan untuk mengikuti batas paket, {{ $maxDaysAhead }} hari.">
                 <div class="flex items-center gap-2.5">
@@ -81,7 +81,7 @@
         </ul>
         <x-ui.savebar>
             <span x-show="changed || other" x-cloak class="mr-auto text-bq-text-muted" role="status">Belum disimpan</span>
-            <a href="{{ route('owner.schedule', ['tab' => 'hours']) }}" x-show="changed || other" x-cloak class="bq-btn bq-btn-ghost">Batal</a>
+            <a href="{{ route('owner.schedule', ['tab' => 'hours']) }}" data-discard x-show="changed || other" x-cloak class="bq-btn bq-btn-ghost">Batal</a>
             <button :disabled="busy" class="bq-btn bq-btn-primary" x-text="busy ? 'Menyimpan…' : 'Simpan jam'">Simpan jam</button>
         </x-ui.savebar>
     </form>
@@ -96,20 +96,20 @@
                 <form action="{{ route('owner.schedule.price-simulator') }}" x-data="schedulePriceSimulator(@js((string) $priceExample->id))" x-init="simulate($el)" class="grid gap-3" x-on:submit.prevent>
                     <input type="hidden" name="idlayanan" value="{{ $priceExample->id }}">
                     <input type="hidden" name="tanggal" value="{{ $exampleDate->toDateString() }}">
-                    <p x-show="flat" x-cloak class="flex items-center gap-3 rounded-bq-control bg-bq-data-soft px-3.5 py-3"><x-owner.icon name="clock" class="size-5 shrink-0 text-bq-data" /><span>Semua jam <b class="text-bq-ink tabular-nums" x-text="rupiah(hours[0]?.price)"></b>, <span x-text="(hours[0]?.rule_label ?? '').toLowerCase()"></span>.</span></p>
-                    <div x-show="!flat" class="flex h-24 items-end gap-1" aria-hidden="true">
+                    <x-owner.price-day-note />
+                    <p x-show="flat" x-cloak class="flex items-center gap-3 rounded-bq-control bg-bq-data-soft px-3.5 py-3"><x-owner.icon name="clock" class="size-5 shrink-0 text-bq-data" /><span><span x-text="status === 'closed' ? 'Semua slot yang dibuka' : 'Semua jam'">Semua jam</span> <b class="text-bq-ink tabular-nums" x-text="rupiah(hours[0]?.price)"></b>, <span x-text="(hours[0]?.rule_label ?? '').toLowerCase()"></span>.</span></p>
+                    <div x-show="!flat && hours.length" class="flex h-24 items-end gap-1" aria-hidden="true">
                         <template x-for="bar in bars" :key="bar.time">
                             <span class="flex-1 rounded-sm" :class="bar.raised ? 'bg-bq-data' : 'bg-bq-heat-1'" x-bind:style="'height:' + bar.height + '%'" x-bind:title="bar.time + ', ' + rupiah(bar.price)"></span>
                         </template>
                     </div>
-                    <p x-show="!flat" class="flex justify-between text-bq-small text-bq-text-muted tabular-nums" aria-hidden="true"><span x-text="bars[0]?.time"></span><span x-text="bars.at(-1)?.time"></span></p>
-                    <ul x-show="!flat" class="grid gap-1.5">
+                    <p x-show="!flat && hours.length" class="flex justify-between text-bq-small text-bq-text-muted tabular-nums" aria-hidden="true"><span x-text="bars[0]?.time"></span><span x-text="bars.at(-1)?.time"></span></p>
+                    <ul x-show="!flat && hours.length" class="grid gap-1.5">
                         <template x-for="group in groups" :key="group.label">
                             <li class="flex items-baseline gap-2"><span aria-hidden="true" class="size-2.5 shrink-0 rounded-sm" :class="group.raised ? 'bg-bq-data' : 'bg-bq-heat-1'"></span><span class="min-w-0 flex-1 text-bq-small" x-text="group.label"></span><b class="text-bq-ink tabular-nums" x-text="rupiah(group.price)"></b></li>
                         </template>
                     </ul>
                     <p x-show="error" x-cloak x-text="error" class="text-bq-danger" role="alert"></p>
-                    <p x-show="!busy && !error && hours.length === 0" x-cloak class="text-bq-text-muted">Tutup di hari itu.</p>
                 </form>
                 <x-ui.button :href="route('owner.schedule', ['tab' => 'prices'])">Ubah aturan harga</x-ui.button>
             </section>

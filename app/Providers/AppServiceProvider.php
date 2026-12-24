@@ -13,6 +13,7 @@ use App\Contracts\Payments\PaymentGatewayInterface;
 use App\Domain\Integrations\BookingIntegrationEvent;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Notifications\NotificationPreferences;
+use App\Http\Middleware\LimitPayoutAccountChanges;
 use App\Infrastructure\Payments\PaymentGatewayManager;
 use App\Jobs\DeliverGoogleCalendarEvent;
 use App\Models\AdditionalItem;
@@ -49,6 +50,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Events\NotificationSending;
@@ -61,6 +63,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -94,7 +97,10 @@ class AppServiceProvider extends ServiceProvider
         Markdown::withSecuredEncoding();
 
         RateLimiter::for('current-password', fn (Request $request): Limit => Limit::perMinute(5)
-            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers): Response => $request->routeIs('owner.payout-accounts.*')
+                ? LimitPayoutAccountChanges::refuse($request, 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.', (int) ($headers['Retry-After'] ?? 60))
+                : throw new ThrottleRequestsException('Too Many Attempts.', null, $headers)));
 
         Event::listen(DiagnosingHealth::class, function (DiagnosingHealth $event): void {
             $heartbeat = Cache::get('ops:scheduler-heartbeat');
@@ -143,7 +149,7 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
-        View::composer('components.landing.pricing', fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
+        View::composer(['components.landing.pricing', 'components.landing.faq'], fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
 
         // Design A pages (BQ-165) draw the business hero themselves, so they get the same display data as the shell.
         View::composer(['customer.layouts.booking-shell', 'customer.booking.program-selection', 'customer.booking.schedule-selection', 'customer.booking.checkout', 'customer.booking.payment', 'customer.booking.invoice', 'customer.manage.details', 'customer.manage.reschedule', 'owner.booking-page-landing-preview'], function (\Illuminate\View\View $view): void {

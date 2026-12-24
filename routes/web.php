@@ -55,6 +55,7 @@ use App\Http\Controllers\Owner\OwnerVoucherController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Webhook\MidtransWebhookController;
 use App\Http\Controllers\Webhook\SingaPayWebhookController;
+use App\Http\Middleware\LimitPayoutAccountChanges;
 use Illuminate\Support\Facades\Route;
 
 // Record ids: digits only and short enough for an integer, so any other value is a plain 404.
@@ -313,8 +314,8 @@ Route::prefix('owner')
             Route::permanentRedirect('/staff-resources', '/owner/settings?tab=tim')->name('owner.settings.staff-resources');
             Route::get('/payouts/{payout}/proof', [OwnerBalanceController::class, 'proof'])->middleware('module:balance')->name('owner.payouts.proof');
             Route::prefix('payout-accounts')->middleware('module:balance')->group(function () {
-                // BQ-127: the strict limit guards account changes only; switching the primary account has its own.
-                Route::middleware(['throttle:3,10,payout-account-changes', 'throttle:current-password'])->group(function () {
+                // BQ-127, BQ-191: the strict limit counts saved changes and wrong passwords; switching the primary account has its own.
+                Route::middleware(['throttle:current-password', LimitPayoutAccountChanges::class])->group(function () {
                     Route::post('/', [OwnerPayoutAccountController::class, 'store'])->name('owner.payout-accounts.store');
                     Route::put('/{account}', [OwnerPayoutAccountController::class, 'update'])->name('owner.payout-accounts.update');
                     Route::delete('/{account}', [OwnerPayoutAccountController::class, 'destroy'])->name('owner.payout-accounts.destroy');

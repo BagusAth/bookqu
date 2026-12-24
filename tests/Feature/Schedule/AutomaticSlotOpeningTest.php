@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Schedule;
 
+use App\Actions\Schedule\BulkCreateSchedules;
 use App\Actions\Schedule\OpenAutomaticSlots;
 use App\Models\OpeningHour;
 use App\Models\OwnerBlockedDate;
@@ -13,6 +14,8 @@ use App\Models\Tenant;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Tests\TestCase;
 
 /** BQ-162 batch 4: automatic slot opening from opening hours (FR-SCHEDULE-015, D-026). */
@@ -60,6 +63,61 @@ class AutomaticSlotOpeningTest extends TestCase
 
         $this->assertDatabaseHas('services', ['id' => $this->service->id, 'auto_open_slots' => true]);
         $this->assertDatabaseHas('services', ['id' => $disabled->id, 'auto_open_slots' => false]);
+    }
+
+    public function test_saving_hours_opens_the_slots_at_once_and_says_how_many(): void
+    {
+        $other = Tenant::factory()->create();
+        $otherService = Service::factory()->create(['idtenant' => $other->id, 'durasi' => 60, 'auto_open_slots' => true]);
+        OpeningHour::create(['idtenant' => $other->id, 'day_of_week' => 1, 'opens_at' => '09:00:00', 'closes_at' => '12:00:00']);
+        $days = ['days' => [2 => [['opens_at' => '10:00', 'closes_at' => '12:00']]]];
+
+        // Tuesday today at 22.00; the next 30 days hold four Tuesdays, today not included.
+        $this->actingAs($this->owner)->putJson(route('owner.schedule.opening-hours'), $days)
+            ->assertOk()->assertSessionHas('sukses', 'Jam buka berhasil disimpan. 8 slot dibuka mulai besok.');
+
+        $slots = Schedule::withoutGlobalScopes()->where('idlayanan', $this->service->id)->get();
+        $this->assertCount(8, $slots);
+        $this->assertSame('2026-11-24', $slots->min('tanggal')->toDateString());
+        $this->assertSame(0, Schedule::withoutGlobalScopes()->where('idlayanan', $otherService->id)->count());
+
+        $this->putJson(route('owner.schedule.opening-hours'), $days)->assertSessionHas('sukses', 'Jam buka berhasil disimpan.');
+        $this->artisan('slots:open-automatic')->assertSuccessful();
+        $this->assertSame(8, Schedule::withoutGlobalScopes()->where('idlayanan', $this->service->id)->count());
+    }
+
+    public function test_switching_automatic_opening_off_while_saving_hours_opens_nothing(): void
+    {
+        $this->actingAs($this->owner)->putJson(route('owner.schedule.opening-hours'), [
+            'days' => [1 => [['opens_at' => '10:00', 'closes_at' => '12:00']]], 'auto_open_slots' => false,
+        ])->assertOk()->assertSessionHas('sukses', 'Jam buka berhasil disimpan.');
+
+        $this->assertSame(0, Schedule::withoutGlobalScopes()->count());
+    }
+
+    public function test_hours_stay_saved_when_opening_the_slots_fails(): void
+    {
+        $this->mock(BulkCreateSchedules::class)->shouldReceive('openDays')->andThrow(new RuntimeException('database is gone'));
+
+        $this->actingAs($this->owner)->putJson(route('owner.schedule.opening-hours'), [
+            'days' => [3 => [['opens_at' => '10:00', 'closes_at' => '12:00']]],
+        ])->assertOk()->assertSessionHas('sukses', 'Jam buka berhasil disimpan. Slot otomatis belum bisa dibuka sekarang dan dicoba lagi malam ini.');
+
+        $this->assertDatabaseHas('opening_hours', ['idtenant' => $this->tenant->id, 'day_of_week' => 3]);
+    }
+
+    public function test_opening_a_month_for_many_services_needs_few_queries(): void
+    {
+        Service::factory()->count(4)->create(['idtenant' => $this->tenant->id, 'durasi' => 30, 'is_active' => true, 'auto_open_slots' => true]);
+        foreach (range(2, 7) as $day) {
+            OpeningHour::create(['idtenant' => $this->tenant->id, 'day_of_week' => $day, 'opens_at' => '08:00:00', 'closes_at' => '20:00:00']);
+        }
+        DB::enableQueryLog();
+
+        $created = app(OpenAutomaticSlots::class)->execute($this->tenant);
+
+        $this->assertGreaterThan(2000, $created);
+        $this->assertLessThan(50, count(DB::getQueryLog()));
     }
 
     public function test_running_twice_creates_nothing_new_and_keeps_closed_slots_and_dates(): void
@@ -115,6 +173,30 @@ class AutomaticSlotOpeningTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $this->assertTrue($service->fresh()->auto_open_slots);
+    }
+
+    public function test_switching_it_on_for_a_service_opens_the_slots_of_that_service_only(): void
+    {
+        $service = Service::factory()->create(['idtenant' => $this->tenant->id, 'auto_open_slots' => false, 'is_active' => true]);
+        $form = ['namalayanan' => 'Potong rambut', 'harga' => 100000, 'satuan_harga' => 'sesi', 'durasi' => 60, 'satuan_durasi' => 'menit', 'is_active' => 1, 'auto_open_slots' => 1];
+
+        $this->actingAs($this->owner)->put(route('owner.services.update', $service->id), $form)
+            ->assertSessionHas('sukses', 'Layanan "Potong rambut" berhasil diperbarui! 20 slot dibuka mulai besok.');
+        $this->assertSame([$service->id], Schedule::withoutGlobalScopes()->distinct()->pluck('idlayanan')->all());
+
+        // Saving again without touching the switch leaves slots the owner deleted in the meantime alone.
+        Schedule::withoutGlobalScopes()->where('idlayanan', $service->id)->delete();
+        $this->put(route('owner.services.update', $service->id), ['harga' => 120000] + $form)->assertSessionHas('sukses', 'Layanan "Potong rambut" berhasil diperbarui!');
+        $this->assertSame(0, Schedule::withoutGlobalScopes()->count());
+    }
+
+    public function test_a_new_service_with_the_switch_on_opens_its_slots(): void
+    {
+        $this->actingAs($this->owner)->post(route('owner.services.store'), [
+            'namalayanan' => 'Foto keluarga', 'harga' => 100000, 'satuan_harga' => 'sesi', 'durasi' => 60, 'satuan_durasi' => 'menit', 'is_active' => 1, 'auto_open_slots' => 1,
+        ])->assertSessionHas('sukses', 'Layanan "Foto keluarga" berhasil ditambahkan! 20 slot dibuka mulai besok.');
+
+        $this->assertSame(20, Schedule::withoutGlobalScopes()->count());
     }
 
     private function activePlan(Carbon $endsAt): void

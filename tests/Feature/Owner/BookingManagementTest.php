@@ -4,9 +4,11 @@ namespace Tests\Feature\Owner;
 
 use App\Actions\Booking\ListOwnerBookings;
 use App\Actions\Booking\RescheduleBooking;
+use App\Actions\Customer\GetCustomerPanel;
 use App\Actions\Owner\ListWalkInSlots;
 use App\Actions\Schedule\GetAvailableSchedules;
 use App\Actions\Subscription\CreateTrialSubscription;
+use App\Domain\Customer\CustomerIdentity;
 use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
@@ -159,6 +161,59 @@ class BookingManagementTest extends TestCase
         $response->assertOk()->assertSee('Masih Bisa Bayar')->assertDontSee('Sudah Lewat Batas');
         $this->assertSame(1, $response->viewData('tabCounts')['pending']);
         $this->get('/owner/bookings?tab=all')->assertSee('Sudah Lewat Batas');
+    }
+
+    public function test_a_pending_booking_past_its_deadline_is_not_labelled_as_waiting_for_payment(): void
+    {
+        $expected = [
+            'Masih Bisa Bayar' => ['pending', now()->addMinutes(30), 'Menunggu bayar'],
+            'Lewat Batas' => ['pending', now()->subDay(), 'Waktu bayar habis'],
+            'Gagal Bayar' => ['gagal', now()->addMinutes(30), 'Pembayaran gagal'],
+        ];
+        $ids = [];
+        foreach ($expected as $name => [$status, $deadline]) {
+            $ids[$name] = Booking::factory()->create([
+                'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'status' => 'pending', 'namapelanggan' => $name,
+                'idschedule' => Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id])->id,
+                'idpayment' => Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => $status, 'expired_at' => $deadline])->id,
+                'created_at' => now()->subDays(2),
+            ])->id;
+        }
+
+        $response = $this->actingAs($this->user)->get('/owner/bookings?tab=all')->assertOk()->assertSee('Waktu bayar habis');
+
+        foreach ($expected as $name => [, , $label]) {
+            $this->assertSame($label, $response->viewData('rows')[$ids[$name]]['status'][0]);
+            $this->getJson(route('owner.bookings.panel', $ids[$name]))->assertJsonPath('status.label', $label);
+        }
+        // The search, Kalender and the customer panel read the same label.
+        $this->getJson(route('owner.search', ['q' => 'Lewat Batas']))->assertJsonPath('bookings.0.status.label', 'Waktu bayar habis');
+        $lapsed = Booking::withoutGlobalScopes()->findOrFail($ids['Lewat Batas']);
+        $this->get(route('owner.calendar', ['view' => 'day', 'date' => Carbon::parse($lapsed->tanggalbooking)->toDateString()]))->assertOk()->assertSee('Waktu bayar habis');
+        $panel = app(GetCustomerPanel::class)->execute($this->tenant, CustomerIdentity::forBooking($lapsed), true);
+        $this->assertContains('Waktu bayar habis', array_column(array_column($panel['bookings'], 'status'), 'label'));
+        $this->assertSame(1, $response->viewData('tabCounts')['pending']);
+        $this->assertSame(['pending'], Booking::withoutGlobalScopes()->whereKey($ids)->distinct()->pluck('status')->all(), 'Reading the page changes no status.');
+    }
+
+    public function test_tab_counts_stay_the_real_totals_while_searching(): void
+    {
+        foreach (['Rini' => 'completed', 'Budi' => 'completed', 'Tono' => 'cancelled'] as $name => $status) {
+            Booking::factory()->create([
+                'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'status' => $status, 'namapelanggan' => $name,
+                'idschedule' => Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id])->id,
+            ]);
+        }
+        Booking::factory()->create(['status' => 'completed', 'namapelanggan' => 'Rini Bisnis Lain']);
+
+        $found = $this->actingAs($this->user)->get('/owner/bookings?tab=completed&katakunci=rini')->assertOk()
+            ->assertSee('2 booking sudah selesai.')->assertSee('1 booking cocok dengan “rini” di Selesai')->assertDontSee('Rini Bisnis Lain');
+        $this->assertSame(2, $found->viewData('tabCounts')['completed']);
+        $this->assertSame(1, $found->viewData('tabCounts')['cancelled']);
+        $this->assertSame(1, $found->viewData('daftarbooking')->total());
+
+        $this->get('/owner/bookings?tab=completed&katakunci=tidak-ada')->assertSee('2 booking sudah selesai.')->assertSee('Tidak ada booking cocok dengan “tidak-ada” di Selesai');
+        $this->get('/owner/bookings?tab=completed')->assertDontSee('cocok dengan');
     }
 
     public function test_owner_can_update_booking_status(): void

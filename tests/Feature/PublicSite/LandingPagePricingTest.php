@@ -24,6 +24,16 @@ class LandingPagePricingTest extends TestCase
         $this->seed(PlanSeeder::class);
     }
 
+    public function test_landing_page_shows_an_example_page_the_steps_and_answers_with_the_real_plan_figures(): void
+    {
+        config(['plans.basic.platform_fee' => 1500, 'plans.basic.limits.bookings' => 40]);
+
+        $this->get('/')->assertOk()
+            ->assertSeeInOrder(['id="features"', 'id="contoh"', 'Contoh tampilan', 'id="cara-kerja"', 'id="pricing"', 'id="tanya-jawab"'], false)
+            ->assertSee('Basic mencakup 40 booking online per bulan dan 5 layanan')
+            ->assertSee('biaya platform Rp1.500');
+    }
+
     public function test_guest_sees_plan_registration_links_and_login_links_on_landing_page(): void
     {
         $response = $this->get('/');

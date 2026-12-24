@@ -53,7 +53,7 @@
         <x-ui.banner tone="warning"
             :title="$title"
             :description="($only ? ($only['next_open_label'] ? 'Jam kosong berikutnya '.$only['next_open_label'].'. ' : '') : collect($short)->pluck('service')->take(3)->join(', ').(count($short) > 3 ? ', dan '.(count($short) - 3).' lainnya' : '').'. ')
-                .($manual > 0 ? 'Buka slot baru, atau nyalakan slot otomatis '.($tab === 'hours' ? 'di bawah.' : 'di tab Jam buka.') : 'Slot otomatis dibuka tiap malam. Kalau besok masih kosong, periksa jam buka dan tanggal tutup.')">
+                .($manual > 0 ? 'Buka slot baru, atau nyalakan slot otomatis '.($tab === 'hours' ? 'di bawah.' : 'di tab Jam buka.') : 'Slot otomatis dibuka saat jam buka disimpan, lalu tiap malam. Kalau masih kosong, periksa jam buka dan tanggal tutup.')">
             <x-slot:action>
                 <x-ui.button :href="route('owner.schedule', ['tab' => 'slots', 'buat' => 1, 'layanan' => $target['service_id']])">Buka slot</x-ui.button>
             </x-slot:action>

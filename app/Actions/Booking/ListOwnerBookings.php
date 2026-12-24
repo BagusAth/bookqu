@@ -34,10 +34,19 @@ final class ListOwnerBookings
      */
     public function selectedTab(array $filters): string
     {
-        $searching = collect(['katakunci', 'from', 'to', 'service', 'source'])->contains(fn (string $key): bool => filled($filters[$key] ?? null));
-        $tab = $filters['tab'] ?? $filters['status'] ?? ($searching ? 'all' : 'action');
+        $tab = $filters['tab'] ?? $filters['status'] ?? ($this->narrows($filters) ? 'all' : 'action');
 
         return isset(self::TABS[$tab]) || in_array($tab, ['paid', 'today'], true) ? $tab : 'all';
+    }
+
+    /**
+     * Whether a search or a filter leaves bookings out of the list.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function narrows(array $filters): bool
+    {
+        return collect(['katakunci', 'from', 'to', 'service', 'source'])->contains(fn (string $key): bool => filled($filters[$key] ?? null));
     }
 
     /** @param array<string, mixed> $filters

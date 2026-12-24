@@ -76,6 +76,25 @@ class BookingRules
         });
     }
 
+    /**
+     * Which of these bookings are pending and still hold their slot, so the customer can still pay. A pending
+     * booking left out has lapsed and waits for `bookings:expire-payments`.
+     *
+     * @param  list<int>  $bookingIds
+     * @return list<int>
+     */
+    public static function heldPendingIds(int $tenantId, array $bookingIds): array
+    {
+        if ($bookingIds === []) {
+            return [];
+        }
+
+        $query = DB::table('bookings')->where('bookings.idtenant', $tenantId)->whereIn('bookings.id', $bookingIds)
+            ->where('bookings.status', BookingState::STATUS_PENDING);
+
+        return array_values(self::applyOccupiesSlotCondition($query)->pluck('bookings.id')->map(fn ($id): int => (int) $id)->all());
+    }
+
     public static function onlinePaymentHoldEnd(Booking $booking, Payment $payment): ?Carbon
     {
         if ((int) $payment->idtenant !== (int) $booking->idtenant

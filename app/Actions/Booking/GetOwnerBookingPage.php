@@ -4,6 +4,7 @@ namespace App\Actions\Booking;
 
 use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\BookingState;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Team\TenantPermission;
 use App\Models\Booking;
@@ -15,6 +16,7 @@ use App\Models\TenantMember;
 use App\Support\CustomerBookingRoutes;
 use App\Support\Rupiah;
 use App\Support\ServiceArtwork;
+use App\Support\StatusBadge;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -45,12 +47,13 @@ final class GetOwnerBookingPage
         $canComplete = $can('bookings.complete');
         $canWalkIn = $can('bookings.walkin');
 
-        $base = $this->list->query($tenant, $filters);
+        // Tab counts stay the real totals while searching or filtering; the result has its own count (BQ-191).
+        $all = $this->list->query($tenant, []);
         $tabCounts = [];
         foreach (array_keys(ListOwnerBookings::TABS) as $key) {
-            $tabCounts[$key] = $this->list->tab(clone $base, $key, $canReview)->count();
+            $tabCounts[$key] = $this->list->tab(clone $all, $key, $canReview)->count();
         }
-        $selection = $this->list->tab(clone $base, $tab, $canReview);
+        $selection = $this->list->tab($this->list->query($tenant, $filters), $tab, $canReview);
         if ($tab === 'action') {
             $this->list->withActionReasons($selection, $canReview);
         }
@@ -66,10 +69,13 @@ final class GetOwnerBookingPage
             ->orderBy('tanggalbooking', $filters['sort'])->orderBy('jam', $filters['sort'])
             ->orderBy('bookings.id')->paginate(25)->withQueryString();
 
+        $resultLabel = $this->list->narrows($filters) ? $this->resultLabel($bookings->total(), $filters, $tab) : null;
+
         return [
             'tenant' => $tenant,
             'daftarbooking' => $bookings,
             'filters' => $filters,
+            'resultLabel' => $bookings->total() > 0 ? $resultLabel : null,
             'tab' => $tab,
             'tabs' => ListOwnerBookings::TABS,
             'tabCounts' => $tabCounts,
@@ -89,7 +95,7 @@ final class GetOwnerBookingPage
             'storefrontUrl' => $tenant?->slug && ! Booking::where('idtenant', $tenant->id)->exists()
                 ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug)
                 : null,
-            'emptyTitle' => match ($tab) {
+            'emptyTitle' => $resultLabel ?? match ($tab) {
                 'action' => 'Tidak ada booking yang perlu ditangani',
                 'upcoming' => 'Tidak ada booking mendatang',
                 'pending' => 'Tidak ada booking menunggu pembayaran',
@@ -106,6 +112,16 @@ final class GetOwnerBookingPage
         ];
     }
 
+    /** @param array<string, mixed> $filters */
+    private function resultLabel(int $total, array $filters, string $tab): string
+    {
+        $keyword = trim((string) ($filters['katakunci'] ?? ''));
+
+        return ($total === 0 ? 'Tidak ada booking' : number_format($total, 0, ',', '.').' booking')
+            .($keyword !== '' ? ' cocok dengan “'.$keyword.'”' : ' cocok dengan filter')
+            .(isset(ListOwnerBookings::TABS[$tab]) && $tab !== 'all' ? ' di '.ListOwnerBookings::TABS[$tab] : '');
+    }
+
     /**
      * @param  Collection<int, Booking>  $bookings
      * @return Collection<int, covariant array<string, mixed>>
@@ -113,14 +129,17 @@ final class GetOwnerBookingPage
     private function rows(Collection $bookings, string $tab, bool $showUnits, bool $canComplete, ?Tenant $tenant): Collection
     {
         $timeRanges = $this->timeRanges->execute($bookings->all())['sessionRanges'];
+        $pending = $bookings->where('status', BookingState::STATUS_PENDING)->map(fn (Booking $booking): int => (int) $booking->id)->values()->all();
+        $held = $tenant === null ? [] : BookingRules::heldPendingIds((int) $tenant->id, $pending);
 
-        return $bookings->mapWithKeys(function (Booking $booking) use ($timeRanges, $showUnits, $tab, $canComplete, $tenant): array {
+        return $bookings->mapWithKeys(function (Booking $booking) use ($held, $timeRanges, $showUnits, $tab, $canComplete, $tenant): array {
             $payment = $booking->payment;
             $hold = $payment instanceof Payment ? BookingRules::onlinePaymentHoldEnd($booking, $payment) : null;
             $amount = $this->list->paidAmount($booking);
             $service = $booking->layanan;
 
             return [$booking->id => [
+                'status' => StatusBadge::forBooking($booking->status, in_array((int) $booking->id, $held, true), $payment instanceof Payment ? $payment->status : null),
                 'time' => $timeRanges[$booking->id]->label(),
                 'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
                 'staff' => $booking->staffName(),

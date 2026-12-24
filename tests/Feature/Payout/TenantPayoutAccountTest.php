@@ -460,7 +460,70 @@ class TenantPayoutAccountTest extends TestCase
 
         // Switching the primary account five times left the third account change allowed.
         $this->storeAccount(['nomor_rekening' => '1111100003'])->assertSessionHasNoErrors();
-        $this->storeAccount(['nomor_rekening' => '1111100004'])->assertStatus(429);
+        $this->storeAccount(['nomor_rekening' => '1111100004'])->assertSessionHasErrors('rekening');
+        $this->assertStringContainsString('sudah diubah 3 kali', session('errors')->first('rekening'));
+        $this->assertDatabaseMissing('tenant_payout_accounts', ['nomor_rekening' => '1111100004']);
+    }
+
+    public function test_mistyped_fields_do_not_use_up_the_account_changes(): void
+    {
+        foreach (range(1, 4) as $attempt) {
+            $this->storeAccount(['nomor_rekening' => 'bukan angka'])->assertSessionHasErrors('nomor_rekening');
+        }
+
+        $this->storeAccount()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('tenant_payout_accounts', ['idtenant' => $this->tenant->id, 'nomor_rekening' => '1234567890']);
+    }
+
+    public function test_a_fourth_account_change_waits_until_ten_minutes_have_passed(): void
+    {
+        config(['payouts.max_accounts' => 10]);
+        foreach ([1, 2, 3] as $number) {
+            $this->storeAccount(['nomor_rekening' => '111110000'.$number])->assertSessionHasNoErrors();
+        }
+
+        // The limit covers changing and deleting too, and waiting out the password limiter does not lift it.
+        $this->travel(2)->minutes();
+        $account = TenantPayoutAccount::withoutGlobalScopes()->where('nomor_rekening', '1111100001')->firstOrFail();
+        $this->delete('/owner/payout-accounts/'.$account->id, ['current_password' => 'secret123'])
+            ->assertRedirect(route('owner.payments', ['tab' => 'rekening']));
+        $this->assertNotSoftDeleted($account);
+        $this->get(route('owner.payments', ['tab' => 'rekening']))->assertOk()->assertSee('Rekening sudah diubah 3 kali dalam 10 menit terakhir');
+        $this->postJson('/owner/payout-accounts', [])->assertTooManyRequests()->assertJsonValidationErrors('rekening');
+
+        $this->travel(9)->minutes();
+        $this->storeAccount(['nomor_rekening' => '1111100004'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('tenant_payout_accounts', ['nomor_rekening' => '1111100004']);
+    }
+
+    public function test_three_wrong_passwords_pause_account_changes_even_with_other_mistakes_in_the_form(): void
+    {
+        $this->storeAccount(['current_password' => 'tebakan-1'])->assertSessionHasErrors('current_password');
+        $this->storeAccount(['current_password' => 'tebakan-2', 'nomor_rekening' => 'salah'])->assertSessionHasErrors('current_password');
+        $this->storeAccount(['current_password' => 'tebakan-3'])->assertSessionHasErrors('current_password');
+
+        // The right password is not tried any more, so the answer tells nothing about it.
+        $this->travel(2)->minutes();
+        $this->storeAccount()->assertSessionHasErrors('rekening')->assertSessionDoesntHaveErrors('current_password');
+        $this->assertStringContainsString('Kata sandi salah 3 kali', session('errors')->first('rekening'));
+        $this->assertDatabaseCount('tenant_payout_accounts', 0);
+
+        // Another owner is not affected.
+        $other = User::factory()->create(['role' => 'owner', 'email_verified_at' => now(), 'password' => Hash::make('secret123')]);
+        Tenant::factory()->create(['iduser' => $other->id]);
+        $this->owner = $other;
+        $this->storeAccount()->assertSessionHasNoErrors();
+    }
+
+    public function test_the_password_limiter_still_counts_every_request_and_answers_on_the_page(): void
+    {
+        foreach (range(1, 5) as $attempt) {
+            $this->storeAccount(['nomor_rekening' => 'salah'])->assertSessionHasErrors('nomor_rekening');
+        }
+
+        $this->storeAccount()->assertRedirect(route('owner.payments', ['tab' => 'rekening']))->assertSessionHasErrors('rekening');
+        $this->assertStringContainsString('Terlalu banyak percobaan', session('errors')->first('rekening'));
+        $this->assertDatabaseCount('tenant_payout_accounts', 0);
     }
 
     public function test_the_configured_account_limit_is_applied_and_named(): void

@@ -42,7 +42,7 @@
     @if ($locked)
         <x-owner.upgrade-prompt feature="Layanan tambahan" plan="Basic+" :description="$usage['message']" />
     @else
-    <form method="POST" enctype="multipart/form-data" class="bq-panel overflow-clip" x-data="ownerServiceForm(@js($preview))"
+    <form method="POST" enctype="multipart/form-data" data-guard="{{ $errors->any() ? 'edited' : '' }}" class="bq-panel overflow-clip" x-data="ownerServiceForm(@js($preview))"
         {{-- The background of the built-in picture follows the name, as in App\Support\ServiceArtwork::variantFor. --}}
         x-effect="scenePath = @js($preview['scenePath']) + ['', '2/', '3/'][[...name.trim().toLowerCase()].reduce((sum, letter) => sum + letter.codePointAt(0), 0) % 3]"
         action="{{ $service ? route('owner.services.update', $service->id) : route('owner.services.store') }}">
@@ -188,7 +188,7 @@
                 </section>
                 <div class="grid divide-y divide-bq-border">
                     <div><input type="hidden" name="is_active" value="0"><x-ui.switch end name="is_active" value="1" label="Bisa dipesan" description="Tampil di halaman booking" :checked="$preview['active']" x-model="active" /></div>
-                    <div><input type="hidden" name="auto_open_slots" value="0"><x-ui.switch end name="auto_open_slots" value="1" label="Buka slot otomatis" description="Tiap malam, 30 hari ke depan dari jam buka" :checked="(bool) $value('auto_open_slots')" /></div>
+                    <div><input type="hidden" name="auto_open_slots" value="0"><x-ui.switch end name="auto_open_slots" value="1" label="Buka slot otomatis" description="Saat disimpan, lalu tiap malam, mengikuti jam buka" :checked="(bool) $value('auto_open_slots')" /></div>
                     <div><input type="hidden" name="is_popular" value="0"><x-ui.switch end name="is_popular" value="1" label="Tandai favorit" description="Muncul paling atas" :checked="$preview['popular']" x-model="popular" /></div>
                 </div>
                 @foreach (['is_active', 'auto_open_slots', 'is_popular'] as $name)<x-owner.field-error :name="$name" :form="$formKey" />@endforeach

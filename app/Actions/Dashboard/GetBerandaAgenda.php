@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\Booking\GetBookingBadges;
 use App\Actions\Owner\ListWalkInSlots;
 use App\Actions\Schedule\GetDayOccupancy;
 use App\Domain\Booking\BookingRules;
@@ -41,7 +42,9 @@ final class GetBerandaAgenda
         $canComplete = TenantPermission::allowsRole($role, 'bookings.complete');
         $canNoShow = TenantPermission::allowsRole($role, 'bookings.no_show');
 
-        return $bookings->map(function (Booking $booking) use ($ranges, $now, $canComplete, $canNoShow, $paymentGroups): array {
+        $badges = $bookings->isEmpty() ? [] : app(GetBookingBadges::class)->execute((int) $bookings->first()->idtenant, $bookings->toBase());
+
+        return $bookings->map(function (Booking $booking) use ($badges, $ranges, $now, $canComplete, $canNoShow, $paymentGroups): array {
             $range = $ranges[(int) $booking->id] ?? null;
             $start = $range?->startTime() ?? substr((string) $booking->jam, 0, 5);
             $end = $range?->endTime();
@@ -62,7 +65,7 @@ final class GetBerandaAgenda
                 'customer' => (string) $booking->namapelanggan,
                 'staff' => $booking->staffName(),
                 'service' => (string) ($booking->layanan->namalayanan ?? '-'),
-                'status' => array_combine(['label', 'tone'], StatusBadge::for('booking', (string) $booking->status)),
+                'status' => array_combine(['label', 'tone'], $badges[(int) $booking->id]),
                 'payment' => $booking->payment instanceof Payment
                     ? array_combine(['label', 'tone'], StatusBadge::for('payment', (string) $booking->payment->status))
                     : ['label' => 'Tanpa pembayaran online', 'tone' => 'neutral'],

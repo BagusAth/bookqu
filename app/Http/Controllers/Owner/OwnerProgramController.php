@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Owner;
 
+use App\Actions\Schedule\OpenAutomaticSlots;
 use App\Actions\Service\CreateService;
 use App\Actions\Service\DeleteService;
 use App\Actions\Service\GetLayananPage;
@@ -81,7 +82,7 @@ class OwnerProgramController extends Controller
     /**
      * Simpan program baru.
      */
-    public function store(StoreServiceRequest $request, CreateService $createService): RedirectResponse
+    public function store(StoreServiceRequest $request, CreateService $createService, OpenAutomaticSlots $openAutomaticSlots): RedirectResponse
     {
         $tenant = $this->resolveTenant();
         if (! $tenant) {
@@ -96,13 +97,13 @@ class OwnerProgramController extends Controller
 
         $redirectRoute = 'owner.services';
 
-        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" berhasil ditambahkan!');
+        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" berhasil ditambahkan!'.OpenAutomaticSlots::notice($openAutomaticSlots->afterSaving($tenant, $service)));
     }
 
     /**
      * Update program.
      */
-    public function update(UpdateServiceRequest $request, $program, UpdateService $updateService): RedirectResponse
+    public function update(UpdateServiceRequest $request, $program, UpdateService $updateService, OpenAutomaticSlots $openAutomaticSlots): RedirectResponse
     {
         $tenant = $this->resolveTenant();
         if (! $tenant) {
@@ -119,7 +120,7 @@ class OwnerProgramController extends Controller
 
         $redirectRoute = 'owner.services';
 
-        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" berhasil diperbarui!');
+        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" berhasil diperbarui!'.OpenAutomaticSlots::notice($openAutomaticSlots->afterSaving($tenant, $service)));
     }
 
     /**

@@ -14,7 +14,7 @@ Under the platform escrow model, customer payments are collected with BookQu's o
 
 `RequestOwnerPayout` locks the tenant row, verifies account standing and withdrawal limits via `Domain/Payout/PayoutEligibility` (email verification, complete business profile, platform payment mode, positive balance, `max_open`, saved accounts, and daily caps), holds (debits) the amount and creates an `owner_payouts` row with the chosen saved bank account snapshot in one transaction. `TenantBalanceLedger` credits a booking payment after fees on provider success and debits a refund of a credited payment (see Fees). `ProcessOwnerPayout` applies `Domain/Payout/PayoutState` transitions under the tenant lock; `rejected` and `failed` return the amount; owners get a database notification.
 
-The minimum payout is `payouts.min_amount` (request rule, `RequestOwnerPayout` and the balance form). Adding, editing and deleting a payout account share `throttle:3,10,payout-account-changes`; switching the primary account has its own `throttle:20,10,payout-account-default` (BQ-127).
+The minimum payout is `payouts.min_amount` (request rule, `RequestOwnerPayout` and the balance form). Adding, editing and deleting a payout account share the middleware `LimitPayoutAccountChanges` behind `throttle:current-password`: three successful changes and three wrong passwords per 10 minutes per user, other form mistakes not counted, requests of one user one at a time, and a message on the accounts tab instead of a 429 page (BQ-191); switching the primary account has its own `throttle:20,10,payout-account-default` (BQ-127).
 
 ## Fees
 
