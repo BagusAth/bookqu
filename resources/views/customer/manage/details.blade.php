@@ -27,15 +27,15 @@
 @section('content')
     @include('customer.partials.payment.brand-header', ['title' => 'Kelola reservasi', 'backUrl' => $storefront, 'backLabel' => 'Kembali ke layanan'])
 
-    <div class="mx-auto max-w-[1120px] px-4 pb-6 md:px-8 lg:px-14">
+    <div class="sf-lift mx-auto max-w-[1120px] px-4 pb-6 md:px-8 lg:px-14">
         @if ($errors->any())
-            <x-customer.status-note tone="danger" role="alert" class="relative -mt-14 mb-20 md:-mt-16 md:mb-20">{{ $errors->first() }}</x-customer.status-note>
+            <x-customer.status-note tone="danger" role="alert" class="mb-4">{{ $errors->first() }}</x-customer.status-note>
         @endif
 
-        <div class="sf-manage-grid relative -mt-14 md:-mt-16">
+        <div class="sf-manage-grid">
             <div class="sf-manage-col">
             {{-- Schedule card --}}
-            <section aria-labelledby="judul-jadwal" class="sf-card overflow-hidden [grid-area:jadwal]">
+            <section aria-labelledby="judul-jadwal" class="sf-card-raised overflow-hidden [grid-area:jadwal]">
                 <div class="relative">
                     <x-customer.service-picture :src="$sessions[0]['picture'] ?? null" :name="$sessions[0]['service'] ?? null" @class(['h-[140px] w-full md:h-52', 'opacity-60 grayscale' => $state === 'cancelled']) />
                     <span class="sf-pill absolute right-3 top-3" data-tone="{{ $pillTone }}">{{ $statusLabel }}</span>
@@ -120,7 +120,13 @@
                         @endif
                     </x-customer.status-note>
                 @elseif ($state === 'cancelled')
-                    <x-customer.status-note class="mt-4" tone="danger" title="Reservasi ini dibatalkan">Jadwal sudah dilepas. {{ $refundTotal ? 'Pengembalian dana Anda tercatat di bagian Pembayaran.' : 'Bantuan pengembalian dana ada di bagian Bantuan.' }}</x-customer.status-note>
+                    <x-customer.status-note class="mt-4" tone="danger" title="Reservasi ini dibatalkan">Jadwal sudah dilepas.</x-customer.status-note>
+                    <div class="mt-5">
+                        @include('customer.partials.next-steps', ['steps' => [
+                            ['Masih ingin datang?', 'Pilih Pesan lagi untuk memilih jadwal baru.'],
+                            ['Sudah membayar?', $refundTotal ? 'Lihat jumlah yang dikembalikan di bagian Pembayaran.' : 'Buka bagian Bantuan untuk pengembalian dana.'],
+                        ]])
+                    </div>
                 @elseif ($deadlinePassed)
                     <x-customer.status-note class="mt-4" tone="warning" title="Batas ubah jadwal sudah lewat">Batasnya <span class="sf-num">{{ $rescheduleDeadline }} WIB</span>. Hubungi bisnis untuk bantuan.</x-customer.status-note>
                 @endif

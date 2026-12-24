@@ -21,45 +21,45 @@
 @endphp
 
 @section('content')
-    <header class="sf-hero no-print">
-        <x-customer.hero-ornament class="left-1/2 -top-10 size-[420px] -translate-x-1/2 md:-top-[120px] md:size-[640px]" />
-        <div class="mx-auto max-w-[1180px] px-4 pt-3 md:px-8 md:pt-[18px] lg:px-14 lg:pt-5">
-            <div class="flex items-center gap-3">
-                <a href="{{ $invoiceBackUrl }}" aria-label="Kembali" title="{{ $isSuccess ? 'Kembali ke halaman bisnis' : 'Kembali ke kelola reservasi' }}" class="sf-btn-on-primary sf-btn-icon">
-                    <x-customer.icon name="chevron-left" :stroke="2" />
-                </a>
-                @if ($invoice['logo'])
-                    <img src="{{ $invoice['logo'] }}" alt="" class="size-10 shrink-0 rounded-sf-card-small bg-sf-surface object-cover">
-                @else
-                    <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-card-small bg-sf-surface text-[15px] font-bold text-sf-primary-text">{{ $businessInitials ?? 'BQ' }}</span>
-                @endif
-                <span class="min-w-0 grow truncate text-[15px] font-bold">{{ $tenant->namabisnis }}</span>
-                @unless ($isSuccess)
-                    <button type="button" class="sf-btn-on-primary px-3.5 text-sm" onclick="window.print()">
-                        <x-customer.icon name="printer" :size="18" />Cetak
-                    </button>
-                @endunless
-            </div>
-            @if ($isSuccess)
-                <div class="pt-[18px] text-center md:pt-3">
-                    <span class="mx-auto grid size-[72px] place-items-center rounded-full bg-sf-surface text-sf-success shadow-[0_0_0_10px_var(--sf-hero-faint)]">
+    @if ($isSuccess)
+        <header class="sf-head no-print">
+            <x-customer.hero-ornament class="left-1/2 -top-24 size-[420px] -translate-x-1/2 md:-top-[190px] md:size-[640px]" />
+            <div class="mx-auto max-w-[1180px] px-4 pb-[72px] pt-3 md:px-8 md:pb-[80px] md:pt-[18px] lg:px-14 lg:pt-5">
+                <div class="flex items-center gap-3">
+                    <a href="{{ $invoiceBackUrl }}" aria-label="Kembali" title="Kembali ke halaman bisnis" class="sf-btn-secondary sf-btn-icon">
+                        <x-customer.icon name="chevron-left" :stroke="2" />
+                    </a>
+                    @if ($invoice['logo'])
+                        <img src="{{ $invoice['logo'] }}" alt="" class="size-11 shrink-0 rounded-sf-card-small bg-sf-surface object-cover">
+                    @else
+                        <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-sf-card-small bg-sf-primary text-[15px] font-bold text-sf-on-primary">{{ $businessInitials ?? 'BQ' }}</span>
+                    @endif
+                    <span class="min-w-0 grow truncate text-[15px] font-bold">{{ $tenant->namabisnis }}</span>
+                </div>
+                <div class="pt-[18px] text-center md:pt-1">
+                    <span class="mx-auto grid size-[72px] place-items-center rounded-full bg-sf-success text-sf-surface shadow-[0_0_0_10px_var(--sf-success-bg)]">
                         <x-customer.icon name="check" :size="34" :stroke="2.6" />
                     </span>
                     <h1 class="mt-[22px] text-[26px] font-bold leading-[1.15] tracking-[-0.6px] md:text-[38px]">Pembayaran berhasil</h1>
-                    <p class="mx-auto mt-2 max-w-[480px] text-[15px] leading-[23px] text-sf-hero-soft">
+                    <p class="mx-auto mt-2 max-w-[480px] text-[15px] leading-[23px] sf-head-soft">
                         Reservasi Anda sudah terkonfirmasi.@if ($invoice['email']) Bukti dan tautan kelola dikirim ke {{ $invoice['email'] }}.@endif
                     </p>
                 </div>
-            @else
-                <h1 class="mt-5 text-[26px] font-bold tracking-[-0.4px] md:text-[38px]">Invoice pembayaran</h1>
-                <p class="sf-num mt-1 text-sm text-sf-hero-soft">No. {{ $invoice['number'] }} · {{ $invoice['date'] }}</p>
-            @endif
-        </div>
-        <div @class(['h-14' => ! $isSuccess, 'h-16 md:h-[88px]' => $isSuccess])></div>
-    </header>
+            </div>
+        </header>
+    @else
+        <x-customer.step-header title="Invoice pembayaran" :business="$tenant->namabisnis" :back-url="$invoiceBackUrl" back-label="Kembali ke kelola reservasi"
+            :logo="$invoice['logo']" :initials="$businessInitials ?? 'BQ'" :home-url="$storefrontUrl ?? null" width="max-w-[1180px]">
+            <x-slot:actions>
+                <button type="button" class="sf-btn-secondary shrink-0 px-3.5 text-sm" onclick="window.print()">
+                    <x-customer.icon name="printer" :size="18" />Cetak
+                </button>
+            </x-slot:actions>
+        </x-customer.step-header>
+    @endif
 
-    <div class="mx-auto max-w-[1180px] px-4 pb-10 md:px-8 lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-14">
-        <div class="no-print relative -mt-10 grid gap-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-start lg:grid-cols-1">
+    <div class="sf-lift mx-auto max-w-[1180px] px-4 pb-10 print:mt-0 md:px-8 lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:px-14">
+        <div class="no-print grid gap-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-start lg:grid-cols-1">
             <x-customer.ticket :month="$month" :day="$day" :weekday="$weekday" :service="$sessions->first()['service']" :image="$sessions->first()['picture']"
                 :time="$ticketTime" :location="$tenant->alamat" :code="$sessions->first()['code']" :struck="$invoice['isCancelled']" />
 
@@ -103,7 +103,7 @@
             </div>
         </div>
 
-        <section aria-labelledby="judul-invoice" class="sf-card relative mt-4 p-[18px] md:p-[26px] lg:-mt-10 print:mt-0 print:shadow-none">
+        <section aria-labelledby="judul-invoice" class="sf-card-raised mt-4 p-[18px] md:p-[26px] lg:mt-0 print:mt-0 print:shadow-none">
             <div class="mb-[18px] flex flex-wrap items-start justify-between gap-2.5">
                 <div>
                     <h2 id="judul-invoice" class="text-xl font-bold">{{ $isSuccess ? 'Invoice pembayaran' : 'Rincian pembayaran' }}</h2>

@@ -10,7 +10,7 @@
     @vite('resources/css/app.css')
     @yield('head')
     @isset ($branding)
-        <meta name="theme-color" content="{{ $branding['color'] }}">
+        <meta name="theme-color" content="{{ View::hasSection('immersive') && ! View::hasSection('cover') ? $branding['tintStrong'] : $branding['color'] }}">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family={{ str_replace(' ', '+', $branding['font']) }}:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@
 </head>
 <body class="customer-shell booking-page flex min-h-screen flex-col bg-sf-page text-sf-text antialiased" @isset($branding) data-branded data-button-style="{{ $branding['buttonStyle'] }}" data-card-style="{{ $branding['cardStyle'] }}" @endisset @yield('body_attributes')>
     @php
-        // Design A pages (BQ-165) draw their own hero or step header and use the full width.
+        // Design A pages (BQ-165) draw their own header and use the full width; `cover` marks the storefront, the one page with a brand-coloured hero.
         $immersive = View::hasSection('immersive');
     @endphp
 
@@ -73,7 +73,7 @@
     ])>
         @unless (View::hasSection('minimal'))
             @if (session('info') || session('success') || session('error'))
-                <div @class(['sf-cover' => $immersive])>
+                <div @class(['sf-cover' => View::hasSection('cover'), 'sf-head-cover' => $immersive && ! View::hasSection('cover')])>
                 <div @class(['space-y-2', 'mx-auto max-w-[1240px] px-4 pt-3 md:px-8 lg:px-14' => $immersive]) role="status">
                     @if (session('info'))
                         <x-customer.status-note>{{ session('info') }}</x-customer.status-note>

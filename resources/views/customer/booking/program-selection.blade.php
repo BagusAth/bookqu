@@ -2,6 +2,7 @@
 
 @section('title', 'Reservasi online')
 @section('immersive', true)
+@section('cover', true)
 @if ($pendingCheckout)
     @section('bottom_bar', 'always')
 @endif

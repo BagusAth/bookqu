@@ -1,15 +1,15 @@
 {{--
     Month calendar (design A §6, §7.2): seven columns; days with sessions are bright, days without are muted, today ringed.
-    A panel on tablet and desktop (`panel`), the body of the calendar sheet on phone.
+    The page gives it a card (`sf-card`) on tablet and desktop; on phone it is the body of the calendar sheet.
     Alpine contract, provided by the page script from server data:
       monthLabel, canGoPrev, canGoNext, prevMonth(), nextMonth(), a select method (`select`, default selectDate) and
       calendarDays: [{ key, date, label, ariaLabel, inMonth, isToday, isSelected, isDisabled, hasSessions, filled (0–100 or null) }].
 --}}
-@props(['panel' => true, 'headingId' => 'kalender-bulan', 'select' => 'selectDate'])
+@props(['headingId' => 'kalender-bulan', 'select' => 'selectDate'])
 
-<section aria-labelledby="{{ $headingId }}" {{ $attributes->class(['sf-card p-[18px]' => $panel]) }}>
+<section aria-labelledby="{{ $headingId }}" {{ $attributes }}>
     <div class="flex items-center justify-between gap-3">
-        <h2 id="{{ $headingId }}" class="text-[17px] font-bold" x-text="monthLabel"></h2>
+        <h2 id="{{ $headingId }}" class="text-base font-bold" x-text="monthLabel"></h2>
         <div class="flex gap-1.5">
             <button type="button" class="sf-btn-secondary sf-btn-icon" aria-label="Bulan sebelumnya" x-on:click="prevMonth()" x-bind:disabled="!canGoPrev">
                 <x-customer.icon name="chevron-left" :size="18" :stroke="2" />

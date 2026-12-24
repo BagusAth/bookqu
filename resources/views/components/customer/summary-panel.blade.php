@@ -14,7 +14,7 @@
         <p class="mt-0.5 text-lg leading-6 font-bold">{{ $title }}</p>
     </div>
     <div class="px-5 py-[18px]">
-        @if ($rows !== [] || $slot->isNotEmpty())
+        @if ($rows !== [] || $slot->hasActualContent())
             <dl class="flex flex-col gap-2.5 text-sm">
                 @foreach ($rows as $label => $value)
                     <div class="flex justify-between gap-4">

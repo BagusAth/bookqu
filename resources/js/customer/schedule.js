@@ -26,6 +26,7 @@ document.addEventListener('alpine:init', () => {
                 && config.selectedScheduleIds.includes(slot.id)
                 && config.selectedTimes.includes(slot.time));
             if (!this.isContiguous(this.selectedSlots)) this.selectedSlots = [];
+            this.centerSelectedDate();
             this.resetSubmitting = () => { this.isSubmitting = false; };
             ['pageshow', 'pagehide', 'popstate', 'booking-reset-submitting'].forEach(event => {
                 window.addEventListener(event, this.resetSubmitting);
@@ -42,6 +43,10 @@ document.addEventListener('alpine:init', () => {
         get allCurrentSlots() {
             return [...this.morningSlots, ...this.afternoonSlots, ...this.eveningSlots]
                 .sort((a, b) => a.time.localeCompare(b.time));
+        },
+
+        get availableCount() {
+            return this.allCurrentSlots.filter(slot => slot.is_available).length;
         },
 
         get sortedSelectedSlots() {
@@ -129,6 +134,16 @@ document.addEventListener('alpine:init', () => {
             return (slot.time || '').replace(':', '.');
         },
 
+        // Moves only the date strip, never the page.
+        centerSelectedDate() {
+            this.$nextTick(() => {
+                const strip = this.$refs.dateStrip;
+                const chosen = strip?.querySelector('[aria-pressed="true"]');
+                if (!chosen) return;
+                strip.scrollLeft += chosen.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - chosen.offsetWidth) / 2;
+            });
+        },
+
         pickFromCalendar(date) {
             this.selectDate(date);
             this.$dispatch('close-dialog', { id: 'kalender-jadwal' });
@@ -141,7 +156,7 @@ document.addEventListener('alpine:init', () => {
             this.requestController = new AbortController();
             const requestNumber = ++this.requestNumber;
             this.selectedDate = date;
-            this.$nextTick(() => this.$refs.dateStrip?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
+            this.centerSelectedDate();
             this.selectedDateFormatted = this.dates.find(day => day.date === date).label;
             this.selectedSlots = [];
             this.morningSlots = [];

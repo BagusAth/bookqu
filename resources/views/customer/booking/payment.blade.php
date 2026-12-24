@@ -18,7 +18,7 @@
         default => 'Selesaikan pembayaran',
     }])
 
-    <div class="mx-auto max-w-[1120px] px-4 md:max-w-[744px] md:px-8 lg:max-w-[1120px] lg:px-14">
+    <div class="sf-lift mx-auto max-w-[1120px] px-4 md:px-8 lg:px-14">
         @include('customer.partials.payment.failed-state')
         @include('customer.partials.payment.expired-state')
         @include('customer.partials.payment.pending-card')

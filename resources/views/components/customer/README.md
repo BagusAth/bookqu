@@ -12,7 +12,7 @@ Customer pages follow design A "Sampul Imersif" ([spec](../../../../docs/technic
 | Surface | `shadow-sf-card`, `shadow-sf-raised` | `card_style` (§3.2) |
 | Font | `font-sf` (set on the shell) | `font_family` |
 
-Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the hero), sizes `sf-btn-lg` / `sf-btn-sm` / `sf-btn-icon`; `sf-chip` + `sf-chip-count`; `sf-nav-item`; `sf-field`, `sf-area`, `sf-field-group`, `sf-field-error`; `sf-tile` + `sf-tile-note` (dates, times, calendar cells, −/+); `sf-card`, `sf-card-raised`, `sf-card-small`; `sf-note[data-tone]`; `sf-scroll-row`, `sf-fade-end`; `sf-has-bottom-bar` on the content above a bottom bar; `sf-num` for amounts and times. A grid or flex item that holds a `sf-scroll-row` (date strip, chips, favourites carousel) needs `min-w-0`, or the row widens the page. Never write hex values, Tailwind palette colours or `!important` in customer views.
+Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the hero), sizes `sf-btn-lg` / `sf-btn-sm` / `sf-btn-icon`; `sf-chip` + `sf-chip-count`; `sf-nav-item`; `sf-field`, `sf-area`, `sf-field-group`, `sf-field-error`; `sf-tile` + `sf-tile-note` with `sf-time` (times) or `sf-date` / `sf-day` (dates); `sf-card`, `sf-card-raised`, `sf-card-small`; `sf-note[data-tone]`; `sf-scroll-row`, `sf-fade-end`; `sf-has-bottom-bar` on the content above a bottom bar; `sf-num` for amounts and times. A grid or flex item that holds a `sf-scroll-row` (date strip, chips, favourites carousel) needs `min-w-0`, or the row widens the page. Never write hex values, Tailwind palette colours or `!important` in customer views.
 
 ## Components
 
@@ -20,18 +20,17 @@ Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the her
 |---|---|---|
 | `x-customer.hero` | `name`, `title` (default "Reservasi di {name}"), `description`, `logo`, `initials`, `banner`, `address`, `mapsUrl`, `waUrl`, `homeUrl`, `overlap` | Storefront hero. Phone `h1` is the name; tablet/desktop show `title`. `overlap` leaves room for the search bar or landing card that sits half over it. A banner replaces the brand colour under a scrim |
 | `x-customer.hero-ornament` | attributes for size and position | Three rings and a disc; hidden with a banner |
-| `x-customer.step-header` | `title`, `step` (1–3), `backUrl`, `backLabel`, `service`, `serviceMeta`, `serviceImage`, `changeUrl`, `overlap`; slot `aside` | Booking step header with progress; `aside` replaces the service card from tablet up |
+| `x-customer.step-header` | `title`, `step` (1–3) or `business`, `backUrl`, `backLabel`, `service`, `serviceMeta`, `serviceImage`, `changeUrl`, `logo`, `initials`, `homeUrl`, `waUrl`, `meta`, `width`; slot `actions` | Header of every page after the storefront (`sf-head`): mid brand tint with a hard edge. Put `sf-lift` on the content wrapper so its first cards lie half on the header |
 | `x-customer.bottom-bar` | `label`, `total`, `always`, `ariaLabel`; slots default (action), `summary`, `note` | Phone and tablet; hidden from 1024 px unless `always` |
 | `x-customer.service-card` | `href`, `name`, `price`, `duration`, `category`, `description`, `image`, `favorite`, `showOpenDay`, `openDay` | Picture card: favourites carousel on phone, card grid from tablet. `openDay` (`GetNextOpenDays`) is the first day with a free session |
 | `x-customer.service-row` | `href`, `name`, `price`, `duration`, `image`, `showOpenDay`, `openDay` | List row with picture, phone only |
 | `x-customer.service-picture` | `src`, `name` | The owner's photo, or the illustration that fits the service name. Use it wherever a service is mentioned |
 | `x-customer.next-open` | `day` | "Hari ini 14.00" or "Belum ada jadwal kosong" |
-| `x-customer.chosen-service` | see the file header | Chosen service at the top of the schedule step |
 | `x-customer.date-block` | `month`, `day`, `weekday` | Date tile on the ticket and the manage page |
 | `x-customer.category-chips` | `categories` (`key`, `label`, `short`, `count`), `active`, `model` (Alpine property), `variant` (`chips` / `nav`), `label` | Chips scroll on phone and wrap from tablet; `nav` is the desktop side list |
 | `x-customer.date-strip` | `dates` (`date`, `label`, `is_available`, `filled_percent`), `currentDate`, `label`, `heading`, `calendarSheet` | Snap strip; the thin line (`sf-fill`) under a date shows how full it is; Alpine `selectedDate` / `selectDate()` |
-| `x-customer.month-calendar` | `panel`, `headingId` | Alpine contract in the file header (`calendarDays`, `monthLabel`, …) |
-| `x-customer.time-grid` | `items` (Alpine collection), `label` | 3 columns, 4 on desktop; `isSlotSelected()` / `selectSlot()` |
+| `x-customer.month-calendar` | `headingId`, `select` | The page gives it a card. Alpine contract in the file header (`calendarDays`, `monthLabel`, …) |
+| `x-customer.time-grid` | `items` (Alpine collection), `label` | 3 columns of large times, with the note or the end time; `isSlotSelected()` / `selectSlot()` |
 | `x-customer.sheet` | `id`, `title`, `description`; slot `footer` | Bottom sheet; needs `resources/js/owner/ui.js` (`ownerDialog`) on the page |
 | `x-customer.summary-panel` | `title`, `eyebrow`, `rows`, `total`, `totalLabel`, `sticky`; slots default, `action`, `note` | Desktop side summary |
 | `x-customer.ticket` | `month`, `day`, `weekday`, `service`, `time`, `location`, `code`, `image` | Success page ticket with picture and copy |
@@ -41,4 +40,4 @@ Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the her
 
 Other customer components: `x-customer.stepper` (−/+ quantity, 44 px; with `addLabel` it is one button while the quantity is zero), `x-customer.help-link` (WhatsApp help in the plain header). `x-customer.booking-policy` is shared with the owner policy settings and keeps the owner tokens.
 
-The shell's `@section('immersive')` is for design A pages that draw their own hero or step header; `@section('bottom_bar')` keeps room for a bottom bar (`'always'` when it also shows on desktop). The payment countdown is `sf-ring` (`[data-countdown-ring]`), and the reservation history is `sf-steps` with `data-state` `done`, `ended`, `due` or `next`.
+The shell's `@section('immersive')` is for design A pages that draw their own hero or step header; `@section('bottom_bar')` keeps room for a bottom bar (`'always'` when it also shows on desktop). `@section('cover')` marks the storefront, the only page with the full brand colour on top. The payment countdown is `sf-timebar` (`[data-countdown-bar]`), and the reservation history is `sf-steps` with `data-state` `done`, `ended`, `due` or `next`.

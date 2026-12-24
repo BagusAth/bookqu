@@ -32,13 +32,14 @@
 
 @section('content')
     <x-customer.step-header title="Pilih jadwal" :step="2" :back-url="$storefront" back-label="Kembali ke pilih layanan"
-        :service="$service->namalayanan" :service-meta="$serviceMeta" :service-image="$servicePayload['image_url']" :change-url="$storefront" overlap />
+        :service="$service->namalayanan" :service-meta="$serviceMeta" :service-image="$servicePayload['image_url']" :change-url="$storefront"
+        :logo="$businessLogo ?? null" :initials="$businessInitials ?? null" :home-url="$storefront" />
 
     <div id="booking-schedule-root" x-data="schedulePicker(@js($scheduleConfig))">
         <form id="booking-schedule-form" method="POST"
             action="{{ \App\Support\CustomerBookingRoutes::url('customer.booking.select-schedule', $tenant->slug) }}"
             @submit="submit($event)"
-            class="relative mx-auto grid max-w-[1240px] gap-4 px-4 md:grid-cols-[330px_minmax(0,1fr)] md:items-start md:px-8 lg:grid-cols-[320px_minmax(0,1fr)_340px] lg:px-14">
+            class="sf-lift mx-auto grid max-w-[1240px] gap-4 px-4 md:grid-cols-[340px_minmax(0,1fr)] md:items-start md:gap-4 md:px-8 lg:grid-cols-[340px_minmax(0,1fr)_300px] lg:gap-5 lg:px-14">
             @csrf
             <input type="hidden" name="tanggal" :value="selectedDate" value="{{ $selectedDate }}">
             <input type="hidden" name="staff_id" value="{{ $selectedStaffId }}">
@@ -51,31 +52,26 @@
                 </template>
             </div>
 
-            {{-- Phone: the chosen service sits on the header, then the month and a scrolling date strip. --}}
-            <div class="-mt-[46px] min-w-0 space-y-5 md:hidden">
-                <x-customer.chosen-service :name="$service->namalayanan" :meta="$serviceMeta" :image="$servicePayload['image_url']" :change-url="$storefront" />
-                <div>
-                    <div class="flex items-center justify-between gap-3 pb-1.5">
-                        <h2 class="text-lg font-bold first-letter:uppercase" x-text="stripMonthLabel">Pilih tanggal</h2>
-                        <button type="button" class="-mr-1.5 inline-flex min-h-11 items-center gap-2 px-1.5 text-sm font-bold text-sf-primary-text" x-on:click="$dispatch('open-dialog', { id: 'kalender-jadwal', trigger: $el })">
-                            <x-customer.icon name="calendar" :size="18" :stroke="2" />
-                            Kalender
-                        </button>
-                    </div>
-                    <x-customer.date-strip :dates="$dates" label="Pilih tanggal" class="-mx-4 px-4" />
-                    <p class="mt-1.5 text-[13px] text-sf-muted" x-show="dates.some(day => day.filled_percent !== null)">Garis kecil menunjukkan seberapa penuh harinya.</p>
+            {{-- Dates in a quiet card, times in the raised one: times are the main thing. --}}
+            <div class="sf-card min-w-0 px-4 pb-2 pt-2 md:hidden">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="text-base font-bold first-letter:uppercase" x-text="stripMonthLabel">Pilih tanggal</h2>
+                    <button type="button" class="-mr-1.5 inline-flex min-h-11 items-center gap-2 px-1.5 text-sm font-bold text-sf-primary-text" x-on:click="$dispatch('open-dialog', { id: 'kalender-jadwal', trigger: $el })">
+                        <x-customer.icon name="calendar" :size="18" :stroke="2" />
+                        Kalender
+                    </button>
                 </div>
+                <x-customer.date-strip :dates="$dates" label="Pilih tanggal" class="-mx-4 px-4" />
             </div>
-
-            {{-- Tablet and desktop: month calendar panel. --}}
-            <x-customer.month-calendar class="relative -mt-[46px] hidden md:block lg:-mt-12" heading-id="kalender-panel">
+            <x-customer.month-calendar class="sf-card hidden p-4 md:block" heading-id="kalender-panel">
                 <p class="mt-3 text-[13px] text-sf-muted" x-show="dates.some(day => day.filled_percent !== null)">Garis kecil menunjukkan seberapa penuh harinya.</p>
             </x-customer.month-calendar>
 
-            <section aria-labelledby="judul-jam" class="sf-card relative min-w-0 p-[18px] md:-mt-[46px] lg:-mt-12" x-bind:aria-busy="loadingSlots.toString()">
-                <div class="flex flex-wrap items-baseline justify-between gap-1">
-                    <h2 id="judul-jam" class="text-lg font-bold" x-text="selectedDateFormatted">{{ $selectedDateLabel }}</h2>
-                    <span class="text-[13px] text-sf-muted">Pilih waktu (WIB)</span>
+            <section aria-labelledby="judul-jam" class="sf-card-raised min-w-0 p-[18px] md:p-6" x-bind:aria-busy="loadingSlots.toString()">
+                <p class="text-[13px] font-semibold text-sf-muted">Pilih waktu (WIB)</p>
+                <div class="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                    <h2 id="judul-jam" class="text-xl font-bold tracking-[-0.3px] md:text-2xl" x-text="selectedDateFormatted">{{ $selectedDateLabel }}</h2>
+                    <span class="sf-pill" data-tone="success" x-show="!loadingSlots && availableCount" x-cloak><span class="sf-num" x-text="availableCount + ' jam tersedia'"></span></span>
                 </div>
                 @if ($staffOptions)
                     {{-- Links, not buttons: the server reads the free times of the chosen person. --}}
@@ -105,9 +101,9 @@
                 </div>
 
                 <div x-show="loadingSlots" x-cloak class="mt-4">
-                    <div class="grid grid-cols-3 gap-2 xl:grid-cols-4" aria-hidden="true">
+                    <div class="grid grid-cols-3 gap-2" aria-hidden="true">
                         @foreach (range(1, 6) as $placeholder)
-                            <span class="sf-skeleton h-14"></span>
+                            <span class="sf-skeleton h-[68px]"></span>
                         @endforeach
                     </div>
                     <p class="mt-2.5 text-[13px] text-sf-muted">Memuat jam yang tersedia…</p>
@@ -115,19 +111,9 @@
 
                 <div x-show="!loadingSlots">
                     @foreach ($groups as $group)
-                        <div x-show="{{ $group['items'] }}.length" class="mt-4">
-                            <h3 class="mb-2 text-[15px] font-bold">{{ $group['label'] }}</h3>
-                            <div role="group" aria-label="Jam sesi {{ strtolower($group['label']) }}" class="grid grid-cols-3 gap-2 xl:grid-cols-4">
-                                <template x-for="slot in {{ $group['items'] }}" :key="slot.id">
-                                    <button type="button" class="sf-tile min-h-14 px-1"
-                                        :disabled="!slot.is_available" :aria-pressed="String(isSlotSelected(slot))"
-                                        :aria-label="slot.display_time + ' WIB' + (slot.detail ? ', ' + slot.detail : '')"
-                                        @click="selectSlot(slot)">
-                                        <span class="sf-num text-[15px]" x-text="startLabel(slot)"></span>
-                                        <span class="sf-tile-note whitespace-nowrap" x-show="slot.detail" x-text="slot.detail"></span>
-                                    </button>
-                                </template>
-                            </div>
+                        <div x-show="{{ $group['items'] }}.length" class="mt-5">
+                            <h3 class="mb-2 text-sm font-semibold text-sf-muted">{{ $group['label'] }}</h3>
+                            <x-customer.time-grid :items="$group['items']" :label="'Jam sesi '.strtolower($group['label'])" />
                         </div>
                     @endforeach
 
@@ -155,7 +141,7 @@
             </section>
 
             {{-- Desktop: sticky summary. --}}
-            <x-customer.summary-panel class="relative hidden lg:-mt-12 lg:block" :title="$service->namalayanan" :image="$servicePayload['image_url']">
+            <x-customer.summary-panel class="hidden lg:block" :title="$service->namalayanan" :image="$servicePayload['image_url']">
                 @if ($staffOptions)
                     <div class="flex justify-between gap-4">
                         <dt class="text-sf-muted">Staf</dt>
@@ -193,7 +179,7 @@
         </form>
 
         <x-customer.sheet id="kalender-jadwal" title="Pilih tanggal">
-            <x-customer.month-calendar :panel="false" heading-id="kalender-lembar" select="pickFromCalendar" />
+            <x-customer.month-calendar heading-id="kalender-lembar" select="pickFromCalendar" />
         </x-customer.sheet>
     </div>
 @endsection

@@ -9,45 +9,42 @@
 
 <section id="state-pending-card" class="{{ $currentState === 'pending' ? 'block' : 'hidden' }} relative space-y-4">
     <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
-        <div id="countdown-card" class="sf-card relative -mt-14 md:-mt-16 overflow-hidden p-[18px] md:p-7">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <span id="payment-status-pill" class="sf-pill" data-tone="warning" role="status"><span id="payment-status-text">Menunggu pembayaran</span></span>
-                <span class="sf-num text-[13px] text-sf-muted">No. {{ $payment->order_id }}</span>
-            </div>
+        <div id="countdown-card" class="sf-card-raised relative overflow-hidden">
+            <div class="p-[18px] md:p-8 md:pb-7">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="payment-status-pill" class="sf-pill" data-tone="warning" role="status"><span id="payment-status-text">Menunggu pembayaran</span></span>
+                    <span class="sf-num text-[13px] text-sf-muted">No. {{ $payment->order_id }}</span>
+                </div>
+                <p class="mt-5 text-sm font-semibold text-sf-muted md:mt-7">Total pembayaran</p>
+                <p class="sf-num text-[42px] font-bold leading-[1.15] tracking-[-1.2px] md:text-[60px] md:tracking-[-2px]">{{ $paymentTotal }}</p>
 
-            <div class="mt-4 flex items-center justify-between gap-4">
-                <div class="min-w-0">
-                    <p class="text-sm text-sf-muted">Total pembayaran</p>
-                    <p class="sf-num mt-0.5 text-[30px] font-bold leading-[1.15] tracking-[-0.6px] md:text-[42px]">{{ $paymentTotal }}</p>
+                {{-- Time left in one line, with a thin bar that runs down. --}}
+                <div class="mt-3.5 flex items-center gap-2 text-sm md:mt-4 md:text-[15px]">
+                    <x-customer.icon name="clock" :size="18" :stroke="2" class="text-sf-warning" />
+                    <strong class="sf-countdown-value sf-num" aria-hidden="true"><span id="countdown-min">00</span><span id="countdown-colon">.</span><span id="countdown-sec">00</span></strong>
+                    <span class="min-w-0 text-[13px] text-sf-muted md:text-[15px]">Jadwal Anda ditahan sampai <span class="sf-num whitespace-nowrap font-semibold text-sf-text">{{ $paymentDeadline }} WIB</span></span>
                 </div>
                 <div id="countdown-progress" role="progressbar" aria-label="Sisa waktu pembayaran" aria-valuemin="0"
-                    aria-valuemax="{{ $countdownTotal }}" aria-valuenow="{{ (int) $paymentSeconds }}" class="sf-ring size-24 shrink-0 md:size-28">
-                    <svg viewBox="0 0 92 92" fill="none" stroke-width="7" stroke-linecap="round" aria-hidden="true" class="absolute inset-0 size-full -rotate-90">
-                        <circle cx="46" cy="46" r="41" class="sf-ring-track" />
-                        <circle cx="46" cy="46" r="41" class="sf-ring-value" data-countdown-ring pathLength="100" stroke-dasharray="100"
-                            style="stroke-dashoffset: {{ 100 - round(min(100, max(0, $paymentSeconds / $countdownTotal * 100))) }}" />
-                    </svg>
-                    <span class="sf-countdown-value sf-num text-[21px] font-bold md:text-2xl" aria-hidden="true"><span id="countdown-min">00</span><span id="countdown-colon">.</span><span id="countdown-sec">00</span></span>
+                    aria-valuemax="{{ $countdownTotal }}" aria-valuenow="{{ (int) $paymentSeconds }}" class="sf-timebar mt-2.5">
+                    <span data-countdown-bar style="width: {{ round(min(100, max(0, $paymentSeconds / $countdownTotal * 100))) }}%"></span>
                 </div>
-            </div>
-            <p class="sf-countdown-urgent mt-2 text-right text-[13px] font-semibold text-sf-error" role="status">Waktu bayar segera berakhir</p>
-            <p id="countdown-title" class="sr-only"><span id="countdown-title-text">Sisa waktu</span></p>
-            <x-customer.status-note tone="warning" icon="clock" class="mt-4">Jadwal Anda ditahan sampai <strong class="sf-num">{{ $paymentDeadline }} WIB</strong>. Setelah itu jadwal dilepas.</x-customer.status-note>
+                <p class="sf-countdown-urgent mt-2 text-[13px] font-semibold text-sf-error" role="status">Waktu bayar segera berakhir</p>
+                <p id="countdown-title" class="sr-only"><span id="countdown-title-text">Sisa waktu</span></p>
 
-            <div class="mt-[22px] hidden flex-wrap gap-2.5 md:flex">
-                <button type="button" id="pay-button" data-pay-button class="sf-btn sf-btn-lg min-h-[54px] flex-[2_1_220px] text-base">Bayar sekarang</button>
-                <button type="button" id="check-status-btn" data-check-status aria-busy="false" class="sf-btn-secondary min-h-[54px] flex-[1_1_180px]">Periksa status</button>
+                <button type="button" id="pay-button" data-pay-button class="sf-btn sf-btn-lg mt-6 hidden min-h-[60px] w-full text-[17px] md:inline-flex">Bayar sekarang</button>
+                <button type="button" id="check-status-btn" data-check-status aria-busy="false" class="sf-btn-secondary mt-4 w-full md:mt-2.5">Sudah bayar? Periksa status</button>
             </div>
-            <button type="button" data-check-status aria-busy="false" class="sf-btn-secondary mt-4 w-full md:hidden">Periksa status</button>
 
-            <div class="mt-5 border-t border-sf-divider pt-4">
+            <div class="sf-ticket-tear" aria-hidden="true"></div>
+
+            <div class="p-[18px] md:px-8 md:py-6">
                 <h2 class="text-[15px] font-bold">Cara bayar</h2>
-                <ol class="mt-2.5 grid gap-2.5 text-sm leading-5">
+                <ol class="mt-3 grid gap-2.5 text-sm leading-5 md:grid-cols-3 md:gap-5">
                     @foreach (['Pilih Bayar sekarang, lalu pilih metodenya.', 'Ikuti petunjuk di halaman pembayaran.', 'Kembali ke sini. Status berubah sendiri saat pembayaran diterima.'] as $payStep)
-                        <li class="flex gap-3"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-sf-tint-strong text-[13px] font-bold text-sf-primary-text" aria-hidden="true">{{ $loop->iteration }}</span><span class="pt-0.5">{{ $payStep }}</span></li>
+                        <li class="flex gap-3 md:flex-col md:gap-2"><span class="grid size-6 shrink-0 place-items-center rounded-full bg-sf-tint-strong text-[13px] font-bold text-sf-primary-text" aria-hidden="true">{{ $loop->iteration }}</span><span class="pt-0.5 md:pt-0">{{ $payStep }}</span></li>
                     @endforeach
                 </ol>
-            </div>
+                <p class="mt-3.5 text-[13px] text-sf-muted">Bila waktunya lewat, jadwal dilepas dan Anda perlu memesan lagi.</p>
 
             <div id="inline-feedback-banner" class="hidden" role="alert">
                 <span id="inline-feedback-icon" aria-hidden="true"></span>
@@ -64,6 +61,7 @@
                 </span>
                 @include('customer.partials.payment.action-buttons')
             </div>
+            </div>
 
             <div id="loading-overlay" class="absolute inset-0 z-30 hidden items-center justify-center bg-sf-surface/95 p-4 text-center" aria-live="polite">
                 <div>
@@ -75,7 +73,7 @@
             </div>
         </div>
 
-        <aside aria-label="Rincian reservasi" class="sf-card mt-3 overflow-hidden md:mt-4 lg:-mt-16" x-data="{ detailsOpen: false }">
+        <aside aria-label="Rincian reservasi" class="sf-card mt-4 overflow-hidden lg:mt-0" x-data="{ detailsOpen: false }">
             @php
                 $firstService = $firstBooking?->layanan;
                 $serviceName = $firstService?->namalayanan ?? 'Reservasi';

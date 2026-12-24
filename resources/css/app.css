@@ -92,7 +92,7 @@
     --radius-bq-panel: 18px;
     --radius-bq-overlay: 22px;
     --breakpoint-owner-wide: 75rem;
-    --spacing-bq-rail: 76px;
+    --spacing-bq-rail: 88px;
     --spacing-bq-sidebar: 232px;
     --spacing-bq-edge: 32px;
     --spacing-bq-topbar: 68px;
@@ -359,9 +359,22 @@
         body[data-dock='open'] .bq-page-area {
             @apply pr-5;
         }
+        /* Every chosen column stays in view beside the dock: narrower columns, never a cut one. */
         body[data-dock='open'] .bq-day-grid {
-            grid-template-columns: 60px repeat(var(--bq-calendar-columns), minmax(112px, 1fr));
-            min-width: calc(60px + var(--bq-calendar-columns) * 112px);
+            grid-template-columns: 56px repeat(var(--bq-calendar-columns), minmax(0, 1fr));
+            min-width: 0;
+        }
+        body[data-dock='open'] .bq-day-grid-frame {
+            overflow: visible;
+        }
+        body[data-dock='open'] .bq-day-grid-head {
+            @apply top-bq-topbar px-1.5;
+        }
+        body[data-dock='open'] .bq-day-grid-slot {
+            padding-inline: 3px;
+        }
+        body[data-dock='open'] .bq-day-grid .bq-block:not(.bq-block-free) {
+            @apply pr-1 pl-2;
         }
     }
     @media (width < 75rem) {
@@ -1023,6 +1036,60 @@
 }
 
 /* ── Custom Slim Sidebar Scrollbar ── */
+/* The top bar starts and ends where the page does, also on a wide screen where the page is centred (.bq-page, 80rem). */
+@media (width >= 75rem) {
+    .bq-topbar {
+        --bq-topbar-free: 100%;
+        padding-inline: max(var(--spacing-bq-edge), calc((var(--bq-topbar-free) - 80rem) / 2));
+    }
+    /* Beside the dock the page is centred in what is left; the buttons keep to the edge of the dock. */
+    body[data-dock='open'] .bq-topbar {
+        --bq-topbar-free: calc(100% - var(--spacing) * 87);
+        padding-right: calc(var(--spacing) * 5);
+    }
+}
+@media (width >= 96rem) {
+    body[data-dock='open'] .bq-topbar {
+        --bq-topbar-free: calc(100% - var(--spacing) * 97);
+        padding-right: var(--spacing-bq-edge);
+    }
+}
+/* A menu of the sidebar: icon above its name on a tablet, beside it from 1200 px. */
+.bq-rail-item {
+    position: relative;
+    display: flex;
+    min-height: 48px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: var(--radius-bq-control);
+    padding: 6px 2px;
+    text-align: center;
+    font-size: var(--text-bq-phone-nav);
+    line-height: var(--text-bq-phone-nav--line-height);
+}
+@media (width >= 75rem) {
+    .bq-rail-item {
+        min-height: 40px;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 0 12px;
+        text-align: left;
+        font-size: var(--text-bq-body);
+        line-height: var(--text-bq-body--line-height);
+    }
+}
+.bq-rail-scroll[data-below='true'] {
+    mask-image: linear-gradient(to top, transparent, black 2.5rem);
+}
+.bq-rail-scroll[data-above='true'] {
+    mask-image: linear-gradient(to bottom, transparent, black 2.5rem);
+}
+.bq-rail-scroll[data-above='true'][data-below='true'] {
+    mask-image: linear-gradient(to bottom, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
+}
 .sidebar-scroll {
     scrollbar-width: thin;
     scrollbar-color: var(--color-bq-border-strong) transparent;
@@ -1423,10 +1490,40 @@
         background: var(--sf-surface);
     }
 
-    /* Calendar cells carry no box of their own, so the month reads as a page and the chosen day stands out. */
-    .sf-day:not([aria-pressed='true']) {
+    /* Dates carry no box of their own, so the times stay the main thing and only the chosen day stands out. */
+    .sf-tile.sf-day:not([aria-pressed='true']):not([data-today]),
+    .sf-tile.sf-date:not([aria-pressed='true']) {
         background: transparent;
         box-shadow: none;
+    }
+    .sf-date {
+        border-radius: var(--sf-radius-area);
+    }
+    .sf-tile.sf-date[aria-current='date']:not([aria-pressed='true']) {
+        box-shadow: inset 0 0 0 1px var(--sf-line);
+    }
+    /* Time buttons: the largest controls on the schedule pages, with a check mark when chosen. */
+    .sf-time {
+        position: relative;
+        min-height: 68px;
+        padding-inline: 4px;
+        border-radius: var(--sf-radius-area);
+    }
+    .sf-time-mark {
+        position: absolute;
+        top: -5px;
+        right: -3px;
+        display: none;
+        width: 20px;
+        height: 20px;
+        place-items: center;
+        border-radius: 9999px;
+        background: var(--sf-primary);
+        color: var(--sf-on-primary);
+        box-shadow: 0 0 0 2px var(--sf-surface);
+    }
+    .sf-time[aria-pressed='true'] .sf-time-mark {
+        display: grid;
     }
     .sf-day:disabled {
         color: var(--sf-disabled-text);
@@ -1558,7 +1655,36 @@
         pointer-events: none;
     }
 
-    /* Step header progress in three parts (§6). */
+    /* Header after the storefront (§6): a clear mid tint of the brand with a hard lower edge, so it reads as a header
+       without being a solid dark block. Rings and disc are deeper steps of the same colour; cards lie half on it. */
+    .sf-head {
+        --sf-head: color-mix(in oklab, var(--sf-primary) 17%, var(--sf-tint-strong));
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        background: var(--sf-head);
+        box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--sf-primary) 32%, var(--sf-tint-strong));
+    }
+    .sf-head-soft {
+        color: color-mix(in oklab, var(--sf-text) 93%, var(--sf-surface));
+    }
+    .sf-head-cover {
+        background: color-mix(in oklab, var(--sf-primary) 17%, var(--sf-tint-strong));
+    }
+    .sf-head .sf-hero-ornament {
+        color: color-mix(in oklab, var(--sf-primary) 42%, var(--sf-tint-strong));
+    }
+    .sf-head .sf-hero-disc {
+        fill: color-mix(in oklab, var(--sf-primary) 30%, var(--sf-tint-strong));
+        stroke: none;
+    }
+    /* The first cards under the header lie half on it. */
+    .sf-lift {
+        position: relative;
+        margin-top: -44px;
+    }
+
+    /* Step marker: a three-part line on phone, numbered steps from tablet up. */
     .sf-progress {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1567,14 +1693,91 @@
     .sf-progress > span {
         height: 4px;
         border-radius: 9999px;
-        background: var(--sf-hero-faint, var(--sf-on-primary-faint));
+        background: var(--sf-surface);
     }
     .sf-progress > span[data-done],
     .sf-progress > span[data-current] {
-        background: currentColor;
+        background: var(--sf-primary);
     }
-    .sf-progress > span[data-current] {
-        opacity: 0.6;
+    .sf-stepper {
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: color-mix(in oklab, var(--sf-text) 93%, var(--sf-surface));
+    }
+    .sf-stepper > li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+    .sf-stepper > li:not(:last-child)::after {
+        content: '';
+        width: 28px;
+        height: 2px;
+        margin-left: 2px;
+        border-radius: 9999px;
+        background: color-mix(in oklab, var(--sf-primary) 42%, var(--sf-tint-strong));
+    }
+    .sf-stepper > li > span:first-child {
+        display: grid;
+        width: 28px;
+        height: 28px;
+        place-items: center;
+        border-radius: 9999px;
+        background: var(--sf-surface);
+        box-shadow: inset 0 0 0 1px var(--sf-line);
+        font-size: 13px;
+        font-weight: 700;
+    }
+    .sf-stepper > li[data-done] > span:first-child {
+        background: var(--sf-surface);
+        color: var(--sf-primary-text);
+        box-shadow: none;
+    }
+    .sf-stepper > li[data-current] {
+        color: var(--sf-text);
+    }
+    .sf-stepper > li[data-current] > span:first-child {
+        background: var(--sf-primary);
+        color: var(--sf-on-primary);
+        box-shadow: none;
+    }
+
+    /* Old and new schedule side by side (§7.7): the new one is dashed until a time is chosen. */
+    .sf-swap {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .sf-swap-new {
+        border-radius: var(--sf-radius-card-small);
+        background: var(--sf-tint);
+        outline: 1.5px dashed var(--sf-primary-text);
+        outline-offset: -1.5px;
+    }
+    .sf-swap-new[data-filled] {
+        background: var(--sf-tint-strong);
+        color: var(--sf-primary-text);
+        outline-style: solid;
+        outline-width: 2px;
+        outline-offset: -2px;
+    }
+    .sf-swap-arrow {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        display: grid;
+        width: 32px;
+        height: 32px;
+        place-items: center;
+        translate: -50% -50%;
+        border-radius: 9999px;
+        background: var(--sf-primary);
+        color: var(--sf-on-primary);
+        box-shadow: 0 0 0 4px var(--sf-surface);
     }
 
     /* Bottom action bar on phone and tablet (§5); the page keeps room for it (§8). */
@@ -1707,21 +1910,22 @@
         color: var(--sf-disabled-text);
     }
 
-    /* Payment countdown: a ring around the time left; both turn red in the last three minutes. */
-    .sf-ring {
-        position: relative;
-        display: grid;
-        place-items: center;
+    /* Payment countdown: a thin bar that runs down; time and bar turn red in the last three minutes. */
+    .sf-timebar {
+        height: 6px;
+        overflow: hidden;
+        border-radius: 9999px;
+        background: var(--sf-tint-strong);
     }
-    .sf-ring-track {
-        stroke: var(--sf-tint-strong);
+    .sf-timebar > span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--sf-warning-dot);
+        transition: width 1s linear;
     }
-    .sf-ring-value {
-        stroke: var(--sf-primary);
-        transition: stroke-dashoffset 1s linear;
-    }
-    [data-urgent] .sf-ring-value {
-        stroke: var(--sf-error);
+    [data-urgent] .sf-timebar > span {
+        background: var(--sf-error);
     }
     [data-urgent] .sf-countdown-value {
         color: var(--sf-error);

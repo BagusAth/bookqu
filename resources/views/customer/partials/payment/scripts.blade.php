@@ -273,7 +273,7 @@
         const pillText = document.getElementById('payment-status-text');
         const monitor = document.getElementById('realtime-status-text');
         document.querySelectorAll('[data-check-status]').forEach(button => {
-            button.innerText = checking ? 'Memeriksa…' : 'Periksa status';
+            button.innerText = checking ? 'Memeriksa…' : 'Sudah bayar? Periksa status';
             button.disabled = checking;
             button.setAttribute('aria-busy', checking ? 'true' : 'false');
         });
@@ -351,8 +351,8 @@
             if (countdownProgress) {
                 countdownProgress.setAttribute('aria-valuenow', String(remainingSeconds));
                 countdownProgress.setAttribute('aria-valuetext', minutes + ' menit ' + seconds + ' detik');
-                const ring = countdownProgress.querySelector('[data-countdown-ring]');
-                if (ring) ring.style.strokeDashoffset = 100 - Math.max(0, Math.min(100, remainingSeconds / countdownTotal * 100));
+                const bar = countdownProgress.querySelector('[data-countdown-bar]');
+                if (bar) bar.style.width = Math.max(0, Math.min(100, remainingSeconds / countdownTotal * 100)) + '%';
             }
 
             // S5.1: Urgency state change when <= 3 minutes (180 seconds)

@@ -107,20 +107,22 @@ Setelah memilih template, owner tetap bebas mengubah tiap pengaturan. Bila kombi
 | Tablet | 768–1023 px | sampul dua kolom, dua panel berdampingan (kalender + jam), ringkasan di kepala halaman, bilah aksi bawah menempel |
 | Desktop | ≥ 1024 px | lebar konten maksimal 1240 px, navigasi kategori di samping, tiga kolom di jadwal (kalender, jam, ringkasan), ringkasan menempel di kanan |
 
-Sampul semua layar: warna merek dengan ornamen tiga cincin tipis (`--bq-on-primary-line`) dan satu bulatan (`--bq-on-primary-faint`) di kanan atas. Bila bisnis punya banner (`banner_path`), banner menjadi latar sampul dengan lapisan gelap 55–70% dan teks putih; ornamen disembunyikan.
+Sampul halaman bisnis (`/{slug}`): warna merek dengan ornamen tiga cincin tipis (`--bq-on-primary-line`) dan satu bulatan (`--bq-on-primary-faint`) di kanan atas. Bila bisnis punya banner (`banner_path`), banner menjadi latar sampul dengan lapisan gelap 55–70% dan teks putih; ornamen disembunyikan.
+
+Kepala halaman sesudahnya (jadwal, data, pembayaran, invoice, kelola, ubah jadwal) memakai `sf-head`: warna merek tingkat tengah (17% warna tombol di atas `--sf-tint-strong`) dengan garis bawah yang tegas, cincin dan bulatan satu tingkat lebih tua. Warna merek penuh hanya ada di logo, penanda langkah, dan tombol utama. Kartu pertama menumpuk setengah di atas kepala (`sf-lift`). Alasannya: blok warna penuh di setiap langkah menutupi isi, sedangkan warna yang terlalu pucat membuat kepala hilang.
 
 ## 6. Komponen
 
 | Komponen | Isi | Catatan |
 |---|---|---|
 | Sampul toko | logo, nama bisnis (`h1`), deskripsi 2 baris di ponsel, chip "Bayar online", lokasi | tablet/desktop: kartu lokasi dengan "Petunjuk arah" dan WhatsApp |
-| Kepala langkah | tombol kembali, "Langkah n dari 3", judul, bilah kemajuan 3 bagian | tablet/desktop menampilkan layanan terpilih dan "Ganti" |
+| Kepala halaman | tombol kembali, logo, "Langkah n dari 3" atau nama bisnis, judul | ponsel: garis kemajuan 3 bagian; tablet/desktop: langkah bernomor; ponsel dan tablet menampilkan layanan terpilih dan "Ganti" |
 | Kartu layanan favorit | foto atau ikon di atas warna merek tipis, label Favorit (`is_popular`), kategori · durasi, nama, harga, tombol | ponsel: carousel geser; tablet: 3 kolom; desktop: 3 kolom dengan deskripsi |
 | Baris layanan | foto/ikon, nama, durasi · kategori, harga | ponsel: daftar; tablet/desktop: grid 2 kolom dengan deskripsi 2 baris |
 | Chip kategori | nama pendek + jumlah | ponsel: baris geser dengan pudar di tepi; tablet: membungkus; desktop: navigasi samping |
 | Kartu tanggal | hari, tanggal; ada sesi terang, tanpa sesi redup (tanpa titik) | ponsel: pita geser dengan snap + tombol "Kalender" |
 | Kalender bulan | 7 kolom; ada sesi terang, tanpa sesi redup (tanpa titik dan legenda), hari ini bergaris | tablet/desktop: panel; ponsel: lembar bawah |
-| Tombol jam | jam mulai, keterangan (Penuh, Sisa n tempat) | 3 kolom ponsel/tablet, 4 kolom desktop; `aria-pressed` |
+| Tombol jam | jam mulai besar, lalu keterangan (Penuh, Sisa n tempat) atau jam selesai | 3 kolom; tinggi 68 px; tanda centang bila dipilih; `aria-pressed` |
 | Bilah aksi bawah | label ringkas, total, tombol utama | ponsel dan tablet |
 | Ringkasan samping | kepala `--bq-primary-tint`, baris rincian, total, tombol utama, aturan singkat | desktop |
 | Tiket reservasi | blok tanggal, layanan, jam, lokasi, sobekan, kode + Salin | halaman berhasil |
@@ -140,26 +142,28 @@ Teks yang ditulis di sini adalah teks final, kecuali data contoh.
 - **Keadaan:** biasa; pembayaran belum selesai (bilah menempel "Pembayaran belum selesai · {layanan} · bayar sebelum {jam}" + "Lanjutkan"); pencarian tanpa hasil ("Tidak ada layanan “{kata}”" + "Lihat semua layanan" + "Tanya via WhatsApp"); reservasi online ditutup; dengan banner; dengan foto layanan.
 
 ### 7.2 Pilih jadwal
-- **Ponsel:** kepala langkah → kartu layanan menumpuk di sampul → judul bulan + "Kalender" → pita tanggal geser → jam per Pagi/Siang/Sore (3 kolom) → bilah bawah.
-- **Tablet:** kalender bulan (330 px) | panel jam; bilah bawah dengan catatan ubah jadwal.
-- **Desktop:** kalender (320 px) | jam | ringkasan (340 px).
+- **Fokus:** jam yang tersedia. Kartu jam paling menonjol (`sf-card-raised`, jumlah jam tersedia di judulnya); tanggal di kartu yang lebih tenang.
+- **Ponsel:** kepala langkah dengan layanan → kartu bulan + "Kalender" + pita tanggal geser → jam per Pagi/Siang/Malam (3 kolom) → bilah bawah.
+- **Tablet:** kalender bulan (340 px) | panel jam; bilah bawah dengan catatan ubah jadwal.
+- **Desktop:** kalender (340 px) | jam | ringkasan (300 px).
 - **Info harga:** satu baris "Rp150.000 per sesi · akhir pekan +10%" dari aturan harga; harga tidak diulang di tiap jam.
 - **Keadaan:** biasa; beberapa sesi berurutan (petunjuk "Bisa pilih beberapa sesi berurutan", total dan label ikut berubah); memuat (skeleton); tanggal tanpa sesi ("Tidak ada sesi di tanggal ini" + tombol tanggal terdekat yang masih ada sesi); layanan berkapasitas ("Sisa n tempat" + jumlah peserta); lembar kalender (ponsel).
 
 ### 7.3 Data & pembayaran
-- **Ponsel:** ringkasan pesanan yang bisa dibuka-tutup di atas → Data pemesan (satu kolom) → Jumlah peserta (bila kapasitas > 1) → Tambahan (baris dengan −/+ 44 px) → Kode promo → catatan aturan → bilah bawah "Total · Bayar".
+- **Fokus:** data pemesan. Tambahan dan kode promo berbagi satu kartu ringkas di bawahnya.
+- **Ponsel:** layanan dan jadwal di kepala halaman → Data pemesan (satu kolom) → Jumlah peserta (bila kapasitas > 1) → Tambahan dan kode promo → Rincian harga → catatan aturan → bilah bawah "Total · Lanjut ke pembayaran".
 - **Tablet:** ringkasan di kepala halaman (layanan, jadwal, batas ubah jadwal) → form 2 kolom → tambahan 2 kolom → rincian harga → bilah bawah.
 - **Desktop:** form | ringkasan menempel dengan tombol "Bayar {total}" dan tiga aturan.
-- **Keadaan:** biasa; ringkasan terbuka (ponsel); error (kotak "Periksa n isian" di atas, kolom bergaris merah, pesan di bawah kolom, isian tetap); berkapasitas.
+- **Keadaan:** biasa; error (kotak "Periksa n isian" di atas, kolom bergaris merah, pesan di bawah kolom, isian tetap); berkapasitas.
 
 ### 7.4 Menunggu pembayaran
-- **Ponsel:** status, nomor pesanan, total, sisa waktu `mm:ss` + bilah "Sisa waktu" (progressbar), batas jam, "Periksa status", "Cara bayar" satu kotak, pemantauan otomatis, "Batalkan pesanan" (dengan dialog yang sudah ada), rincian reservasi bisa dibuka-tutup, bilah bawah "Bayar sekarang · {total}".
-- **Tablet:** satu kartu di tengah (maks 680 px) + rincian di bawahnya.
-- **Desktop:** kartu | rincian reservasi.
+- **Fokus:** jumlah yang dibayar dan tombol bayar. Sisa waktu hanya satu baris ("11.58 Jadwal Anda ditahan sampai 15.02 WIB") dengan bilah tipis (progressbar) yang memendek; tiga menit terakhir berwarna merah.
+- **Ponsel:** status dan nomor pesanan → total → sisa waktu → "Sudah bayar? Periksa status" → "Cara bayar" → "Batalkan pesanan" (dengan dialog yang sudah ada) → rincian reservasi yang bisa dibuka-tutup → bilah bawah "Bayar sekarang · {total}".
+- **Tablet:** kartu pembayaran, rincian di bawahnya. **Desktop:** kartu | rincian reservasi (360 px).
 - **Keadaan:** menunggu; memeriksa (status biru, tombol "Memeriksa…" dengan `aria-busy`); rincian terbuka.
 
 ### 7.5 Berhasil & invoice
-- **Mode berhasil:** sampul dengan lencana centang, "Pembayaran berhasil", email tujuan → tiket → 4 aksi (Google Calendar, WhatsApp, Petunjuk arah, Cetak/Unduh invoice) → "Kelola reservasi" → invoice (Lunas, pemesan, bisnis, rincian, total, metode).
+- **Mode berhasil:** kepala halaman dengan lencana centang hijau, "Pembayaran berhasil", email tujuan → tiket → 4 aksi (Google Calendar, WhatsApp, Petunjuk arah, Cetak/Unduh invoice) → "Kelola reservasi" → invoice (Lunas, pemesan, bisnis, rincian, total, metode).
 - **Mode invoice** (dibuka dari Kelola): tanpa lencana; judul "Invoice pembayaran", tombol kembali ke Kelola, tombol Cetak.
 - **Ponsel:** satu kolom; aksi 2×2. **Tablet:** tiket | aksi bertumpuk, invoice di bawah. **Desktop:** tiket + aksi (420 px) | invoice.
 - Versi cetak memakai gaya yang sama tanpa sampul dan tombol.
@@ -171,20 +175,20 @@ Teks yang ditulis di sini adalah teks final, kecuali data contoh.
   - menunggu pembayaran: "Lanjutkan pembayaran", pembayaran "Belum dibayar";
   - batas ubah jadwal lewat: "Hubungi bisnis" menggantikan Ubah jadwal, catatan kuning;
   - selesai: "Pesan lagi" + form ulasan (bintang 44 px, komentar, Kirim ulasan); form ulasan hanya muncul di keadaan ini;
-  - dibatalkan: jadwal dicoret, "Pesan lagi", catatan merah, bantuan pengembalian dana;
+  - dibatalkan: jadwal dicoret, "Pesan lagi", catatan merah, langkah berikutnya, bantuan pengembalian dana;
   - beberapa sesi / pembayaran grup: daftar sesi, catatan bahwa ubah jadwal per sesi tidak tersedia, "Hubungi bisnis".
 - Bantuan pembatalan mengikuti `refunds_enabled` dan formulir refund yang sudah ada.
 
 ### 7.7 Ubah jadwal
-- **Ponsel:** kepala → kartu Saat ini → Baru → aturan harga bisa dibuka-tutup → pita tanggal (Saat ini, Hubungi, Tutup) → baris kuning penjelasan tanggal Hubungi → jam → bilah bawah "Simpan".
-- **Tablet:** perbandingan Dari → Ke **di kepala halaman** → kalender | jam → bilah bawah "Batal" + "Simpan jadwal baru". Ringkasan tidak boleh turun ke bawah konten.
-- **Desktop:** kalender | jam | ringkasan Dari → Ke.
+- **Semua ukuran:** "Jadwal sekarang" → "Jadwal baru" berdampingan di atas pilihan; yang baru bergaris putus sampai jam dipilih.
+- Tanggal terdekat yang masih ada sesinya (mulai dari tanggal reservasi) langsung dibuka, jadi jam langsung terlihat.
+- **Ponsel:** kartu tanggal → jam → bilah bawah "Simpan". **Tablet:** kalender | jam → bilah bawah "Batal" + "Simpan jadwal baru". **Desktop:** kalender | jam | layanan, tombol simpan, aturan harga.
 - **Keadaan:** biasa; menyimpan (`aria-busy`); ditolak server (kotak merah "Jadwal belum berubah…", jam terisi ditandai Penuh, jadwal lama tetap).
 
 ### 7.8 Status pembayaran
-- Kedaluwarsa: "Waktu pembayaran habis", "Pilih jadwal lagi", catatan "Sudah terlanjur membayar? Simpan bukti pembayaran dan hubungi bisnis."
-- Gagal: "Pembayaran gagal", "Coba bayar lagi".
-- Ponsel: tombol di bilah bawah; tablet/desktop: kartu di tengah.
+- Kedaluwarsa: "Waktu pembayaran habis" / "Jadwal sudah dilepas". Gagal atau dibatalkan: "Pembayaran gagal" / "Pesanan ini sudah ditutup". Tombol utama "Pilih jadwal lagi".
+- Keduanya menampilkan ringkasan pesanan (layanan, jadwal dicoret, nomor pesanan, total) dan "Langkah berikutnya" (pilih jadwal lagi, isi data dan bayar, simpan bukti dan hubungi bisnis bila terlanjur membayar).
+- Ponsel: tombol di bilah bawah; desktop: kartu | ringkasan pesanan.
 - Jangan menulis janji yang tidak dijamin sistem, misalnya "tidak ada dana yang ditarik".
 
 ### 7.9 Tautan akses dan error

@@ -1,15 +1,36 @@
 {{-- Payment time ran out (design A §7.8). The id and the exact block/hidden class are read by partials/payment/scripts. --}}
 @php($restartUrl = $storefrontUrl ?? \App\Support\CustomerBookingRoutes::url('customer.booking.program', $tenant->slug))
 <section id="state-expired-card" class="{{ $currentState === 'expired' ? 'block' : 'hidden' }}">
-    <div class="sf-card relative mx-auto -mt-14 md:-mt-16 max-w-[560px] px-6 py-8 text-center">
-        <span class="mx-auto grid size-16 place-items-center rounded-full bg-sf-warning-bg text-sf-warning">
-            <x-customer.icon name="clock" :size="26" />
-        </span>
-        <h2 class="mt-3.5 text-xl font-bold">Jadwal sudah dilepas</h2>
-        <p class="mx-auto mt-1.5 max-w-[380px] text-sm leading-[21px] text-sf-muted">Waktu bayar sudah lewat. Pilih jadwal lagi untuk memesan kembali.</p>
-        <p class="sf-num mt-3 text-[13px] text-sf-muted">No. {{ $payment->order_id }}</p>
-        <a href="{{ $restartUrl }}" class="sf-btn sf-btn-lg mt-5 hidden md:inline-flex">Pilih jadwal lagi</a>
-        <x-customer.status-note tone="warning" class="mt-5 text-left">Sudah terlanjur membayar? Simpan bukti pembayaran dan hubungi bisnis.</x-customer.status-note>
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6">
+        <div class="sf-card-raised overflow-hidden">
+            <div class="flex items-start gap-4 p-[18px] md:p-8 md:pb-7">
+                <span class="grid size-14 shrink-0 place-items-center rounded-full bg-sf-warning-bg text-sf-warning md:size-16">
+                    <x-customer.icon name="clock" :size="26" />
+                </span>
+                <div class="min-w-0">
+                    <h2 class="text-xl font-bold leading-7 md:text-2xl">Jadwal sudah dilepas</h2>
+                    <p class="mt-1 text-[15px] leading-[23px] text-sf-muted">Waktu bayar sudah lewat. Anda bisa memesan lagi.</p>
+                    <div class="mt-5 hidden flex-wrap gap-2.5 md:flex">
+                        <a href="{{ $restartUrl }}" class="sf-btn sf-btn-lg">Pilih jadwal lagi</a>
+                        @if ($merchantWaUrl ?? null)
+                            <a href="{{ $merchantWaUrl }}" target="_blank" rel="noopener noreferrer" class="sf-btn-secondary sf-btn-lg">Hubungi bisnis</a>
+                        @endif
+                    </div>
+                </div>
+            </div>
+            <div class="sf-ticket-tear" aria-hidden="true"></div>
+            <div class="p-[18px] md:px-8 md:py-6">
+                @include('customer.partials.next-steps', ['steps' => [
+                    ['Pilih jadwal lagi', 'Jam yang sama bisa dipilih bila masih kosong.'],
+                    ['Isi data dan bayar', 'Bayar sebelum batas waktu yang tertulis di halaman pembayaran.'],
+                    ['Sudah terlanjur membayar?', 'Simpan bukti pembayaran dan hubungi bisnis dengan nomor pesanan ini.'],
+                ]])
+                @if ($merchantWaUrl ?? null)
+                    <a href="{{ $merchantWaUrl }}" target="_blank" rel="noopener noreferrer" class="sf-btn-secondary mt-4 w-full md:hidden"><x-customer.icon name="whatsapp" :size="18" />Hubungi bisnis</a>
+                @endif
+            </div>
+        </div>
+        @include('customer.partials.payment.order-recap')
     </div>
     {{-- The bar sits inside the section, so it shows only while this state is shown. --}}
     <x-customer.bottom-bar class="md:hidden" aria-label="Pesan lagi">
