@@ -163,14 +163,18 @@ class OwnerBookingController extends Controller
         $booking = $createWalkInBooking->execute($tenant, $validated);
 
         if (! $booking) {
+            $scheduleIds = $request->scheduleIds();
+            $message = count($scheduleIds) === 1
+                ? 'Slot waktu yang dipilih tidak tersedia atau sudah terisi.'
+                : 'Salah satu jam yang dipilih tidak tersedia atau sudah terisi. Tidak ada jam yang tersimpan.';
             if ($request->expectsJson()) {
                 return response()->json([
-                    'message' => 'Slot waktu yang dipilih tidak tersedia atau sudah terisi.',
-                    'alternatives' => $walkInSlots->alternatives($tenant, (int) $validated['idschedule'], (int) ($validated['peserta'] ?? 1)),
+                    'message' => $message,
+                    'alternatives' => $walkInSlots->alternatives($tenant, $scheduleIds, (int) ($validated['peserta'] ?? 1)),
                 ], 409);
             }
 
-            return back()->withInput()->withErrors(['idschedule' => 'Slot waktu yang dipilih tidak tersedia atau sudah terisi.']);
+            return back()->withInput()->withErrors(['idschedule' => $message]);
         }
 
         $notice = [
@@ -232,7 +236,7 @@ class OwnerBookingController extends Controller
         }
 
         $tglFormatted = Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('l, d F Y');
-        $jamFormatted = substr($booking->jam, 0, 5).' WIB';
+        $jamFormatted = ($booking->isMultiSlot() ? $result['range']->displayLabel() : substr($booking->jam, 0, 5)).' WIB';
         $successMsg = "Jadwal booking #{$booking->booking_code} ({$booking->namapelanggan}) berhasil diubah ke {$tglFormatted} pukul {$jamFormatted}!";
 
         if ($request->wantsJson() || $request->ajax()) {

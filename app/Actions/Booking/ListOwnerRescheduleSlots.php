@@ -3,16 +3,18 @@
 namespace App\Actions\Booking;
 
 use App\Actions\Schedule\GetAvailableSchedules;
-use App\Domain\Booking\BookingTimeRange;
+use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\SlotRun;
 use App\Domain\Booking\StaffRoster;
 use App\Models\Booking;
+use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\Rupiah;
 use Illuminate\Support\Collection;
 
 /**
- * The slots of one date the business may move a booking to, each with its price and the difference
+ * The slots of one date the business may move a booking to as a whole, each with its price and the difference
  * from what the booking cost.
  */
 final class ListOwnerRescheduleSlots
@@ -23,31 +25,37 @@ final class ListOwnerRescheduleSlots
     public function execute(Tenant $tenant, Booking $booking, string $date): array
     {
         $service = $booking->layanan;
-        $slots = $this->availability->getSlotsForReschedule($tenant, (int) $booking->idlayanan, $date, (int) $booking->id, (int) $booking->peserta,
-            StaffRoster::forBooking($booking, $date, $date));
+        $group = $booking->paymentGroup();
+        $groupIds = $group->map(fn (Booking $row): int => (int) $row->id)->values()->all();
+        $currentStart = (int) $group->firstOrFail()->idschedule;
+        $staff = StaffRoster::forBooking($booking, $date, $date, $groupIds);
+        $slots = $this->availability->getSlotsForReschedule($tenant, (int) $booking->idlayanan, $date, $groupIds, (int) $booking->peserta, $staff)->keyBy('id');
+        $runs = BookingRules::canMoveTogether($group)
+            ? SlotRun::all($slots->pluck('schedule'), $group->count(), SlotRun::minutes($group->map(fn (Booking $row) => $row->schedule))) : [];
         $prices = $service instanceof Service
-            ? $this->quote->execute($booking, $tenant, $service, $date, $slots->pluck('schedule')) : [];
+            ? $this->quote->execute($group, $tenant, $service, $date, $runs) : [];
 
         return [
             'tanggal' => $date,
             'service_name' => $service instanceof Service ? $service->namalayanan : 'Layanan',
-            'current_slot_id' => $booking->idschedule,
-            'slots' => $slots->map(function (array $item) use ($prices, $date): array {
-                $slot = $item['schedule'];
+            'current_slot_id' => $currentStart,
+            'slots' => collect($runs)->map(function (array $run) use ($prices, $slots, $staff, $currentStart): array {
+                $slot = $run[0];
                 $price = $prices[(int) $slot->id]['price'] ?? null;
 
                 return [
                     'id' => $slot->id,
-                    'jam_mulai' => $item['jam_mulai'],
-                    'jam_selesai' => $item['jam_selesai'],
-                    'formatted_time' => str_replace(':', '.', BookingTimeRange::forSlot($date, $item['jam_mulai'], $item['jam_selesai'])->label()),
+                    'jam_mulai' => substr((string) $slot->jam_mulai, 0, 5),
+                    'jam_selesai' => substr((string) $run[count($run) - 1]->jam_selesai, 0, 5),
+                    'formatted_time' => SlotRun::rangeOf($run)->displayLabel(),
                     'price' => $price,
                     'formatted_price' => $price === null ? '—' : Rupiah::format($price),
                     'price_difference' => $prices[(int) $slot->id]['price_difference'] ?? null,
-                    'is_available' => $item['is_available'],
-                    'is_current' => $item['is_current'],
+                    'is_available' => array_all($run, fn (Schedule $part): bool => $slots[$part->id]['is_available'])
+                        && (count($run) === 1 || ! $staff->required || $staff->pick($run) !== null),
+                    'is_current' => (int) $slot->id === $currentStart,
                 ];
-            }),
+            })->values(),
         ];
     }
 }

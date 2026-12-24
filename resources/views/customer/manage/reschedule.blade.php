@@ -5,7 +5,6 @@
 @section('bottom_bar', true)
 
 @php
-    $manageUrl = route('booking.manage', ['booking_code' => $booking->booking_code]);
     $currentDate = $timeRange->start->toDateString();
     $currentLabel = $timeRange->start->locale('id')->translatedFormat('D, d M Y');
     $config = [
@@ -75,6 +74,10 @@
 
                 @if ($errors->any())
                     <x-customer.status-note tone="danger" role="alert" title="Jadwal belum berubah" class="mt-4">{{ $errors->first() }} Reservasi Anda tetap di jadwal lama.</x-customer.status-note>
+                @endif
+
+                @if ($sessionCount > 1)
+                    <x-customer.status-note tone="info" class="mt-4">Semua {{ $sessionCount }} sesi pindah bersama. Pilih jam mulai yang baru.</x-customer.status-note>
                 @endif
 
                 <p class="mt-4 text-sm text-sf-muted" x-show="!selectedDate" x-cloak>Pilih tanggal untuk melihat jam yang tersedia.</p>

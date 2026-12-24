@@ -58,7 +58,8 @@ final class SaveStaff
                 'is_active' => $data['is_active'],
                 'working_hours' => $data['working_hours'],
             ])->save();
-            $staff->services()->sync($data['service_ids']);
+            $changes = $staff->services()->sync($data['service_ids']);
+            app(ResetUnstaffedCapacity::class)->execute($tenant, $changes['detached']);
 
             return $staff;
         });

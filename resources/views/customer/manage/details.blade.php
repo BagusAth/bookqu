@@ -109,12 +109,16 @@
 
                 {{-- Note by state --}}
                 <div class="mt-4">
-                    @if ($isMultiSlot)
+                    @if ($isMultiSlot && $rescheduleUrl)
+                        <x-customer.status-note tone="brand">Semua sesi pindah bersama saat Anda mengubah jadwal. Batasnya <span class="sf-num">{{ $rescheduleDeadline }} WIB</span>. Perubahan atau pembatalan per sesi tidak tersedia.</x-customer.status-note>
+                    @elseif ($isMultiSlot)
                         <x-customer.status-note tone="info">Reservasi ini terdiri dari beberapa sesi yang berurutan. Perubahan atau pembatalan per sesi tidak tersedia. Hubungi bisnis bila perlu bantuan.</x-customer.status-note>
                     @elseif ($state === 'pending')
                         <x-customer.status-note tone="warning" title="Pembayaran belum selesai">
                             @if ($continuePaymentUrl ?? null)
                                 Selesaikan pembayaran sebelum batas waktunya agar jadwal tidak dilepas.
+                            @elseif ($payAtBusiness ?? false)
+                                Bayar langsung ke bisnis. Hubungi bisnis bila ada pertanyaan.
                             @else
                                 Selesaikan pembayaran lewat halaman pembayaran sebelum batas waktunya, atau hubungi bisnis.
                             @endif

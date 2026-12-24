@@ -6,6 +6,7 @@ namespace App\Actions\Owner;
 
 use App\Actions\Booking\GetBookingAddOnOptions;
 use App\Actions\Schedule\GetAvailableSchedules;
+use App\Domain\Booking\BookingMode;
 use App\Domain\Booking\BookingTimeRange;
 use App\Domain\Booking\StaffRoster;
 use App\Models\Schedule;
@@ -34,10 +35,16 @@ final class ListWalkInSlots
             ->values()->all();
     }
 
-    /** @return list<array{id: int, start: string}> */
-    public function alternatives(Tenant $tenant, int $id, int $participants): array
+    /**
+     * The nearest free times for one refused slot; several slots have no single replacement.
+     *
+     * @param  non-empty-list<int>  $ids
+     * @return list<array{id: int, start: string}>
+     */
+    public function alternatives(Tenant $tenant, array $ids, int $participants): array
     {
-        $slot = Schedule::where('idtenant', $tenant->id)->find($id);
+        $id = $ids[0];
+        $slot = count($ids) === 1 ? Schedule::where('idtenant', $tenant->id)->find($id) : null;
         if (! $slot) {
             return [];
         }
@@ -56,14 +63,14 @@ final class ListWalkInSlots
     /**
      * @return array{
      *     services: list<array{id: int, name: string, capacity: int}>,
-     *     slots: list<array{id: int, service: int, label: string, start: string, available: bool, seats_left: int, add_ons: list<array{id: int, name: string}>, staff: list<array{id: int, name: string}>}>
+     *     slots: list<array{id: int, service: int, label: string, start: string, end: ?string, available: bool, seats_left: int, add_ons: list<array{id: int, name: string}>, staff: list<array{id: int, name: string}>}>
      * }
      */
     public function picker(Tenant $tenant, string $date, ?int $serviceId = null): array
     {
         $services = app(TenantContext::class)->run((int) $tenant->id, fn () => Service::query()->where('idtenant', $tenant->id)->where('is_active', true)
             ->when($serviceId !== null, fn ($query) => $query->whereKey($serviceId))
-            ->orderBy('namalayanan')->get(['id', 'namalayanan', 'kapasitas']));
+            ->orderBy('namalayanan')->get(['id', 'namalayanan', 'kapasitas', 'booking_mode']));
 
         $addOns = app(GetBookingAddOnOptions::class)->execute($tenant, $services->modelKeys());
         $names = [];
@@ -79,6 +86,7 @@ final class ListWalkInSlots
                     'service' => (int) $service->id,
                     'label' => $service->namalayanan.' · '.$range->label(),
                     'start' => $range->startTime(),
+                    'end' => $range->endTime(),
                     'available' => $slot['is_available'],
                     'seats_left' => $slot['seats_left'],
                     'add_ons' => $addOns[$service->id] ?? [],
@@ -90,7 +98,7 @@ final class ListWalkInSlots
         usort($slots, fn (array $a, array $b): int => [$a['start'], $a['label']] <=> [$b['start'], $b['label']]);
 
         return [
-            'services' => $services->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan, 'capacity' => max(1, (int) $service->kapasitas)])->values()->all(),
+            'services' => $services->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan, 'capacity' => BookingMode::participantLimit($service->booking_mode, $service->kapasitas)])->values()->all(),
             'slots' => $slots,
         ];
     }

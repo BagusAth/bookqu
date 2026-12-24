@@ -42,6 +42,7 @@ use App\Http\Controllers\Owner\OwnerPasswordSetupController;
 use App\Http\Controllers\Owner\OwnerPayoutAccountController;
 use App\Http\Controllers\Owner\OwnerPriceRuleController;
 use App\Http\Controllers\Owner\OwnerProgramController;
+use App\Http\Controllers\Owner\OwnerRecurringBookingController;
 use App\Http\Controllers\Owner\OwnerRefundController;
 use App\Http\Controllers\Owner\OwnerReviewController;
 use App\Http\Controllers\Owner\OwnerScheduleController;
@@ -207,6 +208,8 @@ Route::prefix('owner')
             Route::patch('/bookings/{booking}/status', [OwnerBookingController::class, 'updateStatus'])->name('owner.bookings.status');
             Route::post('/bookings/complete', [OwnerBookingController::class, 'completeMany'])->middleware('subscription:automation-basic')->name('owner.bookings.complete-many');
             Route::post('/bookings/walkin', [OwnerBookingController::class, 'walkinStore'])->name('owner.bookings.walkin');
+            Route::post('/bookings/recurring/preview', [OwnerRecurringBookingController::class, 'preview'])->name('owner.bookings.recurring.preview');
+            Route::post('/bookings/recurring', [OwnerRecurringBookingController::class, 'store'])->name('owner.bookings.recurring.store');
             Route::get('/bookings/walkin-slots', [OwnerShellController::class, 'walkInSlots'])->name('owner.bookings.walkin-slots');
             Route::get('/bookings/{booking}/available-slots', [OwnerBookingController::class, 'getAvailableSlots'])->name('owner.bookings.available-slots');
             Route::post('/bookings/{booking}/resend-link', [OwnerBookingController::class, 'resendLink'])->middleware('throttle:3,1,owner-resend-link:')->name('owner.bookings.resend-link');

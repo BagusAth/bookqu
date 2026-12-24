@@ -31,6 +31,8 @@ Automatic slots (FR-SCHEDULE-015, BQ-162): the nightly `slots:open-automatic` co
 
 `schedules`: `idtenant`, `idlayanan`, `tanggal`, `jam_mulai`, `jam_selesai`, `harga_override`, `status` (`tersedia` / `tidak_tersedia`). `owner_blocked_dates`: `idtenant`, `tanggal`, `alasan`. `opening_hours`: `idtenant`, `day_of_week` (ISO), `opens_at`, `closes_at` (several rows per day = breaks). `peak_hour_rules` (+ `peak_hour_rule_service`; no services = all), `special_date_prices` (unique per tenant, service and date). `tenants.slot_open_days_ahead` caps bulk creation; `tenants.weekend_price_*` holds the weekend rule. `harga_override` is only an explicit per-slot price: bulk creation no longer writes the weekend price into it. Times are `Asia/Jakarta` (also `config('app.timezone')`).
 
+BQ-194: a closing time may be 24.00 (stored as `24:00`) or earlier than the opening time, which means the next day; `App\Domain\Schedule\ShiftHours` is the one reading of these times, also for staff hours. A slot belongs to the date on which it starts. One checkout cannot cross midnight. Evidence: `Schedule/LateNightSlotsTest`.
+
 ## Cache
 
 None. Free slots depend on the clock and on holds that expire by themselves, so every read queries the database (ADR-0005 decision 8, BQ-075). A cached copy was no faster than the query.

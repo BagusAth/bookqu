@@ -6,6 +6,7 @@ namespace App\Actions\Service;
 
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Unit\AssignServiceUnits;
+use App\Domain\Booking\BookingMode;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\ServiceCache;
@@ -51,6 +52,11 @@ class UpdateService
         // Eligibility changes share the tenant-first protocol with slot claims (ADR-0005 decision 4)
         DB::transaction(function () use ($tenant, $layanan, $data, $imageUrl) {
             ClaimSlots::lockTenant((int) $tenant->id);
+            // A staff change may have reset the capacity while this edit waited for the lock.
+            $layanan->refresh();
+            $hasStaff = $layanan->staff()->exists();
+            $sentCapacity = isset($data['kapasitas']) ? (int) $data['kapasitas'] : null;
+            $mode = BookingMode::forUpdate($data['booking_mode'] ?? null, $layanan->booking_mode, $sentCapacity, $hasStaff);
             $layanan->update([
                 'namalayanan' => $data['namalayanan'],
                 'harga' => $data['harga'],
@@ -63,7 +69,9 @@ class UpdateService
                 'auto_open_slots' => array_key_exists('auto_open_slots', $data) ? (bool) $data['auto_open_slots'] : $layanan->auto_open_slots,
                 'is_active' => (bool) ($data['is_active'] ?? true),
                 'image_url' => $imageUrl,
-                'kapasitas' => array_key_exists('kapasitas', $data) && $data['kapasitas'] !== null ? (int) $data['kapasitas'] : $layanan->kapasitas,
+                'kapasitas' => BookingMode::capacityFor($mode, $sentCapacity ?? $layanan->kapasitas, $hasStaff),
+                'booking_mode' => $mode,
+                'max_people' => $mode === BookingMode::Private ? (array_key_exists('max_people', $data) ? $data['max_people'] : $layanan->max_people) : null,
             ]);
 
             if (array_key_exists('unit_ids', $data)) {

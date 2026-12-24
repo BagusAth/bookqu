@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Schedule;
 
 use App\Domain\Schedule\PriceRules;
+use App\Domain\Schedule\ShiftHours;
 use App\Domain\Schedule\SlotPricing;
 use App\Models\OpeningHour;
 use App\Models\Schedule;
@@ -31,18 +32,25 @@ class SimulateSlotPrices
         $day = Carbon::parse($date)->toDateString();
         $rules = PriceRules::forTenant($tenant, $day, $day);
 
+        $weekday = Carbon::parse($day)->dayOfWeekIso;
+        $previousWeekday = Carbon::parse($day)->subDay()->dayOfWeekIso;
         $intervals = OpeningHour::query()->where('idtenant', $tenant->id)
-            ->where('day_of_week', Carbon::parse($day)->dayOfWeekIso)->orderBy('opens_at')->get(['opens_at', 'closes_at']);
+            ->whereIn('day_of_week', [$weekday, $previousWeekday])->orderBy('opens_at')->get(['day_of_week', 'opens_at', 'closes_at'])
+            ->map(function (OpeningHour $interval) use ($weekday): array {
+                [$from, $to] = ShiftHours::minutes((string) $interval->opens_at, (string) $interval->closes_at) ?? [0, 0];
+
+                // Of yesterday's hours only the part after midnight falls on this date.
+                return $interval->day_of_week === $weekday
+                    ? [$from, min($to, ShiftHours::DAY_MINUTES)] : [0, $to - ShiftHours::DAY_MINUTES];
+            })->filter(fn (array $interval): bool => $interval[1] > $interval[0]);
 
         $hours = [];
         if ($intervals->isEmpty()) {
             $hours = range(0, 23);
         } else {
-            foreach ($intervals as $interval) {
-                $hour = (int) substr((string) $interval->opens_at, 0, 2);
-                $closes = PriceRules::time((string) $interval->closes_at);
-                while (sprintf('%02d:00:00', $hour) < $closes && $hour < 24) {
-                    $hours[] = $hour++;
+            foreach ($intervals as [$from, $to]) {
+                for ($hour = intdiv($from, 60); $hour * 60 < $to; $hour++) {
+                    $hours[] = $hour;
                 }
             }
         }

@@ -118,7 +118,7 @@ class OwnerScheduleController extends Controller
         $now = Carbon::now('Asia/Jakarta');
         $slotStates = $slots->mapWithKeys(function (Schedule $slot) use ($now): array {
             $date = Carbon::parse($slot->tanggal)->toDateString();
-            $ended = Carbon::parse($date.' '.$slot->jam_selesai, 'Asia/Jakarta')->lt($now);
+            $ended = BookingTimeRange::forSlot($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)->end?->lte($now) ?? false;
             $names = $slot->bookings->pluck('namapelanggan')->filter()->unique()->join(', ');
 
             return [$slot->id => match (true) {

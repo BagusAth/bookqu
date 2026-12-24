@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Schedule;
 
 use App\Actions\Schedule\BulkCreateSchedules;
+use App\Domain\Schedule\ShiftHours;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,6 +16,16 @@ class BulkCreateScheduleRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    /** Times may be typed as 18.00; midnight as an end is 24:00 (ShiftHours). */
+    protected function prepareForValidation(): void
+    {
+        $opens = $this->input('jammulai');
+        $closes = $this->input('jamselesai');
+        if (is_string($opens) && is_string($closes)) {
+            $this->merge(['jammulai' => ShiftHours::time($opens), 'jamselesai' => ShiftHours::closing($closes, $opens)]);
+        }
     }
 
     /**
@@ -39,7 +50,7 @@ class BulkCreateScheduleRequest extends FormRequest
             'tanggalmulai' => ['nullable', 'required_if:jenisslot,rentang', 'date', 'after_or_equal:today'],
             'tanggalselesai' => ['nullable', 'required_if:jenisslot,rentang', 'date', 'after_or_equal:tanggalmulai'],
             'jammulai' => ['required', 'date_format:H:i'],
-            'jamselesai' => ['required', 'date_format:H:i', 'after:jammulai'],
+            'jamselesai' => ['required', 'string', 'regex:'.ShiftHours::CLOSING_PATTERN, 'different:jammulai'],
             'intervalslot' => ['required', 'integer', 'min:5', 'max:480', 'multiple_of:5'],
         ];
     }
@@ -77,6 +88,9 @@ class BulkCreateScheduleRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'jammulai.date_format' => 'Isi jam mulai dengan benar, misalnya 08.00.',
+            'jamselesai.regex' => 'Isi jam selesai dengan benar, misalnya 22.00 atau 24.00.',
+            'jamselesai.different' => 'Jam selesai tidak boleh sama dengan jam mulai.',
             'tanggal.after_or_equal' => 'Tanggal slot tidak boleh di masa lalu.',
             'tanggalmulai.after_or_equal' => 'Tanggal mulai tidak boleh di masa lalu.',
         ];

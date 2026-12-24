@@ -6,6 +6,7 @@
     {
       code, source, service,
       status: { label, tone },                       // App\Support\StatusBadge
+      series: { position, total }|null,               // a weekly booking
       sessions: [{ date, time }],                     // every slot (BookingTimeRange labels)
       participants: int|null, unit: string|null, staff: string|null,
       customer: { name, phone, whatsapp_url, reminder_url, email, panel_url },
@@ -63,6 +64,7 @@
                     <div class="px-4 py-3">
                         <h3 id="booking-panel-session" class="sr-only">Sesi</h3>
                         <p class="text-base font-bold text-bq-ink" x-text="data.service"></p>
+                        <p x-show="data.series" class="text-bq-small text-bq-text-muted" x-text="data.series && `Booking rutin · pertemuan ${data.series.position} dari ${data.series.total}`"></p>
                         <ul class="mt-1 space-y-0.5">
                             <template x-for="(session, index) in data.sessions" x-bind:key="index">
                                 <li class="bq-num grid gap-0.5">

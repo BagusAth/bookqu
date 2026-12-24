@@ -408,8 +408,10 @@ class CustomerFrontendSpecificationTest extends TestCase
         $response = $this->grantCustomerAccess($payment)->get('/manage/payment/'.$orderId.'?token='.$manageToken);
 
         $response->assertStatus(200);
-        $response->assertSee('Reservasi ini terdiri dari beberapa sesi yang berurutan. Perubahan atau pembatalan per sesi tidak tersedia.');
-        $response->assertDontSee('Ubah jadwal');
+        // BQ-194: the whole reservation can move; one session on its own cannot.
+        $response->assertSee('Semua sesi pindah bersama saat Anda mengubah jadwal.');
+        $response->assertSee('Perubahan atau pembatalan per sesi tidak tersedia.');
+        $response->assertSee('Ubah jadwal');
         $response->assertDontSee('Batalkan reservasi');
     }
 

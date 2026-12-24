@@ -5,7 +5,7 @@
         'satuan_durasi' => $card['durationUnit'], 'deskripsi' => $card['description'],
         'is_popular' => $card['isPopular'], 'auto_open_slots' => $card['autoOpenSlots'], 'is_active' => $card['isActive'], 'imageUrl' => $card['imageUrl'],
         'image_asset_id' => $card['imageAssetId'] !== null ? (string) $card['imageAssetId'] : '',
-        'kapasitas' => $card['capacity'], 'unit_ids' => $card['unitIds'],
+        'kapasitas' => $card['capacity'], 'booking_mode' => $card['bookingMode'], 'max_people' => $card['maxPeople'] ?? '', 'hasStaff' => $card['hasStaff'], 'unit_ids' => $card['unitIds'],
         'additional_item_ids' => $card['addOnIds'],
     ]), $el)">Ubah</button>
 

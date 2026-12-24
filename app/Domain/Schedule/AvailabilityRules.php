@@ -30,7 +30,7 @@ class AvailabilityRules
     public static function isSlotAvailable(
         Schedule $schedule,
         ?DateTimeInterface $now = null,
-        ?int $excludeBookingId = null
+        int|array|null $excludeBookingId = null
     ): bool {
         return self::getSlotAvailabilityStatus($schedule, $now, $excludeBookingId) === self::STATUS_AVAILABLE;
     }
@@ -42,7 +42,7 @@ class AvailabilityRules
     public static function getSlotAvailabilityStatus(
         Schedule $schedule,
         ?DateTimeInterface $now = null,
-        ?int $excludeBookingId = null
+        int|array|null $excludeBookingId = null
     ): string {
         return self::refusal($schedule, $now, $excludeBookingId)?->availabilityStatus() ?? self::STATUS_AVAILABLE;
     }
@@ -59,7 +59,7 @@ class AvailabilityRules
     public static function refusal(
         Schedule $schedule,
         ?DateTimeInterface $now = null,
-        ?int $excludeBookingId = null,
+        int|array|null $excludeBookingId = null,
         ?int $tenantId = null,
         ?int $serviceId = null,
         ?string $date = null,

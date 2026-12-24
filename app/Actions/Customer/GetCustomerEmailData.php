@@ -67,14 +67,12 @@ final class GetCustomerEmailData
                 ];
             })->all();
         $previous = null;
-        if ($booking->rescheduled_from_date && $booking->rescheduled_from_time) {
-            $old = clone $booking;
-            $old->forceFill([
-                'tanggalbooking' => $booking->rescheduled_from_date,
-                'jam' => $booking->rescheduled_from_time,
-                'idschedule' => $booking->rescheduled_from_schedule,
-            ]);
-            $range = $this->ranges->execute([$old])['timeRange'];
+        if ($bookings->every(fn (Booking $row): bool => $row->rescheduled_from_date && $row->rescheduled_from_time)) {
+            $range = $this->ranges->execute($bookings->map(fn (Booking $row): Booking => (clone $row)->forceFill([
+                'tanggalbooking' => $row->rescheduled_from_date,
+                'jam' => $row->rescheduled_from_time,
+                'idschedule' => $row->rescheduled_from_schedule,
+            ])))['timeRange'];
             $previous = $range->start->locale('id')->translatedFormat('l, d M Y').' · '.$range->displayLabel().' WIB';
         }
         $refund = $booking->refund;

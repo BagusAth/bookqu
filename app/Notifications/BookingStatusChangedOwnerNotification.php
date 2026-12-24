@@ -70,9 +70,9 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
             $mail->line('Slot jadwal terkait kini telah otomatis tersedia kembali untuk pelanggan lain.');
         } elseif ($this->action === 'rescheduled') {
             $oldDate = isset($this->extra['old_date']) ? $this->formatDate($this->extra['old_date']) : '-';
-            $oldTime = $this->clock($this->extra['old_time'] ?? null);
+            $oldTime = $this->extra['old_range'] ?? $this->clock($this->extra['old_time'] ?? null);
             $newDate = isset($this->extra['new_date']) ? $this->formatDate($this->extra['new_date']) : $this->formatDate($booking->tanggalbooking);
-            $newTime = $this->clock($this->extra['new_time'] ?? $booking->jam);
+            $newTime = $this->extra['new_range'] ?? $this->clock($this->extra['new_time'] ?? $booking->jam);
 
             $mail->subject("🗓️ Jadwal Booking Diubah (Rescheduled) — {$bisnisName}")
                 ->line("Pelanggan **{$booking->namapelanggan}** telah mengubah jadwal booking:")
@@ -108,6 +108,7 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
         $layanan = $booking->layanan;
         $namaLayanan = $layanan?->namalayanan ?? 'Layanan';
         $tanggal = $this->formatDateShort($booking->tanggalbooking);
+        $jam = $this->extra['new_range'] ?? $this->clock($booking->jam);
 
         $title = match ($this->action) {
             'cancelled' => 'Booking Dibatalkan',
@@ -118,7 +119,7 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
 
         $message = match ($this->action) {
             'cancelled' => "{$booking->namapelanggan} membatalkan reservasi {$namaLayanan} ({$tanggal})",
-            'rescheduled' => "{$booking->namapelanggan} menjadwalkan ulang {$namaLayanan} untuk {$tanggal} pukul {$this->clock($booking->jam)}",
+            'rescheduled' => "{$booking->namapelanggan} menjadwalkan ulang {$namaLayanan} untuk {$tanggal} pukul {$jam}",
             'completed' => "Booking {$namaLayanan} atas nama {$booking->namapelanggan} telah selesai",
             default => "Status booking {$booking->namapelanggan} ({$namaLayanan}) diubah ke {$booking->status}",
         };

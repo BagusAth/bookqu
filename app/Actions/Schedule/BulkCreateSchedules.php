@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Schedule;
 
 use App\Domain\Schedule\ScheduleConflictRules;
+use App\Domain\Schedule\ShiftHours;
 use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -31,8 +32,10 @@ class BulkCreateSchedules
      *     tanggalselesai?: string|null,
      *     jammulai: string,
      *     jamselesai: string,
-     *     intervalslot: int
+     *     intervalslot: int,
+     *     slot_sejak?: string|null
      * } $data
+     *   `slot_sejak` skips slots that start before this date (OpenAutomaticSlots).
      * @return array{
      *     success: bool,
      *     created_count: int,
@@ -53,20 +56,21 @@ class BulkCreateSchedules
 
             $count = 0;
             $timestamp = now();
+            // Read inside the lock, so a concurrent writer cannot cause a duplicate (AC-JBH-01).
+            $existingSlots = $this->existingSlots($tenant, $plan);
             foreach ($plan['dates'] as $dateStr) {
-                // Read inside the lock, so a concurrent writer cannot cause a duplicate (AC-JBH-01).
                 // Prices are not stored: SlotPricing applies the tenant's rules when read (FR-SCHEDULE-012).
                 $rows = array_map(
                     fn (array $slot): array => (new Schedule([
                         'idtenant' => $tenant->id,
                         'idlayanan' => $plan['service']->id,
-                        'tanggal' => $dateStr,
+                        'tanggal' => $slot['tanggal'],
                         'jam_mulai' => $slot['jam_mulai'],
                         'jam_selesai' => $slot['jam_selesai'],
                         'harga_override' => null,
                         'status' => 'tersedia',
                     ]))->getAttributes() + ['created_at' => $timestamp, 'updated_at' => $timestamp],
-                    $this->slotsOn($tenant, $plan, $dateStr)['new'],
+                    $this->slotsOn($plan, $dateStr, $existingSlots)['new'],
                 );
 
                 if ($rows !== []) {
@@ -101,8 +105,9 @@ class BulkCreateSchedules
 
         $toCreate = 0;
         $existing = 0;
+        $existingSlots = $this->existingSlots($tenant, $plan);
         foreach ($plan['dates'] as $dateStr) {
-            $day = $this->slotsOn($tenant, $plan, $dateStr);
+            $day = $this->slotsOn($plan, $dateStr, $existingSlots);
             $toCreate += count($day['new']);
             $existing += $day['existing'];
         }
@@ -112,7 +117,7 @@ class BulkCreateSchedules
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{service: Service, dates: list<string>, interval: int, start: string, end: string}|array{error: string, error_field: string}
+     * @return array{service: Service, dates: list<string>, interval: int, start: string, end: string, closed: list<string>, from: ?string, until: ?string}|array{error: string, error_field: string}
      */
     private function plan(Tenant $tenant, array $data): array
     {
@@ -136,6 +141,7 @@ class BulkCreateSchedules
         }
 
         // How far ahead slots may be opened (FR-SCHEDULE-011)
+        $limit = null;
         if ($tenant->slot_open_days_ahead !== null && $dates !== []) {
             $limit = Carbon::today('Asia/Jakarta')->addDays((int) $tenant->slot_open_days_ahead)->toDateString();
             if (max($dates) > $limit) {
@@ -146,10 +152,11 @@ class BulkCreateSchedules
             }
         }
 
+        // The day after the last date too: a shift past midnight ends there.
         // Compared by day: some drivers store the date with a time part.
         $blocked = $dates === [] ? [] : app(TenantContext::class)->run((int) $tenant->id, fn (): array => OwnerBlockedDate::query()
             ->where('idtenant', $tenant->id)
-            ->whereBetween('tanggal', [min($dates), max($dates).' 23:59:59'])
+            ->whereBetween('tanggal', [min($dates), Carbon::parse(max($dates))->addDay()->toDateString().' 23:59:59'])
             ->pluck('tanggal')
             ->map(fn ($t) => Carbon::parse($t)->format('Y-m-d'))
             ->toArray());
@@ -160,38 +167,56 @@ class BulkCreateSchedules
             'interval' => (int) $data['intervalslot'],
             'start' => (string) $data['jammulai'],
             'end' => (string) $data['jamselesai'],
+            'closed' => array_values($blocked),
+            'from' => $data['slot_sejak'] ?? null,
+            'until' => $limit,
         ];
     }
 
     /**
-     * Candidate slots of one day, split into new ones and ones that overlap an existing slot.
+     * Candidate slots of the shift that opens on a date, split into new ones and ones that overlap an existing
+     * slot. A slot belongs to the date on which it starts, so a shift past midnight also fills the next date.
      *
-     * @param  array{service: Service, dates: list<string>, interval: int, start: string, end: string}  $plan
-     * @return array{new: list<array{jam_mulai: string, jam_selesai: string}>, existing: int}
+     * @param  array{service: Service, dates: list<string>, interval: int, start: string, end: string, closed: list<string>, from: ?string, until: ?string}  $plan
+     * @param  array<string, list<array{0: int, 1: int}>>  $existingSlots
+     * @return array{new: list<array{tanggal: string, jam_mulai: string, jam_selesai: string}>, existing: int}
      */
-    private function slotsOn(Tenant $tenant, array $plan, string $dateStr): array
+    private function slotsOn(array $plan, string $dateStr, array $existingSlots): array
     {
-        // One read of the day's existing slots instead of one conflict query per slot (BQ-107).
-        $existingSlots = ScheduleConflictRules::slotTimesOnDate((int) $tenant->id, (int) $plan['service']->id, $dateStr);
-        $cursor = Carbon::parse($dateStr.' '.$plan['start']);
-        $end = Carbon::parse($dateStr.' '.$plan['end']);
         $new = [];
         $existing = 0;
+        [$cursor, $closes] = ShiftHours::on($dateStr, $plan['start'], $plan['end']) ?? [null, null];
 
-        while ($cursor->copy()->addMinutes($plan['interval'])->lte($end)) {
-            $jamMulai = $cursor->format('H:i:s');
-            // Inclusive end: one minute before the next slot starts (e.g. 11:00:00 - 11:59:00)
-            $jamSelesai = $cursor->copy()->addMinutes($plan['interval'])->subMinute()->format('H:i:s');
-
-            if (ScheduleConflictRules::overlapsAny($existingSlots, $jamMulai, $jamSelesai)) {
-                $existing++;
-            } else {
-                $new[] = ['jam_mulai' => $jamMulai, 'jam_selesai' => $jamSelesai];
+        while ($cursor !== null && ($end = $cursor->addMinutes($plan['interval']))->lte($closes)) {
+            $start = $cursor;
+            $cursor = $end;
+            $date = $start->toDateString();
+            if (in_array($date, $plan['closed'], true)
+                || ($plan['from'] !== null && $date < $plan['from']) || ($plan['until'] !== null && $date > $plan['until'])) {
+                continue;
             }
 
-            $cursor->addMinutes($plan['interval']);
+            if (ScheduleConflictRules::overlapsAny($existingSlots, $start, $end)) {
+                $existing++;
+            } else {
+                // Inclusive end: one minute before the next slot starts (e.g. 11:00:00 - 11:59:00)
+                $new[] = ['tanggal' => $date, 'jam_mulai' => $start->format('H:i:s'), 'jam_selesai' => $end->subMinute()->format('H:i:s')];
+            }
         }
 
         return ['new' => $new, 'existing' => $existing];
+    }
+
+    /**
+     * One read of the existing slots around the planned dates (BQ-107).
+     *
+     * @param  array{service: Service, dates: list<string>}  $plan
+     * @return array<string, list<array{0: int, 1: int}>>
+     */
+    private function existingSlots(Tenant $tenant, array $plan): array
+    {
+        return $plan['dates'] === [] ? [] : ScheduleConflictRules::slotRanges(
+            (int) $tenant->id, (int) $plan['service']->id, min($plan['dates']), max($plan['dates']),
+        );
     }
 }

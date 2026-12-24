@@ -33,6 +33,7 @@ class UpdateServiceRequest extends StoreServiceRequest
             'remove_image' => ['nullable', 'in:0,1'],
             // FR-BOOKING-021: capacity per slot; FR-UNIT-002: units this service uses
             'kapasitas' => ['nullable', 'integer', 'min:1', 'max:9999'],
+            ...$this->bookingModeRules(),
             'unit_ids' => ['nullable', 'array'],
             'unit_ids.*' => ['integer', Rule::exists('units', 'id')->where('idtenant', $tenantId)],
             'additional_item_ids' => ['nullable', 'array'],

@@ -15,7 +15,7 @@
             'count' => $services->where('idcategory', $category->id)->count(),
         ]))->all();
     $favorites = $services->filter(fn ($service) => (bool) $service->is_popular)->take(3);
-    $durationLabel = fn ($service) => ($service->durasi ?? 60).' '.($service->satuan_durasi ?: 'menit');
+    $durationLabel = fn ($service) => ($service->durasi ?? 60).' '.($service->satuan_durasi ?: 'menit').($service->max_people ? ' · Maksimal '.$service->max_people.' orang' : '');
 @endphp
 
 @section('content')

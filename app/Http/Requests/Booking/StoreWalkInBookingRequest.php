@@ -29,11 +29,24 @@ class StoreWalkInBookingRequest extends FormRequest
         return $data;
     }
 
+    /** @return non-empty-list<int> the chosen slots, whichever field carried them */
+    public function scheduleIds(): array
+    {
+        $validated = $this->validated();
+
+        return array_map('intval', ($validated['schedule_ids'] ?? null) ?: [$validated['idschedule']]);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
+        $ownSlot = Rule::exists('schedules', 'id')->where('idtenant', app(TenantContext::class)->getTenantId());
+
         return [
-            'idschedule' => ['required', 'integer', Rule::exists('schedules', 'id')->where('idtenant', app(TenantContext::class)->getTenantId())],
+            'idschedule' => ['nullable', 'required_without:schedule_ids', 'integer', $ownSlot],
+            // Several contiguous slots in one booking; the claim decides whether they are free and connected
+            'schedule_ids' => ['nullable', 'array', 'list', 'max:24'],
+            'schedule_ids.*' => ['required', 'integer', 'distinct', $ownSlot],
             // Whether this person does the service and is free is decided by the claim (D-032 point 9)
             'idstaff' => ['nullable', 'integer', Rule::exists('staff', 'id')->where('idtenant', app(TenantContext::class)->getTenantId())],
             'namapelanggan' => ['required', 'string', 'max:150'],

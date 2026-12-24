@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class Booking extends Model
@@ -34,6 +35,7 @@ class Booking extends Model
         'peserta',
         'status',
         'idpayment',
+        'series_id',
         'catatan',
         // Management tokens
         'booking_code',
@@ -159,6 +161,23 @@ class Booking extends Model
     {
         return ! empty($this->idpayment) && app(TenantContext::class)->run((int) $this->idtenant,
             fn (): bool => static::where('idpayment', $this->idpayment)->count() > 1);
+    }
+
+    /**
+     * Every booking of the same payment with its slot, earliest first; a booking without a payment stands alone.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function paymentGroup(): Collection
+    {
+        return app(TenantContext::class)->run((int) $this->idtenant, fn (): Collection => self::query()
+            ->where('idtenant', $this->idtenant)
+            ->when(
+                empty($this->idpayment),
+                fn ($query) => $query->whereKey($this->id),
+                fn ($query) => $query->where('idpayment', $this->idpayment),
+            )
+            ->with('schedule')->orderBy('tanggalbooking')->orderBy('jam')->orderBy('id')->get()->toBase());
     }
 
     /**

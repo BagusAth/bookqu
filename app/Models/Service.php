@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Booking\BookingMode;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @property BookingMode|null $booking_mode null: older than the choice, sold as shared until the owner chooses (BQ-194)
+ * @property int|null $max_people information for customers; never affects price or availability
+ */
 class Service extends Model
 {
     use BelongsToTenant, HasFactory;
@@ -24,6 +29,8 @@ class Service extends Model
         'is_popular',
         'image_url',
         'kapasitas',
+        'booking_mode',
+        'max_people',
         'satuan_harga',
         'satuan_durasi',
         'idcategory',
@@ -38,6 +45,8 @@ class Service extends Model
             'is_popular' => 'boolean',
             'auto_open_slots' => 'boolean',
             'kapasitas' => 'integer',
+            'booking_mode' => BookingMode::class,
+            'max_people' => 'integer',
         ];
     }
 

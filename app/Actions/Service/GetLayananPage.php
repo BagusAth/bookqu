@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Service;
 
 use App\Actions\Schedule\GetSlotRunway;
+use App\Domain\Booking\BookingMode;
 use App\Domain\Booking\BookingState;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Subscription\EntitlementRules;
@@ -38,6 +39,7 @@ class GetLayananPage
      * @return array{
      *     services: LengthAwarePaginator<int, Service>,
      *     serviceCards: list<array<string, mixed>>,
+     *     modeChoiceNames: list<string>,
      *     slotRunway: array<int, string|null>,
      *     commonSlotDate: string|null,
      *     unitOptions: list<array{id: string, name: string}>|null,
@@ -67,7 +69,7 @@ class GetLayananPage
         $services = Service::where('idtenant', $tenant->id)
             ->with(['category', 'units:units.id,units.name'])
             ->when($showAddOns, fn ($query) => $query->with('additionalItems:additional_items.id'))
-            ->withCount(['bookings', 'bookings as future_booking_count' => fn ($query) => $query
+            ->withCount(['staff', 'bookings', 'bookings as future_booking_count' => fn ($query) => $query
                 ->whereIn('status', [BookingState::STATUS_PAID, BookingState::STATUS_PENDING])
                 ->where(fn ($dates) => $dates->whereDate('tanggalbooking', '>', $now->toDateString())
                     ->orWhere(fn ($today) => $today->whereDate('tanggalbooking', $now->toDateString())->where('jam', '>=', $now->format('H:i:s'))))])
@@ -110,6 +112,11 @@ class GetLayananPage
         $commonSlotDate = $slotRunway->filter()->countBy()->sortKeysDesc()->sortDesc()->keys()->first();
 
         return [
+            // BQ-194: older services with more than one participant wait for the owner's choice, on any page of the list.
+            'modeChoiceNames' => Service::where('idtenant', $tenant->id)->whereNull('booking_mode')->orderBy('namalayanan')
+                ->get(['id', 'namalayanan', 'kapasitas', 'booking_mode'])
+                ->filter(fn (Service $service): bool => BookingMode::needsChoice($service->booking_mode, $service->kapasitas))
+                ->map(fn (Service $service): string => (string) $service->namalayanan)->values()->all(),
             'slotRunway' => $slotRunway->all(),
             'commonSlotDate' => $commonSlotDate,
             'unitOptions' => $unitOptions,
@@ -153,11 +160,29 @@ class GetLayananPage
             'futureBookingCount' => (int) $service->getAttribute('future_booking_count'),
             'addOnIds' => $service->relationLoaded('additionalItems') ? $service->additionalItems->pluck('id')->map(fn ($id): string => (string) $id)->all() : [],
             'capacity' => (int) $service->kapasitas,
+            'bookingMode' => BookingMode::needsChoice($service->booking_mode, $service->kapasitas) ? '' : ($service->booking_mode ?? BookingMode::Private)->value,
+            'maxPeople' => $service->max_people,
+            'hasStaff' => (int) $service->getAttribute('staff_count') > 0,
+            'saleLabel' => $this->saleLabel($service),
             'unitIds' => $service->units->pluck('id')->map(fn ($id): string => (string) $id)->all(),
             'unitNames' => $service->units->pluck('name')->all(),
             // AC-LYN-02: a service with any booking can only be deactivated.
             'canDelete' => ! $hasHistory,
         ];
+    }
+
+    private function saleLabel(Service $service): string
+    {
+        $capacity = (int) $service->kapasitas;
+
+        return match (true) {
+            BookingMode::needsChoice($service->booking_mode, $capacity) => 'Pilih cara dijual',
+            $service->booking_mode === BookingMode::Shared => 'Kuota '.$capacity.' peserta',
+            default => implode(' · ', array_filter([
+                $service->max_people ? 'Maksimal '.$service->max_people.' orang' : '',
+                $capacity > 1 ? $capacity.' booking bersamaan' : '',
+            ])),
+        };
     }
 
     /**

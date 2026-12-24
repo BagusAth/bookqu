@@ -9,6 +9,7 @@ use App\Actions\Booking\ResumeCheckout;
 use App\Actions\Booking\StorefrontCheckoutState;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Staff\GetStaffChoices;
+use App\Domain\Booking\BookingMode;
 use App\Domain\Booking\BookingPricing;
 use App\Domain\Booking\BookingTimeRange;
 use App\Domain\Modules\ModuleRelease;
@@ -99,6 +100,7 @@ final class BookingCheckoutController extends StorefrontBookingController
         $subscription = $tenant->subscription()->with('plan')->first();
         $showPromo = ModuleRelease::state('promos') === 'released'
             && EntitlementRules::canAccessFeature($subscription, 'promos')['allowed'];
+        $participantLimit = BookingMode::participantLimit($service->booking_mode, $service->kapasitas);
         $addOnOptions = app(GetBookingAddOnOptions::class)->execute($tenant, [$service->id])[$service->id] ?? [];
 
         $staffName = $booking->staffId === null ? null
@@ -121,6 +123,7 @@ final class BookingCheckoutController extends StorefrontBookingController
             'pendingCheckout',
             'showPromo',
             'addOnOptions',
+            'participantLimit',
             'checkoutSummary',
         ) + ['bookingPolicy' => $tenant->only([
             'refunds_enabled', 'cancel_before_hours', 'reschedule_before_hours',

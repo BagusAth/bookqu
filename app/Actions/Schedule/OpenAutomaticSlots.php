@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Schedule;
 
 use App\Domain\Booking\BookingRules;
+use App\Domain\Schedule\ShiftHours;
 use App\Models\OpeningHour;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -52,9 +53,14 @@ final class OpenAutomaticSlots
         $horizon = min(self::HORIZON_DAYS, $tenant->slot_open_days_ahead ?? self::HORIZON_DAYS, BookingRules::maximumAdvanceDays($tenant));
 
         $created = 0;
-        for ($offset = 1; $offset <= $horizon; $offset++) {
+        // Offset 0: of today's shift only the part after midnight, which belongs to tomorrow.
+        $tomorrow = $today->copy()->addDay()->toDateString();
+        for ($offset = 0; $offset <= $horizon; $offset++) {
             $date = $today->copy()->addDays($offset);
             foreach ($hours->get($date->dayOfWeekIso, collect()) as $interval) {
+                if ($offset === 0 && (ShiftHours::minutes((string) $interval->opens_at, (string) $interval->closes_at)[1] ?? 0) <= ShiftHours::DAY_MINUTES) {
+                    continue;
+                }
                 foreach ($services as $service) {
                     $result = $this->bulkCreateSchedules->execute($tenant, [
                         'jenisslot' => 'harian',
@@ -63,6 +69,7 @@ final class OpenAutomaticSlots
                         'jammulai' => substr((string) $interval->opens_at, 0, 5),
                         'jamselesai' => substr((string) $interval->closes_at, 0, 5),
                         'intervalslot' => max(5, (int) $service->durasi),
+                        'slot_sejak' => $tomorrow,
                     ]);
                     $created += $result['created_count'];
                 }

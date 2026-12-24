@@ -28,6 +28,12 @@
             </span>
         </div>
 
+        @if ($modeChoiceNames)
+            {{-- BQ-194: older services keep working as shared until the owner chooses. --}}
+            <x-ui.banner tone="warning" title="Pilih cara dijual: {{ implode(', ', $modeChoiceNames) }}"
+                description="Saat ini orang lain masih bisa memesan jam yang sama dan harga dikalikan jumlah peserta. Buka Ubah pada layanan itu, lalu pilih “Disewa satu pihak” atau “Dipakai bersama per orang”." />
+        @endif
+
         @unless ($usage['canCreate'])
             {{-- AC-LYN-01: the server refuses a service above the limit; this explains why and where to go. --}}
             <x-owner.upgrade-prompt feature="Layanan tambahan" plan="Basic+" :description="$usage['message']" />
@@ -77,6 +83,7 @@
                                 <span class="font-semibold">{{ $card['priceLabel'] }}</span>
                                 <span class="text-bq-text-muted">/ {{ $card['priceUnit'] }} · {{ $card['duration'] }} menit</span>
                             </p>
+                            @if ($card['saleLabel'])<p class="text-xs text-bq-text-muted">{{ $card['saleLabel'] }}</p>@endif
                             <p class="text-xs text-bq-text-muted">{{ $card['bookingCount'] > 0 ? $card['bookingCount'].' booking tercatat' : 'Belum pernah dibooking' }}</p>
 
                             @include('owner.services.service-actions')
@@ -106,7 +113,7 @@
                                 $until !== $commonSlotDate => 'Slot sampai '.\Carbon\Carbon::parse($until)->locale('id')->translatedFormat('j M'),
                                 default => '',
                             };
-                            $caption = implode(' · ', array_filter([$card['categoryName'], $card['capacity'] > 1 ? 'maks. '.$card['capacity'].' orang' : '', $slotNote]));
+                            $caption = implode(' · ', array_filter([$card['categoryName'], $card['saleLabel'], $slotNote]));
                             $unitNames = implode(', ', $card['unitNames']);
                         @endphp
                         <div role="row" class="bq-table-row bq-table-double">
@@ -200,9 +207,27 @@
                 </div>
 
                 {{-- AC-LYN-03 --}}
-                <div>
-                    <label for="service-capacity" class="{{ $labelClass }}">Kapasitas per slot</label>
-                    <input id="service-capacity" name="kapasitas" type="number" min="1" max="9999" required x-model="service.kapasitas" class="{{ $inputClass }}">
+                <fieldset>
+                    <legend class="{{ $labelClass }}">Cara dijual</legend>
+                    <input type="hidden" name="booking_mode" value="">
+                    <div class="mt-1 grid gap-2 sm:grid-cols-2">
+                        <x-ui.radio-card name="booking_mode" value="private" x-model="service.booking_mode" required label="Disewa satu pihak"
+                            description="Satu booking menutup slot. Harga dihitung per slot, berapa pun orangnya." />
+                        <x-ui.radio-card name="booking_mode" value="shared" x-model="service.booking_mode" required label="Dipakai bersama per orang"
+                            description="Beberapa pelanggan bisa memesan slot yang sama. Harga dihitung per orang." />
+                    </div>
+                    <x-owner.field-error name="booking_mode" :form="$oldForm" x-cloak x-show="{{ \Illuminate\Support\Js::from($oldForm) }} === (service.id ? 'service-edit-' + service.id : 'service-create')" />
+                </fieldset>
+                <div x-cloak x-show="service.booking_mode === 'private'">
+                    <label for="service-max-people" class="{{ $labelClass }}">Maksimal orang <span class="font-normal text-bq-text-muted">(opsional)</span></label>
+                    <input id="service-max-people" name="max_people" type="number" min="1" max="9999" x-model="service.max_people" x-bind:disabled="service.booking_mode !== 'private'" class="{{ $inputClass }}">
+                    <p class="bq-hint">Hanya info untuk pelanggan. Tidak mengubah harga atau ketersediaan slot.</p>
+                    <x-owner.field-error name="max_people" :form="$oldForm" x-cloak x-show="{{ \Illuminate\Support\Js::from($oldForm) }} === (service.id ? 'service-edit-' + service.id : 'service-create')" />
+                </div>
+                <div x-cloak x-show="service.booking_mode === 'shared' || (service.booking_mode === 'private' && service.hasStaff)">
+                    <label for="service-capacity" class="{{ $labelClass }}" x-text="service.booking_mode === 'private' ? 'Booking bersamaan' : 'Kuota peserta'">Kuota peserta</label>
+                    <input id="service-capacity" name="kapasitas" type="number" min="1" max="9999" required x-model="service.kapasitas" x-bind:disabled="! (service.booking_mode === 'shared' || (service.booking_mode === 'private' && service.hasStaff))" class="{{ $inputClass }}">
+                    <p class="bq-hint" x-text="service.booking_mode === 'private' ? 'Jumlah pelanggan yang bisa dilayani di jam yang sama. Isi sesuai jumlah staf.' : 'Jumlah orang yang bisa ikut dalam satu slot.'"></p>
                     <x-owner.field-error name="kapasitas" :form="$oldForm" x-cloak x-show="{{ \Illuminate\Support\Js::from($oldForm) }} === (service.id ? 'service-edit-' + service.id : 'service-create')" />
                 </div>
                 @if ($unitOptions !== null)

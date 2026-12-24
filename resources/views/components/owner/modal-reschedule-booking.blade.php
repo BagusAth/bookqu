@@ -137,6 +137,7 @@
             <div class="rounded-lg bg-bq-background px-3 py-2">
                 <p class="font-semibold" x-text="booking?.booking_code"></p>
                 <p class="text-bq-text-muted" x-text="[booking?.namapelanggan, booking?.layanan?.namalayanan].filter(Boolean).join(' · ')"></p>
+                <p x-show="booking?.session_count > 1" x-cloak class="mt-1" x-text="'Semua ' + booking?.session_count + ' jam pindah bersama. Pilih jam mulai yang baru.'"></p>
             </div>
             <x-owner.field-error name="error" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             <div>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Staff;
 
+use App\Domain\Schedule\ShiftHours;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,7 +26,10 @@ class SaveStaffRequest extends FormRequest
 
             return;
         }
-        $this->merge(['hours' => array_filter($hours, fn (mixed $day): bool => is_array($day) && ($day['on'] ?? false))]);
+        $working = array_filter($hours, fn (mixed $day): bool => is_array($day) && ($day['on'] ?? false));
+        $this->merge(['hours' => array_map(fn (array $day): array => is_string($day['start'] ?? null) && is_string($day['end'] ?? null)
+            ? ['start' => ShiftHours::time($day['start']), 'end' => ShiftHours::closing($day['end'], $day['start'])] + $day
+            : $day, $working)]);
     }
 
     /** @return array<string, mixed> */
@@ -40,7 +44,7 @@ class SaveStaffRequest extends FormRequest
             'custom_hours' => ['required', 'boolean'],
             'hours' => ['array:1,2,3,4,5,6,7'],
             'hours.*.start' => ['required', 'date_format:H:i'],
-            'hours.*.end' => ['required', 'date_format:H:i', 'after:hours.*.start'],
+            'hours.*.end' => ['required', 'string', 'regex:'.ShiftHours::CLOSING_PATTERN, 'different:hours.*.start'],
         ];
     }
 
@@ -52,7 +56,9 @@ class SaveStaffRequest extends FormRequest
             'image_asset_id.exists' => 'Pilih gambar dari galeri bisnis Anda.',
             'hours.*.start.required' => 'Isi jam mulai untuk setiap hari kerja.',
             'hours.*.end.required' => 'Isi jam selesai untuk setiap hari kerja.',
-            'hours.*.end.after' => 'Jam selesai harus setelah jam mulai.',
+            'hours.*.start.date_format' => 'Isi jam mulai dengan benar, misalnya 08.00.',
+            'hours.*.end.regex' => 'Isi jam selesai dengan benar, misalnya 17.00 atau 24.00.',
+            'hours.*.end.different' => 'Jam selesai tidak boleh sama dengan jam mulai.',
         ];
     }
 

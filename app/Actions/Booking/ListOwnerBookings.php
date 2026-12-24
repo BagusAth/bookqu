@@ -108,6 +108,8 @@ final class ListOwnerBookings
                     ->orWhere(fn (QueryBuilder $sameDay) => $sameDay->whereDate('ended.tanggalbooking', $date)
                         ->whereExists(DB::table('schedules')->selectRaw('1')
                             ->whereColumn('schedules.idtenant', 'ended.idtenant')->whereColumn('schedules.id', 'ended.idschedule')
+                            // A session that runs past midnight has not ended on its own date
+                            ->whereColumn('jam_selesai', '>=', 'jam_mulai')
                             ->where('jam_selesai', '<', $time)));
             });
         $queries = ['needs_outcome' => $ended];

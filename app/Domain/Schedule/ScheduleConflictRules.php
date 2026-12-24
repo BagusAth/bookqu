@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Domain\Schedule;
 
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\BookingTimeRange;
 use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Support\TenantContext;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 
 class ScheduleConflictRules
@@ -25,16 +27,9 @@ class ScheduleConflictRules
         string $jamSelesai,
         ?int $excludeScheduleId = null
     ): bool {
-        return app(TenantContext::class)->run($tenantId, fn (): bool => Schedule::query()
-            ->where('idtenant', $tenantId)
-            ->where('idlayanan', $serviceId)
-            ->whereDate('tanggal', $date)
-            ->where(function ($query) use ($jamMulai, $jamSelesai) {
-                $query->where('jam_mulai', '<=', $jamSelesai)
-                    ->where('jam_selesai', '>=', $jamMulai);
-            })
-            ->when($excludeScheduleId !== null, fn ($q) => $q->where('id', '!=', $excludeScheduleId))
-            ->exists());
+        $range = BookingTimeRange::forSlot($date, $jamMulai, $jamSelesai);
+
+        return self::overlapsAny(self::slotRanges($tenantId, $serviceId, $date, $date, $excludeScheduleId), $range->start, $range->end ?? $range->start);
     }
 
     /**
@@ -46,35 +41,45 @@ class ScheduleConflictRules
     }
 
     /**
-     * Start and end times of the service's existing slots on one date.
+     * Time ranges of the service's existing slots that can touch the dates, per date on which they start:
+     * the day before is included because a slot may end after midnight.
      *
-     * @return list<array{jam_mulai: string, jam_selesai: string}>
+     * @return array<string, list<array{0: int, 1: int}>> start and end timestamps
      */
-    public static function slotTimesOnDate(int $tenantId, int $serviceId, string $date): array
+    public static function slotRanges(int $tenantId, int $serviceId, string $firstDate, string $lastDate, ?int $excludeScheduleId = null): array
     {
-        return app(TenantContext::class)->run($tenantId, fn (): array => Schedule::query()
+        $ranges = [];
+        $slots = app(TenantContext::class)->run($tenantId, fn (): Collection => Schedule::query()
             ->where('idtenant', $tenantId)
             ->where('idlayanan', $serviceId)
-            ->whereDate('tanggal', $date)
-            ->get(['jam_mulai', 'jam_selesai'])
-            ->map(fn (Schedule $slot): array => [
-                'jam_mulai' => (string) $slot->jam_mulai,
-                'jam_selesai' => (string) $slot->jam_selesai,
+            ->whereBetween('tanggal', [
+                CarbonImmutable::parse($firstDate)->subDay()->toDateString(),
+                CarbonImmutable::parse($lastDate)->addDay()->toDateString().' 23:59:59',
             ])
-            ->values()
-            ->all());
+            ->when($excludeScheduleId !== null, fn ($query) => $query->where('id', '!=', $excludeScheduleId))
+            ->get(['tanggal', 'jam_mulai', 'jam_selesai']));
+        foreach ($slots as $slot) {
+            $date = CarbonImmutable::parse($slot->tanggal)->toDateString();
+            $range = BookingTimeRange::forSlot($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai);
+            $ranges[$date][] = [$range->start->getTimestamp(), ($range->end ?? $range->start)->getTimestamp()];
+        }
+
+        return $ranges;
     }
 
     /**
-     * Whether a time range overlaps any of the given slots, with the same bounds as hasScheduleConflict().
+     * Whether a new slot overlaps an existing one, also across midnight.
      *
-     * @param  list<array{jam_mulai: string, jam_selesai: string}>  $slots
+     * @param  array<string, list<array{0: int, 1: int}>>  $ranges  from slotRanges()
      */
-    public static function overlapsAny(array $slots, string $jamMulai, string $jamSelesai): bool
+    public static function overlapsAny(array $ranges, CarbonImmutable $start, CarbonImmutable $end): bool
     {
-        foreach ($slots as $slot) {
-            if (self::hasTimeOverlap($slot['jam_mulai'], $slot['jam_selesai'], $jamMulai, $jamSelesai)) {
-                return true;
+        [$from, $to] = [$start->getTimestamp(), $end->getTimestamp()];
+        foreach ([-1, 0, 1] as $day) {
+            foreach ($ranges[$start->addDays($day)->toDateString()] ?? [] as [$busyFrom, $busyTo]) {
+                if ($from < $busyTo && $busyFrom < $to) {
+                    return true;
+                }
             }
         }
 

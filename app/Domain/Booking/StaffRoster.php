@@ -36,7 +36,7 @@ final class StaffRoster
     ) {}
 
     /** @param ?int $staffId only this person, when the customer or the team chose one */
-    public static function forService(int $tenantId, int $serviceId, string $firstDate, string $lastDate, ?int $excludeBookingId = null, ?int $staffId = null): self
+    public static function forService(int $tenantId, int $serviceId, string $firstDate, string $lastDate, int|array|null $excludeBookingId = null, ?int $staffId = null): self
     {
         return self::forServices($tenantId, [$serviceId], $firstDate, $lastDate, $excludeBookingId, $staffId)[$serviceId];
     }
@@ -47,7 +47,7 @@ final class StaffRoster
      * @param  list<int>  $serviceIds
      * @return array<int, self> keyed by service id
      */
-    public static function forServices(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, ?int $excludeBookingId = null, ?int $staffId = null): array
+    public static function forServices(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, int|array|null $excludeBookingId = null, ?int $staffId = null): array
     {
         [$linked, $offered, $busy, $waiting] = self::load($tenantId, $serviceIds, $firstDate, $lastDate, $excludeBookingId);
 
@@ -69,7 +69,7 @@ final class StaffRoster
      * @param  list<int>  $serviceIds
      * @return array{0: array<int, list<int>>, 1: list<Staff>, 2: array<int, array<string, list<array{0: Carbon, 1: Carbon, 2: int}>>>, 3: list<array{start: CarbonImmutable, end: CarbonImmutable, candidates: list<int>}>}
      */
-    private static function load(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, ?int $excludeBookingId): array
+    private static function load(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, int|array|null $excludeBookingId): array
     {
         $linked = [];
         foreach (DB::table('service_staff')->join('staff', 'staff.id', '=', 'service_staff.idstaff')
@@ -103,19 +103,22 @@ final class StaffRoster
     /**
      * Who can serve an existing booking on another slot: its own staff member, also when that person is no
      * longer offered to new customers, or anyone when the booking has none yet.
+     *
+     * @param  int|list<int>|null  $excludeBookingId  every booking that moves along; null means only this one
      */
-    public static function forBooking(Booking $booking, string $firstDate, string $lastDate): self
+    public static function forBooking(Booking $booking, string $firstDate, string $lastDate, int|array|null $excludeBookingId = null): self
     {
         $tenantId = (int) $booking->idtenant;
+        $excludeBookingId ??= (int) $booking->id;
         if ($booking->idstaff === null) {
-            return self::forService($tenantId, (int) $booking->idlayanan, $firstDate, $lastDate, (int) $booking->id);
+            return self::forService($tenantId, (int) $booking->idlayanan, $firstDate, $lastDate, $excludeBookingId);
         }
         $staff = app(TenantContext::class)->run($tenantId, fn (): array => array_values(Staff::query()
             ->where('idtenant', $tenantId)->whereKey($booking->idstaff)->get()->all()));
 
-        $waiting = self::load($tenantId, [(int) $booking->idlayanan], $firstDate, $lastDate, (int) $booking->id)[3];
+        $waiting = self::load($tenantId, [(int) $booking->idlayanan], $firstDate, $lastDate, $excludeBookingId)[3];
 
-        return new self(true, $staff, BookingRules::staffBusyRanges($tenantId, [(int) $booking->idstaff], $firstDate, $lastDate, (int) $booking->id), $waiting);
+        return new self(true, $staff, BookingRules::staffBusyRanges($tenantId, [(int) $booking->idstaff], $firstDate, $lastDate, $excludeBookingId), $waiting);
     }
 
     /**
@@ -230,14 +233,20 @@ final class StaffRoster
         if ($hours === null) {
             return true;
         }
-        $day = $hours[Carbon::parse($date)->dayOfWeekIso] ?? null;
-        if ($day === null) {
-            return false;
-        }
         $slot = BookingTimeRange::forSlot($date, $start, $end);
-        // Read as a slot too, so 23:59 means midnight.
-        $shift = BookingTimeRange::forSlot($date, $day['start'], $day['end']);
+        // Yesterday's shift too: it may end after midnight.
+        foreach ([$date, Carbon::parse($date)->subDay()->toDateString()] as $shiftDate) {
+            $day = $hours[Carbon::parse($shiftDate)->dayOfWeekIso] ?? null;
+            if ($day === null) {
+                continue;
+            }
+            // Read as a slot too, so 23:59 means midnight.
+            $shift = BookingTimeRange::forSlot($shiftDate, $day['start'], $day['end']);
+            if ($slot->start->gte($shift->start) && $slot->end !== null && $shift->end !== null && $slot->end->lte($shift->end)) {
+                return true;
+            }
+        }
 
-        return $slot->start->gte($shift->start) && $slot->end !== null && $shift->end !== null && $slot->end->lte($shift->end);
+        return false;
     }
 }

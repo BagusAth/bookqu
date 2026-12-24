@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Schedule;
 
+use App\Domain\Schedule\ShiftHours;
 use App\Models\OpeningHour;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -26,21 +27,24 @@ class SaveOpeningHours
     public function execute(Tenant $tenant, array $days, ?int $slotOpenDaysAhead, ?bool $autoOpenSlots = null): void
     {
         $rows = [];
+        $week = [];
         foreach ($days as $day => $intervals) {
-            $intervals = collect($intervals)->sortBy('opens_at')->values()->all();
-            $previousClose = null;
             foreach ($intervals as $interval) {
                 $opens = substr($interval['opens_at'], 0, 5);
-                $closes = substr($interval['closes_at'], 0, 5);
-                if ($opens >= $closes || ($previousClose !== null && $opens < $previousClose)) {
+                $closes = ShiftHours::closing(substr($interval['closes_at'], 0, 5), $opens);
+                $minutes = ShiftHours::minutes($opens, $closes);
+                if ($minutes === null) {
                     throw ValidationException::withMessages([
-                        "days.$day" => 'Jam buka harus sebelum jam tutup, dan jam istirahat tidak boleh tumpang tindih.',
+                        "days.$day" => 'Jam buka dan jam tutup tidak boleh sama.',
                     ]);
                 }
-                $previousClose = $closes;
+                $offset = ((int) $day - 1) * ShiftHours::DAY_MINUTES;
+                $week[] = ['day' => (int) $day, 'start' => $offset + $minutes[0], 'end' => $offset + $minutes[1]];
                 $rows[] = ['idtenant' => $tenant->id, 'day_of_week' => (int) $day, 'opens_at' => $opens.':00', 'closes_at' => $closes.':00'];
             }
         }
+
+        $this->refuseOverlap($week);
 
         app(TenantContext::class)->run((int) $tenant->id, fn () => DB::transaction(function () use ($tenant, $rows, $slotOpenDaysAhead, $autoOpenSlots): void {
             OpeningHour::query()->where('idtenant', $tenant->id)->delete();
@@ -53,5 +57,27 @@ class SaveOpeningHours
                     ->update(['auto_open_slots' => $autoOpenSlots]);
             }
         }));
+    }
+
+    /**
+     * Intervals may not overlap, also not when one runs past midnight into the next weekday. The week repeats,
+     * so Sunday's tail is compared with Monday.
+     *
+     * @param  list<array{day: int, start: int, end: int}>  $week  minutes since Monday 00:00
+     */
+    private function refuseOverlap(array $week): void
+    {
+        $nextWeek = array_map(fn (array $interval): array => [
+            'day' => $interval['day'], 'start' => $interval['start'] + 7 * ShiftHours::DAY_MINUTES, 'end' => $interval['end'] + 7 * ShiftHours::DAY_MINUTES,
+        ], $week);
+        $previous = null;
+        foreach (collect([...$week, ...$nextWeek])->sortBy('start') as $interval) {
+            if ($previous !== null && $interval['start'] < $previous['end']) {
+                throw ValidationException::withMessages(['days.'.$interval['day'] => $previous['day'] === $interval['day']
+                    ? 'Jam buka pada hari yang sama tidak boleh tumpang tindih.'
+                    : 'Jam buka tumpang tindih dengan jam tutup lewat tengah malam dari hari sebelumnya.']);
+            }
+            $previous = $interval;
+        }
     }
 }

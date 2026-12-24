@@ -164,12 +164,13 @@
             <div class="grid grid-cols-2 gap-3">
                 <div class="grid gap-1.5">
                     <label for="bulk-start" class="bq-label">Jam mulai</label>
-                    <input id="bulk-start" type="time" name="jammulai" required class="bq-input w-full">
+                    <input id="bulk-start" type="text" name="jammulai" inputmode="numeric" maxlength="5" placeholder="08.00" pattern="([01]?[0-9]|2[0-3])[.:][0-5][0-9]" title="Contoh: 08.00" required class="bq-input w-full">
                 </div>
                 <div class="grid gap-1.5">
                     <label for="bulk-end" class="bq-label">Jam selesai</label>
-                    <input id="bulk-end" type="time" name="jamselesai" required class="bq-input w-full">
+                    <input id="bulk-end" type="text" name="jamselesai" inputmode="numeric" maxlength="5" placeholder="17.00" pattern="([01]?[0-9]|2[0-3])[.:][0-5][0-9]|24[.:]00" title="Contoh: 17.00 atau 24.00" aria-describedby="bulk-end-hint" required class="bq-input w-full">
                 </div>
+                <p id="bulk-end-hint" class="bq-hint col-span-2">Isi 24.00 untuk tengah malam. Tutup lewat tengah malam, misalnya 02.00, dihitung hari berikutnya.</p>
             </div>
             <div class="grid gap-2">
                 <div class="flex flex-wrap items-center gap-2">
@@ -180,7 +181,7 @@
                 <div x-show="openingChoices.length > 1" class="flex flex-wrap items-center gap-2 text-bq-small">
                     <span>Pilih rentang</span>
                     <template x-for="interval in openingChoices" :key="interval.opens_at">
-                        <button type="button" class="bq-btn bq-btn-ghost bq-btn-sm" @click="applyOpeningHours($el.form, interval)" x-text="interval.opens_at + ' – ' + interval.closes_at"></button>
+                        <button type="button" class="bq-btn bq-btn-ghost bq-btn-sm" @click="applyOpeningHours($el.form, interval)" x-text="(interval.opens_at + ' – ' + interval.closes_at).replaceAll(':', '.')"></button>
                     </template>
                 </div>
             </div>

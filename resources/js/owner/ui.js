@@ -549,7 +549,7 @@
         window.Alpine.data('ownerWalkInForm', (slotsUrl, config) => ({
             date: config.date || config.today,
             service: '',
-            selectedSlot: String(config.slot ?? ''),
+            selectedIds: (config.slots ?? []).map(String),
             quantities: Object.fromEntries(Array.isArray(config.addOns) ? config.addOns.map(item => [item.id, item.quantity]) : []),
             services: [],
             slots: [],
@@ -559,17 +559,72 @@
             loading: false,
             failed: false,
             saving: false,
+            repeat: false,
+            weeks: 4,
+            preview: null,
+            checking: false,
+            repeatError: '',
             requestNumber: 0,
             searchNumber: 0,
+            previewNumber: 0,
 
             get serviceSlots() {
                 return this.slots.filter(slot => String(slot.service) === String(this.service));
             },
+            get pickedSlots() {
+                return this.serviceSlots.filter(slot => this.isPicked(slot)).sort((a, b) => a.start.localeCompare(b.start));
+            },
+            // The chosen hours as one: the same person and the same seats must be free in all of them.
             get picked() {
-                return this.serviceSlots.find(slot => String(slot.id) === String(this.selectedSlot));
+                const slots = this.pickedSlots;
+                if (!slots.length) return null;
+                const staff = slots[0].staff.filter(person => slots.every(slot => slot.staff.some(item => item.id === person.id)));
+                return {
+                    start: slots[0].start,
+                    end: slots[slots.length - 1].end,
+                    available: slots.every(slot => slot.available),
+                    seats_left: Math.min(...slots.map(slot => slot.seats_left)),
+                    staff,
+                    staffMissing: !staff.length && slots.some(slot => slot.staff.length),
+                };
+            },
+            get range() {
+                if (!this.picked) return '';
+                return [this.picked.start, this.picked.end].filter(Boolean).join('–').replaceAll(':', '.');
+            },
+            get summary() {
+                const slots = this.pickedSlots;
+                if (!slots.length) return '';
+                const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+                const hourly = slots.every(slot => slot.end && (minutes(slot.end) - minutes(slot.start) + 1440) % 1440 === 60);
+                return `${this.range} · ${slots.length} ${hourly ? 'jam' : 'sesi'}`;
+            },
+            get slotError() {
+                const field = Object.keys(this.errors).find(name => name === 'idschedule' || name.startsWith('schedule_ids'));
+                return field ? this.errors[field][0] : '';
+            },
+            get canPick() {
+                return Boolean(this.picked?.available) && !this.picked.staffMissing;
+            },
+            get conflicts() {
+                return (this.preview?.meetings ?? []).filter(meeting => meeting.status === 'conflict').length;
+            },
+            get recordable() {
+                return (this.preview?.meetings ?? []).length - this.conflicts;
+            },
+            get previewSummary() {
+                if (!this.preview) return '';
+                return this.conflicts ? `${this.recordable} pertemuan bisa dicatat, ${this.conflicts} bentrok.` : `Semua ${this.recordable} pertemuan bisa dicatat.`;
+            },
+            get canSave() {
+                return !this.saving && !this.loading && this.canPick && (!this.repeat || (!this.checking && this.recordable > 0));
+            },
+            get submitLabel() {
+                return this.repeat && this.conflicts && this.recordable
+                    ? `Catat ${this.recordable} pertemuan, lewati ${this.conflicts}` : 'Catat booking';
             },
             get addOns() {
-                return this.picked?.add_ons ?? [];
+                return this.serviceSlots[0]?.add_ons ?? [];
             },
             get selectedAddOns() {
                 return this.addOns.filter(item => Number(this.quantities[item.id]) > 0);
@@ -588,9 +643,64 @@
                 }
                 this.load();
             },
-            pick(id) {
-                this.selectedSlot = String(id);
+            pick(id = null) {
+                this.select(id === null ? [] : [id]);
+            },
+            select(ids) {
+                this.selectedIds = ids.map(String);
                 this.conflict = null;
+                this.clearPreview();
+            },
+            isPicked(slot) {
+                return this.selectedIds.includes(String(slot.id));
+            },
+            connected(slots) {
+                return slots.every((slot, index) => index === 0 || slots[index - 1].end === slot.start);
+            },
+            // A neighbour extends the range, a chosen hour shortens it, any other hour starts a new range.
+            toggle(slot) {
+                const current = this.pickedSlots;
+                const index = current.findIndex(item => item.id === slot.id);
+                if (index >= 0) {
+                    this.select((index === 0 ? current.slice(1) : current.slice(0, index)).map(item => item.id));
+                    return;
+                }
+                const extended = [...current, slot].sort((a, b) => a.start.localeCompare(b.start));
+                this.select((this.connected(extended) ? extended : [slot]).map(item => item.id));
+            },
+            clearPreview() {
+                ++this.previewNumber;
+                this.preview = null;
+                this.checking = false;
+                this.repeatError = '';
+            },
+            // Contact details do not change which dates are free, so they keep the checked schedule.
+            changed(event) {
+                if (!['namapelanggan', 'nomorhp', 'email', 'catatan'].includes(event.target.name)) this.clearPreview();
+            },
+            async check() {
+                const form = this.$root;
+                if (this.checking || !this.canPick || !form.elements.weeks.reportValidity()) return;
+                this.clearPreview();
+                const sequence = this.previewNumber;
+                this.checking = true;
+                this.errors = {};
+                try {
+                    const response = await fetch(config.previewUrl, { method: 'POST', body: new FormData(form), headers: jsonHeaders });
+                    if (sequence !== this.previewNumber || response.status === 419 || response.status === 401) return;
+                    const payload = await response.json();
+                    if (sequence !== this.previewNumber) return;
+                    if (response.status === 422) {
+                        this.errors = payload.errors || {};
+                        return;
+                    }
+                    if (!response.ok) throw new Error();
+                    this.preview = payload;
+                } catch {
+                    if (sequence === this.previewNumber) this.repeatError = 'Jadwal belum dapat diperiksa. Isian Anda masih ada, coba lagi.';
+                } finally {
+                    if (sequence === this.previewNumber) this.checking = false;
+                }
             },
             async load() {
                 const sequence = ++this.requestNumber;
@@ -607,9 +717,10 @@
                     if (sequence !== this.requestNumber) return;
                     this.services = data.services;
                     this.slots = data.slots;
-                    const preferred = this.slots.find(slot => String(slot.id) === this.selectedSlot);
+                    const preferred = this.slots.find(slot => this.isPicked(slot));
                     this.service = String(preferred?.service ?? (this.service || this.services[0]?.id || ''));
-                    if (!preferred?.available) this.selectedSlot = '';
+                    const kept = this.pickedSlots;
+                    if (kept.length !== this.selectedIds.length || !kept.every(slot => slot.available)) this.selectedIds = [];
                 } catch {
                     if (sequence !== this.requestNumber) return;
                     this.slots = [];
@@ -645,20 +756,32 @@
             async save(event) {
                 if (!slotsUrl) return;
                 event.preventDefault();
-                if (this.saving) return;
+                if (!this.canSave) return;
                 const form = event.currentTarget;
                 const fields = new FormData(form);
-                const attempted = this.picked;
+                const repeating = this.repeat;
+                if (repeating && this.conflicts) fields.set('skip_conflicts', '1');
+                const attempted = { range: this.range, start: this.picked.start.replace(':', '.'), several: this.pickedSlots.length > 1 };
                 this.saving = true;
                 this.errors = {};
                 this.conflict = null;
+                this.repeatError = '';
                 try {
-                    const response = await fetch(form.action, { method: 'POST', body: fields, headers: jsonHeaders });
+                    const response = await fetch(repeating ? config.recurringUrl : form.action, { method: 'POST', body: fields, headers: jsonHeaders });
                     if (response.status === 419 || response.status === 401) return;
                     if (response.status === 409) {
                         const payload = await response.json();
-                        this.selectedSlot = '';
-                        this.conflict = { start: attempted?.start, alternatives: payload.alternatives };
+                        if (repeating) {
+                            this.preview = payload.meetings ? payload : null;
+                            this.repeatError = payload.message || 'Jadwal berubah. Periksa lagi sebelum mencatat.';
+                            return;
+                        }
+                        this.selectedIds = [];
+                        this.conflict = {
+                            several: attempted.several,
+                            title: attempted.several ? `Jam ${attempted.range} tidak bisa dicatat karena ada jam yang sudah terisi` : `Jam ${attempted.start} baru saja terisi booking lain`,
+                            alternatives: payload.alternatives ?? [],
+                        };
                         await this.load();
                         return;
                     }
@@ -673,7 +796,8 @@
                         return;
                     }
                     form.reset();
-                    this.pick('');
+                    this.pick();
+                    this.repeat = false;
                     this.quantities = {};
                     this.$dispatch('close-dialog', { id: 'owner-walkin-dialog' });
                 } catch {

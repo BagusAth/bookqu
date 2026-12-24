@@ -103,8 +103,8 @@ document.addEventListener('alpine:init', () => {
             if (this.openingChoices.length === 1) this.applyOpeningHours(form, this.openingChoices[0]);
         },
         applyOpeningHours(form, interval) {
-            form.elements.jammulai.value = interval.opens_at;
-            form.elements.jamselesai.value = interval.closes_at;
+            form.elements.jammulai.value = shownTime(interval.opens_at);
+            form.elements.jamselesai.value = shownTime(interval.closes_at);
             this.preview = null;
             this.openingChoices = [];
             this.openingWarning = '';

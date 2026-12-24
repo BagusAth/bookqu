@@ -25,6 +25,8 @@ Owns what customers can book: services and their categories.
 
 `Service::hasActiveFulfillment()` always answers true since BQ-157.
 
+BQ-194: `services.booking_mode` is chosen by the owner. `private` ("Disewa satu pihak") sells the slot to one party for one price and stores capacity 1, or the number of parallel bookings when the service has staff. `shared` ("Dipakai bersama per orang") sells seats per person. `null` is an older service with capacity above 1: it works as `shared` until the owner chooses. `max_people` is information for customers only. Rule: `App\Domain\Booking\BookingMode`. Evidence: `Owner/ServiceBookingModeTest`.
+
 ## Cache
 
 `tenant:{id}:services:active`, `tenant:{id}:service:{id}` (`App\Support\ServiceCache`).

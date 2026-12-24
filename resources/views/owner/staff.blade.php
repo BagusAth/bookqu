@@ -23,7 +23,7 @@
     @endif
     @if ($notices['capacity'])
         <x-ui.banner title="Stafnya belum terpakai semua: {{ implode(', ', $notices['capacity']) }}"
-            description="Kapasitas layanan lebih kecil dari jumlah stafnya. Naikkan kapasitas di tab Layanan supaya staf bisa melayani di jam yang sama." />
+            description="Jumlah booking per slot lebih kecil dari jumlah stafnya. Ubah layanan di tab Layanan dan naikkan Booking bersamaan atau Kuota peserta supaya staf bisa melayani di jam yang sama." />
     @endif
     @unless ($usage['allowed'])
         <x-owner.upgrade-prompt feature="Staf tambahan" plan="yang lebih tinggi" :description="$usage['message']" />

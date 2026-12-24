@@ -42,7 +42,7 @@ final class DeliverManagementAccess
             $delivery->increment('attempts');
             $url = app(CustomerAccessLinks::class)->entry($issued);
             $message = $delivery->reason === 'rescheduled'
-                ? new BookingRescheduledMail($context->bookings->first()->load(['tenant.user', 'layanan']), $url)
+                ? new BookingRescheduledMail($context->bookings->first()->load(['tenant.user', 'layanan', 'payment']), $url, $context->bookings->count() > 1 ? $context->bookings : null)
                 : ($context->payment === null ? new BookingConfirmedMail($context->bookings->first()->load(['tenant.user', 'layanan']), $url) : new BookingGroupInvoiceMail($context->payment, $context->bookings->load(['tenant.user', 'layanan']), $url));
 
             return [$delivery->recipient, $message];

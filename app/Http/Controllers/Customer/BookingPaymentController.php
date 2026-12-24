@@ -8,6 +8,7 @@ use App\Actions\CustomerAccess\CancelCheckoutPayment;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Payment\OutcomeIntakeResult;
 use App\Actions\Payment\PaymentOutcomeIntake;
+use App\Domain\Payment\PaymentRules;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Support\CustomerBookingRoutes;
@@ -28,6 +29,8 @@ final class BookingPaymentController extends StorefrontBookingController
         if ($payment->status === 'sukses') {
             return CustomerBookingRoutes::route('customer.booking.invoice', [$slug_usaha, $payment]);
         }
+        // Recorded by the business and paid there: nothing to pay on this page
+        abort_if(PaymentRules::isPaidAtBusiness($payment), 404);
 
         $payment->load(['bookings.layanan', 'bookings.staff']);
         $remainingSeconds = max(0, $payment->expired_at ? (int) now()->diffInSeconds($payment->expired_at, false) : 900);

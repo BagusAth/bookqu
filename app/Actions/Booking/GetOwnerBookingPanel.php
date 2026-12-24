@@ -4,6 +4,7 @@ namespace App\Actions\Booking;
 
 use App\Actions\Customer\GetCustomerPanel;
 use App\Actions\Subscription\TenantHasFeature;
+use App\Domain\Booking\BookingMode;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
@@ -56,7 +57,8 @@ final class GetOwnerBookingPanel
                 'date' => $timeRanges[$row->id]->start->locale('id')->translatedFormat('l, j M'),
                 'time' => str_replace(':', '.', $timeRanges[$row->id]->label()),
             ])->values()->all(),
-            'participants' => $booking->peserta,
+            'series' => $this->series($tenant, $booking),
+            'participants' => $booking->layanan instanceof Service && $booking->layanan->booking_mode === BookingMode::Private ? null : $booking->peserta,
             'unit' => $service instanceof Service ? $service->units->pluck('name')->implode(', ') : null,
             'staff' => $booking->staffName(),
             'customer' => [
@@ -85,9 +87,9 @@ final class GetOwnerBookingPanel
             'actions' => $this->actions($booking, $payment, $request, $member, $timeRanges[$booking->id], $family),
             'action_hint' => match (true) {
                 $payment !== null && BookingRules::onlinePaymentHoldEnd($booking, $payment) !== null => 'Tindakan tersedia setelah pembayaran selesai.',
-                $family->count() > 1 && $booking->status === BookingState::STATUS_PAID
+                ! BookingRules::canMoveTogether($family) && $booking->status === BookingState::STATUS_PAID
                     && $timeRanges[$booking->id]->start->isFuture()
-                    && TenantPermission::allowsRole($member->role, 'bookings.reschedule') => 'Booking beberapa slot tidak dapat dipindah jadwal.',
+                    && TenantPermission::allowsRole($member->role, 'bookings.reschedule') => 'Jam booking ini tidak berurutan, jadi tidak dapat dipindah sekaligus.',
                 // The online order is closed and its link may still be paid, so it is never marked "Lunas" (ADR-0023).
                 $payment !== null && PaymentRules::hasProviderLink($payment) && $payment->status !== PaymentState::STATUS_SUKSES
                     && $refund === null && $timeRanges[$booking->id]->start->isFuture()
@@ -116,17 +118,24 @@ final class GetOwnerBookingPanel
         $statusUrl = route('owner.bookings.status', $booking->id);
         $service = $booking->layanan;
         $actions = [];
-        if ($allowed('bookings.reschedule') && $booking->status === BookingState::STATUS_PAID
-            && $range->start->isFuture() && count(collect($family)) === 1 && $service instanceof Service) {
-            $actions[] = [
+        // A meeting that is still to be paid at the business can move too, as when it rains (BQ-194)
+        $unpaid = $booking->status === BookingState::STATUS_PENDING && $payment !== null && PaymentRules::isPaidAtBusiness($payment);
+        $move = null;
+        if ($allowed('bookings.reschedule') && ($booking->status === BookingState::STATUS_PAID || $unpaid)
+            && $range->start->isFuture() && BookingRules::canMoveTogether($family) && $service instanceof Service) {
+            $move = [
                 'label' => 'Pindah jadwal',
                 'reschedule' => [
                     'id' => $booking->id, 'booking_code' => $booking->booking_code,
                     'namapelanggan' => $booking->namapelanggan, 'idschedule' => $booking->idschedule,
                     'tanggalbooking' => Carbon::parse($booking->tanggalbooking)->toDateString(), 'jam' => $booking->jam,
                     'layanan' => ['namalayanan' => $service->namalayanan],
+                    'session_count' => count(collect($family)),
                 ],
             ];
+        }
+        if ($move !== null && ! $unpaid) {
+            $actions[] = $move;
         }
         if ($allowed('bookings.settle') && $payment !== null && PaymentRules::canSettleAtBusiness($payment)
             && collect($family)->every(fn (Booking $row): bool => $row->status === BookingState::STATUS_PENDING)) {
@@ -138,6 +147,9 @@ final class GetOwnerBookingPanel
                     'confirm' => ['title' => 'Tandai lunas?', 'message' => 'Pastikan '.$money.' sudah Anda terima. Uang ini tidak masuk saldo BookQu.'],
                 ];
             }
+        }
+        if ($move !== null && $unpaid) {
+            $actions[] = $move;
         }
         // An open refund or cancellation request is decided first (INV-BOOK-07).
         $undecided = $booking->status === BookingState::STATUS_PAID && BookingRules::hasUndecidedRequest($booking);
@@ -209,6 +221,23 @@ final class GetOwnerBookingPanel
         }, $actions);
     }
 
+    /**
+     * Which meeting of a weekly booking this is; meetings are recorded in date order, each with its own payment.
+     *
+     * @return array{position: int, total: int}|null
+     */
+    private function series(Tenant $tenant, Booking $booking): ?array
+    {
+        if ($booking->series_id === null) {
+            return null;
+        }
+        $payments = Booking::where('idtenant', $tenant->id)->where('series_id', $booking->series_id)
+            ->distinct()->orderBy('idpayment')->pluck('idpayment')->map(fn ($id): int => (int) $id);
+        $position = $payments->search((int) $booking->idpayment);
+
+        return $position === false ? null : ['position' => $position + 1, 'total' => $payments->count()];
+    }
+
     /** @param list<BookingLog> $logs
      * @return list<array{at: ?string, text: string, actor: string}>
      */
@@ -219,25 +248,26 @@ final class GetOwnerBookingPanel
             $query->where('id', $tenant->iduser)->orWhereIn('id', TenantMember::where('idtenant', $tenant->id)->select('iduser'));
         })->pluck('namalengkap', 'id');
 
-        return collect($logs)->sortBy('created_at')->map(function (BookingLog $log) use ($names): array {
-            $metadata = $log->getAttribute('metadata');
-            $role = $metadata['actor_role'] ?? null;
-            $actor = match ($role) {
-                'system' => 'Sistem', 'customer' => 'Pelanggan', null => 'Tidak tercatat',
-                default => ($names[$metadata['actor_iduser'] ?? 0] ?? 'Anggota tim').' ('.ucfirst((string) $role).')',
-            };
+        return collect($logs)->reject(fn (BookingLog $log): bool => (bool) ($log->getAttribute('metadata')['follows_group'] ?? false))
+            ->sortBy('created_at')->map(function (BookingLog $log) use ($names): array {
+                $metadata = $log->getAttribute('metadata');
+                $role = $metadata['actor_role'] ?? null;
+                $actor = match ($role) {
+                    'system' => 'Sistem', 'customer' => 'Pelanggan', null => 'Tidak tercatat',
+                    default => ($names[$metadata['actor_iduser'] ?? 0] ?? 'Anggota tim').' ('.ucfirst((string) $role).')',
+                };
 
-            $description = $log->description ?? $log->event_label;
-            if ($log->event === 'rescheduled' && ($metadata['role'] ?? null) === 'owner' && array_key_exists('reason', $metadata)) {
-                $description = 'Jadwal diubah oleh '.$actor.'. Alasan: '.($metadata['reason'] ?? '—');
-            }
-            if (isset($metadata['price_difference'])) {
-                $difference = (int) $metadata['price_difference'];
-                $description .= ' Selisih harga: '.($difference < 0 ? '−' : ($difference > 0 ? '+' : '')).self::rupiah(abs($difference)).'.';
-            }
+                $description = $log->description ?? $log->event_label;
+                if ($log->event === 'rescheduled' && ($metadata['role'] ?? null) === 'owner' && array_key_exists('reason', $metadata)) {
+                    $description = 'Jadwal diubah oleh '.$actor.'. Alasan: '.($metadata['reason'] ?? '—');
+                }
+                if (isset($metadata['price_difference'])) {
+                    $difference = (int) $metadata['price_difference'];
+                    $description .= ' Selisih harga: '.($difference < 0 ? '−' : ($difference > 0 ? '+' : '')).self::rupiah(abs($difference)).'.';
+                }
 
-            return ['at' => $log->created_at->timezone('Asia/Jakarta')->format('d/m/Y H:i'), 'text' => $description, 'actor' => $actor];
-        })->values()->all();
+                return ['at' => $log->created_at->timezone('Asia/Jakarta')->format('d/m/Y H:i'), 'text' => $description, 'actor' => $actor];
+            })->values()->all();
     }
 
     /** @return array{label: string, tone: string} */

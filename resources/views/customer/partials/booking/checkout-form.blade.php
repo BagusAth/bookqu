@@ -41,14 +41,14 @@
         <button type="button" class="sf-btn-secondary sf-btn-sm mt-1" x-show="hasSavedContact" x-cloak @click="forgetContact()">Hapus data tersimpan</button>
     </section>
 
-    @if ($service->kapasitas > 1)
+    @if ($participantLimit > 1)
         <section aria-labelledby="judul-peserta" class="sf-card flex flex-wrap items-center gap-3 p-[18px] md:p-6">
             <div class="grow">
                 <h2 id="judul-peserta" class="text-[17px] font-bold"><label for="checkout-participants">Jumlah peserta</label></h2>
-                <p class="mt-0.5 text-[13px] text-sf-muted">Paling banyak {{ $service->kapasitas }} orang per sesi</p>
+                <p class="mt-0.5 text-[13px] text-sf-muted">Paling banyak {{ $participantLimit }} orang per sesi</p>
             </div>
             <x-customer.stepper id="checkout-participants" model="participants" label="jumlah peserta"
-                name="peserta" :min="1" :max="$service->kapasitas" :value="(int) old('peserta', 1)" />
+                name="peserta" :min="1" :max="$participantLimit" :value="(int) old('peserta', 1)" />
         </section>
     @endif
 

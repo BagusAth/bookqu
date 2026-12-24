@@ -12,7 +12,7 @@
         'slug' => $tenant->slug,
         'quoteUrl' => \App\Support\CustomerBookingRoutes::url('customer.booking.validate-voucher', $tenant->slug),
         'total' => $checkoutSummary['total'],
-        'participants' => (int) old('peserta', 1),
+        'participants' => $participantLimit > 1 ? (int) old('peserta', 1) : 1,
         'voucherCode' => $oldPromoCode,
         'addOnOptions' => $addOnOptions,
         'quantities' => $oldAddOnQuantities,

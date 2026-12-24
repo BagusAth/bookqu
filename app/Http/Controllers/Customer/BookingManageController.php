@@ -128,16 +128,17 @@ class BookingManageController extends Controller
     {
         $booking = $this->targets->booking($this->access($request), $bookingCode, AccessOperation::Reschedule);
 
-        if ($booking->isMultiSlot()) {
-            return redirect()
-                ->route('booking.manage', ['booking_code' => $bookingCode])
-                ->withErrors(['reschedule' => 'Perubahan jadwal per sesi tidak tersedia untuk reservasi beberapa sesi. Hubungi bisnis jika Anda perlu bantuan.']);
-        }
-
         if ($booking->status !== 'paid') {
             return redirect()
                 ->route('booking.manage', ['booking_code' => $bookingCode])
                 ->withErrors(['reschedule' => 'Hanya reservasi yang sudah terkonfirmasi yang dapat dijadwalkan ulang.']);
+        }
+
+        $group = $booking->paymentGroup();
+        if (! BookingRules::canMoveTogether($group)) {
+            return redirect()
+                ->route('booking.manage', ['booking_code' => $bookingCode])
+                ->withErrors(['reschedule' => 'Jadwal reservasi ini tidak dapat diubah sekaligus. Hubungi bisnis jika Anda perlu bantuan.']);
         }
 
         if (! $booking->canBeRescheduled()) {
@@ -152,8 +153,10 @@ class BookingManageController extends Controller
         abort_unless($tenant instanceof Tenant, 404);
         $calendar = app(GetAvailableSchedules::class)->getCustomerRescheduleCalendar($booking);
 
-        return view('customer.manage.reschedule', app(GetBookingTimeRanges::class)->execute([$booking]) + [
+        return view('customer.manage.reschedule', app(GetBookingTimeRanges::class)->execute($group) + [
             'booking' => $booking,
+            'sessionCount' => $group->count(),
+            'manageUrl' => $this->manageUrl($booking),
             'tenant' => $tenant,
             'merchantWaUrl' => GetCustomerPanel::whatsAppUrl((string) $tenant->nomorhp),
         ] + $calendar);
@@ -179,9 +182,15 @@ class BookingManageController extends Controller
             return back()->withErrors(['reschedule' => $result['error']])->withInput($validated);
         }
 
-        return redirect()
-            ->route('booking.manage', ['booking_code' => $bookingCode])
-            ->with('success', 'Jadwal reservasi sudah diubah.');
+        return redirect($this->manageUrl($booking))->with('success', 'Jadwal reservasi sudah diubah.');
+    }
+
+    /** The page that shows every session of the reservation. */
+    private function manageUrl(Booking $booking): string
+    {
+        return $booking->isMultiSlot() && $booking->payment instanceof Payment
+            ? route('booking.manage.payment', ['order_id' => $booking->payment->order_id])
+            : route('booking.manage', ['booking_code' => $booking->booking_code]);
     }
 
     // ── Get available time slots for reschedule (AJAX) ─────────────────────────

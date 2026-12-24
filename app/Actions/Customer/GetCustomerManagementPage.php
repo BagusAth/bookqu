@@ -10,6 +10,7 @@ use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\CustomerAccess\AccessContext;
 use App\Domain\CustomerAccess\AccessOperation;
+use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\BookingLog;
@@ -59,10 +60,10 @@ final class GetCustomerManagementPage
         $bookingCode = $booking->booking_code;
         $isMulti = $bookings->count() > 1 || $booking->isMultiSlot();
         $paid = $payment?->status === PaymentState::STATUS_SUKSES;
-        $allowsScheduleAction = ! $isMulti && (! $group || $paid);
+        $allowsScheduleAction = ! $group || $paid;
         $canReschedule = $allowsScheduleAction && $booking->canBeRescheduled();
         $deadline = $allowsScheduleAction && $booking->status === BookingState::STATUS_PAID
-            ? BookingRules::rescheduleDeadline($booking, $ranges['timeRange']) : null;
+            ? BookingRules::rescheduleDeadline($booking, $isMulti ? null : $ranges['timeRange']) : null;
         $refund = $group ? null : $booking->refund;
         $status = $group && ! $paid
             ? PaymentState::formatLabel($payment->status ?? PaymentState::STATUS_PENDING, customer: true)
@@ -89,7 +90,8 @@ final class GetCustomerManagementPage
             in_array($booking->status, [BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED], true) => route('booking.manage.invoice', ['booking_code' => $bookingCode]),
             default => null,
         };
-        $continuePaymentUrl = $payment !== null && $payment->expired_at !== null && $payment->isPending()
+        $payAtBusiness = $payment !== null && PaymentRules::isPaidAtBusiness($payment);
+        $continuePaymentUrl = $payment !== null && ! $payAtBusiness && $payment->expired_at !== null && $payment->isPending()
             && $access->allows(AccessOperation::Payment, $payment, $booking)
             && $access->bookings->every(fn (Booking $row): bool => $row->status === BookingState::STATUS_PENDING)
             ? $this->links->payment($payment, 'payment') : null;
@@ -119,6 +121,7 @@ final class GetCustomerManagementPage
             'rescheduleDeadline' => $deadline?->locale('id')->translatedFormat('d M Y, H.i'),
             'invoiceUrl' => $invoiceUrl,
             'continuePaymentUrl' => $continuePaymentUrl,
+            'payAtBusiness' => $payAtBusiness,
             'mapsUrl' => $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($address) : null,
             'history' => $this->history($bookings->flatMap(fn (Booking $row) => $row->logs)->whereInstanceOf(BookingLog::class)->values()->all()),
             'reviewBooking' => $this->hasFeature->execute($tenant, 'reviews') ? $this->reviewBooking($bookings) : null,

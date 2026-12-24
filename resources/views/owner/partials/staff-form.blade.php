@@ -34,10 +34,11 @@
             @foreach ($days as $day => $label)
                 <div class="grid grid-cols-3 items-center gap-2">
                     <x-ui.checkbox :name="'hours['.$day.'][on]'" value="1" :label="$label" :checked="(bool) ($hours[$day]['on'] ?? false)" />
-                    <x-ui.input type="time" :name="'hours['.$day.'][start]'" :value="$hours[$day]['start'] ?? '09:00'" :aria-label="$label.' mulai'" class="w-full" />
-                    <x-ui.input type="time" :name="'hours['.$day.'][end]'" :value="$hours[$day]['end'] ?? '17:00'" :aria-label="$label.' selesai'" class="w-full" />
+                    <x-ui.input inputmode="numeric" maxlength="5" placeholder="09.00" :name="'hours['.$day.'][start]'" :value="str_replace(':', '.', (string) ($hours[$day]['start'] ?? '09.00'))" :aria-label="$label.' mulai'" class="w-full" />
+                    <x-ui.input inputmode="numeric" maxlength="5" placeholder="17.00" :name="'hours['.$day.'][end]'" :value="str_replace(':', '.', (string) ($hours[$day]['end'] ?? '17.00'))" :aria-label="$label.' selesai'" class="w-full" />
                 </div>
             @endforeach
+            <p class="bq-hint">Isi 24.00 untuk tengah malam. Selesai lewat tengah malam, misalnya 02.00, dihitung hari berikutnya.</p>
         </div>
         @foreach (['hours', 'hours.*.start', 'hours.*.end'] as $field)
             <x-owner.field-error :name="$field" :form="$formKey" />

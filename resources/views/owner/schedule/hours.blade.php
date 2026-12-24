@@ -51,6 +51,7 @@
                 </div>
             @endforeach
         </div>
+        <p class="bq-hint">Isi 24.00 untuk tengah malam. Tutup lewat tengah malam, misalnya 02.00, dihitung hari berikutnya.</p>
         <div>
             <x-ui.button size="sm" icon="copy" @click="copyToAll(1)">Salin Senin ke semua hari</x-ui.button>
         </div>

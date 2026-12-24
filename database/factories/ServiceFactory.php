@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Domain\Booking\BookingMode;
 use App\Models\Service;
 use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -25,5 +26,17 @@ class ServiceFactory extends Factory
             'satuan_harga' => 'sesi',
             'satuan_durasi' => 'menit',
         ];
+    }
+
+    /** Rented by one party per slot (BQ-194). */
+    public function rental(?int $maxPeople = null): static
+    {
+        return $this->state(['booking_mode' => BookingMode::Private, 'kapasitas' => 1, 'max_people' => $maxPeople]);
+    }
+
+    /** Sold per person up to the quota (BQ-194). */
+    public function shared(int $quota): static
+    {
+        return $this->state(['booking_mode' => BookingMode::Shared, 'kapasitas' => $quota]);
     }
 }

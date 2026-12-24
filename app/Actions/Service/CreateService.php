@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Service;
 
 use App\Actions\Unit\AssignServiceUnits;
+use App\Domain\Booking\BookingMode;
 use App\Domain\Subscription\EntitlementRules;
 use App\Models\Service;
 use App\Models\Subscription;
@@ -42,6 +43,9 @@ class CreateService
         // BQ-142 (FR-ASSET-005): the image comes from the gallery, or a new upload goes into it.
         $imageUrl = app(ResolveServiceImage::class)->execute($tenant, $data['image_asset_id'] ?? null, $coverImage);
 
+        $capacity = isset($data['kapasitas']) ? (int) $data['kapasitas'] : null;
+        $mode = BookingMode::forNew($data['booking_mode'] ?? null, $capacity);
+
         $service = Service::create([
             'idtenant' => $tenant->id,
             'namalayanan' => $data['namalayanan'],
@@ -55,7 +59,9 @@ class CreateService
             'auto_open_slots' => (bool) ($data['auto_open_slots'] ?? false),
             'is_active' => (bool) ($data['is_active'] ?? true),
             'image_url' => $imageUrl,
-            'kapasitas' => max(1, (int) ($data['kapasitas'] ?? 1)),
+            'kapasitas' => BookingMode::capacityFor($mode, $capacity, hasStaff: false),
+            'booking_mode' => $mode,
+            'max_people' => $mode === BookingMode::Private ? ($data['max_people'] ?? null) : null,
         ]);
 
         if (! empty($data['unit_ids'])) {

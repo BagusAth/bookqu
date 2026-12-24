@@ -210,6 +210,15 @@ class PaymentRules
     }
 
     /**
+     * An open payment of a booking the business recorded itself (`WLK-`): the customer pays there, so the customer
+     * pages never offer to pay or cancel it.
+     */
+    public static function isPaidAtBusiness(Payment $payment): bool
+    {
+        return str_starts_with((string) $payment->order_id, 'WLK-') && self::canSettleAtBusiness($payment);
+    }
+
+    /**
      * Calculate subscription total amount including platform fee.
      *
      * @return array{plan_price: float, platform_fee: float, total: float}

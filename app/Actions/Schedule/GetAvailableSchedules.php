@@ -7,6 +7,7 @@ namespace App\Actions\Schedule;
 use App\Actions\Booking\QuoteReschedule;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingTimeRange;
+use App\Domain\Booking\SlotRun;
 use App\Domain\Booking\StaffRoster;
 use App\Domain\Schedule\AvailabilityRules;
 use App\Domain\Schedule\PriceRules;
@@ -264,14 +265,14 @@ class GetAvailableSchedules
         Tenant $tenant,
         int $serviceId,
         string $date,
-        ?int $excludeBookingId = null,
+        int|array|null $excludeBookingId = null,
         int $participants = 1,
         ?StaffRoster $staff = null,
     ): Collection {
         [$seatsTaken, $bindings] = BookingRules::seatsTakenSql(excludeBookingId: $excludeBookingId);
         $slots = app(TenantContext::class)->run((int) $tenant->id, fn (): Collection => Schedule::with('layanan')
             ->select('schedules.*')->selectRaw($seatsTaken.' AS seats_taken', $bindings)
-            ->withExists(['bookings as current_booking' => fn ($query) => $query->where('id', $excludeBookingId ?? 0)])
+            ->withExists(['bookings as current_booking' => fn ($query) => $query->whereIn('id', (array) $excludeBookingId)])
             ->where('idtenant', $tenant->id)
             ->where('idlayanan', $serviceId)
             ->whereDate('tanggal', $date)
@@ -355,11 +356,16 @@ class GetAvailableSchedules
     /** @return array<string, array{slots: list<array{id: int, jam_mulai: string, jam_selesai: string, is_available: bool, is_booked: bool, is_past: bool}>, total: int, hasHigherPrice: bool}> */
     private function customerRescheduleDays(Booking $booking, Tenant $tenant, Service $service, string $from, string $through): array
     {
-        $bookingId = (int) $booking->id;
+        $group = $booking->paymentGroup();
+        if (! BookingRules::canMoveTogether($group)) {
+            return [];
+        }
+        $groupIds = $group->map(fn (Booking $row): int => (int) $row->id)->values()->all();
+        $currentStart = (int) $group->firstOrFail()->idschedule;
         $tenantId = (int) $tenant->id;
         $serviceId = (int) $service->id;
         $participants = max(1, (int) $booking->peserta);
-        [$seatsTaken, $bindings] = BookingRules::seatsTakenSql(excludeBookingId: $bookingId);
+        [$seatsTaken, $bindings] = BookingRules::seatsTakenSql(excludeBookingId: $groupIds);
 
         $schedules = app(TenantContext::class)->run($tenantId, fn (): Collection => Schedule::query()
             ->where('schedules.idtenant', $tenantId)
@@ -367,7 +373,6 @@ class GetAvailableSchedules
             ->where('schedules.status', 'tersedia')
             ->whereDate('schedules.tanggal', '>=', $from)
             ->whereDate('schedules.tanggal', '<=', $through)
-            ->where('schedules.id', '!=', (int) $booking->idschedule)
             ->whereNotExists(function ($closed) use ($tenantId) {
                 $closed->selectRaw('1')->from('owner_blocked_dates')
                     ->where('owner_blocked_dates.idtenant', $tenantId)
@@ -377,30 +382,48 @@ class GetAvailableSchedules
             ->select('schedules.*')->selectRaw($seatsTaken.' AS seats_taken', $bindings)
             ->get());
 
-        if ($schedules->isEmpty()) {
+        $runs = SlotRun::all($schedules, $group->count(), SlotRun::minutes($group->map(fn (Booking $row) => $row->schedule)));
+        unset($runs[$currentStart]);
+        if ($runs === []) {
             return [];
         }
 
-        $prices = app(QuoteReschedule::class)->execute($booking, $tenant, $service, $from, $schedules, $through);
-        $unitBusy = BookingRules::unitBusyRanges($tenantId, $serviceId, $from, $through, $bookingId);
-        $staff = StaffRoster::forBooking($booking, $from, $through);
+        $prices = app(QuoteReschedule::class)->execute($group, $tenant, $service, $from, $runs, $through);
+        $unitBusy = BookingRules::unitBusyRanges($tenantId, $serviceId, $from, $through, $groupIds);
+        $staff = StaffRoster::forBooking($booking, $from, $through, $groupIds);
         $now = Carbon::now('Asia/Jakarta');
         $hasPolicy = BookingRules::hasSlotPolicy($tenant);
         $occupied = $hasPolicy && $tenant->booking_buffer_minutes > 0
-            ? BookingRules::occupiedRanges($tenant, $serviceId, $from, $through, $bookingId) : [];
+            ? BookingRules::occupiedRanges($tenant, $serviceId, $from, $through, $groupIds) : [];
+        $refusalOf = function (Schedule $schedule) use ($tenant, $service, $groupIds, $participants, $unitBusy, $staff, $now, $hasPolicy, $occupied): ?SlotRefusal {
+            $schedule->setRelation('layanan', $service);
+            $refusal = AvailabilityRules::refusal($schedule, $now, $groupIds, participants: $participants,
+                seatsTaken: (int) $schedule->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: false, staff: $staff);
+
+            return $refusal === null && $hasPolicy
+                && ! BookingRules::slotAllowedByPolicy($tenant, substr((string) $schedule->tanggal, 0, 10), (string) $schedule->jam_mulai, (string) $schedule->jam_selesai, $now, $occupied, (int) $schedule->id, newBooking: false)
+                ? SlotRefusal::BookingPolicy : $refusal;
+        };
+        $refusals = [];
         $days = [];
 
-        foreach ($schedules as $schedule) {
+        foreach ($runs as $run) {
+            $schedule = $run[0];
             $date = substr((string) $schedule->tanggal, 0, 10);
             $days[$date] ??= ['slots' => [], 'total' => 0, 'hasHigherPrice' => false];
             $days[$date]['total']++;
 
-            $schedule->setRelation('layanan', $service);
-            $refusal = AvailabilityRules::refusal($schedule, $now, $bookingId, participants: $participants,
-                seatsTaken: (int) $schedule->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: false, staff: $staff);
-            if ($refusal === null && $hasPolicy
-                && ! BookingRules::slotAllowedByPolicy($tenant, $date, (string) $schedule->jam_mulai, (string) $schedule->jam_selesai, $now, $occupied, (int) $schedule->id, newBooking: false)) {
-                $refusal = SlotRefusal::BookingPolicy;
+            $refusal = null;
+            foreach ($run as $part) {
+                $partId = (int) $part->id;
+                if (! array_key_exists($partId, $refusals)) {
+                    $refusals[$partId] = $refusalOf($part);
+                }
+                $refusal ??= $refusals[$partId];
+            }
+            // One person serves the whole group.
+            if ($refusal === null && count($run) > 1 && $staff->required && $staff->pick($run) === null) {
+                $refusal = SlotRefusal::StaffBusy;
             }
             if (($prices[$schedule->id]['price_difference'] ?? 0) > 0) {
                 $days[$date]['hasHigherPrice'] = true;
@@ -408,7 +431,7 @@ class GetAvailableSchedules
                 continue;
             }
 
-            $range = BookingTimeRange::forSlot($date, (string) $schedule->jam_mulai, (string) $schedule->jam_selesai);
+            $range = SlotRun::rangeOf($run);
             $days[$date]['slots'][] = [
                 'id' => (int) $schedule->id,
                 'jam_mulai' => $range->startTime(),
@@ -416,7 +439,7 @@ class GetAvailableSchedules
                 'display_time' => $range->displayLabel(),
                 'detail' => match ($refusal) {
                     SlotRefusal::Occupied, SlotRefusal::NotEnoughRoom, SlotRefusal::UnitBusy => 'Penuh',
-                    null => null,
+                    null => count($run) > 1 ? 'Sampai '.str_replace(':', '.', (string) $range->endTime()) : null,
                     default => 'Tidak tersedia',
                 },
                 'is_available' => $refusal === null,
