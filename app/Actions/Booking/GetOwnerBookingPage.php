@@ -4,15 +4,19 @@ namespace App\Actions\Booking;
 
 use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\BookingState;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Team\TenantPermission;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\RefundRequest;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Support\CustomerBookingRoutes;
 use App\Support\Rupiah;
+use App\Support\ServiceArtwork;
+use App\Support\StatusBadge;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -27,6 +31,7 @@ final class GetOwnerBookingPage
         private GetBookingTimeRanges $timeRanges,
         private CompleteBookings $completeBookings,
         private TenantHasFeature $hasFeature,
+        private GetBookingReminderUrl $reminderUrl,
     ) {}
 
     /**
@@ -42,12 +47,13 @@ final class GetOwnerBookingPage
         $canComplete = $can('bookings.complete');
         $canWalkIn = $can('bookings.walkin');
 
-        $base = $this->list->query($tenant, $filters);
+        // Tab counts stay the real totals while searching or filtering; the result has its own count (BQ-191).
+        $all = $this->list->query($tenant, []);
         $tabCounts = [];
         foreach (array_keys(ListOwnerBookings::TABS) as $key) {
-            $tabCounts[$key] = $this->list->tab(clone $base, $key, $canReview)->count();
+            $tabCounts[$key] = $this->list->tab(clone $all, $key, $canReview)->count();
         }
-        $selection = $this->list->tab(clone $base, $tab, $canReview);
+        $selection = $this->list->tab($this->list->query($tenant, $filters), $tab, $canReview);
         if ($tab === 'action') {
             $this->list->withActionReasons($selection, $canReview);
         }
@@ -63,14 +69,18 @@ final class GetOwnerBookingPage
             ->orderBy('tanggalbooking', $filters['sort'])->orderBy('jam', $filters['sort'])
             ->orderBy('bookings.id')->paginate(25)->withQueryString();
 
+        $resultLabel = $this->list->narrows($filters) ? $this->resultLabel($bookings->total(), $filters, $tab) : null;
+
         return [
             'tenant' => $tenant,
             'daftarbooking' => $bookings,
             'filters' => $filters,
+            'resultLabel' => $bookings->total() > 0 ? $resultLabel : null,
             'tab' => $tab,
             'tabs' => ListOwnerBookings::TABS,
             'tabCounts' => $tabCounts,
-            'rows' => $this->rows($bookings->getCollection(), $tab, $showUnits, $canComplete),
+            'rows' => $this->rows($bookings->getCollection()->when($tab === 'cancelled', fn (Collection $rows) => $rows->load(['logs' => fn ($logs) => $logs->where('event', 'cancelled')])), $tab, $showUnits, $canComplete, $tenant),
+            'refunds' => $tab === 'action' && $can('refunds.decide') ? $this->refunds($bookings->getCollection()) : collect(),
             'services' => $tenant ? Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->get() : collect(),
             'canWalkIn' => $canWalkIn,
             'cancellationRequests' => $canReview && $tenant !== null && $tab === 'all'
@@ -85,7 +95,7 @@ final class GetOwnerBookingPage
             'storefrontUrl' => $tenant?->slug && ! Booking::where('idtenant', $tenant->id)->exists()
                 ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug)
                 : null,
-            'emptyTitle' => match ($tab) {
+            'emptyTitle' => $resultLabel ?? match ($tab) {
                 'action' => 'Tidak ada booking yang perlu ditangani',
                 'upcoming' => 'Tidak ada booking mendatang',
                 'pending' => 'Tidak ada booking menunggu pembayaran',
@@ -102,22 +112,36 @@ final class GetOwnerBookingPage
         ];
     }
 
+    /** @param array<string, mixed> $filters */
+    private function resultLabel(int $total, array $filters, string $tab): string
+    {
+        $keyword = trim((string) ($filters['katakunci'] ?? ''));
+
+        return ($total === 0 ? 'Tidak ada booking' : number_format($total, 0, ',', '.').' booking')
+            .($keyword !== '' ? ' cocok dengan “'.$keyword.'”' : ' cocok dengan filter')
+            .(isset(ListOwnerBookings::TABS[$tab]) && $tab !== 'all' ? ' di '.ListOwnerBookings::TABS[$tab] : '');
+    }
+
     /**
      * @param  Collection<int, Booking>  $bookings
      * @return Collection<int, covariant array<string, mixed>>
      */
-    private function rows(Collection $bookings, string $tab, bool $showUnits, bool $canComplete): Collection
+    private function rows(Collection $bookings, string $tab, bool $showUnits, bool $canComplete, ?Tenant $tenant): Collection
     {
         $timeRanges = $this->timeRanges->execute($bookings->all())['sessionRanges'];
+        $pending = $bookings->where('status', BookingState::STATUS_PENDING)->map(fn (Booking $booking): int => (int) $booking->id)->values()->all();
+        $held = $tenant === null ? [] : BookingRules::heldPendingIds((int) $tenant->id, $pending);
 
-        return $bookings->mapWithKeys(function (Booking $booking) use ($timeRanges, $showUnits, $tab, $canComplete): array {
+        return $bookings->mapWithKeys(function (Booking $booking) use ($held, $timeRanges, $showUnits, $tab, $canComplete, $tenant): array {
             $payment = $booking->payment;
             $hold = $payment instanceof Payment ? BookingRules::onlinePaymentHoldEnd($booking, $payment) : null;
             $amount = $this->list->paidAmount($booking);
             $service = $booking->layanan;
 
             return [$booking->id => [
-                'time' => $timeRanges[$booking->id]->label(),
+                'status' => StatusBadge::forBooking($booking->status, in_array((int) $booking->id, $held, true), $payment instanceof Payment ? $payment->status : null),
+                'time' => $timeRanges[$booking->id]->displayLabel(),
+                'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
                 'staff' => $booking->staffName(),
                 'participants' => $booking->peserta,
                 'capacity' => $service instanceof Service ? max(1, (int) $service->kapasitas) : 1,
@@ -131,8 +155,41 @@ final class GetOwnerBookingPage
                 },
                 'amount' => $amount === null ? '—' : Rupiah::format($amount),
                 'payment_status' => $payment instanceof Payment ? $payment->status : 'Belum tercatat',
-                'waiting' => $hold ? 'Menunggu pembayaran online, berakhir '.$hold->setTimezone('Asia/Jakarta')->format('H:i').' WIB' : null,
+                'hold' => $tab === 'pending' && $hold !== null && $booking->created_at !== null ? [
+                    'from' => $booking->created_at->getTimestampMs(), 'until' => $hold->getTimestampMs(), 'time' => $hold->copy()->setTimezone('Asia/Jakarta')->format('H.i'),
+                ] : null,
+                'reminder' => $tab === 'pending' && $tenant !== null ? $this->reminderUrl->execute($tenant, $booking, $payment instanceof Payment ? $payment : null, [$timeRanges[$booking->id]]) : null,
+                'cancelled' => $tab === 'cancelled' ? $this->cancelReason($booking) : null,
+                'waiting' => $hold ? 'Menunggu pembayaran online, berakhir '.$hold->setTimezone('Asia/Jakarta')->format('H.i').' WIB' : null,
             ]];
         });
+    }
+
+    private function cancelReason(Booking $booking): ?string
+    {
+        $reason = $booking->logs->sortByDesc('id')->first()?->getAttribute('description');
+
+        return match ($reason) {
+            null, '' => null,
+            'Pembayaran ditutup.', 'Waktu pembayaran berakhir.' => 'Tidak dibayar sampai batas waktu',
+            default => $reason,
+        };
+    }
+
+    /**
+     * What the customer wrote and paid for each open refund request on this page, by booking.
+     *
+     * @param  Collection<int, Booking>  $bookings
+     * @return Collection<int, array{reason: string, amount: string}>
+     */
+    private function refunds(Collection $bookings): Collection
+    {
+        $waiting = $bookings->filter(fn (Booking $booking): bool => (bool) $booking->getAttribute('needs_refund') && $booking->idpayment !== null);
+        $reasons = $waiting->isEmpty() ? collect() : RefundRequest::whereIn('idpayment', $waiting->pluck('idpayment'))->where('status', 'open')->pluck('reason', 'idpayment');
+
+        return $waiting->mapWithKeys(fn (Booking $booking): array => [(int) $booking->id => [
+            'reason' => (string) $reasons->get($booking->idpayment, ''),
+            'amount' => Rupiah::format((float) ($booking->payment->jumlah ?? 0)),
+        ]]);
     }
 }

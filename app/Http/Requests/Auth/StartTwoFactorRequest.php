@@ -32,8 +32,8 @@ class StartTwoFactorRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'current_password.required' => 'Masukkan password Anda.',
-            'current_password.current_password' => 'Password salah.',
+            'current_password.required' => 'Masukkan kata sandi Anda.',
+            'current_password.current_password' => 'Kata sandi salah.',
         ];
     }
 }

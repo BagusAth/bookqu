@@ -100,7 +100,7 @@ class CreateWalkInBooking
                     'jam' => $schedule->jam_mulai,
                     'peserta' => $participants,
                     'status' => BookingState::STATUS_PAID,
-                    'catatan' => $data['catatan'] ?? 'Walk-in booking via Owner Calendar',
+                    'catatan' => $data['catatan'] ?? null,
                 ]);
 
                 $booking->assignBookingCode();

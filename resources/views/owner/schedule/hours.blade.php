@@ -1,66 +1,132 @@
-{{-- BQ-162: Jam buka tab as in the Papan Jadwal prototype (#/jam-buka): automatic slots, then one row per day. --}}
-<form class="bq-panel" x-data="scheduleOpeningHours(@js($openingHours))"
-    action="{{ route('owner.schedule.opening-hours') }}" method="POST" @submit.prevent="save($event.currentTarget)">
-    @csrf
-    @method('PUT')
-    <x-ui.form-row title="Slot otomatis" description="Sistem membuka slot dari jam buka setiap hari. Anda hanya mengatur pengecualian.">
-        <div class="grid gap-1.5">
-            <label for="automatic-slot-setting" class="bq-label">Buka slot otomatis</label>
-            <select id="automatic-slot-setting" name="auto_open_slots" class="bq-input w-full">
-                <option value="">Pertahankan pilihan per layanan</option>
-                <option value="1">Aktifkan untuk semua layanan aktif</option>
-                <option value="0">Nonaktifkan untuk semua layanan aktif</option>
-            </select>
-            <p class="bq-hint">{{ $overview['auto_open'] }} dari {{ $overview['services'] }} layanan ikut. <a class="bq-link" href="{{ route('owner.services') }}">Atur per layanan</a></p>
+{{-- Jam buka: one line per day; the bar shows the open hours, tapping it opens the times under it. --}}
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_19rem]">
+    <form class="bq-rows" x-data="scheduleOpeningHours(@js($openingHours))" data-guard x-bind:data-dirty="(changed || other).toString()"
+        action="{{ route('owner.schedule.opening-hours') }}" method="POST" @submit.prevent="save($event.currentTarget)">
+        @csrf
+        @method('PUT')
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 px-4 pt-4 pb-2 sm:px-5">
+            <h2 class="text-bq-section text-bq-ink">Jam buka mingguan</h2>
+            <p class="text-bq-small text-bq-text-muted"><span class="@2xl/page:hidden">Ketuk satu hari untuk mengubah jamnya.</span><span class="hidden @2xl/page:inline">Tarik ujung batang untuk mengubah jam, atau ketuk untuk mengetik.</span></p>
         </div>
-        <div class="grid gap-1.5">
-            <label for="slot-open-days-ahead" class="bq-label">Buka slot sampai</label>
-            <div class="flex min-h-bq-control items-center rounded-bq-control border border-bq-border-strong bg-bq-surface focus-within:border-bq-primary focus-within:ring-2 focus-within:ring-bq-primary/20">
-                <input id="slot-open-days-ahead" name="slot_open_days_ahead" type="number" min="1" max="365" inputmode="numeric"
-                    value="{{ $tenant->slot_open_days_ahead }}" placeholder="{{ $maxDaysAhead }}"
-                    class="bq-num min-w-0 flex-1 border-0 bg-transparent px-3 text-bq-form outline-none focus:ring-0">
-                <span class="px-3 text-bq-form text-bq-text-muted">hari ke depan</span>
-            </div>
-            <p class="bq-hint">Pelanggan bisa booking paling jauh {{ $maxDaysAhead }} hari ke depan.</p>
+        <div class="hidden grid-cols-[4.5rem_minmax(0,1fr)_3rem] gap-4 px-5 text-bq-small text-bq-text-muted @2xl/page:grid" aria-hidden="true">
+            <div class="relative col-start-2 h-5"><template x-for="tick in ticks" :key="tick.label"><span class="absolute -translate-x-1/2 tabular-nums" x-bind:style="'left:' + tick.left + '%'" x-text="tick.label"></span></template></div>
         </div>
-    </x-ui.form-row>
-
-    <x-ui.form-row title="Jam buka mingguan" description="Satu baris per hari. Tambah jeda untuk istirahat.">
-        <div class="bq-panel bq-weekly-hours">
-            @foreach ($weekdays as $day => $label)
-                <div class="bq-hours-row" :class="closed[{{ $day }}] && 'text-bq-text-muted'">
-                    <b class="bq-hours-day font-semibold" :class="closed[{{ $day }}] ? 'text-bq-text-muted' : 'text-bq-ink'" >{{ $label }}</b>
-                    <label class="bq-hours-switch relative inline-flex cursor-pointer">
-                        <input type="checkbox" role="switch" class="peer sr-only" :checked="!closed[{{ $day }}]" @change="closed[{{ $day }}] = !$event.target.checked; toggle({{ $day }})" aria-label="{{ $label }} buka">
-                        <span aria-hidden="true" class="relative h-5 w-9 rounded-full bg-bq-border-strong after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-bq-surface after:transition-transform peer-checked:bg-bq-primary peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"></span>
-                    </label>
-                    <div class="bq-hours-ranges">
-                        <span x-show="closed[{{ $day }}]" class="text-bq-text-muted">Tutup</span>
-                        <template x-for="(interval, index) in days[{{ $day }}]" :key="interval.key">
-                            <span class="bq-hours-range" x-show="!closed[{{ $day }}]">
-                                <input class="bq-input" x-model="interval.opens_at" inputmode="numeric" maxlength="5" placeholder="08.00" :aria-label="index ? '{{ $label }} buka lagi' : '{{ $label }} buka'" :disabled="closed[{{ $day }}]" required>
-                                <span class="text-bq-text-muted">–</span>
-                                <input class="bq-input" x-model="interval.closes_at" inputmode="numeric" maxlength="5" placeholder="17.00" :aria-label="index ? '{{ $label }} tutup' : '{{ $label }} mulai jeda'" :disabled="closed[{{ $day }}]" required>
-                                <button type="button" x-show="index > 0" class="bq-btn bq-btn-ghost bq-btn-sm bq-btn-icon !min-h-8 !min-w-8" @click="days[{{ $day }}].splice(index, 1)" aria-label="Hapus jeda {{ $label }}"><x-owner.icon name="x" class="h-4 w-4" /></button>
+        <div x-show="allClosed" x-cloak class="mx-4 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-bq-control bg-bq-primary-light px-4 py-3 sm:mx-5">
+            <p class="min-w-0 flex-1 basis-56">Jam buka belum diisi. Mulai dari jam yang umum, lalu sesuaikan.</p>
+            <x-ui.button @click="fillWeek()">Isi 09.00 sampai 17.00</x-ui.button>
+        </div>
+        @foreach ($weekdays as $day => $label)
+            <div @class(['border-t border-bq-border' => ! $loop->first])>
+                <div class="grid grid-cols-[4.5rem_minmax(0,1fr)_3rem] items-center gap-x-3 px-4 py-2 sm:gap-x-4 sm:px-5">
+                    <button type="button" class="col-span-2 grid min-h-11 cursor-pointer grid-cols-subgrid items-center text-left" x-on:click="if (dragged) return; edit = edit === {{ $day }} ? null : {{ $day }}" x-bind:aria-expanded="edit === {{ $day }}" aria-controls="hours-{{ $day }}">
+                        <b class="text-bq-ink" :class="closed[{{ $day }}] && 'text-bq-text-muted'">{{ $label }}</b>
+                        <span class="min-w-0">
+                            <span class="block text-bq-text-muted" :class="closed[{{ $day }}] || '@2xl/page:sr-only'" x-text="summary({{ $day }})"></span>
+                            <span x-show="!closed[{{ $day }}]" aria-hidden="true" data-hours-bar class="relative mt-1 block h-3 overflow-clip rounded-bq-tiny bg-bq-background @2xl/page:mt-0 @2xl/page:h-9 @2xl/page:rounded-bq-small">
+                                <template x-for="segment in segments({{ $day }})" :key="segment.key">
+                                    <span class="absolute inset-y-0 flex items-center justify-between overflow-clip rounded-bq-tiny bq-hours-segment bg-bq-primary-border px-2.5 text-bq-small font-bold text-bq-ink tabular-nums @2xl/page:rounded-bq-small" x-bind:style="'left:' + segment.left + '%;width:' + segment.width + '%'">
+                                        <span class="bq-hours-grip left-0" x-on:pointerdown="drag($event, {{ $day }}, segment.key, 'opens_at')"></span><span class="bq-hours-grip right-0" x-on:pointerdown="drag($event, {{ $day }}, segment.key, 'closes_at')"></span>
+                                        <span class="bq-hours-long" x-text="segment.from"></span><span class="bq-hours-long" x-text="segment.to"></span><span class="bq-hours-short" x-text="segment.short"></span>
+                                    </span>
+                                </template>
                             </span>
-                        </template>
-                    </div>
-                    <span class="bq-hours-action justify-self-end">
-                        <button type="button" x-show="!closed[{{ $day }}]" class="bq-btn bq-btn-ghost bq-btn-sm" :disabled="days[{{ $day }}].length >= 6" @click="add({{ $day }})">Tambah jeda</button>
-                    </span>
+                        </span>
+                    </button>
+                    <label class="grid min-h-11 cursor-pointer place-items-center">
+                        <input type="checkbox" role="switch" class="peer sr-only" :checked="!closed[{{ $day }}]" @change="closed[{{ $day }}] = !$event.target.checked; toggle({{ $day }})" aria-label="{{ $label }} buka">
+                        <span aria-hidden="true" class="relative h-7 w-12 rounded-full bg-bq-disabled transition-colors duration-150 after:absolute after:top-[3px] after:left-[3px] after:size-5.5 after:rounded-full after:bg-bq-surface after:transition-transform after:duration-150 peer-checked:bg-bq-data peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"></span>
+                    </label>
                 </div>
-            @endforeach
+                <div id="hours-{{ $day }}" x-show="edit === {{ $day }}" x-cloak class="grid gap-3 bg-bq-surface-2 px-4 py-4 sm:px-5">
+                    <p x-show="closed[{{ $day }}]" class="text-bq-text-muted">Tutup setiap {{ $label }}. Nyalakan tombol di kanan untuk membuka.</p>
+                    <template x-for="(interval, index) in days[{{ $day }}]" :key="interval.key">
+                        <div x-show="!closed[{{ $day }}]" class="flex items-end gap-2">
+                            <label class="grid min-w-0 flex-1 gap-1.5 sm:max-w-40"><span class="bq-label" x-text="index ? 'Buka lagi' : 'Buka'"></span>
+                                <input class="bq-input w-full tabular-nums" x-model="interval.opens_at" inputmode="numeric" maxlength="5" placeholder="08.00" :disabled="closed[{{ $day }}]"></label>
+                            <label class="grid min-w-0 flex-1 gap-1.5 sm:max-w-40"><span class="bq-label" x-text="index < days[{{ $day }}].length - 1 ? 'Istirahat' : 'Tutup'"></span>
+                                <input class="bq-input w-full tabular-nums" x-model="interval.closes_at" inputmode="numeric" maxlength="5" placeholder="17.00" :disabled="closed[{{ $day }}]"></label>
+                            <button type="button" x-show="days[{{ $day }}].length > 1" class="bq-btn bq-btn-ghost bq-btn-icon" @click="days[{{ $day }}].splice(index, 1)" aria-label="Hapus rentang jam ini"><x-owner.icon name="x" class="size-4.5" /></button>
+                        </div>
+                    </template>
+                    <div x-show="!closed[{{ $day }}]" class="flex flex-wrap gap-2">
+                        <x-ui.button icon="plus" x-bind:disabled="days[{{ $day }}].length >= 6" @click="add({{ $day }})">Tambah istirahat</x-ui.button>
+                        <x-ui.button icon="copy" @click="copyToAll({{ $day }})">Salin ke semua hari</x-ui.button>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+
+        <div class="grid gap-5 border-t border-bq-border px-4 py-5 sm:px-5 @2xl/page:grid-cols-2" x-on:input="other = true" x-on:change="other = true">
+            <fieldset class="grid content-start gap-2">
+                <legend class="bq-label mb-2">Slot otomatis</legend>
+                <div class="flex flex-wrap gap-2">
+                    <x-ui.choice-chip type="radio" name="auto_open_slots" value="1" label="Semua layanan" :checked="$overview['services'] > 0 && $overview['auto_open'] === $overview['services']" />
+                    @if ($overview['auto_open'] > 0 && $overview['auto_open'] < $overview['services'])
+                        <x-ui.choice-chip type="radio" name="auto_open_slots" value="" label="{{ $overview['auto_open'] }} dari {{ $overview['services'] }} layanan" checked />
+                    @endif
+                    <x-ui.choice-chip type="radio" name="auto_open_slots" value="0" label="Mati" :checked="$overview['auto_open'] === 0" />
+                </div>
+                <p class="bq-hint">Slot mulai besok langsung dibuka saat Anda menyimpan, lalu ditambah setiap malam mengikuti jam buka di atas. <a class="bq-link" href="{{ route('owner.services') }}">Atur per layanan</a></p>
+            </fieldset>
+            <x-ui.field label="Pelanggan bisa memesan sampai" for="slot-open-days-ahead" hint="Kosongkan untuk mengikuti batas paket, {{ $maxDaysAhead }} hari.">
+                <div class="flex items-center gap-2.5">
+                    <x-ui.input id="slot-open-days-ahead" name="slot_open_days_ahead" type="number" min="1" max="365" inputmode="numeric" :value="$tenant->slot_open_days_ahead" :placeholder="$maxDaysAhead" class="max-w-28" />
+                    <span class="text-bq-text-muted">hari ke depan</span>
+                </div>
+            </x-ui.field>
         </div>
-        <div>
-            <x-ui.button size="sm" icon="copy" @click="copyToAll(1)">Salin Senin ke semua hari</x-ui.button>
-        </div>
-        <ul role="alert" x-show="errors.length" x-cloak class="space-y-1 text-bq-small text-bq-danger">
+
+        <ul role="alert" x-show="errors.length" x-cloak class="mx-4 mb-4 grid gap-1 rounded-bq-control bg-bq-danger-bg px-4 py-3 text-bq-danger sm:mx-5">
             <template x-for="(error, index) in errors" :key="index"><li x-text="error"></li></template>
         </ul>
-    </x-ui.form-row>
+        <x-ui.savebar>
+            <span x-show="changed || other" x-cloak class="mr-auto text-bq-text-muted" role="status">Belum disimpan</span>
+            <a href="{{ route('owner.schedule', ['tab' => 'hours']) }}" data-discard x-show="changed || other" x-cloak class="bq-btn bq-btn-ghost">Batal</a>
+            <button :disabled="busy" class="bq-btn bq-btn-primary" x-text="busy ? 'Menyimpan…' : 'Simpan jam'">Simpan jam</button>
+        </x-ui.savebar>
+    </form>
 
-    <x-ui.savebar>
-        <a href="{{ route('owner.schedule', ['tab' => 'hours']) }}" class="bq-btn bq-btn-ghost">Batal</a>
-        <button :disabled="busy" class="bq-btn bq-btn-primary">Simpan jam buka</button>
-    </x-ui.savebar>
-</form>
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
+        @if ($priceExample = $daftarlayanan->firstWhere('is_active', true))
+            <section class="bq-rows grid gap-4 p-4 sm:p-5" aria-labelledby="price-by-hour">
+                <div>
+                    <h2 id="price-by-hour" class="text-bq-section text-bq-ink">Harga per jam, {{ $exampleDate->locale('id')->translatedFormat('l, j M') }}</h2>
+                    <p class="text-bq-small text-bq-text-muted">{{ $priceExample->namalayanan }}, harga dasar {{ \App\Support\Rupiah::format($priceExample->harga) }}</p>
+                </div>
+                <form action="{{ route('owner.schedule.price-simulator') }}" x-data="schedulePriceSimulator(@js((string) $priceExample->id))" x-init="simulate($el)" class="grid gap-3" x-on:submit.prevent>
+                    <input type="hidden" name="idlayanan" value="{{ $priceExample->id }}">
+                    <input type="hidden" name="tanggal" value="{{ $exampleDate->toDateString() }}">
+                    <x-owner.price-day-note />
+                    <p x-show="flat" x-cloak class="flex items-center gap-3 rounded-bq-control bg-bq-data-soft px-3.5 py-3"><x-owner.icon name="clock" class="size-5 shrink-0 text-bq-data" /><span><span x-text="status === 'closed' ? 'Semua slot yang dibuka' : 'Semua jam'">Semua jam</span> <b class="text-bq-ink tabular-nums" x-text="rupiah(hours[0]?.price)"></b>, <span x-text="(hours[0]?.rule_label ?? '').toLowerCase()"></span>.</span></p>
+                    <div x-show="!flat && hours.length" class="flex h-24 items-end gap-1" aria-hidden="true">
+                        <template x-for="bar in bars" :key="bar.time">
+                            <span class="flex-1 rounded-sm" :class="bar.raised ? 'bg-bq-data' : 'bg-bq-heat-1'" x-bind:style="'height:' + bar.height + '%'" x-bind:title="bar.time + ', ' + rupiah(bar.price)"></span>
+                        </template>
+                    </div>
+                    <p x-show="!flat && hours.length" class="flex justify-between text-bq-small text-bq-text-muted tabular-nums" aria-hidden="true"><span x-text="bars[0]?.time"></span><span x-text="bars.at(-1)?.time"></span></p>
+                    <ul x-show="!flat && hours.length" class="grid gap-1.5">
+                        <template x-for="group in groups" :key="group.label">
+                            <li class="flex items-baseline gap-2"><span aria-hidden="true" class="size-2.5 shrink-0 rounded-sm" :class="group.raised ? 'bg-bq-data' : 'bg-bq-heat-1'"></span><span class="min-w-0 flex-1 text-bq-small" x-text="group.label"></span><b class="text-bq-ink tabular-nums" x-text="rupiah(group.price)"></b></li>
+                        </template>
+                    </ul>
+                    <p x-show="error" x-cloak x-text="error" class="text-bq-danger" role="alert"></p>
+                </form>
+                <x-ui.button :href="route('owner.schedule', ['tab' => 'prices'])">Ubah aturan harga</x-ui.button>
+            </section>
+        @endif
+
+        <section class="bq-rows p-4 sm:p-5" aria-labelledby="next-closed">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="next-closed" class="text-bq-section text-bq-ink">Libur berikutnya</h2>
+                <x-ui.button icon="plus" :href="route('owner.schedule', ['tab' => 'closed', 'buka' => 'close-date'])">Tambah</x-ui.button>
+            </div>
+            <ul class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
+                @forelse ($nextClosed as $date)
+                    <li class="flex items-center gap-3"><x-ui.date-tile :day="$date['day']" :month="$date['month']" /><span class="min-w-0"><b class="block truncate text-bq-ink" title="{{ $date['reason'] }}">{{ $date['reason'] ?: 'Tutup' }}</b><span class="block text-bq-small text-bq-text-muted">{{ $date['weekday'] }}, tutup seharian</span></span></li>
+                @empty
+                    <li class="text-bq-text-muted">Belum ada tanggal tutup.</li>
+                @endforelse
+            </ul>
+        </section>
+    </div>
+</div>

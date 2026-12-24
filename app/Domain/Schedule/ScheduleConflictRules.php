@@ -10,6 +10,7 @@ use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Support\TenantContext;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
 class ScheduleConflictRules
@@ -63,6 +64,24 @@ class ScheduleConflictRules
             ])
             ->values()
             ->all());
+    }
+
+    /**
+     * `slotTimesOnDate` for a range of dates with one read, keyed by date. A date without slots has no key.
+     *
+     * @return array<string, list<array{jam_mulai: string, jam_selesai: string}>>
+     */
+    public static function slotTimesByDate(int $tenantId, int $serviceId, string $firstDate, string $lastDate): array
+    {
+        return app(TenantContext::class)->run($tenantId, function () use ($tenantId, $serviceId, $firstDate, $lastDate): array {
+            $slots = [];
+            foreach (Schedule::query()->where('idtenant', $tenantId)->where('idlayanan', $serviceId)
+                ->whereBetween('tanggal', [$firstDate, $lastDate.' 23:59:59'])->get(['tanggal', 'jam_mulai', 'jam_selesai']) as $slot) {
+                $slots[Carbon::parse($slot->tanggal)->toDateString()][] = ['jam_mulai' => (string) $slot->jam_mulai, 'jam_selesai' => (string) $slot->jam_selesai];
+            }
+
+            return $slots;
+        });
     }
 
     /**

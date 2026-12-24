@@ -80,12 +80,12 @@ class ArchitectureRulesTest extends TestCase
     {
         $allowed = [
             // Platform-admin read models.
-            'app/Http/Controllers/Admin/AdminDashboardController.php' => 8,
+            'app/Http/Controllers/Admin/AdminDashboardController.php' => 5,
             'app/Http/Controllers/Admin/AdminPayoutController.php' => 2,
             'app/Http/Controllers/Admin/AdminRefundController.php' => 1,
             // Tenant discovery before scoped work can start.
             'app/Actions/Payment/PaymentOutcomeIntake.php' => 1,
-            'app/Actions/Payment/ProcessPaymentWebhook.php' => 1,
+            'app/Actions/Payment/ProcessMidtransWebhook.php' => 1,
             'app/Actions/Team/ResolveTenantMembership.php' => 3,
             'app/Http/Middleware/AuthenticateOwnerApiKey.php' => 1,
             'app/Support/TenantDiscovery.php' => 4,
@@ -157,7 +157,7 @@ class ArchitectureRulesTest extends TestCase
     public function test_owner_views_never_use_native_browser_dialogs(): void
     {
         $this->assertRule('native-dialogs', $this->countCallback(
-            ['resources/views/owner', 'resources/views/components/owner', 'resources/views/layouts'],
+            ['resources/views/owner', 'resources/views/components/owner', 'resources/views/admin/layouts'],
             function (string $source): int {
                 $code = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source);
 

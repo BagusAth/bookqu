@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Actions\Owner\GetBalanceLedger;
+use App\Actions\Payout\GetBalanceLedger;
 use App\Actions\Team\CreateOwnerMembership;
 use App\Models\AdditionalItem;
 use App\Models\Asset;

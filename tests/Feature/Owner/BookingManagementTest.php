@@ -3,10 +3,12 @@
 namespace Tests\Feature\Owner;
 
 use App\Actions\Booking\ListOwnerBookings;
+use App\Actions\Booking\ListWalkInSlots;
 use App\Actions\Booking\RescheduleBooking;
-use App\Actions\Owner\ListWalkInSlots;
+use App\Actions\Customer\GetCustomerPanel;
 use App\Actions\Schedule\GetAvailableSchedules;
 use App\Actions\Subscription\CreateTrialSubscription;
+use App\Domain\Customer\CustomerIdentity;
 use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
@@ -161,6 +163,59 @@ class BookingManagementTest extends TestCase
         $this->get('/owner/bookings?tab=all')->assertSee('Sudah Lewat Batas');
     }
 
+    public function test_a_pending_booking_past_its_deadline_is_not_labelled_as_waiting_for_payment(): void
+    {
+        $expected = [
+            'Masih Bisa Bayar' => ['pending', now()->addMinutes(30), 'Menunggu bayar'],
+            'Lewat Batas' => ['pending', now()->subDay(), 'Waktu bayar habis'],
+            'Gagal Bayar' => ['gagal', now()->addMinutes(30), 'Pembayaran gagal'],
+        ];
+        $ids = [];
+        foreach ($expected as $name => [$status, $deadline]) {
+            $ids[$name] = Booking::factory()->create([
+                'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'status' => 'pending', 'namapelanggan' => $name,
+                'idschedule' => Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id])->id,
+                'idpayment' => Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => $status, 'expired_at' => $deadline])->id,
+                'created_at' => now()->subDays(2),
+            ])->id;
+        }
+
+        $response = $this->actingAs($this->user)->get('/owner/bookings?tab=all')->assertOk()->assertSee('Waktu bayar habis');
+
+        foreach ($expected as $name => [, , $label]) {
+            $this->assertSame($label, $response->viewData('rows')[$ids[$name]]['status'][0]);
+            $this->getJson(route('owner.bookings.panel', $ids[$name]))->assertJsonPath('status.label', $label);
+        }
+        // The search, Kalender and the customer panel read the same label.
+        $this->getJson(route('owner.search', ['q' => 'Lewat Batas']))->assertJsonPath('bookings.0.status.label', 'Waktu bayar habis');
+        $lapsed = Booking::withoutGlobalScopes()->findOrFail($ids['Lewat Batas']);
+        $this->get(route('owner.calendar', ['view' => 'day', 'date' => Carbon::parse($lapsed->tanggalbooking)->toDateString()]))->assertOk()->assertSee('Waktu bayar habis');
+        $panel = app(GetCustomerPanel::class)->execute($this->tenant, CustomerIdentity::forBooking($lapsed), true);
+        $this->assertContains('Waktu bayar habis', array_column(array_column($panel['bookings'], 'status'), 'label'));
+        $this->assertSame(1, $response->viewData('tabCounts')['pending']);
+        $this->assertSame(['pending'], Booking::withoutGlobalScopes()->whereKey($ids)->distinct()->pluck('status')->all(), 'Reading the page changes no status.');
+    }
+
+    public function test_tab_counts_stay_the_real_totals_while_searching(): void
+    {
+        foreach (['Rini' => 'completed', 'Budi' => 'completed', 'Tono' => 'cancelled'] as $name => $status) {
+            Booking::factory()->create([
+                'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'status' => $status, 'namapelanggan' => $name,
+                'idschedule' => Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id])->id,
+            ]);
+        }
+        Booking::factory()->create(['status' => 'completed', 'namapelanggan' => 'Rini Bisnis Lain']);
+
+        $found = $this->actingAs($this->user)->get('/owner/bookings?tab=completed&katakunci=rini')->assertOk()
+            ->assertSee('2 booking sudah selesai.')->assertSee('1 booking cocok dengan “rini” di Selesai')->assertDontSee('Rini Bisnis Lain');
+        $this->assertSame(2, $found->viewData('tabCounts')['completed']);
+        $this->assertSame(1, $found->viewData('tabCounts')['cancelled']);
+        $this->assertSame(1, $found->viewData('daftarbooking')->total());
+
+        $this->get('/owner/bookings?tab=completed&katakunci=tidak-ada')->assertSee('2 booking sudah selesai.')->assertSee('Tidak ada booking cocok dengan “tidak-ada” di Selesai');
+        $this->get('/owner/bookings?tab=completed')->assertDontSee('cocok dengan');
+    }
+
     public function test_owner_can_update_booking_status(): void
     {
         $booking = Booking::factory()->create([
@@ -201,7 +256,7 @@ class BookingManagementTest extends TestCase
         $booking = $bookings->first();
         $url = "/owner/bookings/{$booking->id}/status";
         $this->actingAs($this->user)->get('/owner/bookings?tab=all')->assertOk()
-            ->assertSee('Menunggu pembayaran online')->assertSee('08:01 WIB')
+            ->assertSee('Menunggu pembayaran online')->assertSee('08.01 WIB')
             ->assertDontSee('id="cancel-booking-'.$booking->id.'"', false);
         foreach (['paid', 'completed', 'cancelled'] as $status) {
             $this->patch($url, ['status' => $status])->assertSessionHasErrors('error');
@@ -313,6 +368,10 @@ class BookingManagementTest extends TestCase
         $this->assertSame('paid', $booking->status);
         $this->assertDatabaseMissing('customer_access_deliveries', ['payment_id' => $booking->idpayment]);
         $this->assertDatabaseHas('booking_logs', ['booking_id' => $booking->id, 'event' => 'walk_in_created']);
+        $panel = route('owner.bookings.panel', $booking->id);
+        $this->getJson($panel)->assertOk()->assertJsonPath('note', null)->assertJsonFragment(['label' => 'Batalkan booking']);
+        $booking->update(['status' => 'cancelled']);
+        $this->getJson($panel)->assertOk()->assertJsonMissing(['label' => 'Batalkan booking']);
     }
 
     public function test_owner_walk_in_booking_creates_payment_with_management_delivery_and_provider(): void
@@ -535,15 +594,15 @@ class BookingManagementTest extends TestCase
                 'success' => true, 'tanggal' => '2026-11-05', 'service_name' => $this->service->namalayanan, 'current_slot_id' => $current->id,
                 'slots' => [
                     ['id' => $current->id, 'jam_mulai' => '09:00', 'jam_selesai' => '10:00', 'formatted_time' => '09.00 – 10.00', 'price' => 100000,
-                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'is_current' => true],
+                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'reason' => null, 'is_current' => true],
                     ['id' => $free->id, 'jam_mulai' => '10:00', 'jam_selesai' => '11:00', 'formatted_time' => '10.00 – 11.00', 'price' => 100000,
-                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'is_current' => false],
+                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'reason' => null, 'is_current' => false],
                 ],
             ]);
 
         $this->from(route('owner.bookings'))->post(route('owner.bookings.reschedule', $booking->id), ['schedule_id' => $free->id, 'tanggal' => '2026-11-05'])
             ->assertRedirect(route('owner.bookings'))
-            ->assertSessionHas('sukses', "Jadwal booking #{$booking->booking_code} ({$booking->namapelanggan}) berhasil diubah ke Kamis, 05 November 2026 pukul 10:00 WIB!");
+            ->assertSessionHas('sukses', "Jadwal booking #{$booking->booking_code} ({$booking->namapelanggan}) diubah ke Kamis, 5 November 2026 pukul 10.00 WIB.");
     }
 
     public function test_bulk_completion_needs_ids_or_all_ended_and_reports_an_empty_result(): void
@@ -580,7 +639,7 @@ class BookingManagementTest extends TestCase
         ]);
 
         foreach ([new NewBookingOwnerNotification($booking), new BookingStatusChangedOwnerNotification($booking, 'rescheduled')] as $notification) {
-            $this->assertStringEndsWith('pukul 09:00', $notification->toArray($this->user)['message']);
+            $this->assertStringEndsWith('pukul 09.00', $notification->toArray($this->user)['message']);
         }
     }
 }

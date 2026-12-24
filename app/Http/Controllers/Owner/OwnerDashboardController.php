@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Owner;
 
-use App\Actions\Dashboard\GetBeranda;
+use App\Actions\Dashboard\GetDashboard;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Support\ServiceArtwork;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -19,7 +20,7 @@ class OwnerDashboardController extends Controller
     /**
      * Beranda (owner-portal.md §8.1).
      */
-    public function index(GetBeranda $getBeranda): View
+    public function index(GetDashboard $getDashboard): View
     {
         $user = auth()->user() ?? abort(403, 'User tidak ditemukan.');
         $tenant = $this->resolveTenant();
@@ -34,10 +35,11 @@ class OwnerDashboardController extends Controller
                 'link' => null,
                 'quickActions' => [],
                 'profileIncomplete' => true,
+                'guidePicture' => ServiceArtwork::urlFor(null),
             ]);
         }
 
-        $page = $getBeranda->execute($tenant, $user);
+        $page = $getDashboard->execute($tenant, $user);
         $profileStep = collect($page['guide']['steps'] ?? [])->firstWhere('key', 'profile');
 
         return view('owner.dashboard', $page + [
@@ -49,23 +51,23 @@ class OwnerDashboardController extends Controller
     /**
      * Live refresh of sections 2–4 (AC-BRD-06); amounts are left out for roles without revenue.
      */
-    public function pollingData(GetBeranda $getBeranda): JsonResponse
+    public function pollingData(GetDashboard $getDashboard): JsonResponse
     {
         $tenant = $this->resolveTenant();
         if ($tenant === null) {
             return response()->json(['success' => false, 'message' => 'Tenant tidak ditemukan.'], 404);
         }
 
-        return response()->json(['success' => true, 'data' => $getBeranda->live($tenant, auth()->user() ?? abort(403))]);
+        return response()->json(['success' => true, 'data' => $getDashboard->live($tenant, auth()->user() ?? abort(403))]);
     }
 
     /**
      * The booking link was copied or shared from the link card (guide step 4).
      */
-    public function linkShared(GetBeranda $getBeranda): Response
+    public function linkShared(GetDashboard $getDashboard): Response
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
-        $getBeranda->markLinkShared($tenant);
+        $getDashboard->markLinkShared($tenant);
 
         return response()->noContent();
     }

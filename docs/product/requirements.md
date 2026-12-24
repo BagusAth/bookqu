@@ -248,6 +248,8 @@ The public page shall provide a clear entry point into the customer booking flow
 
 BookQu's own landing page presents the product and the subscription plans with their prices, and links to registration. Implemented in commit `fbe1539`.
 
+Amended 2026-12-24: the page also shows an example of a customer booking page marked "Contoh tampilan", how BookQu works, and answers to common questions. Every statement follows `product.md`.
+
 ### FR-PUBLIC-006 — Booking Link Sharing (Accepted 2026-11-04, D-010)
 
 Every tenant can copy, open and share its booking link (including a WhatsApp share), download a QR code that encodes the current link, print a poster with the QR code and business name, and copy ready-made text for an Instagram bio and a WhatsApp message. All plans.
@@ -413,6 +415,8 @@ The price of a slot is the service's base price, changed by the tenant's price r
 
 A price simulator shows the resulting price per hour for a service and date. "Apply base price" sets the base price on existing future free slots of a service only.
 
+Amended 2026-12-24 (BQ-191): the price simulator answers "Tutup" without prices on a closed date and on a weekday without opening hours. Open slots that exist on such a weekday are still shown with their price. While the business has not filled in any opening hours, the simulator prices the whole day and says so.
+
 ### FR-SCHEDULE-013 — Closed Date Conflicts (Accepted 2026-11-04, D-007 Revisi 1)
 
 Adding a closed date that has active bookings lists those bookings and is refused until each is rescheduled or cancelled.
@@ -423,7 +427,9 @@ Bulk creation (one date or a capped date range, start and end time, interval of 
 
 ### FR-SCHEDULE-015 — Automatic Slot Opening (Accepted 2026-11-17, D-025, D-026)
 
-The owner can switch on automatic slot opening per service; it is off by default and available on every plan. Every night the system opens the missing slots of each such service from its opening hours and breaks (FR-SCHEDULE-011), at the service duration, from the next day up to 30 days ahead and never beyond the days-ahead limits of FR-SCHEDULE-011 and FR-BOOKING-022. It skips closed dates, times already in the past and slots that already exist, so running it twice creates nothing new (same rule as FR-SCHEDULE-014). Slot prices follow FR-SCHEDULE-012. The system never changes, reopens or deletes an existing slot: a slot the owner closed stays closed. Nothing is opened while the subscription has ended (FR-SUB-012).
+The owner can switch on automatic slot opening per service; it is off by default and available on every plan. Every night the system opens the missing slots of each such service from its opening hours and breaks (FR-SCHEDULE-011), at the service duration, from the next day up to 30 days ahead and never beyond the days-ahead limits of FR-SCHEDULE-011 and FR-BOOKING-022. It skips closed dates, times already in the past and slots that already exist, so running it twice creates nothing new (same rule as FR-SCHEDULE-014). Slot prices follow FR-SCHEDULE-012. The system never changes, reopens or deletes an existing slot: a slot the owner closed stays closed. A business whose paid plan has ended continues on Basic, which includes automatic opening (FR-SUB-012).
+
+Amended 2026-12-24 (BQ-191): saving the opening hours, and creating, switching on or reactivating a service with automatic opening, opens the missing slots at once by the same rules, for this business only and still from the next day. The success message names the number of slots opened. If opening fails, the saved settings stay and the nightly run opens the slots.
 
 ## Customer Booking Requirements
 
@@ -449,6 +455,8 @@ This may include:
 * phone number;
 * email;
 * booking notes where applicable.
+
+Amended 2026-12-24 (BQ-191): a WhatsApp or phone number has 10 to 15 digits and may contain a leading "+", spaces and dashes. The rule holds for every form that saves the number of a customer, a business or an account (booking, walk-in, registration, team invitation, business profile, account). Numbers saved earlier are checked only when a form with them is saved.
 
 ### FR-BOOKING-005 — Booking Creation
 
@@ -718,6 +726,8 @@ Amended 2026-11-04 (D-004), matching BQ-123 to BQ-125:
 * a tenant saves up to `payouts.max_accounts` (3) payout accounts, one of them primary; adding, changing and deleting an account require the current password and send an email to the owner; an account used by a payout in progress cannot be deleted;
 * a payout is refused unless the owner's email is verified, the business profile is complete, the tenant uses the platform payment mode, the balance is positive, open payouts are below `payouts.max_open` and a payout account exists; an optional daily request cap applies;
 * the payout keeps a snapshot of the destination account.
+
+Amended 2026-12-24 (BQ-191): payout accounts can be added, changed or deleted three times per 10 minutes per user. Three wrong passwords within 10 minutes pause these changes too. Other form mistakes do not count. At the limit the page says when to try again.
 
 ### FR-PAYOUT-003 — Payout Processing (Accepted 2026-11-01)
 

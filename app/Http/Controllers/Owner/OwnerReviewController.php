@@ -28,6 +28,8 @@ class OwnerReviewController extends Controller
             $tenant,
             is_string($request->query('tab')) ? $request->query('tab') : null,
             is_string($request->query('search')) ? $request->query('search') : '',
+            $request->integer('bintang'),
+            $request->integer('layanan'),
         ) + ['tenant' => $tenant]);
     }
 

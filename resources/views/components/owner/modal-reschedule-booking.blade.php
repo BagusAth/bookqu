@@ -18,19 +18,22 @@
     loading: false,
     saving: false,
     requestNumber: 0,
+    moved: false,
     get selectedSlot() {
-        return this.slots.find(slot => String(slot.id) === String(this.selected) && slot.is_available);
+        return this.slots.find(slot => String(slot.id) === String(this.selected) && slot.is_available && !slot.is_current);
     },
     endpoint(template) {
         return template.replace('__ID__', encodeURIComponent(this.booking?.id ?? ''));
     },
-    async restore(url) {
+    async restore(url, trigger = null) {
         try {
             const response = await fetch(url, { headers: { Accept: 'application/json' } });
             if (!response.ok) throw new Error();
             const payload = await response.json();
             const action = payload.actions.find(action => action.reschedule);
-            if (action) this.start(action.reschedule, null, @js($oldReschedule));
+            // A booking that can no longer move opens its detail, which says why.
+            if (action) this.start(action.reschedule, trigger, @js($oldReschedule));
+            else $dispatch('open-booking-panel', { url, trigger });
         } catch {
             $dispatch('toast', { type: 'error', message: 'Detail booking tidak dapat dimuat.' });
         }
@@ -42,6 +45,7 @@
         this.conflict = null;
         this.errors = {};
         this.saving = false;
+        this.moved = false;
         $dispatch('open-dialog', { id: 'modal-owner-reschedule', trigger });
         this.load(old.schedule_id);
     },
@@ -95,14 +99,17 @@
                 this.errors = data.errors || { error: [data.message || 'Jadwal tidak dapat disimpan.'] };
                 return;
             }
-            $dispatch('close-dialog', { id: 'modal-owner-reschedule' });
             $dispatch('toast', { type: 'success', message: data.message });
-            $dispatch('open-booking-panel', { url: this.endpoint(@js(route('owner.bookings.panel', ['booking' => '__ID__']))) });
+            this.moved = true;
+            $dispatch('close-dialog', { id: 'modal-owner-reschedule' });
         } catch {
             $dispatch('toast', { type: 'error', message: 'Status penyimpanan belum dapat diperiksa. Isian Anda masih ada.', action: () => this.$refs.rescheduleSubmit.focus() });
         } finally {
             this.saving = false;
         }
+    },
+    shortDate(value) {
+        return new Date(value + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
     },
     formatDifference(value) {
         return new Intl.NumberFormat('id-ID', {
@@ -110,11 +117,14 @@
         }).format(value);
     }
 }"
-    @open-owner-reschedule.window="start($event.detail.booking, $event.detail.trigger)"
-    @dialog-closed="if ($event.detail.id === 'modal-owner-reschedule') requestNumber++"
+    @open-owner-reschedule.window="$event.detail.panel ? restore($event.detail.panel, $event.detail.trigger) : start($event.detail.booking, $event.detail.trigger)"
+    @dialog-closed="if ($event.detail.id !== 'modal-owner-reschedule') return;
+        requestNumber++;
+        if (moved && document.querySelector('[data-refresh-after-move]')) { window.location.reload(); return; }
+        $dispatch('open-booking-panel', { url: endpoint(@js(route('owner.bookings.panel', ['booking' => '__ID__']))) })"
     @if ($reopenReschedule) x-init="restore(@js($reopenReschedule))" @endif
 >
-    <x-owner.dialog id="modal-owner-reschedule" title="Pindah jadwal" size="lg">
+    <x-owner.dock id="modal-owner-reschedule" title="Pindah jadwal">
         <form method="POST" class="space-y-4" @submit.prevent="submit($el)"
             :action="endpoint(@js(route('owner.bookings.reschedule', ['booking' => '__ID__'])))">
             @csrf
@@ -134,52 +144,56 @@
             <template x-for="[field, messages] in Object.entries(errors)" :key="field">
                 <p x-text="messages[0]" class="text-bq-danger" role="alert"></p>
             </template>
-            <div class="rounded-lg bg-bq-background px-3 py-2">
-                <p class="font-semibold" x-text="booking?.booking_code"></p>
-                <p class="text-bq-text-muted" x-text="[booking?.namapelanggan, booking?.layanan?.namalayanan].filter(Boolean).join(' · ')"></p>
+            <div>
+                <p class="font-bold break-words text-bq-ink" x-text="booking?.namapelanggan"></p>
+                <p class="text-bq-small text-bq-text-muted" x-text="[booking?.layanan?.namalayanan, booking?.booking_code].filter(Boolean).join(' · ')"></p>
+            </div>
+            <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+                <div class="rounded-bq-control bg-bq-background px-3 py-2.5"><p class="text-bq-small text-bq-text-muted">Sekarang</p><p class="bq-num font-bold text-bq-ink" x-text="booking ? shortDate(booking.tanggalbooking) + ', ' + booking.jam.slice(0, 5).replace(':', '.') : ''"></p></div>
+                <x-owner.icon name="chevron-right" class="size-5 text-bq-text-muted" />
+                <div class="rounded-bq-control px-3 py-2.5" x-bind:class="selectedSlot ? 'bq-selected' : 'bg-bq-background'" aria-live="polite"><p class="text-bq-small text-bq-text-muted">Menjadi</p><p class="bq-num font-bold text-bq-ink" x-text="selectedSlot ? shortDate(date) + ', ' + selectedSlot.jam_mulai.slice(0, 5).replace(':', '.') : 'Pilih jam'"></p></div>
             </div>
             <x-owner.field-error name="error" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             <div>
-                <label for="reschedule-date" class="font-medium">Tanggal baru</label>
+                <label for="reschedule-date" class="bq-label">Tanggal baru</label>
                 <input id="reschedule-date" type="date" name="tanggal" x-model="date" :min="minDate" @change="conflict = null; load()" :disabled="saving" required
-                    class="bq-input mt-1 block w-full sm:w-auto">
+                    class="bq-input mt-1 block w-full">
                 <x-owner.field-error name="tanggal" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             </div>
             <fieldset class="space-y-2">
-                <legend class="font-medium">Slot baru</legend>
+                <legend class="bq-label">Slot baru</legend>
                 <p x-show="loading" class="text-bq-text-muted" role="status">Memuat slot…</p>
                 <p x-show="failed" x-text="failed" class="text-bq-danger" role="alert"></p>
                 <p x-show="!loading && !failed && slots.length === 0" class="text-bq-text-muted">Belum ada slot pada tanggal ini. Pilih tanggal lain.</p>
-                <div class="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
+                <p x-show="!loading && slots.length > 0 && !slots.some(slot => slot.is_available && !slot.is_current)" class="text-bq-text-muted">Tidak ada jam lain yang kosong pada tanggal ini. Pilih tanggal lain.</p>
+                <p x-show="slots.some(slot => !slot.is_available)" class="text-bq-small text-bq-text-muted">Yang dicoret tidak bisa dipilih. Alasannya tertulis di bawah jamnya.</p>
+                <div class="grid grid-cols-3 gap-2">
                     <template x-for="slot in slots" :key="slot.id">
-                        <label class="flex items-start gap-2 rounded-lg border border-bq-border bg-bq-surface p-2 has-[:checked]:border-bq-primary has-[:checked]:bg-bq-primary-light has-[:disabled]:bg-bq-background">
-                            <input type="radio" name="schedule_id" x-model="selected" :value="slot.id" :disabled="!slot.is_available || saving">
-                            <span class="min-w-0">
-                                <span class="block font-bq-display text-bq-clock font-semibold" :class="{ 'line-through': !slot.is_available }" x-text="slot.formatted_time"></span>
-                                <span class="block text-xs text-bq-text-muted" x-text="slot.formatted_price"></span>
-                                <span class="block text-xs text-bq-text-muted" x-text="slot.is_current ? 'Slot saat ini' : (slot.is_available ? '' : 'Tidak tersedia')"></span>
-                                <span class="block text-xs text-bq-text-muted" x-show="slot.is_available && slot.price_difference != null"
-                                    x-text="'Selisih ' + formatDifference(slot.price_difference)"></span>
+                        <label class="relative cursor-pointer has-[:disabled]:cursor-not-allowed">
+                            <input type="radio" name="schedule_id" x-model="selected" :value="slot.id" x-bind:disabled="!slot.is_available || slot.is_current || saving" class="peer sr-only">
+                            <span class="block rounded-bq-control bg-bq-background px-2 py-2 text-center peer-checked:bq-selected peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary peer-disabled:text-bq-text-muted" :title="slot.formatted_time">
+                                <span class="block font-bq-display text-bq-clock font-bold" :class="{ 'line-through': !slot.is_available }" x-text="slot.jam_mulai.slice(0, 5).replace(':', '.')"></span>
+                                <span class="block text-xs" x-text="slot.is_current ? 'Saat ini' : (slot.is_available ? slot.formatted_price : slot.reason)"></span>
                             </span>
                         </label>
                     </template>
                 </div>
                 <x-owner.field-error name="schedule_id" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             </fieldset>
-            <p x-show="selectedSlot?.price_difference != null" class="rounded-lg bg-bq-info-bg px-3 py-2 text-bq-info" aria-live="polite">
-                Selisih harga slot pilihan <strong x-text="selectedSlot ? formatDifference(selectedSlot.price_difference) : ''"></strong>
-            </p>
+            <p x-show="selectedSlot?.price_difference != null" class="rounded-bq-control px-3.5 py-3 font-medium" aria-live="polite"
+                x-bind:class="selectedSlot?.price_difference ? 'bg-bq-warning-bg text-bq-warning-copy' : 'bg-bq-success-bg text-bq-success'"
+                x-text="selectedSlot ? (selectedSlot.price_difference ? 'Selisih harga slot pilihan ' + formatDifference(selectedSlot.price_difference) + '.' : 'Harga tetap. Tidak ada selisih yang perlu dibayar.') : ''"></p>
             <div>
-                <label for="reschedule-reason" class="font-medium">Alasan pindah jadwal (opsional)</label>
+                <label for="reschedule-reason" class="bq-label">Alasan pindah jadwal (opsional)</label>
                 <input id="reschedule-reason" name="alasan" x-model="reason" type="text" placeholder="Contoh: Permintaan pelanggan"
                     class="bq-input mt-1 block w-full">
                 <x-owner.field-error name="alasan" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             </div>
-            <div class="flex justify-end gap-2">
+            <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
                 <button type="button" @click="hide()" class="bq-btn bq-btn-secondary">Batal</button>
-                <button type="submit" x-ref="rescheduleSubmit" :disabled="saving || !selectedSlot" class="bq-btn bq-btn-primary disabled:opacity-50"
+                <button type="submit" x-ref="rescheduleSubmit" :disabled="saving || !selectedSlot" class="bq-btn bq-btn-primary"
                     x-text="saving ? 'Menyimpan…' : 'Simpan jadwal baru'">Simpan jadwal baru</button>
             </div>
         </form>
-    </x-owner.dialog>
+    </x-owner.dock>
 </div>

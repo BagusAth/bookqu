@@ -27,11 +27,13 @@ class OwnerPortalWorkflowTest extends TestCase
 
         $team = route('owner.settings', ['tab' => 'tim']);
         $integrations = route('owner.settings', ['tab' => 'integrasi']);
+        $api = route('owner.settings', ['tab' => 'api']);
         $this->get(route('owner.team.index'))->assertRedirect($team);
         $this->get(route('owner.settings.integrations'))->assertRedirect($integrations);
-        $this->get(route('owner.api.index'))->assertRedirect($integrations.'#api');
+        $this->get(route('owner.api.index'))->assertRedirect($api);
         $this->get($team)->assertOk()->assertSeeText('Riwayat aktivitas');
-        $this->get($integrations)->assertOk()->assertSeeText('Google Calendar')->assertSeeText('Kunci API');
+        $this->get($integrations)->assertOk()->assertSeeText('Google Calendar');
+        $this->get($api)->assertOk()->assertSeeText('Kunci API');
     }
 
     public function test_schedule_tabs_show_live_preview_endpoints_and_runway(): void
@@ -40,8 +42,10 @@ class OwnerPortalWorkflowTest extends TestCase
         $tenant = Tenant::factory()->create();
         Service::factory()->create(['idtenant' => $tenant->id, 'is_active' => true]);
 
-        $this->actingAs($tenant->user)->get(route('owner.schedule', ['tab' => 'slots', 'buat' => 1]))
-            ->assertOk()->assertSeeText('belum ada slot terbuka')->assertSeeText('Cakupan slot belum memenuhi batas 7 hari.')
+        $this->actingAs($tenant->user)->get(route('owner.schedule', ['tab' => 'slots']))
+            ->assertOk()->assertSeeText('belum ada slot terbuka')->assertSeeText('Buka slot baru, atau nyalakan slot otomatis di tab Jam buka.');
+        $this->get(route('owner.schedule', ['tab' => 'slots', 'buat' => 1]))
+            ->assertOk()->assertDontSeeText('belum ada slot terbuka')
             ->assertSee(route('owner.schedule.bulk-preview'))->assertSeeText('Buka slot sekaligus')->assertSeeText('Pratinjau');
         $this->get(route('owner.schedule', ['tab' => 'prices']))
             ->assertOk()->assertSee(route('owner.schedule.price-simulator'))->assertSee(route('owner.schedule.apply-base-price'));
@@ -70,7 +74,7 @@ class OwnerPortalWorkflowTest extends TestCase
 
         $this->actingAs($tenant->user)->get(route('owner.bookings', ['tab' => 'action', 'katakunci' => 'panel@example.test']))
             ->assertOk()->assertViewHas('tabCounts', fn (array $counts): bool => $counts['action'] === 1)
-            ->assertSeeText('Permintaan refund menunggu keputusan')->assertSeeText('Putuskan refund');
+            ->assertSeeText('minta refund')->assertSeeText('Putuskan refund');
         $this->get(route('owner.bookings', ['tab' => 'all', 'katakunci' => 'panel@example.test']))
             ->assertOk()->assertSeeText('Rp75.001')->assertDontSeeText('999.000');
         $panel = route('owner.bookings.panel', $booking->id);
@@ -81,9 +85,9 @@ class OwnerPortalWorkflowTest extends TestCase
         $actions = collect($response->json('actions'))->keyBy('label');
         $this->assertSame('reason', $actions['Batalkan booking']['reason']['name']);
         $this->assertSame('Pelanggan mendapat refund penuh Rp75.001.', $actions['Batalkan booking']['confirm']['message']);
-        $this->assertSame('accepted_half', $actions['Terima 50%']['fields']['decision']);
-        $this->assertSame(route('owner.refunds.decide', $refund->id), $actions['Terima 50%']['url']);
-        $this->assertStringContainsString('Rp37.500', $actions['Terima 50%']['confirm']['message']);
+        $this->assertSame('accepted_half', $actions['Kembalikan Rp37.500 (separuh)']['fields']['decision']);
+        $this->assertSame(route('owner.refunds.decide', $refund->id), $actions['Kembalikan Rp37.500 (separuh)']['url']);
+        $this->assertStringContainsString('Rp37.500', $actions['Kembalikan Rp37.500 (separuh)']['confirm']['message']);
         $this->actingAs(Tenant::factory()->create()->user)->getJson($panel)->assertNotFound();
     }
 

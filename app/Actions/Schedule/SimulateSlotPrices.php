@@ -7,6 +7,7 @@ namespace App\Actions\Schedule;
 use App\Domain\Schedule\PriceRules;
 use App\Domain\Schedule\SlotPricing;
 use App\Models\OpeningHour;
+use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -14,13 +15,25 @@ use Carbon\Carbon;
 
 /**
  * Price simulator (FR-SCHEDULE-012, AC-JBH-02): the price of each hour of a date for a service,
- * from the same rule the quote and the charge use. Hours follow the day's opening hours, or the
- * whole day when none are set.
+ * from the same rule the quote and the charge use. Hours follow the day's opening hours. A day off
+ * has no prices, except those of the slots the owner opened on it by hand (BQ-191).
  */
 class SimulateSlotPrices
 {
+    /** The business opens on this weekday. */
+    public const STATUS_OPEN = 'open';
+
+    /** A weekly day off; `hours` holds only the slots opened on that date. */
+    public const STATUS_CLOSED = 'closed';
+
+    /** The owner closed this date, so customers cannot book any slot of it. */
+    public const STATUS_CLOSED_DATE = 'closed_date';
+
+    /** No opening hours are filled in for any day; `hours` is the whole day. */
+    public const STATUS_NO_HOURS = 'no_hours';
+
     /**
-     * @return list<array{time: string, price: int, source: string, peak: list<array{name: string, extra: float}>, rule_label: string}>
+     * @return array{status: string, message: ?string, hours: list<array{time: string, price: int, source: string, peak: list<array{name: string, extra: float}>, rule_label: string}>}
      */
     public function execute(Tenant $tenant, Service $service, string $date): array
     {
@@ -29,30 +42,62 @@ class SimulateSlotPrices
         }
 
         $day = Carbon::parse($date)->toDateString();
-        $rules = PriceRules::forTenant($tenant, $day, $day);
+        $closedDate = OwnerBlockedDate::query()->where('idtenant', $tenant->id)->whereDate('tanggal', $day)->first(['alasan']);
+        if ($closedDate !== null) {
+            $reason = trim((string) $closedDate->alasan, ' .');
 
-        $intervals = OpeningHour::query()->where('idtenant', $tenant->id)
-            ->where('day_of_week', Carbon::parse($day)->dayOfWeekIso)->orderBy('opens_at')->get(['opens_at', 'closes_at']);
-
-        $hours = [];
-        if ($intervals->isEmpty()) {
-            $hours = range(0, 23);
-        } else {
-            foreach ($intervals as $interval) {
-                $hour = (int) substr((string) $interval->opens_at, 0, 2);
-                $closes = PriceRules::time((string) $interval->closes_at);
-                while (sprintf('%02d:00:00', $hour) < $closes && $hour < 24) {
-                    $hours[] = $hour++;
-                }
-            }
+            return ['status' => self::STATUS_CLOSED_DATE, 'message' => 'Tanggal ini Anda liburkan'.($reason === '' ? '.' : ': '.$reason.'.'), 'hours' => []];
         }
 
-        $overrides = Schedule::where('idtenant', $tenant->id)->where('idlayanan', $service->id)
-            ->whereDate('tanggal', $day)->whereNotNull('harga_override')->get(['jam_mulai', 'harga_override'])
-            ->mapWithKeys(fn (Schedule $slot): array => [substr((string) $slot->jam_mulai, 0, 5) => $slot->harga_override])->all();
-        $times = array_unique([...array_map(fn (int $hour): string => sprintf('%02d:00', $hour), $hours), ...array_keys($overrides)]);
+        $week = OpeningHour::query()->where('idtenant', $tenant->id)->orderBy('opens_at')->get(['day_of_week', 'opens_at', 'closes_at']);
+        $intervals = $week->where('day_of_week', Carbon::parse($day)->dayOfWeekIso);
+        $slots = Schedule::where('idtenant', $tenant->id)->where('idlayanan', $service->id)->whereDate('tanggal', $day)
+            ->orderBy('jam_mulai')->get(['jam_mulai', 'harga_override', 'status']);
+        $weekday = Carbon::parse($day)->locale('id')->translatedFormat('l');
+        $rules = PriceRules::forTenant($tenant, $day, $day);
+        $overrides = $slots->whereNotNull('harga_override')
+            ->mapWithKeys(fn (Schedule $slot): array => [self::startOf($slot) => $slot->harga_override])->all();
+
+        if ($week->isNotEmpty() && $intervals->isEmpty()) {
+            $times = $slots->where('status', 'tersedia')->map(self::startOf(...))->unique()->values()->all();
+
+            return [
+                'status' => self::STATUS_CLOSED,
+                'message' => $times === [] ? 'Usaha Anda tidak buka setiap '.$weekday.'.' : 'Biasanya tutup setiap '.$weekday.'. Harga di bawah hanya untuk slot yang sudah Anda buka.',
+                'hours' => $this->prices($service, $day, $times, $overrides, $rules),
+            ];
+        }
+
+        $hours = $week->isEmpty() ? range(0, 23) : [];
+        foreach ($intervals as $interval) {
+            $hour = (int) substr((string) $interval->opens_at, 0, 2);
+            $closes = PriceRules::time((string) $interval->closes_at);
+            while (sprintf('%02d:00:00', $hour) < $closes && $hour < 24) {
+                $hours[] = $hour++;
+            }
+        }
+        $times = array_values(array_unique([...array_map(fn (int $hour): string => sprintf('%02d:00', $hour), $hours), ...array_keys($overrides)]));
         sort($times);
 
+        return [
+            'status' => $week->isEmpty() ? self::STATUS_NO_HOURS : self::STATUS_OPEN,
+            'message' => $week->isEmpty() ? 'Jam buka belum diisi, jadi harga ditampilkan untuk 24 jam.' : null,
+            'hours' => $this->prices($service, $day, $times, $overrides, $rules),
+        ];
+    }
+
+    private static function startOf(Schedule $slot): string
+    {
+        return substr((string) $slot->jam_mulai, 0, 5);
+    }
+
+    /**
+     * @param  list<string>  $times
+     * @param  array<string, mixed>  $overrides  own price of a slot by its start time
+     * @return list<array{time: string, price: int, source: string, peak: list<array{name: string, extra: float}>, rule_label: string}>
+     */
+    private function prices(Service $service, string $day, array $times, array $overrides, PriceRules $rules): array
+    {
         $result = [];
         foreach ($times as $time) {
             $price = SlotPricing::price($service, $day, $time, $overrides[$time] ?? null, $rules);
@@ -63,7 +108,7 @@ class SimulateSlotPrices
                 'base' => 'Harga dasar',
             };
             if ($price['peak'] !== []) {
-                $rule .= ' + jam sibuk: '.implode(', ', array_column($price['peak'], 'name'));
+                $rule .= ' + jam ramai: '.implode(', ', array_column($price['peak'], 'name'));
             }
             $result[] = ['time' => $time, 'price' => $price['price'], 'source' => $price['source'], 'peak' => $price['peak'], 'rule_label' => $rule];
         }

@@ -56,17 +56,9 @@ final class GetReportOccupancy
             $day = CarbonImmutable::parse($slot->tanggal)->dayOfWeekIso;
             $cells[$day][(int) substr((string) $slot->jam_mulai, 0, 2)]++;
         }
-
-        $perDay = array_map('array_sum', $cells);
-        $perHour = array_fill_keys($hours, 0);
-        foreach ($cells as $row) {
-            foreach ($row as $hour => $count) {
-                $perHour[$hour] += $count;
-            }
-        }
-        $quiet = $this->quietestCell($slots);
-        arsort($perDay);
-        arsort($perHour);
+        $rated = $this->rateCells($slots);
+        $busiest = $rated['busiest'];
+        $quietest = $rated['quietest'];
 
         return [
             'total' => $total,
@@ -79,13 +71,97 @@ final class GetReportOccupancy
                 'days' => self::DAYS,
                 'hours' => $hours,
                 'cells' => $cells,
-                'max' => max([0, ...array_map(fn (array $row): int => $row === [] ? 0 : max($row), $cells)]),
+                'rates' => array_map(fn (array $row): array => array_map($this->percent(...), $row), $rated['cells']),
+                'seats' => array_map(fn (array $row): array => array_map(fn (array $cell): array => [$cell['taken'], $cell['capacity']], $row), $rated['cells']),
+                'upcoming' => $rated['upcoming'],
+                'untilNow' => $rated['untilNow'],
+                'top' => $busiest !== null ? $this->percent($busiest) : 0,
+                'quietest' => $quietest !== null && [$quietest['day'], $quietest['hour']] !== [$busiest['day'] ?? null, $busiest['hour'] ?? null]
+                    ? [$quietest['day'], $quietest['hour']] : null,
             ],
-            'busiestDay' => $booked > 0 ? self::DAYS[array_key_first($perDay)] : null,
-            'busiestHour' => $booked > 0 ? sprintf('%02d.00', array_key_first($perHour)) : null,
-            'quietestDay' => $quiet !== null ? self::DAYS[$quiet['day']] : null,
-            'quietestHour' => $quiet !== null ? sprintf('%02d.00', $quiet['hour']) : null,
+            'busiestDay' => $busiest !== null ? self::DAYS[$busiest['day']] : null,
+            'busiestHour' => $busiest !== null ? sprintf('%02d.00', $busiest['hour']) : null,
+            'busiestRate' => $busiest !== null ? $this->percent($busiest) : null,
+            'quietestDay' => $quietest !== null ? self::DAYS[$quietest['day']] : null,
+            'quietestHour' => $quietest !== null ? sprintf('%02d.00', $quietest['hour']) : null,
+            'quietestRate' => $quietest !== null ? $this->percent($quietest) : null,
+            'quietestTies' => $rated['ties'],
         ];
+    }
+
+    /**
+     * Seats taken per weekday and start hour, the one measure behind the map, the busiest and the quietest
+     * hour. Only slots that have started count, because a coming slot can still fill; a period without a
+     * started slot shows what is booked so far and names no quietest hour (FR-VOUCHER-006, T-07). A slot
+     * the owner closed without a booking was never on offer and is left out.
+     *
+     * Busiest and quietest are one cell each. Equal cells: the one with more seats on offer, then the earlier
+     * day and hour. The quietest needs an open slot. `ties` counts the other cells as quiet as that one,
+     * `upcoming` holds the cells whose slots are all still to come.
+     *
+     * @param  Collection<int, Schedule>  $slots
+     * @return array{cells: array<int, array<int, array{day: int, hour: int, taken: int, capacity: int, open: bool}>>, busiest: array{day: int, hour: int, taken: int, capacity: int, open: bool}|null, quietest: array{day: int, hour: int, taken: int, capacity: int, open: bool}|null, ties: int, upcoming: array<int, array<int, true>>, untilNow: bool}
+     */
+    private function rateCells(Collection $slots): array
+    {
+        $now = CarbonImmutable::now();
+        $offered = [];
+        foreach ($slots as $slot) {
+            $taken = (int) $slot->getAttribute('seats_taken');
+            if ($slot->status !== 'tersedia' && $taken === 0) {
+                continue;
+            }
+            $date = CarbonImmutable::parse($slot->tanggal);
+            $offered[] = [
+                'day' => $date->dayOfWeekIso,
+                'hour' => (int) substr((string) $slot->jam_mulai, 0, 2),
+                'taken' => $taken,
+                'capacity' => max(1, (int) $slot->getAttribute('kapasitas')),
+                'open' => $slot->status === 'tersedia',
+                'started' => $date->setTimeFromTimeString(substr((string) $slot->jam_mulai, 0, 5))->lte($now),
+            ];
+        }
+        $untilNow = in_array(true, array_column($offered, 'started'), true);
+
+        $cells = [];
+        $upcoming = [];
+        foreach ($offered as $slot) {
+            ['day' => $day, 'hour' => $hour] = $slot;
+            if ($untilNow && ! $slot['started']) {
+                $upcoming[$day][$hour] = true;
+
+                continue;
+            }
+            $cells[$day][$hour] ??= ['day' => $day, 'hour' => $hour, 'taken' => 0, 'capacity' => 0, 'open' => false];
+            $cells[$day][$hour]['taken'] += $slot['taken'];
+            $cells[$day][$hour]['capacity'] += $slot['capacity'];
+            $cells[$day][$hour]['open'] = $cells[$day][$hour]['open'] || $slot['open'];
+        }
+        foreach ($upcoming as $day => $hours) {
+            $upcoming[$day] = array_diff_key($hours, $cells[$day] ?? []);
+        }
+
+        $fill = fn (array $cell): float => $cell['taken'] / $cell['capacity'];
+        $ranked = array_merge(...array_values($cells));
+        usort($ranked, fn (array $a, array $b): int => [$fill($b), $b['capacity'], $a['day'], $a['hour']] <=> [$fill($a), $a['capacity'], $b['day'], $b['hour']]);
+        $busiest = ($ranked[0]['taken'] ?? 0) > 0 ? $ranked[0] : null;
+
+        $quiet = $untilNow ? array_values(array_filter($ranked, fn (array $cell): bool => $cell['open'])) : [];
+        usort($quiet, fn (array $a, array $b): int => [$fill($a), $b['capacity'], $a['day'], $a['hour']] <=> [$fill($b), $a['capacity'], $b['day'], $b['hour']]);
+        $quietest = $quiet[0] ?? null;
+        $ties = $quietest === null ? 0 : count(array_filter($quiet, fn (array $cell): bool => $fill($cell) === $fill($quietest))) - 1;
+
+        return ['cells' => $cells, 'busiest' => $busiest, 'quietest' => $quietest, 'ties' => $ties, 'upcoming' => $upcoming, 'untilNow' => $untilNow];
+    }
+
+    /**
+     * Whole percent of the seats taken; 0 only when nobody took one.
+     *
+     * @param  array{taken: int, capacity: int, ...}  $cell
+     */
+    private function percent(array $cell): int
+    {
+        return $cell['taken'] === 0 ? 0 : max(1, (int) round($cell['taken'] / $cell['capacity'] * 100));
     }
 
     /**
@@ -109,39 +185,5 @@ final class GetReportOccupancy
         usort($rows, fn (array $a, array $b): int => [$b['usedMinutes'], $a['name']] <=> [$a['usedMinutes'], $b['name']]);
 
         return $rows;
-    }
-
-    /**
-     * The weekday and start hour whose slots filled least (FR-VOUCHER-006, quiet-hour promo hint,
-     * T-07). Day and hour are chosen together, only among slots that were open and have already
-     * started, so an hour without slots or a future slot nobody could book yet is never suggested.
-     * Ties go to the cell with more seats on offer, then to the earlier day and hour.
-     *
-     * @param  Collection<int, Schedule>  $slots
-     * @return array{day: int, hour: int}|null
-     */
-    private function quietestCell(Collection $slots): ?array
-    {
-        $now = CarbonImmutable::now();
-        $cells = [];
-        foreach ($slots as $slot) {
-            $date = CarbonImmutable::parse($slot->tanggal);
-            $start = $date->setTimeFromTimeString(substr((string) $slot->jam_mulai, 0, 5));
-            if ($slot->status !== 'tersedia' || $start->gt($now)) {
-                continue;
-            }
-            $key = $date->dayOfWeekIso.'-'.(int) substr((string) $slot->jam_mulai, 0, 2);
-            $cells[$key] ??= ['day' => $date->dayOfWeekIso, 'hour' => (int) substr((string) $slot->jam_mulai, 0, 2), 'taken' => 0, 'capacity' => 0];
-            $cells[$key]['taken'] += (int) $slot->getAttribute('seats_taken');
-            $cells[$key]['capacity'] += max(1, (int) $slot->getAttribute('kapasitas'));
-        }
-        if ($cells === []) {
-            return null;
-        }
-
-        usort($cells, fn (array $a, array $b): int => [$a['taken'] / $a['capacity'], -$a['capacity'], $a['day'], $a['hour']]
-            <=> [$b['taken'] / $b['capacity'], -$b['capacity'], $b['day'], $b['hour']]);
-
-        return ['day' => $cells[0]['day'], 'hour' => $cells[0]['hour']];
     }
 }

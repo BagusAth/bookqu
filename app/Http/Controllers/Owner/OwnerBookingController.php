@@ -8,14 +8,15 @@ use App\Actions\Booking\ExportOwnerBookings;
 use App\Actions\Booking\GetOwnerBookingPage;
 use App\Actions\Booking\GetOwnerBookingPanel;
 use App\Actions\Booking\ListOwnerRescheduleSlots;
+use App\Actions\Booking\ListWalkInSlots;
 use App\Actions\Booking\RescheduleBooking;
 use App\Actions\Booking\UpdateBookingStatus;
 use App\Actions\CustomerAccess\ReplaceCustomerLink;
 use App\Actions\CustomerAccess\RequestManagementDelivery;
-use App\Actions\Owner\ListWalkInSlots;
 use App\Domain\Payment\PaymentState;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\CompleteBookingsRequest;
+use App\Http\Requests\Booking\CreateWalkInBookingPageRequest;
 use App\Http\Requests\Booking\ExportOwnerBookingsRequest;
 use App\Http\Requests\Booking\ListOwnerBookingsRequest;
 use App\Http\Requests\Booking\RescheduleBookingRequest;
@@ -48,6 +49,15 @@ class OwnerBookingController extends Controller
             $request->filters(),
             $request->integer('panel'),
         ));
+    }
+
+    /**
+     * Catat booking: a page of its own. A slot or a customer from another page arrives in the address
+     * and only fills the form; everything is checked again when the form is sent.
+     */
+    public function create(CreateWalkInBookingPageRequest $request): View
+    {
+        return view('owner.bookings-create', ['prefill' => $request->validated()]);
     }
 
     public function panel(Request $request, int $booking, GetOwnerBookingPanel $panel): JsonResponse
@@ -95,11 +105,11 @@ class OwnerBookingController extends Controller
             default => $statusBaru,
         };
 
-        return back()->with('sukses', "Booking atas nama {$booking->namapelanggan} berhasil ditandai sebagai {$label}.");
+        return back()->with('sukses', "Booking atas nama {$booking->namapelanggan} ditandai sebagai {$label}.");
     }
 
     /**
-     * Kirim ulang tautan kelola booking ke email pelanggan.
+     * Kirim ulang link kelola booking ke email pelanggan.
      */
     public function resendLink(Booking $booking, RequestManagementDelivery $delivery): RedirectResponse
     {
@@ -109,7 +119,7 @@ class OwnerBookingController extends Controller
             return back()->withErrors(['email' => 'Email pelanggan belum tercatat.']);
         }
 
-        return back()->with('sukses', 'Tautan booking dijadwalkan untuk dikirim ulang.');
+        return back()->with('sukses', 'Link booking dijadwalkan untuk dikirim ulang.');
     }
 
     /**
@@ -120,10 +130,10 @@ class OwnerBookingController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404);
         abort_unless((int) $booking->idtenant === (int) $tenant->id, 404);
         if (! $replaceLink->execute($booking)) {
-            return back()->withErrors(['email' => 'Email pelanggan belum tercatat, jadi tautan baru tidak bisa dikirim.']);
+            return back()->withErrors(['email' => 'Email pelanggan belum tercatat, jadi link baru tidak bisa dikirim.']);
         }
 
-        return back()->with('sukses', 'Tautan lama sudah tidak berlaku. Tautan baru dijadwalkan untuk dikirim ke pelanggan.');
+        return back()->with('sukses', 'Link lama sudah tidak berlaku. Link baru dijadwalkan untuk dikirim ke pelanggan.');
     }
 
     /**
@@ -178,7 +188,7 @@ class OwnerBookingController extends Controller
             'panelUrl' => route('owner.bookings.panel', $booking->id),
             'href' => route('owner.bookings', ['panel' => $booking->id]),
         ];
-        $message = "Booking atas nama {$booking->namapelanggan} berhasil dicatat.";
+        $message = "Booking atas nama {$booking->namapelanggan} dicatat.";
         if ($request->expectsJson()) {
             $request->session()->flash('sukses', $message);
             $request->session()->flash('walkin_booking', $notice);
@@ -231,9 +241,9 @@ class OwnerBookingController extends Controller
             return back()->withInput()->withErrors(['error' => $result['error']]);
         }
 
-        $tglFormatted = Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('l, d F Y');
-        $jamFormatted = substr($booking->jam, 0, 5).' WIB';
-        $successMsg = "Jadwal booking #{$booking->booking_code} ({$booking->namapelanggan}) berhasil diubah ke {$tglFormatted} pukul {$jamFormatted}!";
+        $tglFormatted = Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('l, j F Y');
+        $jamFormatted = str_replace(':', '.', substr($booking->jam, 0, 5)).' WIB';
+        $successMsg = "Jadwal booking #{$booking->booking_code} ({$booking->namapelanggan}) diubah ke {$tglFormatted} pukul {$jamFormatted}.";
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([

@@ -105,7 +105,7 @@ final class StorefrontCheckoutState
             'payment' => $payment,
             'url' => app(CustomerAccessLinks::class)->payment($payment, 'payment'),
             'service' => $first->layanan instanceof Service ? (string) $first->layanan->namalayanan : '',
-            'date' => $ranges['timeRange']->start->locale('id')->translatedFormat('l, d M Y'),
+            'date' => $ranges['timeRange']->start->locale('id')->translatedFormat('l, j M Y'),
             'times' => $ranges['timeRange']->displayLabel(),
             'deadline' => $payment->expired_at ? Carbon::parse($payment->expired_at)->setTimezone('Asia/Jakarta')->format('H.i') : '',
         ];

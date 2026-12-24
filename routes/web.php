@@ -41,10 +41,10 @@ use App\Http\Controllers\Owner\OwnerNotificationController;
 use App\Http\Controllers\Owner\OwnerPasswordSetupController;
 use App\Http\Controllers\Owner\OwnerPayoutAccountController;
 use App\Http\Controllers\Owner\OwnerPriceRuleController;
-use App\Http\Controllers\Owner\OwnerProgramController;
 use App\Http\Controllers\Owner\OwnerRefundController;
 use App\Http\Controllers\Owner\OwnerReviewController;
 use App\Http\Controllers\Owner\OwnerScheduleController;
+use App\Http\Controllers\Owner\OwnerServiceController;
 use App\Http\Controllers\Owner\OwnerSettingController;
 use App\Http\Controllers\Owner\OwnerShellController;
 use App\Http\Controllers\Owner\OwnerStaffController;
@@ -55,6 +55,7 @@ use App\Http\Controllers\Owner\OwnerVoucherController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Webhook\MidtransWebhookController;
 use App\Http\Controllers\Webhook\SingaPayWebhookController;
+use App\Http\Middleware\LimitPayoutAccountChanges;
 use Illuminate\Support\Facades\Route;
 
 // Record ids: digits only and short enough for an integer, so any other value is a plain 404.
@@ -64,17 +65,17 @@ Route::patterns(array_fill_keys([
 ], '[0-9]{1,18}'));
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('public.welcome');
 });
 
 Route::get('/kebijakan-privasi', function () {
-    return view('privacy-policy');
+    return view('public.privacy-policy');
 })->name('privacy-policy');
 
 Route::permanentRedirect('/privacy-policy', '/kebijakan-privasi');
 
 Route::get('/syarat-ketentuan', function () {
-    return view('terms-conditions');
+    return view('public.terms-conditions');
 })->name('terms-conditions');
 
 Route::permanentRedirect('/terms-conditions', '/syarat-ketentuan');
@@ -177,7 +178,7 @@ Route::prefix('owner')
         Route::get('/checkout/{payment:order_id}/invoice', [OwnerCheckoutController::class, 'showInvoice'])->name('owner.checkout.invoice');
 
         Route::middleware('owner.profile')->group(function () {
-            Route::get('/programs', [OwnerProgramController::class, 'legacyIndex'])->name('owner.services.legacy-programs');
+            Route::get('/programs', [OwnerServiceController::class, 'legacyIndex'])->name('owner.services.legacy-programs');
             Route::get('/schedule', [OwnerScheduleController::class, 'index'])->name('owner.schedule');
             Route::post('/schedule/bulk-slots', [OwnerScheduleController::class, 'bulkStore'])->name('owner.schedule.bulk-store');
             Route::post('/schedule/selected-slots', [OwnerScheduleController::class, 'changeSelectedSlots'])->name('owner.schedule.slots.bulk');
@@ -205,6 +206,7 @@ Route::prefix('owner')
             Route::patch('/bookings/{booking}/status', [OwnerBookingController::class, 'updateStatus'])->name('owner.bookings.status');
             Route::post('/bookings/complete', [OwnerBookingController::class, 'completeMany'])->middleware('subscription:automation-basic')->name('owner.bookings.complete-many');
             Route::post('/bookings/walkin', [OwnerBookingController::class, 'walkinStore'])->name('owner.bookings.walkin');
+            Route::get('/bookings/catat', [OwnerBookingController::class, 'create'])->name('owner.bookings.create');
             Route::get('/bookings/walkin-slots', [OwnerShellController::class, 'walkInSlots'])->name('owner.bookings.walkin-slots');
             Route::get('/bookings/{booking}/available-slots', [OwnerBookingController::class, 'getAvailableSlots'])->name('owner.bookings.available-slots');
             Route::post('/bookings/{booking}/resend-link', [OwnerBookingController::class, 'resendLink'])->middleware('throttle:3,1,owner-resend-link:')->name('owner.bookings.resend-link');
@@ -229,11 +231,13 @@ Route::prefix('owner')
             Route::get('/schedule-report/export', [OwnerAnalyticsController::class, 'legacyScheduleReportExport'])->middleware('module:reports')->name('owner.schedule-report.export');
 
             // Services & Programs
-            Route::get('/services', [OwnerProgramController::class, 'index'])->name('owner.services');
-            Route::post('/services', [OwnerProgramController::class, 'store'])->name('owner.services.store');
-            Route::put('/services/{program}', [OwnerProgramController::class, 'update'])->name('owner.services.update');
-            Route::delete('/services/{program}', [OwnerProgramController::class, 'destroy'])->name('owner.services.destroy');
-            Route::match(['post', 'patch'], '/services/{id}/toggle', [OwnerProgramController::class, 'toggleStatus'])->name('owner.services.toggle');
+            Route::get('/services', [OwnerServiceController::class, 'index'])->name('owner.services');
+            Route::get('/services/create', [OwnerServiceController::class, 'create'])->name('owner.services.create');
+            Route::get('/services/{program}/edit', [OwnerServiceController::class, 'edit'])->name('owner.services.edit');
+            Route::post('/services', [OwnerServiceController::class, 'store'])->name('owner.services.store');
+            Route::put('/services/{program}', [OwnerServiceController::class, 'update'])->name('owner.services.update');
+            Route::delete('/services/{program}', [OwnerServiceController::class, 'destroy'])->name('owner.services.destroy');
+            Route::match(['post', 'patch'], '/services/{id}/toggle', [OwnerServiceController::class, 'toggleStatus'])->name('owner.services.toggle');
 
             // Categories
             Route::get('/categories', [OwnerCategoryController::class, 'index'])->name('owner.categories');
@@ -257,6 +261,8 @@ Route::prefix('owner')
 
             // Vouchers
             Route::get('/promos', [OwnerVoucherController::class, 'index'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos');
+            Route::get('/promos/create', [OwnerVoucherController::class, 'create'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos.create');
+            Route::get('/promos/{id}/edit', [OwnerVoucherController::class, 'edit'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos.edit');
             Route::get('/vouchers', [OwnerVoucherController::class, 'legacyIndex'])->middleware(['module:promos', 'subscription:promos'])->name('owner.vouchers');
             Route::post('/promos', [OwnerVoucherController::class, 'store'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos.store');
             Route::put('/promos/{id}', [OwnerVoucherController::class, 'update'])->middleware(['module:promos', 'subscription:promos'])->name('owner.promos.update');
@@ -280,6 +286,7 @@ Route::prefix('owner')
             Route::middleware('module:booking-page')->group(function () {
                 Route::get('/booking-page', [OwnerBookingPageController::class, 'index'])->name('owner.booking-page');
                 Route::post('/booking-page/appearance', [OwnerBookingPageController::class, 'updateAppearance'])->name('owner.booking-page.appearance');
+                Route::get('/booking-page/appearance/colors', [OwnerBookingPageController::class, 'previewColors'])->name('owner.booking-page.appearance.colors');
                 Route::get('/booking-page/qr', [OwnerBookingPageController::class, 'qr'])->name('owner.booking-page.qr');
                 Route::get('/booking-page/poster', [OwnerBookingPageController::class, 'poster'])->name('owner.booking-page.poster');
                 Route::post('/booking-page/media', [OwnerBookingPageController::class, 'storeMedia'])->name('owner.booking-page.media.store');
@@ -305,8 +312,8 @@ Route::prefix('owner')
             Route::permanentRedirect('/staff-resources', '/owner/settings?tab=tim')->name('owner.settings.staff-resources');
             Route::get('/payouts/{payout}/proof', [OwnerBalanceController::class, 'proof'])->middleware('module:balance')->name('owner.payouts.proof');
             Route::prefix('payout-accounts')->middleware('module:balance')->group(function () {
-                // BQ-127: the strict limit guards account changes only; switching the primary account has its own.
-                Route::middleware(['throttle:3,10,payout-account-changes', 'throttle:current-password'])->group(function () {
+                // BQ-127, BQ-191: the strict limit counts saved changes and wrong passwords; switching the primary account has its own.
+                Route::middleware(['throttle:current-password', LimitPayoutAccountChanges::class])->group(function () {
                     Route::post('/', [OwnerPayoutAccountController::class, 'store'])->name('owner.payout-accounts.store');
                     Route::put('/{account}', [OwnerPayoutAccountController::class, 'update'])->name('owner.payout-accounts.update');
                     Route::delete('/{account}', [OwnerPayoutAccountController::class, 'destroy'])->name('owner.payout-accounts.destroy');
@@ -392,7 +399,7 @@ Route::prefix('admin')
 
 // Shared booking sub-routes (no root GET /) — used by both custom-domain and slug groups.
 $bookingSubRoutes = function (string $namePrefix) {
-    Route::post('/booking/select-program', [BookingController::class, 'selectProgram'])
+    Route::post('/booking/select-program', [BookingController::class, 'selectService'])
         ->name($namePrefix.'select-program');
 
     Route::get('/booking/schedule', [BookingScheduleController::class, 'showScheduleSelection'])
@@ -457,20 +464,20 @@ Route::domain('{custom_domain}')
     ->where(['custom_domain' => CustomDomain::tenantHostPattern()])
     ->middleware(['tenant', 'no-store'])
     ->group(function () use ($bookingSubRoutes) {
-        Route::get('/', [BookingController::class, 'showProgramSelection'])
+        Route::get('/', [BookingController::class, 'showServiceSelection'])
             ->name('customer.booking.program');
         $bookingSubRoutes('customer.booking.');
     });
 
 // Subdirectory (slug-based) routing:
-// GET /{slug_usaha} → showProgramSelection($slug_usaha)
+// GET /{slug_usaha} → showServiceSelection($slug_usaha)
 // All /{slug_usaha}/booking/... routes follow.
 // bookqu.my.id/ is NOT included here — it stays as the welcome page (defined above at line 33).
 Route::prefix('{slug_usaha}')
     ->where(['slug_usaha' => '^(?!(sitemap\.xml|early-access|kebijakan-privasi|privacy-policy|syarat-ketentuan|terms-conditions)$)[^/]+$'])
     ->middleware(['tenant', 'no-store'])
     ->group(function () use ($bookingSubRoutes) {
-        Route::get('/', [BookingController::class, 'showProgramSelection'])
+        Route::get('/', [BookingController::class, 'showServiceSelection'])
             ->name('customer.booking.slug.program');
         $bookingSubRoutes('customer.booking.slug.');
     });

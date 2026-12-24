@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Actions\Schedule;
 
-use App\Actions\Owner\DeleteOwnerAccount;
+use App\Actions\Account\DeleteOwnerAccount;
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Schedule\UpdateScheduleAvailability;
 use App\Models\Schedule;

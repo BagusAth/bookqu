@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Owner;
 
+use App\Actions\Booking\GetBookingBadges;
 use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Customer\CustomerIdentity;
 use App\Models\Booking;
 use App\Models\Tenant;
-use App\Support\StatusBadge;
+use App\Support\ServiceArtwork;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 
@@ -21,7 +22,7 @@ final class SearchOwnerRecords
 {
     private const LIMIT = 5;
 
-    public function __construct(private TenantHasFeature $hasFeature) {}
+    public function __construct(private TenantHasFeature $hasFeature, private GetBookingBadges $badges) {}
 
     public const MIN_LENGTH = 2;
 
@@ -40,7 +41,7 @@ final class SearchOwnerRecords
         $digits = preg_replace('/\D+/', '', $query) ?? '';
 
         $matches = Booking::query()
-            ->with(['layanan:id,namalayanan'])
+            ->with(['layanan:id,namalayanan,image_url', 'payment:id,status'])
             ->where('idtenant', $tenant->id)
             ->where(function ($builder) use ($like, $digits): void {
                 $builder->where('booking_code', 'like', $like)
@@ -52,15 +53,17 @@ final class SearchOwnerRecords
             ->orderByDesc('tanggalbooking')
             ->orderByDesc('id')
             ->limit(50)
-            ->get(['id', 'idlayanan', 'booking_code', 'namapelanggan', 'email', 'nomorhp', 'tanggalbooking', 'jam', 'status']);
+            ->get(['id', 'idlayanan', 'booking_code', 'namapelanggan', 'email', 'nomorhp', 'tanggalbooking', 'jam', 'status', 'idpayment']);
 
+        $badges = $this->badges->execute((int) $tenant->id, $matches->take(self::LIMIT)->toBase());
         $bookings = $matches->take(self::LIMIT)->map(fn (Booking $booking): array => [
             'code' => (string) $booking->booking_code,
             'customer' => (string) $booking->namapelanggan,
             'service' => (string) ($booking->layanan->namalayanan ?? ''),
+            'picture' => $booking->layanan->picture_url ?? ServiceArtwork::urlFor(null),
             'date' => Carbon::parse((string) $booking->tanggalbooking)->locale('id')->translatedFormat('j M Y'),
-            'time' => substr((string) $booking->jam, 0, 5),
-            'status' => array_combine(['label', 'tone'], StatusBadge::for('booking', (string) $booking->status)),
+            'time' => str_replace(':', '.', substr((string) $booking->jam, 0, 5)),
+            'status' => array_combine(['label', 'tone'], $badges[(int) $booking->id]),
             'panel_url' => Route::has('owner.bookings.panel') ? route('owner.bookings.panel', $booking->id) : null,
             'href' => route('owner.bookings', ['katakunci' => $booking->booking_code]),
         ])->values()->all();

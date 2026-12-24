@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions\Customer;
 
+use App\Actions\Booking\GetBookingBadges;
 use App\Domain\Customer\CustomerIdentity;
 use App\Models\Booking;
 use App\Models\CustomerNote;
 use App\Models\Payment;
 use App\Models\Tenant;
+use App\Support\Rupiah;
+use App\Support\ServiceArtwork;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -100,27 +103,31 @@ class GetCustomerDetail
             ->map(function ($p) {
                 $groupBookings = $p->bookings->isNotEmpty() ? $p->bookings : ($p->booking ? collect([$p->booking]) : collect());
                 $serviceNames = $groupBookings->map(fn ($b) => $b->layanan?->namalayanan)->filter()->unique()->implode(', ');
-                $slots = $groupBookings->sortBy('jam')->map(fn ($b) => substr($b->jam, 0, 5))->implode(', ');
+                $slots = $groupBookings->sortBy('jam')->map(fn ($b) => self::clock($b->jam))->implode(', ');
 
                 return [
                     'order_id' => $p->order_id ?? $p->external_id ?? ('PAY-'.$p->id),
                     'booking_code' => $groupBookings->pluck('booking_code')->filter()->implode(', ') ?: '-',
                     'service' => $serviceNames ?: '-',
                     'slots' => $slots,
-                    'jumlah' => 'Rp '.number_format((float) $p->jumlah, 0, ',', '.'),
+                    'jumlah' => Rupiah::format($p->jumlah),
                     'status' => $p->status,
-                    'date' => $p->created_at?->format('d M Y'),
+                    'date' => $p->created_at ? ListCustomers::shortDate((string) $p->created_at) : null,
                 ];
             });
 
+        $badges = app(GetBookingBadges::class)->execute((int) $idtenant, $bookings->toBase());
         $bookingHistory = $bookings->map(fn ($b) => [
             'id' => $b->id,
             'code' => $b->booking_code ?? ('BKQ-'.$b->id),
             'service' => $b->layanan?->namalayanan ?? '-',
+            'picture' => $b->layanan->picture_url ?? ServiceArtwork::urlFor(null),
             'price' => $b->priceLabel,
-            'date' => $b->tanggalbooking ? $b->tanggalbooking->format('d M Y') : '-',
-            'time' => $b->jam ? substr($b->jam, 0, 5) : '-',
+            'month' => substr((string) $b->getRawOriginal('tanggalbooking'), 0, 7),
+            'date' => $b->tanggalbooking ? ListCustomers::shortDate((string) $b->tanggalbooking) : '-',
+            'time' => $b->jam ? self::clock($b->jam) : '-',
             'status' => $b->status,
+            'badge' => $badges[(int) $b->id],
             'notes' => $b->catatan ?: null,
         ])->values();
 
@@ -131,21 +138,27 @@ class GetCustomerDetail
             'name' => $first->namapelanggan ?: 'Customer',
             'email' => $first->email ?: '-',
             'phone' => $first->nomorhp ?: '-',
-            'first_seen' => $bookings->sortBy('created_at')->first()?->created_at?->format('d M Y') ?? '-',
+            'first_seen' => ($firstSeen = $bookings->min('created_at')) ? ListCustomers::shortDate((string) $firstSeen) : '-',
             'total_bookings' => $bookings->count(),
             'total_spent' => $totalSpent,
-            'formatted_spent' => 'Rp '.number_format($totalSpent, 0, ',', '.'),
+            'formatted_spent' => Rupiah::format($totalSpent),
             'avg_transaction' => $paidCount > 0
-                ? 'Rp '.number_format($totalSpent / $paidCount, 0, ',', '.')
-                : 'Rp 0',
-            'last_booking' => $lastBooking?->tanggalbooking ? $lastBooking->tanggalbooking->format('d M Y') : '-',
+                ? Rupiah::format($totalSpent / $paidCount)
+                : Rupiah::format(0),
+            'last_booking' => $lastBooking?->tanggalbooking ? ListCustomers::shortDate((string) $lastBooking->tanggalbooking) : '-',
             'upcoming_booking' => $upcomingBooking
-                ? $upcomingBooking->tanggalbooking->format('d M Y').' '.substr($upcomingBooking->jam, 0, 5)
+                ? ListCustomers::shortDate((string) $upcomingBooking->tanggalbooking).' · '.self::clock($upcomingBooking->jam)
                 : null,
             'services_used' => $servicesUsed,
             'notes' => $note?->notes ?? '',
             'bookings' => $bookingHistory,
             'payments' => $payments,
         ];
+    }
+
+    /** "09:00:00" as "09.00". */
+    private static function clock(string $time): string
+    {
+        return str_replace(':', '.', substr($time, 0, 5));
     }
 }

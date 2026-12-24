@@ -62,6 +62,6 @@ final class AdminTwoFactorController extends Controller
         AdminTwoFactorSession::forget($request);
 
         return redirect()->route('admin.security')
-            ->with('sukses', 'Verifikasi dua langkah dinonaktifkan. Akun ini sekarang hanya dilindungi password.');
+            ->with('sukses', 'Verifikasi dua langkah dinonaktifkan. Akun ini sekarang hanya dilindungi kata sandi.');
     }
 }

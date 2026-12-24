@@ -28,6 +28,6 @@ class OwnerPasswordSetupController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('status', 'Link untuk membuat password sudah dikirim ke email Anda. Buka link itu, lalu masuk kembali.');
+        return redirect()->route('login')->with('status', 'Link untuk membuat kata sandi sudah dikirim ke email Anda. Buka link itu, lalu masuk kembali.');
     }
 }

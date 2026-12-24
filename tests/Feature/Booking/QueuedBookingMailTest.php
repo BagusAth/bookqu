@@ -56,9 +56,9 @@ class QueuedBookingMailTest extends TestCase
         [$new, $completed] = $this->deliveredMail();
 
         $this->assertStringContainsString('Foto Keluarga', $new);
-        $this->assertStringContainsString('Rp 150.000', $new);
+        $this->assertStringContainsString('Rp150.000', $new);
         $this->assertStringContainsString('Foto Keluarga', $completed);
-        $this->assertSame(['Rp 150.000'], $this->owner->notifications()->get()->pluck('data.amount')->filter()->values()->all());
+        $this->assertSame(['Rp150.000'], $this->owner->notifications()->get()->pluck('data.amount')->filter()->values()->all());
     }
 
     public function test_the_cancellation_mail_names_the_service_and_the_amount(): void

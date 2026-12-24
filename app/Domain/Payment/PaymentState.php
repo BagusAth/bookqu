@@ -137,8 +137,8 @@ class PaymentState
     {
         return match ($status) {
             self::STATUS_SUKSES => $customer ? 'Lunas' : 'Berhasil',
-            self::STATUS_PENDING => 'Menunggu Pembayaran',
-            self::STATUS_GAGAL => 'Gagal / Dibatalkan',
+            self::STATUS_PENDING => 'Menunggu pembayaran',
+            self::STATUS_GAGAL => 'Gagal',
             default => ucfirst($status),
         };
     }

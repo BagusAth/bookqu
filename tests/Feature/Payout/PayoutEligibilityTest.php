@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payout;
 
-use App\Actions\Owner\RequestOwnerPayout;
+use App\Actions\Payout\RequestOwnerPayout;
 use App\Domain\Payout\PayoutEligibility;
 use App\Models\OwnerPayout;
 use App\Models\Tenant;
@@ -63,7 +63,7 @@ class PayoutEligibilityTest extends TestCase
 
         $reasons = PayoutEligibility::reasons($this->tenant, $this->owner);
         $this->assertNotEmpty($reasons);
-        $this->assertSame('Verifikasi e-mail Anda terlebih dahulu.', $reasons[0]);
+        $this->assertSame('Verifikasi email Anda terlebih dahulu.', $reasons[0]);
 
         // Action throws ValidationException directly
         try {
@@ -76,7 +76,7 @@ class PayoutEligibilityTest extends TestCase
             );
             $this->fail('Expected ValidationException was not thrown');
         } catch (ValidationException $e) {
-            $this->assertSame('Verifikasi e-mail Anda terlebih dahulu.', $e->errors()['jumlah'][0]);
+            $this->assertSame('Verifikasi email Anda terlebih dahulu.', $e->errors()['jumlah'][0]);
         }
 
         // HTTP request is blocked by verified middleware
@@ -211,7 +211,7 @@ class PayoutEligibilityTest extends TestCase
             'payout_account_id' => $this->account->id,
         ]);
 
-        $response->assertSessionHasErrors(['jumlah' => 'Nominal melebihi batas Rp 300.000 per pengajuan.']);
+        $response->assertSessionHasErrors(['jumlah' => 'Nominal melebihi batas Rp300.000 per pengajuan.']);
         $this->assertDatabaseMissing('owner_payouts', ['idtenant' => $this->tenant->id]);
 
         // Exact limit is accepted

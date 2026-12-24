@@ -134,8 +134,8 @@ class OwnerAppShellTest extends TestCase
         $this->assertStringContainsString('Pemilik', $html);
         $this->assertStringContainsString('action="'.route('logout').'"', $html);
         $this->assertStringContainsString(CustomerBookingRoutes::url('customer.booking.program', $this->tenant->slug), $html);
-        $this->assertStringContainsString('id="owner-walkin-dialog"', $html);
-        $this->assertStringContainsString(str_replace('/', '\/', route('owner.bookings.walkin-slots')), $html);
+        $this->assertStringContainsString('href="'.route('owner.bookings.create').'"', $html);
+        $this->get(route('owner.bookings.create'))->assertOk()->assertSee(str_replace('/', '\/', route('owner.bookings.walkin-slots')), false);
     }
 
     public function test_new_booking_stays_available_after_the_plan_ends(): void
@@ -146,7 +146,8 @@ class OwnerAppShellTest extends TestCase
         $html = (string) $this->actingAs($this->owner)->get(route('owner.subscription'))->assertOk()->getContent();
 
         $this->assertStringContainsString('id="owner-new-booking"', $html);
-        $this->assertStringContainsString('id="owner-walkin-dialog"', $html);
+        $this->assertStringContainsString('href="'.route('owner.bookings.create').'"', $html);
+        $this->get(route('owner.bookings.create'))->assertOk();
     }
 
     public function test_phones_get_a_bottom_bar_and_a_more_sheet(): void
@@ -201,7 +202,7 @@ class OwnerAppShellTest extends TestCase
         $slots = $this->actingAs($this->owner)->getJson(route('owner.bookings.walkin-slots', ['date' => $date]))->assertOk()->json('slots');
 
         $this->assertSame([$free->id], array_column($slots, 'id'));
-        $this->assertSame('Foto Keluarga · 10:00 – 11:00', $slots[0]['label']);
+        $this->assertSame('Foto Keluarga · 10.00 – 11.00', $slots[0]['label']);
         $this->getJson(route('owner.bookings.walkin-slots', ['date' => 'besok']))->assertUnprocessable();
     }
 

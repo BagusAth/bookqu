@@ -31,7 +31,7 @@ class GoogleAuthController extends Controller
 
     private const PENDING_MINUTES = 30;
 
-    private const FAILED_MESSAGE = 'Masuk dengan Google gagal. Coba lagi atau masuk dengan email dan password.';
+    private const FAILED_MESSAGE = 'Masuk dengan Google gagal. Coba lagi atau masuk dengan email dan kata sandi.';
 
     public function redirect(): SymfonyRedirectResponse
     {

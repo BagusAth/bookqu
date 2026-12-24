@@ -34,10 +34,19 @@ final class ListOwnerBookings
      */
     public function selectedTab(array $filters): string
     {
-        $searching = collect(['katakunci', 'from', 'to', 'service', 'source'])->contains(fn (string $key): bool => filled($filters[$key] ?? null));
-        $tab = $filters['tab'] ?? $filters['status'] ?? ($searching ? 'all' : 'action');
+        $tab = $filters['tab'] ?? $filters['status'] ?? ($this->narrows($filters) ? 'all' : 'action');
 
         return isset(self::TABS[$tab]) || in_array($tab, ['paid', 'today'], true) ? $tab : 'all';
+    }
+
+    /**
+     * Whether a search or a filter leaves bookings out of the list.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function narrows(array $filters): bool
+    {
+        return collect(['katakunci', 'from', 'to', 'service', 'source'])->contains(fn (string $key): bool => filled($filters[$key] ?? null));
     }
 
     /** @param array<string, mixed> $filters
@@ -160,7 +169,7 @@ final class ListOwnerBookings
                 $range = $item->jam_mulai !== null && $item->jam_selesai !== null
                     ? BookingTimeRange::forSlot($date->toDateString(), $item->jam_mulai, $item->jam_selesai)
                     : BookingTimeRange::withoutSlot($date->toDateString(), (string) $item->jam);
-                $item->session = $date->format('d/m/Y').' · '.$range->label().' WIB';
+                $item->session = $date->locale('id')->translatedFormat('j M Y').' · '.$range->displayLabel().' WIB';
 
                 return $item;
             });

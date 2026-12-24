@@ -21,7 +21,7 @@ final class ManageOwnerApiCredentials
     {
         return [
             'keys' => OwnerApiKey::where('idtenant', $tenant->id)->whereNull('revoked_at')->latest('id')
-                ->get(['id', 'name', 'prefix']),
+                ->get(['id', 'name', 'prefix', 'created_at']),
             'endpoints' => WebhookEndpoint::where('idtenant', $tenant->id)->latest('id')->get(['id', 'name', 'url']),
             'deliveries' => WebhookDelivery::where('idtenant', $tenant->id)->latest('id')->limit(20)
                 ->get(['id', 'idtenant', 'endpoint_id', 'event_id', 'event_name', 'attempts', 'http_status', 'elapsed_ms', 'status', 'created_at'])

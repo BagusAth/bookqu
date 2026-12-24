@@ -35,7 +35,7 @@ class TeamInvitationTest extends TestCase
         }
 
         $this->actingAs($tenant->user)->get(route('owner.settings', ['tab' => 'tim']))->assertOk()
-            ->assertSee('Layanan diperbarui')->assertSee('Aktivitas tercatat')->assertSee('16 Nov 2026 10.12')
+            ->assertSee('Layanan diperbarui')->assertSee('Aktivitas tercatat')->assertSee('16 Nov 2026, 10.12')
             ->assertDontSee('services.updated')->assertDontSee('internal.unknown');
     }
 

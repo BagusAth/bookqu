@@ -9,7 +9,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class CustomerAccessHeaders
 {
-    private const NOT_FOUND = 'Halaman tidak tersedia. Tautan mungkin sudah kedaluwarsa atau sesi akses telah berakhir. Buka kembali tautan dari email konfirmasi reservasi Anda.';
+    private const NOT_FOUND = 'Halaman tidak tersedia. Link mungkin sudah kedaluwarsa atau sesi akses telah berakhir. Buka kembali link dari email konfirmasi reservasi Anda.';
 
     public function handle(Request $request, Closure $next): Response
     {

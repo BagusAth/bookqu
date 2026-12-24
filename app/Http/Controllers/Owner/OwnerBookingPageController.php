@@ -9,17 +9,21 @@ use App\Actions\Media\StoreMediaAsset;
 use App\Actions\Tenant\BuildBookingQr;
 use App\Actions\Tenant\CheckCustomDomain;
 use App\Actions\Tenant\GetBookingPageData;
+use App\Actions\Tenant\GetBookingPoster;
 use App\Actions\Tenant\GetLandingPage;
 use App\Actions\Tenant\SaveLandingPage;
 use App\Actions\Tenant\UpdateAppearanceSettings;
 use App\Actions\Tenant\UpdateCustomDomain;
 use App\Domain\Tenant\CustomDomain;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Media\StoreMediaAssetRequest;
 use App\Http\Requests\Tenant\SaveLandingPageRequest;
-use App\Http\Requests\Tenant\StoreMediaAssetRequest;
 use App\Http\Requests\Tenant\UpdateAppearanceRequest;
 use App\Http\Requests\Tenant\UpdateCustomDomainRequest;
+use App\Models\Tenant;
+use App\Support\StorefrontBranding;
 use App\Traits\ResolvesOwnerTenant;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -54,6 +58,17 @@ class OwnerBookingPageController extends Controller
         return redirect()->route('owner.booking-page', ['section' => 'tampilan'])->with('sukses', 'Tampilan halaman booking disimpan.');
     }
 
+    /** The storefront colours for a brand colour that is not saved yet, for the preview in Tampilan. */
+    public function previewColors(Request $request): JsonResponse
+    {
+        $color = (string) $request->validate(['color' => ['required', 'string', 'regex:'.StorefrontBranding::COLOR_PATTERN]])['color'];
+
+        return response()->json([
+            'style' => StorefrontBranding::colorStyle(StorefrontBranding::for(new Tenant(['theme_color' => $color]))),
+            'note' => StorefrontBranding::colorNote($color),
+        ]);
+    }
+
     /**
      * The QR code of the current booking link, as an SVG download (AC-HBK-02).
      */
@@ -68,7 +83,7 @@ class OwnerBookingPageController extends Controller
     /**
      * A printable poster with the QR code and the business name (FR-PUBLIC-006).
      */
-    public function poster(BuildBookingQr $buildBookingQr): View
+    public function poster(BuildBookingQr $buildBookingQr, GetBookingPoster $getBookingPoster): View
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
 
@@ -76,7 +91,7 @@ class OwnerBookingPageController extends Controller
             'tenant' => $tenant,
             'link' => $buildBookingQr->link($tenant),
             'qrSvg' => $buildBookingQr->svg($tenant),
-        ]);
+        ] + $getBookingPoster->execute($tenant));
     }
 
     public function storeMedia(StoreMediaAssetRequest $request, StoreMediaAsset $storeMediaAsset): RedirectResponse

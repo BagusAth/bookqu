@@ -68,7 +68,7 @@ class EarlyAccessSignupTest extends TestCase
 
         $this->get('/early-access')
             ->assertSee('<dialog data-early-access-dialog', false)
-            ->assertSee('Pendaftaran early access kamu sudah kami terima')
+            ->assertSee('Pendaftaran early access Anda sudah kami terima')
             ->assertSee('action="'.route('early-access.store').'"', false);
     }
 
@@ -140,7 +140,7 @@ class EarlyAccessSignupTest extends TestCase
         EarlyAccessSignup::factory()->create(['email' => 'bowo@example.com']);
 
         $this->post('/early-access', $this->validPayload(['email' => 'BOWO@example.com']))
-            ->assertSessionHasErrors(['email' => 'Email ini sudah terdaftar early access. Kami akan menghubungi kamu segera.']);
+            ->assertSessionHasErrors(['email' => 'Email ini sudah terdaftar early access. Kami akan menghubungi Anda segera.']);
 
         $this->assertDatabaseCount('early_access_signups', 1);
     }

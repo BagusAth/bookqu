@@ -1,12 +1,12 @@
 {{--
-    The one customer panel (BQ-129, owner-portal.md §8.5, rule 3). Rendered once by the owner
-    layout and opened with $dispatch('open-customer-panel', { url: '<json url>', trigger: $el }).
+    The one customer detail (BQ-129, owner-portal.md §8.5, rule 3). Rendered once by the owner
+    layout, in the dock beside the page, and opened with $dispatch('open-customer-panel', { url: '<json url>', trigger: $el }).
     The JSON endpoint `owner.customers.panel` (BQ-137, Actions/Customer/GetCustomerPanel) answers,
     for a customer of the current business:
     {
       identifier, name, phone, whatsapp_url, email, email_url, note, note_url,
       stats: [{ label, value }],                       // spending omitted for Kasir (AC-PLG-03)
-      bookings: [{ code, service, date, time, status: { label, tone }, panel_url, href }],
+      bookings: [{ code, service, picture, date, time, status: { label, tone }, panel_url, href }],
       payments: [{ order_id, date, amount, status: { label, tone } }],   // empty for Kasir
       walkin: { namapelanggan, nomorhp, email }        // AC-PLG-04 prefill
     }
@@ -18,14 +18,13 @@
 ])
 
 @php
-    $tones = "{ 'bg-bq-info-bg text-bq-info': item.status.tone === 'info', 'bg-bq-success-bg text-bq-success': item.status.tone === 'success', 'bg-bq-warning-bg text-bq-warning': item.status.tone === 'warning', 'bg-bq-danger-bg text-bq-danger': item.status.tone === 'danger', 'bg-bq-background text-bq-text-muted': !['info','success','warning','danger'].includes(item.status.tone) }";
-    $linkButton = 'inline-flex items-center gap-1.5 rounded-lg border border-bq-border bg-bq-surface px-3 py-1.5 text-sm font-medium text-bq-text hover:bg-bq-surface-2';
+    $panelConfig = ['hash' => 'pelanggan', 'url' => route('owner.customers.panel', ['identifier' => '__ID__'])];
 @endphp
 
-<x-owner.drawer
+<x-owner.dock
     id="owner-customer-panel"
     title="Detail pelanggan"
-    behaviour="ownerPanel('owner-customer-panel')"
+    :behaviour="'ownerPanel(\'owner-customer-panel\', '.\Illuminate\Support\Js::from($panelConfig).')'"
     x-on:open-customer-panel.window="load($event)"
     x-on:customer-note-dirty="noteDirty = $event.detail"
     x-on:beforeunload.window="if (open && noteDirty) { $event.preventDefault(); $event.returnValue = true; }"
@@ -34,74 +33,73 @@
         <span x-text="data ? data.name : 'Detail pelanggan'">Detail pelanggan</span>
     </x-slot:heading>
 
-    <div x-show="loading" class="py-10 text-center text-sm text-bq-text-muted" role="status">Memuat data pelanggan…</div>
-    <div x-show="failed" x-cloak class="rounded-lg bg-bq-danger-bg px-4 py-3 text-sm text-bq-danger" role="alert">Data pelanggan tidak dapat dimuat. Coba lagi.</div>
+    <div x-show="loading" class="space-y-6 py-2" role="status"><span class="sr-only">Memuat data pelanggan…</span><x-ui.skeleton :lines="3" /><x-ui.skeleton :lines="4" /></div>
+    <div x-show="failed" x-cloak class="grid justify-items-start gap-3 rounded-bq-control bg-bq-danger-bg px-4 py-3 text-bq-danger" role="alert">
+        <p>Data pelanggan tidak dapat dimuat. Periksa internet Anda.</p>
+        <button type="button" x-on:click="retry()" class="bq-btn bq-btn-secondary bq-btn-sm">Coba lagi</button>
+    </div>
     <form id="discard-customer-note" @submit.prevent="discardNote()" hidden></form>
 
     <template x-if="data">
-        <div class="space-y-5">
-            <section aria-labelledby="customer-panel-contact">
-                <h3 id="customer-panel-contact" class="mb-2 text-sm font-semibold text-bq-text">Kontak</h3>
-                <p x-show="data.phone" class="text-sm bq-num text-bq-text" x-text="data.phone"></p>
-                <p x-show="data.email" class="break-all text-sm text-bq-text-muted" x-text="data.email"></p>
-                <div class="mt-3 flex flex-wrap gap-2">
-                    <a x-show="data.whatsapp_url" x-bind:href="data.whatsapp_url" target="_blank" rel="noopener" class="{{ $linkButton }}">WhatsApp</a>
-                    <a x-show="data.email_url" x-bind:href="data.email_url" class="{{ $linkButton }}">Email</a>
-                    @if ($canWalkIn)
-                        <button
-                            type="button"
-                            class="bq-btn bq-btn-primary bq-btn-sm"
-                            x-on:click="
-                                hide(() => {
-                                    $dispatch('walkin-prefill', data.walkin);
-                                    $dispatch('open-dialog', { id: 'owner-walkin-dialog' });
-                                });
-                            "
-                        >Catat booking</button>
-                    @endif
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
+            <section aria-label="Kontak" class="flex items-center gap-3">
+                <span aria-hidden="true" class="grid size-14 shrink-0 place-items-center rounded-bq-panel bg-bq-primary-light text-lg font-bold text-bq-primary" x-text="initials(data.name)"></span>
+                <div class="min-w-0 flex-1">
+                    <p x-show="data.phone" class="bq-num font-semibold text-bq-ink" x-text="data.phone"></p>
+                    <p x-show="data.email" class="break-all text-bq-text-muted" x-text="data.email"></p>
                 </div>
+                <a x-show="data.whatsapp_url" x-bind:href="data.whatsapp_url" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-success-bg text-bq-success hover:bg-bq-success-border"><x-owner.icon name="whatsapp" /></a>
             </section>
 
-            <dl x-show="data.stats && data.stats.length" class="grid grid-cols-2 gap-2">
+            <dl x-show="data.stats && data.stats.length" class="grid grid-cols-2 gap-2 *:min-w-0">
                 <template x-for="(stat, index) in data.stats" x-bind:key="index">
-                    <div class="rounded-lg border border-bq-border px-3 py-2">
+                    <div class="flex flex-col-reverse rounded-bq-control bg-bq-background px-3.5 py-2.5">
                         <dt class="text-bq-small text-bq-text-muted" x-text="stat.label"></dt>
-                        <dd class="text-sm font-semibold bq-num text-bq-text" x-text="stat.value"></dd>
+                        <dd class="bq-num font-bq-display text-bq-figure-medium font-bold text-bq-ink" x-text="stat.value"></dd>
                     </div>
                 </template>
             </dl>
 
+            <section x-show="data.visits && data.visits.some(visit => visit.count > 0)" aria-labelledby="customer-panel-visits">
+                <h3 id="customer-panel-visits" class="font-bold text-bq-ink">Riwayat kedatangan</h3>
+                <ol class="mt-2 grid grid-cols-6 gap-1.5 text-center text-bq-small">
+                    <template x-for="visit in data.visits || []" x-bind:key="visit.month">
+                        <li><span class="bq-num grid h-9 place-items-center rounded-bq-small font-bold" x-bind:class="visit.count ? 'bg-bq-data-bg text-bq-data-text' : 'bg-bq-surface-2 text-transparent'" x-bind:title="visit.count + ' kali datang'" x-text="visit.count"></span><span class="mt-1 block text-bq-text-muted" x-text="visit.month"></span></li>
+                    </template>
+                </ol>
+            </section>
+
             <section aria-labelledby="customer-panel-note" x-data="ownerCustomerNote(data)"
                 x-effect="$dispatch('customer-note-dirty', text !== (data.note || ''))">
-                <h3 id="customer-panel-note" class="mb-1 text-sm font-semibold text-bq-text">Catatan internal</h3>
-                <p class="mb-2 text-bq-small text-bq-text-muted">Hanya terlihat oleh tim Anda.</p>
-                <form x-on:submit.prevent="save()" class="space-y-2">
+                <h3 id="customer-panel-note" class="font-bold text-bq-ink">Catatan internal</h3>
+                <p class="text-bq-small text-bq-text-muted">Hanya terlihat oleh tim Anda.</p>
+                <form x-on:submit.prevent="save()" class="mt-2 grid gap-2">
                     <label for="customer-panel-note-text" class="sr-only">Catatan internal</label>
                     <textarea id="customer-panel-note-text" x-model="text" rows="3" maxlength="2000" placeholder="Misalnya: suka sesi pagi, alergi parfum." class="bq-input w-full"></textarea>
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs bq-num text-bq-text-muted" x-text="text.length + '/2000'"></span>
-                        <button type="submit" x-bind:disabled="saving" class="bq-btn bq-btn-primary bq-btn-sm disabled:opacity-60" x-text="saving ? 'Menyimpan…' : 'Simpan catatan'">Simpan catatan</button>
+                    <div x-show="text !== (data.note || '') || saving" class="flex items-center justify-between gap-2">
+                        <span class="bq-num text-bq-small text-bq-text-muted" x-text="text.length + '/2000'"></span>
+                        <button type="submit" x-bind:disabled="saving" class="bq-btn bq-btn-soft bq-btn-sm" x-text="saving ? 'Menyimpan…' : 'Simpan catatan'">Simpan catatan</button>
                     </div>
                 </form>
             </section>
 
             <section aria-labelledby="customer-panel-bookings">
-                <h3 id="customer-panel-bookings" class="mb-2 text-sm font-semibold text-bq-text">Riwayat booking</h3>
-                <p x-show="!data.bookings || data.bookings.length === 0" class="text-sm text-bq-text-muted">Belum ada booking.</p>
-                <ul class="divide-y divide-bq-border">
+                <h3 id="customer-panel-bookings" class="font-bold text-bq-ink">Riwayat booking</h3>
+                <p x-show="!data.bookings || data.bookings.length === 0" class="mt-1 text-bq-text-muted">Belum ada booking.</p>
+                <ul class="mt-1 divide-y divide-bq-border">
                     <template x-for="item in (data.bookings || [])" x-bind:key="item.code">
                         <li>
                             <a
                                 x-bind:href="item.href"
                                 x-on:click="if (item.panel_url) { $event.preventDefault(); $dispatch('open-booking-panel', { url: item.panel_url }); }"
-                                class="flex w-full items-center justify-between gap-3 py-2 text-left hover:bg-bq-surface-2"
+                                class="-mx-2 flex items-center gap-3 rounded-bq-control px-2 py-2.5 hover:bg-bq-background"
                             >
-                                <span class="min-w-0 text-sm">
-                                    <span class="block text-bq-text" x-text="item.code"></span>
-                                    <span class="block truncate text-bq-text-muted" x-text="item.service" x-bind:title="item.service"></span>
-                                    <span class="block bq-num text-bq-text-muted"><span x-text="item.date"></span>, <span x-text="item.time"></span></span>
+                                <img x-bind:src="item.picture" alt="" class="size-11 shrink-0 rounded-bq-control bg-bq-primary-light object-cover">
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate font-semibold text-bq-ink" x-text="item.service" x-bind:title="item.service"></span>
+                                    <span class="bq-num block text-bq-small text-bq-text-muted"><span x-text="item.date + ' · ' + item.time"></span></span>
                                 </span>
-                                <span class="bq-badge" x-bind:class="{{ $tones }}" x-text="item.status.label"></span>
+                                <span class="shrink-0 text-bq-small font-semibold" x-bind:class="item.status.tone === 'warning' ? 'text-bq-warning' : (item.status.tone === 'success' ? 'text-bq-success' : 'text-bq-text-muted')" x-text="item.status.label"></span>
                             </a>
                         </li>
                     </template>
@@ -109,17 +107,17 @@
             </section>
 
             <section x-show="data.payments && data.payments.length" aria-labelledby="customer-panel-payments">
-                <h3 id="customer-panel-payments" class="mb-2 text-sm font-semibold text-bq-text">Riwayat pembayaran</h3>
-                <ul class="divide-y divide-bq-border">
+                <h3 id="customer-panel-payments" class="font-bold text-bq-ink">Riwayat pembayaran</h3>
+                <ul class="mt-1 divide-y divide-bq-border">
                     <template x-for="item in (data.payments || [])" x-bind:key="item.order_id">
-                        <li class="flex items-center justify-between gap-3 py-2 text-sm">
+                        <li class="flex items-center justify-between gap-3 py-2.5">
                             <span class="min-w-0">
-                                <span class="block truncate text-bq-text" x-text="item.order_id" x-bind:title="item.order_id"></span>
-                                <span class="block bq-num text-bq-text-muted" x-text="item.date"></span>
+                                <span class="bq-num block font-semibold" x-text="item.date"></span>
+                                <span class="block truncate text-bq-small text-bq-text-muted" x-text="item.order_id" x-bind:title="item.order_id"></span>
                             </span>
                             <span class="shrink-0 text-right">
-                                <span class="block font-medium bq-num text-bq-text" x-text="item.amount"></span>
-                                <span class="bq-badge" x-bind:class="{{ $tones }}" x-text="item.status.label"></span>
+                                <span class="bq-num block font-bold text-bq-ink" x-text="item.amount"></span>
+                                <span class="block text-bq-small" x-bind:class="item.status.tone === 'warning' ? 'text-bq-warning' : (item.status.tone === 'success' ? 'text-bq-success' : 'text-bq-text-muted')" x-text="item.status.label"></span>
                             </span>
                         </li>
                     </template>
@@ -127,4 +125,10 @@
             </section>
         </div>
     </template>
-</x-owner.drawer>
+
+    @if ($canWalkIn)
+        <x-slot:footer>
+            <template x-if="data"><a x-bind:href="@js(route('owner.bookings.create')) + '?' + new URLSearchParams(data.walkin)" class="bq-btn bq-btn-soft w-full"><x-owner.icon name="plus" class="size-4.5" />Catat booking</a></template>
+        </x-slot:footer>
+    @endif
+</x-owner.dock>

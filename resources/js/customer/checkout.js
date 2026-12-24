@@ -7,6 +7,7 @@ document.addEventListener('alpine:init', () => {
         quoteKey: JSON.stringify({ peserta: 1, voucher_code: '', selected_addons: [] }),
         quotePending: false,
         quoteError: '',
+        promoError: '',
         quoteTimer: null,
         request: null,
         remember: false,
@@ -14,6 +15,7 @@ document.addEventListener('alpine:init', () => {
         submitting: false,
 
         init() {
+            this.quantities = Object.fromEntries(this.addOnOptions.map(item => [item.id, Number(config.quantities[item.id]) || 0]));
             try {
                 const saved = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
                 if (saved && typeof saved === 'object') {
@@ -51,10 +53,11 @@ document.addEventListener('alpine:init', () => {
 
         get totalLabel() {
             if (this.ready) return this.display?.total ?? this.initialTotal;
-            return this.quoteError ? 'Belum tersedia' : 'Menghitung…';
+            return this.quoteError ? '—' : 'Menghitung…';
         },
 
         get feedback() {
+            if (this.promoError) return '';
             if (this.quoteError) return this.quoteError;
             return this.ready ? '' : 'Tunggu sampai total pesanan selesai dihitung.';
         },
@@ -62,7 +65,7 @@ document.addEventListener('alpine:init', () => {
         queueQuote() {
             clearTimeout(this.quoteTimer);
             this.request?.abort();
-            this.quoteError = '';
+            this.quoteError = this.promoError = '';
             const input = JSON.stringify(this.quoteInput);
             this.quotePending = input !== this.quoteKey;
             if (this.quotePending) this.quoteTimer = setTimeout(() => this.refreshQuote(input), 400);
@@ -81,6 +84,7 @@ document.addEventListener('alpine:init', () => {
                 const data = await response.json();
                 if (request.signal.aborted || input !== JSON.stringify(this.quoteInput)) return;
                 if (!response.ok) {
+                    this.promoError = data.errors?.voucher_code?.[0] || '';
                     this.quoteError = Object.values(data.errors || {}).flat()[0] || 'Harga tidak dapat dihitung. Coba lagi.';
                     return;
                 }

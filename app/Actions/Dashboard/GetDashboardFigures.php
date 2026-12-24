@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Dashboard;
+
+use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\BookingState;
+use App\Models\Booking;
+use App\Models\Payment;
+use App\Models\Schedule;
+use App\Models\Tenant;
+use App\Support\Rupiah;
+use Carbon\Carbon;
+
+/**
+ * The figures of today on Beranda; the amount only for roles that may see revenue (AC-BRD-02, AC-BRD-03).
+ */
+final class GetDashboardFigures
+{
+    /**
+     * @return list<array<string, string>>
+     */
+    public function execute(Tenant $tenant, int $bookingsToday, bool $canViewRevenue, bool $fullDashboard = true): array
+    {
+        // Basic shows only the bookings of today (D-032 point 4).
+        $figures = [['key' => 'bookings', 'label' => 'Booking hari ini', 'value' => (string) $bookingsToday, 'hint' => 'Online dan dicatat kasir']];
+        if (! $fullDashboard) {
+            return $figures;
+        }
+
+        $waiting = BookingRules::applyOccupiesSlotCondition(
+            Booking::where('idtenant', $tenant->id)->where('status', BookingState::STATUS_PENDING),
+        )->count();
+
+        $slotsToday = Schedule::where('idtenant', $tenant->id)->whereDate('tanggal', Carbon::today());
+        $totalSlots = (clone $slotsToday)->count();
+        $occupiedSlots = (clone $slotsToday)->whereExists(function ($bookings): void {
+            $bookings->selectRaw('1')->from('bookings')->whereColumn('bookings.idschedule', 'schedules.id');
+            BookingRules::applyOccupiesSlotCondition($bookings);
+        })->count();
+
+        $figures[] = ['key' => 'waiting', 'label' => 'Menunggu pembayaran', 'value' => (string) $waiting, 'hint' => 'Booking yang slotnya masih ditahan'];
+
+        if ($canViewRevenue) {
+            // AC-BRD-02: successful booking payments created today, gross: what customers paid, walk-ins included.
+            $revenue = (float) Payment::where('idtenant', $tenant->id)
+                ->where('tipe', 'booking')
+                ->where('status', 'sukses')
+                ->whereBetween('created_at', [Carbon::today(), Carbon::today()->endOfDay()])
+                ->sum('jumlah');
+            $figures[] = ['key' => 'revenue', 'label' => 'Pendapatan hari ini', 'value' => Rupiah::format($revenue), 'hint' => 'Dibayar pelanggan, sebelum biaya'];
+        }
+
+        $figures[] = [
+            'key' => 'occupancy', 'label' => 'Slot terisi hari ini',
+            'value' => $totalSlots > 0 ? (int) round($occupiedSlots / $totalSlots * 100).'%' : '–',
+            'hint' => $totalSlots > 0 ? $occupiedSlots.' dari '.$totalSlots.' slot' : 'Belum ada slot hari ini',
+        ];
+
+        return $figures;
+    }
+}

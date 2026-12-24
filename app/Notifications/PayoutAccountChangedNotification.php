@@ -35,7 +35,7 @@ class PayoutAccountChangedNotification extends Notification implements ShouldQue
             ->subject('Perubahan Rekening Penarikan — BookQu')
             ->greeting('Halo '.($notifiable->namalengkap ?? 'Owner').',')
             ->line("Rekening penarikan {$this->actionType}: {$this->bankNama} {$this->maskedNumber}.")
-            ->line('Jika ini bukan Anda, segera ganti password dan hubungi admin BookQu.')
+            ->line('Jika ini bukan Anda, segera ganti kata sandi dan hubungi admin BookQu.')
             ->action('Cek Saldo & Rekening', route('owner.payments', ['tab' => 'rekening']));
     }
 }

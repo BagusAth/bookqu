@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Owner;
 
-use App\Actions\Owner\GetPaymentsPage;
-use App\Actions\Owner\RequestOwnerPayout;
+use App\Actions\Payout\GetPaymentsPage;
+use App\Actions\Payout\RequestOwnerPayout;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Owner\RequestPayoutRequest;
+use App\Http\Requests\Payout\RequestPayoutRequest;
 use App\Models\OwnerPayout;
 use App\Models\TenantPayoutAccount;
 use App\Traits\ResolvesOwnerTenant;

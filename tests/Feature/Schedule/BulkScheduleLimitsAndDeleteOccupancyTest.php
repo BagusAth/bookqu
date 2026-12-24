@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Schedule;
 
 use App\Actions\Booking\CancelBooking;
-use App\Actions\Owner\GetBalanceLedger;
 use App\Actions\Payment\PaymentLifecycle;
+use App\Actions\Payout\GetBalanceLedger;
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Domain\Payment\PaymentTransition;
 use App\Models\Booking;

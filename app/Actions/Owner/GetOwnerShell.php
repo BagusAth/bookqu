@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Owner;
 
+use App\Actions\Booking\ListOwnerBookings;
 use App\Actions\Schedule\GetSlotRunway;
 use App\Actions\Team\GetVisibleNotifications;
 use App\Actions\Team\ResolveTenantMembership;
 use App\Domain\Subscription\SubscriptionState;
 use App\Domain\Team\TenantPermission;
-use App\Models\RefundRequest;
 use App\Models\Review;
 use App\Models\Subscription;
 use App\Models\Tenant;
@@ -17,7 +17,6 @@ use App\Models\User;
 use App\Support\CustomerBookingRoutes;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Everything the owner app shell shows, prepared once per request (BQ-128, owner-portal.md §4):
@@ -83,7 +82,7 @@ final class GetOwnerShell
             'ready' => true,
             'user' => [
                 'name' => (string) ($user->namalengkap ?: $user->email),
-                'initial' => mb_strtoupper(mb_substr((string) ($user->namalengkap ?: $user->email), 0, 1)),
+                'initial' => mb_strtoupper(implode('', array_map(fn (string $word): string => mb_substr($word, 0, 1), array_slice(preg_split('/\s+/', trim((string) ($user->namalengkap ?: $user->email))) ?: [], 0, 2)))),
                 'role' => match ($role) {
                     'pemilik' => 'Pemilik',
                     'manajer' => 'Manajer',
@@ -99,6 +98,7 @@ final class GetOwnerShell
             'unreadCount' => app(GetVisibleNotifications::class)->execute($user)->whereNull('read_at')->count(),
             'canWalkIn' => $canWalkIn,
             'canSearch' => TenantPermission::allowsRole($role, 'bookings.view'),
+            'canManagePlan' => TenantPermission::allowsRole($role, 'subscription.manage'),
             'canManageAccount' => TenantPermission::allowsRole($role, 'account.manage'),
         ];
     }
@@ -137,13 +137,9 @@ final class GetOwnerShell
         $badges = [];
 
         if (in_array('bookings', $visible, true)) {
-            $count = 0;
-            if (TenantPermission::allowsRole($role, 'refunds.decide')) {
-                $count += RefundRequest::where('idtenant', $tenant->id)->where('status', 'open')->count();
-            }
-            if (TenantPermission::allowsRole($role, 'bookings.cancel')) {
-                $count += DB::table('booking_cancellation_requests')->where('idtenant', $tenant->id)->where('status', 'pending')->count();
-            }
+            // The tab "Perlu tindakan" and its badge count the same bookings.
+            $list = app(ListOwnerBookings::class);
+            $count = $list->tab($list->query($tenant, []), 'action', TenantPermission::allowsRole($role, 'bookings.cancel'))->count();
             if ($count > 0) {
                 $badges['bookings'] = ['text' => (string) $count, 'tone' => 'warning', 'label' => $count.' booking perlu tindakan'];
             }
@@ -152,7 +148,7 @@ final class GetOwnerShell
         if (in_array('reviews', $visible, true)) {
             $unanswered = Review::where('idtenant', $tenant->id)->whereNull('balasan')->count();
             if ($unanswered > 0) {
-                $badges['reviews'] = ['text' => (string) $unanswered, 'tone' => 'info', 'label' => $unanswered.' ulasan belum dibalas'];
+                $badges['reviews'] = ['text' => (string) $unanswered, 'tone' => 'warning', 'label' => $unanswered.' ulasan belum dibalas'];
             }
         }
 

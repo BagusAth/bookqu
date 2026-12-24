@@ -40,11 +40,12 @@ final class ListOwnerRescheduleSlots
                     'id' => $slot->id,
                     'jam_mulai' => $item['jam_mulai'],
                     'jam_selesai' => $item['jam_selesai'],
-                    'formatted_time' => str_replace(':', '.', BookingTimeRange::forSlot($date, $item['jam_mulai'], $item['jam_selesai'])->label()),
+                    'formatted_time' => BookingTimeRange::forSlot($date, $item['jam_mulai'], $item['jam_selesai'])->displayLabel(),
                     'price' => $price,
                     'formatted_price' => $price === null ? '—' : Rupiah::format($price),
                     'price_difference' => $prices[(int) $slot->id]['price_difference'] ?? null,
                     'is_available' => $item['is_available'],
+                    'reason' => $item['reason'],
                     'is_current' => $item['is_current'],
                 ];
             }),
