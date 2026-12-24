@@ -89,5 +89,5 @@ Verification results:
 - Structure, class names and per-role assets come from this work item; page content and look come from `agathan` (BQ-191). Files added there follow the new folders.
 - Renumbered from BQ-182, which `done.md` already uses.
 - `owner/booking-page.css` replaces `owner/app.css` on Halaman Booking instead of loading next to it: two Tailwind builds on one page broke the layout of that page.
-- Every owner, customer, public, auth and admin page was photographed before and after at 390 and 1440 px; the remaining differences are the clock, loading pictures and the wording rules below.
+- The owner, customer, public and auth pages were photographed before and after at 390 and 1440 px, the admin pages only after the merge; the remaining differences are the clock, loading pictures and the wording rules below.
 - One way to write prices, dates, times and messages is in `.ai/rules/frontend.md` ("User text") and guarded by `tests/Guardrails/ConsistencyRulesTest.php`.
