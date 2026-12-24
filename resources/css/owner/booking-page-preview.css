@@ -1,6 +1,0 @@
-/* The customer styles the owner sees in the preview on Halaman Booking. The rest of the portal does not load them. */
-@import 'tailwindcss/theme.css';
-@import 'tailwindcss/utilities.css' source(none);
-@source '../../views/owner/booking-page.blade.php';
-@source '../../views/owner/booking-page';
-@import '../customer/storefront.css';

@@ -9,7 +9,7 @@ export default defineConfig({
             // `alpine:init`, so views must load them before their role `app.js` entry.
             input: [
                 'resources/css/owner/app.css',
-                'resources/css/owner/booking-page-preview.css',
+                'resources/css/owner/booking-page.css',
                 'resources/css/customer/app.css',
                 'resources/css/admin/app.css',
                 'resources/css/auth/app.css',

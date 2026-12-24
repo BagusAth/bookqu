@@ -2,9 +2,7 @@
 
 @section('title', 'Halaman Booking')
 
-@push('head')
-    @vite('resources/css/owner/booking-page-preview.css')
-@endpush
+@section('stylesheet', 'resources/css/owner/booking-page.css')
 
 {{--
     Halaman Booking (owner-portal.md §8.9), Variation 4: Bagikan, Tampilan and Galeri for every plan (D-009, D-010); Halaman depan

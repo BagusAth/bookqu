@@ -22,7 +22,8 @@
     {{-- Page-specific assets, e.g. Chart.js on the pages that draw charts (BQ-090) --}}
     @stack('head')
 
-    @vite(['resources/css/owner/app.css', 'resources/js/owner/app.js'])
+    {{-- One stylesheet per page: Halaman Booking takes the portal and customer styles together, in one order. --}}
+    @vite([trim($__env->yieldContent('stylesheet', 'resources/css/owner/app.css')), 'resources/js/owner/app.js'])
 </head>
 <body class="bq-owner bg-bq-background font-owner text-bq-text antialiased">
     @php $shell ??= ['ready' => false]; @endphp
