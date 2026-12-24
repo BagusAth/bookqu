@@ -31,7 +31,7 @@
 <body class="bq-owner bg-bq-background font-owner text-bq-body text-bq-text antialiased">
 <div class="flex h-dvh flex-col overflow-hidden" x-data="landingEditor({{ \Illuminate\Support\Js::from($config) }})" x-on:keydown.window="shortcut($event)">
     <header class="flex shrink-0 items-center gap-1.5 border-b border-bq-border bg-bq-surface px-2 py-2 sm:gap-2 sm:px-4">
-        <x-ui.button :href="route('owner.booking-page', ['section' => 'landing'])" variant="ghost" icon="chevron-left" icon-only aria-label="Kembali ke Halaman Booking" title="Kembali" x-on:click="leave($event)" />
+        <x-ui.button :href="route('owner.booking-page', ['section' => 'landing'])" variant="ghost" icon="chevron-left" icon-only aria-label="Kembali ke Halaman Booking" title="Kembali" x-on:click="finish($event)" />
         <div class="mr-auto min-w-0">
             <h1 class="truncate text-bq-form font-bold text-bq-ink sm:text-bq-section">Halaman depan</h1>
             <p class="flex items-center gap-1 text-bq-small" role="status">
@@ -43,12 +43,12 @@
         </div>
         <x-ui.button variant="ghost" icon="undo" icon-only aria-label="Urungkan" title="Urungkan" x-on:click="undo()" x-bind:disabled="!past.length" />
         <x-ui.button variant="ghost" icon="redo" icon-only aria-label="Ulangi" title="Ulangi" class="max-sm:hidden" x-on:click="redo()" x-bind:disabled="!future.length" />
-        <x-ui.button :href="route('owner.booking-page.landing.preview')" target="_blank" rel="noopener" icon="external" class="max-lg:hidden" x-on:click="leave($event)">Lihat halaman</x-ui.button>
+        <x-ui.button :href="route('owner.booking-page.landing.preview')" target="_blank" rel="noopener" icon="external" class="max-lg:hidden" x-on:click="finish($event)">Lihat halaman</x-ui.button>
         <x-ui.button variant="primary" class="max-sm:px-3.5" x-on:click="send('publish')" x-bind:disabled="saving || (published && !hasChanges && status === 'saved')">
             <span x-text="published && !hasChanges && status === 'saved' ? 'Terbit' : 'Terbitkan'">Terbitkan</span>
         </x-ui.button>
         <x-ui.menu id="landing-menu" label="Pilihan lain" framed>
-            <a role="menuitem" tabindex="-1" class="lg:hidden" href="{{ route('owner.booking-page.landing.preview') }}" target="_blank" rel="noopener" x-on:click="leave($event)">Lihat halaman</a>
+            <a role="menuitem" tabindex="-1" class="lg:hidden" href="{{ route('owner.booking-page.landing.preview') }}" target="_blank" rel="noopener" x-on:click="finish($event)">Lihat halaman</a>
             <button type="button" role="menuitem" tabindex="-1" class="sm:hidden" x-show="future.length" x-on:click="redo()">Ulangi perubahan</button>
             <button type="button" role="menuitem" tabindex="-1" x-show="published && hasChanges" x-on:click="ask('discard', 'Buang perubahan?', 'Halaman kembali seperti yang sekarang dilihat pelanggan.', 'Buang perubahan', $el)">Buang perubahan</button>
             <button type="button" role="menuitem" tabindex="-1" x-show="published" x-on:click="ask('unpublish', 'Sembunyikan halaman depan?', 'Domain Anda akan langsung membuka halaman booking. Desainnya tetap tersimpan.', 'Sembunyikan', $el, 'primary')">Sembunyikan halaman</button>
@@ -63,7 +63,7 @@
         <p class="flex-1 basis-60">Halaman ini sudah diubah di tempat lain. Muat ulang untuk melanjutkan dari versi terbaru.</p><x-ui.button size="sm" x-on:click="reload()">Muat ulang</x-ui.button>
     </div>
     @unless ($editor['domain']['connected'])
-        <p class="shrink-0 border-b border-bq-border bg-bq-primary-light px-4 py-2 text-bq-small text-bq-ink">Halaman depan tampil di domain Anda sendiri. <a class="bq-link" href="{{ route('owner.booking-page', ['section' => 'domain']) }}" x-on:click="leave($event)">{{ $editor['domain']['name'] !== '' ? 'Lihat status domain' : 'Hubungkan domain' }}</a></p>
+        <p class="shrink-0 border-b border-bq-border bg-bq-primary-light px-4 py-2 text-bq-small text-bq-ink">Halaman depan tampil di domain Anda sendiri. <a class="bq-link" href="{{ route('owner.booking-page', ['section' => 'domain']) }}" x-on:click="finish($event)">{{ $editor['domain']['name'] !== '' ? 'Lihat status domain' : 'Hubungkan domain' }}</a></p>
     @endunless
 
     <div class="flex min-h-0 flex-1 flex-col-reverse min-[56rem]:flex-row">

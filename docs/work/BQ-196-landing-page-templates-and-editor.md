@@ -26,6 +26,8 @@ The landing page offered three near-identical templates with one headline, one b
 3. Give the owner an editor with a live preview: template, colours and style, sections and content, undo, automatic draft, publish.
 4. Keep the plan gate, the role gate and the tenant checks on the server.
 
+5. Audit of 2026-12-25: keep the change made just before hiding the page; redraw the preview after hiding, discarding or starting over (the menu's own `show()` ran instead); let today's status follow the clock; make uploaded photos smaller; open the schedule from a service; add a picture and the right addresses for shared links and search engines; draw futsal, football and vehicle services correctly; stop repeating the description; name the right page in the review messages; read image use once in the gallery.
+
 ## Invariants at risk
 
 - INV-TEN-01: service, voucher and image ids in a design are checked against the business on every save; the page reads only through the tenant scope.

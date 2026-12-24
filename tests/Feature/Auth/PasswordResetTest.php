@@ -46,14 +46,21 @@ class PasswordResetTest extends TestCase
         ]);
     }
 
-    public function test_reset_password_link_fails_for_nonexistent_email(): void
+    public function test_the_forgot_password_form_does_not_tell_whether_an_email_has_an_account(): void
     {
-        $response = $this->from('/forgot-password')->post('/forgot-password', [
-            'email' => 'nonexistent@example.com',
-        ]);
+        Notification::fake();
+        User::factory()->create(['email' => 'owner@example.com', 'role' => 'owner']);
 
-        $response->assertRedirect('/forgot-password');
-        $response->assertSessionHasErrors('email');
+        $answers = [];
+        // The second request for the same account is throttled by the broker, which must not show either.
+        foreach (['owner@example.com', 'owner@example.com', 'nonexistent@example.com'] as $email) {
+            $this->from('/forgot-password')->post('/forgot-password', ['email' => $email])
+                ->assertRedirect('/forgot-password')->assertSessionHasNoErrors();
+            $answers[] = session('status');
+        }
+
+        $this->assertCount(1, array_unique($answers));
+        Notification::assertCount(1);
     }
 
     public function test_reset_password_screen_can_be_rendered_with_token(): void
@@ -180,12 +187,13 @@ class PasswordResetTest extends TestCase
         ]);
         $firstResponse->assertSessionHas('status');
 
-        // Immediate second attempt within 60s broker throttle window fails with error
+        // The broker sends nothing within its 60 seconds; the form does not say so, because only an
+        // existing account is throttled.
         $secondResponse = $this->from('/forgot-password')->post('/forgot-password', [
             'email' => $user->email,
         ]);
-        $secondResponse->assertRedirect('/forgot-password');
-        $secondResponse->assertSessionHasErrors('email');
+        $secondResponse->assertRedirect('/forgot-password')->assertSessionHasNoErrors()->assertSessionHas('status');
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
     }
 
     public function test_user_can_login_with_new_password_after_reset_and_old_password_fails(): void

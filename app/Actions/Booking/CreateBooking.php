@@ -13,6 +13,7 @@ use App\Actions\Staff\GetStaffChoices;
 use App\Actions\Subscription\NotifyBookingQuota;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
+use App\Domain\Booking\CheckoutLimits;
 use App\Domain\Booking\StaffRoster;
 use App\Domain\CustomerAccess\AccessProfile;
 use App\Domain\Payment\PaymentTransition;
@@ -70,6 +71,10 @@ class CreateBooking
         $slotCount = count($scheduleIds);
         $participants = max(1, $participants);
 
+        if ($slotCount > CheckoutLimits::MAX_SESSIONS) {
+            return ['error' => CheckoutLimits::tooManySessions()];
+        }
+
         // Wrap slot availability check, atomic quota check, and booking/payment creation in a transaction
         try {
             $result = DB::transaction(function () use ($tenant, $service, $selectedDate, $scheduleIds, $customerData, $slotCount, $participants, $voucherCode, $addOns, $fingerprint, $staffId) {
@@ -77,6 +82,10 @@ class CreateBooking
 
                 // Tenant-first synchronization before any child row (ADR-0005 decision 4)
                 ClaimSlots::lockTenant((int) $tenant->id);
+
+                if ($this->unpaidOrders($tenant, (string) $customerData['nomorhp']) >= CheckoutLimits::MAX_UNPAID_ORDERS) {
+                    throw ValidationException::withMessages(['nomorhp' => CheckoutLimits::tooManyUnpaidOrders()]);
+                }
 
                 // 1. Atomic monthly booking quota check inside transaction: lock stable synchronization row (Subscription or Tenant)
                 $subscription = Subscription::with('plan')
@@ -292,5 +301,20 @@ class CreateBooking
         }
 
         return $result;
+    }
+
+    /** Online orders of this phone number that still hold their sessions, read under the tenant lock. */
+    private function unpaidOrders(Tenant $tenant, string $phone): int
+    {
+        $holding = BookingRules::applyOccupiesSlotCondition(DB::table('bookings')
+            ->join('payments as orders', 'orders.id', '=', 'bookings.idpayment')
+            ->where('orders.provider', '!=', 'manual')
+            ->where('bookings.idtenant', $tenant->id)
+            ->where('bookings.status', BookingState::STATUS_PENDING));
+        $key = CheckoutLimits::samePhoneKey($phone);
+
+        return $holding->get(['bookings.idpayment', 'bookings.nomorhp'])
+            ->filter(fn (object $booking): bool => CheckoutLimits::samePhoneKey((string) $booking->nomorhp) === $key)
+            ->unique('idpayment')->count();
     }
 }

@@ -15,10 +15,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }}</title>
-    <meta name="description" content="{{ $description }}">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="{{ $title }}">
-    <meta property="og:description" content="{{ $description }}">
+    <x-customer.share-meta :title="$title" :description="$description" :business="$tenant->namabisnis" :url="url()->current()" :image="$landing['shareImage']" />
     <meta name="theme-color" content="{{ $landing['colors']['primary'] }}">
     <link rel="icon" href="{{ $icon }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">

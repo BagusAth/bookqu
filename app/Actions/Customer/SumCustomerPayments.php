@@ -37,21 +37,21 @@ class SumCustomerPayments
     {
         $identity = CustomerIdentity::sql('bookings');
 
-        $rows = DB::table('bookings')
-            ->join('payments', function ($join): void {
-                $join->on('bookings.idpayment', '=', 'payments.id')
-                    ->orOn('payments.idbooking', '=', 'bookings.id');
-            })
+        // Two joins that each use an index; one join with OR reads every payment for every booking.
+        // UNION drops the pairs both joins find, so a payment still counts once per customer.
+        $rows = fn (string $paymentColumn, string $bookingColumn): Builder => DB::table('bookings')
+            ->join('payments', $paymentColumn, '=', $bookingColumn)
             ->where('bookings.idtenant', $tenantId)
             ->where('payments.idtenant', $tenantId)
             ->where('payments.tipe', 'booking')
             ->where('payments.status', 'sukses')
             ->whereIn('bookings.status', self::COUNTED_STATES)
             ->when($identifiers !== null, fn (Builder $query) => $query->whereIn(DB::raw($identity), $identifiers))
-            ->select([DB::raw($identity.' AS identifier'), 'payments.id AS payment_id', 'payments.jumlah AS amount'])
-            ->distinct();
+            ->select([DB::raw($identity.' AS identifier'), 'payments.id AS payment_id', 'payments.jumlah AS amount']);
 
-        return DB::query()->fromSub($rows, 'paid_once')
+        $paidOnce = $rows('payments.id', 'bookings.idpayment')->union($rows('payments.idbooking', 'bookings.id'));
+
+        return DB::query()->fromSub($paidOnce, 'paid_once')
             ->select('identifier')->selectRaw('SUM(amount) AS total_spent')->groupBy('identifier');
     }
 }

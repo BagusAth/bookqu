@@ -3,6 +3,7 @@
 namespace App\Actions\Booking;
 
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\CheckoutLimits;
 use App\Domain\Booking\StaffRoster;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -19,6 +20,10 @@ final class ValidateCheckoutSlots
      */
     public function execute(Tenant $tenant, Service $service, string $selectedDate, array $jamArray, array $scheduleIdArray, int $participants = 1, ?int $staffId = null): array
     {
+        if (count($scheduleIdArray) > CheckoutLimits::MAX_SESSIONS) {
+            throw ValidationException::withMessages(['jam' => CheckoutLimits::tooManySessions()]);
+        }
+
         $selectedDate = Carbon::parse($selectedDate)->toDateString();
         $wib = 'Asia/Jakarta';
         $nowWib = Carbon::now($wib);

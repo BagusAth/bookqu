@@ -20,6 +20,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
@@ -220,9 +221,10 @@ class LandingPageAndDomainTest extends TestCase
             ->assertSee($photo->url)
             ->assertDontSee('Pratinjau.');
 
-        $this->saveLanding('unpublish', null, 2)->assertOk()->assertJson(['published' => false]);
+        $changed = $this->design('bingkai', ['hero' => ['title' => 'Ditulis tepat sebelum disembunyikan']]);
+        $this->saveLanding('unpublish', $changed, 2)->assertOk()->assertJson(['published' => false]);
         $this->visitDomain('studio.example.com', '/')->assertRedirect('http://studio.example.com/booking');
-        $this->assertSame('teduh', $this->landing()->draft['template']);
+        $this->assertSame('Ditulis tepat sebelum disembunyikan', $this->landing()->draft['sections'][0]['content']['title']);
     }
 
     public function test_customers_keep_the_published_version_until_the_draft_is_published(): void
@@ -274,9 +276,10 @@ class LandingPageAndDomainTest extends TestCase
     public function test_an_image_uploaded_in_the_editor_comes_back_as_data(): void
     {
         Storage::fake('public');
-        $this->actingAs($this->owner)->post(route('owner.booking-page.media.store'), ['file' => UploadedFile::fake()->image('ruang.jpg', 800, 600)], ['Accept' => 'application/json'])
+        $this->actingAs($this->owner)->post(route('owner.booking-page.media.store'), ['file' => UploadedFile::fake()->image('ruang.jpg', 3000, 1500)], ['Accept' => 'application/json'])
             ->assertCreated()->assertJsonStructure(['id', 'url', 'alt']);
-        $this->assertSame(1, Asset::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->count());
+        $asset = Asset::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->sole();
+        $this->assertSame(['1600x800', 'image/jpeg', Storage::disk('public')->size($asset->file_path)], [$asset->dimensions, $asset->mime_type, (int) $asset->file_size]);
     }
 
     public function test_the_owner_sees_whether_customers_can_open_the_landing_page(): void
@@ -296,6 +299,25 @@ class LandingPageAndDomainTest extends TestCase
 
         $this->saveLanding('unpublish', null, 1);
         $this->get($page)->assertSee('studio.example.com sekarang membuka halaman booking.');
+    }
+
+    public function test_the_gallery_reads_the_use_of_its_images_once(): void
+    {
+        $queries = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->actingAs($this->owner)->get(route('owner.booking-page', ['section' => 'galeri']))->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+        $this->asset();
+        $queries();
+        $one = $queries();
+        for ($i = 0; $i < 5; $i++) {
+            $this->asset();
+        }
+
+        $this->assertSame($one, $queries());
     }
 
     public function test_records_of_other_businesses_never_enter_the_design_and_unknown_choices_are_refused(): void

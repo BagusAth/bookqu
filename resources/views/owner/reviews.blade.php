@@ -11,7 +11,7 @@
     $purpose = match (true) {
         $summary['total'] === 0 => 'Dari pelanggan yang sudah selesai sesinya.',
         $activeTab === 'semua' => ($tabCounts['semua'] - $tabCounts['belum']).' dari '.$tabCounts['semua'].' sudah Anda balas.',
-        $activeTab === 'disembunyikan' => 'Tidak tampil di halaman booking, tetapi tetap dihitung di rata-rata Anda.',
+        $activeTab === 'disembunyikan' => 'Tidak tampil di halaman depan, tetapi tetap dihitung di rata-rata Anda.',
         default => $tabCounts['belum'] > 0 ? $tabCounts['belum'].' belum dibalas.' : 'Semua sudah Anda balas.',
     };
     $filtered = $search !== '' || $stars > 0 || $serviceId > 0;
@@ -25,7 +25,7 @@
     @if ($summary['total'] === 0)
         <x-owner.first-time title="Ulasan datang setelah sesi selesai" scene="ulasan"
             description="Pelanggan memberi ulasan lewat link akses booking mereka. Karena itu, jangan lupa menandai sesi yang sudah lewat sebagai selesai."
-            :hints="[['star', 'Nilai rata-rata', 'Keseluruhan dan per layanan'], ['edit', 'Balasan Anda', 'Tampil di halaman booking'], ['services', 'Layanan yang perlu dibenahi', 'Yang nilainya paling rendah']]">
+            :hints="[['star', 'Nilai rata-rata', 'Keseluruhan dan per layanan'], ['edit', 'Balasan Anda', 'Tampil di halaman pesanan pelanggan'], ['services', 'Layanan yang perlu dibenahi', 'Yang nilainya paling rendah']]">
             <x-slot:action><x-ui.button variant="primary" :href="route('owner.bookings', ['tab' => 'action'])">Lihat sesi yang belum ditutup</x-ui.button></x-slot:action>
         </x-owner.first-time>
     @else
@@ -54,7 +54,7 @@
                         @elseif ($activeTab === 'belum')
                             <x-ui.empty icon="check" title="Semua ulasan sudah dibalas" description="Ulasan baru yang belum dibalas muncul di sini." />
                         @else
-                            <x-ui.empty icon="star" title="Tidak ada ulasan yang disembunyikan" description="Ulasan yang Anda sembunyikan tidak tampil di halaman booking dan muncul di sini." />
+                            <x-ui.empty icon="star" title="Tidak ada ulasan yang disembunyikan" description="Ulasan yang Anda sembunyikan tidak tampil di halaman depan dan muncul di sini." />
                         @endif
                     </section>
                 @else
@@ -112,7 +112,7 @@
                                         </div>
                                     </div>
                                     <label for="{{ $formId }}-text" class="sr-only">Balasan untuk {{ $review['customer'] }}</label>
-                                    <x-ui.textarea :id="$formId.'-text'" x-ref="text" x-model="text" name="balasan" rows="3" required :maxlength="\App\Actions\Review\ReplyToReview::MAX_LENGTH" :aria-invalid="$hasError ? 'true' : 'false'" placeholder="Balasan tampil di halaman booking">{{ $hasError ? old('balasan') : $review['reply'] }}</x-ui.textarea>
+                                    <x-ui.textarea :id="$formId.'-text'" x-ref="text" x-model="text" name="balasan" rows="3" required :maxlength="\App\Actions\Review\ReplyToReview::MAX_LENGTH" :aria-invalid="$hasError ? 'true' : 'false'" placeholder="Balasan tampil di halaman pesanan pelanggan">{{ $hasError ? old('balasan') : $review['reply'] }}</x-ui.textarea>
                                     @if ($hasError)<p class="text-bq-danger" role="alert">{{ $errors->first('balasan') }}</p>@endif
                                     <div class="flex flex-wrap items-center gap-2">
                                         <x-ui.button type="submit" variant="primary">{{ $answered ? 'Simpan balasan' : 'Kirim balasan' }}</x-ui.button>

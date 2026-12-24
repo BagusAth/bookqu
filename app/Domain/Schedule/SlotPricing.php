@@ -76,6 +76,28 @@ final class SlotPricing
         return null;
     }
 
+    /**
+     * The lowest price the rules give a service and whether a slot can cost more, for pages that name a
+     * price before a day is chosen.
+     *
+     * @param  list<float>  $slotPrices  prices set on single slots
+     * @return array{price: int, varies: bool}
+     */
+    public static function starting(Service $service, PriceRules $rules, array $slotPrices = []): array
+    {
+        $id = (int) $service->id;
+        $prices = [(float) $service->harga, self::weekendPrice((float) $service->harga, $rules->weekendType, $rules->weekendValue) ?? (float) $service->harga, ...$slotPrices];
+        foreach ($rules->specialPrices as $key => $price) {
+            if ((int) strstr((string) $key, '|', true) === $id) {
+                $prices[] = $price;
+            }
+        }
+        $peak = array_any($rules->peakRules, fn (array $rule): bool => $rule['extra'] > 0
+            && ($rule['service_ids'] === [] || in_array($id, $rule['service_ids'], true)));
+
+        return ['price' => self::round(min($prices)), 'varies' => $peak || min($prices) !== max($prices)];
+    }
+
     private static function round(float $price): int
     {
         return (int) round(max(0.0, $price));

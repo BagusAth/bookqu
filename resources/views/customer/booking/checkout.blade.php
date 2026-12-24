@@ -19,6 +19,7 @@
         'name' => old('namapelanggan', ''),
         'email' => old('email', ''),
         'phone' => old('nomorhp', ''),
+        'note' => old('catatan', ''),
     ];
     $sessionTimes = collect($checkoutSummary['sessions'])->pluck('time');
     $timeLabel = $sessionTimes->count() > 1

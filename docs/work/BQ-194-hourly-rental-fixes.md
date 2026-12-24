@@ -10,14 +10,14 @@ requirements: [FR-SERVICE-002, FR-SCHEDULE-011, FR-SCHEDULE-014, FR-SCHEDULE-015
 invariants: [INV-BOOK-03, INV-BOOK-04, INV-BOOK-06, INV-SCH-01, INV-TEN-01]
 lane: heavy
 approval: product-lead
-decision:
+decision: D-037
 launch-blocker: false
 depends-on: []
 ---
 
 ## Problem
 
-Found in the review of court rentals on 2026-12-24. The Tech Lead approved building it on a branch; the Product Lead's decision (`D-NNN`) is still needed before the merge.
+Found in the review of court rentals on 2026-12-24. The Tech Lead approved building it on a branch; the Product Lead's decision (D-037) is still needed before the merge.
 
 1. "Kapasitas per slot" has no explanation, so a court with capacity 10 can be booked by strangers together and is priced per person.
 2. A slot cannot end at 24.00 or later.

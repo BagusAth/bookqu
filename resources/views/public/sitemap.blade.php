@@ -20,11 +20,11 @@
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
-@foreach ($tenants as $tenant)
+@foreach ($pages as $page)
     <url>
-        <loc>{{ url('/' . $tenant->slug) }}</loc>
-@if ($tenant->updated_at)
-        <lastmod>{{ $tenant->updated_at->toAtomString() }}</lastmod>
+        <loc>{{ $page['url'] }}</loc>
+@if ($page['updatedAt'])
+        <lastmod>{{ $page['updatedAt']->toAtomString() }}</lastmod>
 @endif
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>

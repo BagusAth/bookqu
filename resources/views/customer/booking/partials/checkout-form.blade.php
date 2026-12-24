@@ -27,7 +27,7 @@
             @endforeach
             <div>
                 <label for="catatan" class="text-sm font-semibold">Catatan (opsional)</label>
-                <textarea id="catatan" name="catatan" rows="2" maxlength="500" class="sf-area mt-1.5 min-h-[52px]"
+                <textarea id="catatan" name="catatan" x-model="note" rows="2" maxlength="500" class="sf-area mt-1.5 min-h-[52px]"
                     @if ($fieldError('catatan')) aria-invalid="true" aria-describedby="catatan-error" @endif>{{ old('catatan') }}</textarea>
                 @if ($fieldError('catatan'))
                     <p id="catatan-error" class="sf-field-error">{{ $fieldError('catatan') }}</p>

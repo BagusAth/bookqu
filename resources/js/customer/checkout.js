@@ -3,6 +3,8 @@ document.addEventListener('alpine:init', () => {
         ...config,
         initialTotal: config.total,
         storageKey: 'bookqu_saved_customer:' + config.slug,
+        // What was typed in this tab, so changing the time does not empty the form. Gone with the tab.
+        draftKey: 'bookqu_checkout_draft:' + config.slug,
         display: null,
         quoteKey: JSON.stringify({ peserta: 1, voucher_code: '', selected_addons: [] }),
         quotePending: false,
@@ -16,6 +18,7 @@ document.addEventListener('alpine:init', () => {
 
         init() {
             this.quantities = Object.fromEntries(this.addOnOptions.map(item => [item.id, Number(config.quantities[item.id]) || 0]));
+            this.restoreDraft();
             try {
                 const saved = JSON.parse(localStorage.getItem(this.storageKey) ?? 'null');
                 if (saved && typeof saved === 'object') {
@@ -28,6 +31,7 @@ document.addEventListener('alpine:init', () => {
                 // Storage may be unavailable in private or restricted browsers.
             }
 
+            this.$watch('contactDraft', draft => this.storeDraft(draft));
             this.$watch('quoteInput', () => this.queueQuote());
             this.queueQuote();
         },
@@ -35,6 +39,29 @@ document.addEventListener('alpine:init', () => {
         destroy() {
             clearTimeout(this.quoteTimer);
             this.request?.abort();
+        },
+
+        get contactDraft() {
+            return JSON.stringify({ name: this.name, email: this.email, phone: this.phone, note: this.note });
+        },
+
+        restoreDraft() {
+            try {
+                const draft = JSON.parse(sessionStorage.getItem(this.draftKey) ?? 'null');
+                ['name', 'email', 'phone', 'note'].forEach(field => {
+                    if (typeof draft?.[field] === 'string') this[field] ||= draft[field];
+                });
+            } catch {
+                // Storage may be unavailable in private or restricted browsers.
+            }
+        },
+
+        storeDraft(draft) {
+            try {
+                draft === null ? sessionStorage.removeItem(this.draftKey) : sessionStorage.setItem(this.draftKey, draft);
+            } catch {
+                // The form still works without it.
+            }
         },
 
         get selectedAddOns() {
@@ -128,6 +155,7 @@ document.addEventListener('alpine:init', () => {
             } else if (this.hasSavedContact) {
                 this.forgetContact();
             }
+            this.storeDraft(null);
             this.submitting = true;
         },
     }));

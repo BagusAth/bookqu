@@ -378,6 +378,11 @@ a {
 .price b {
     font: 700 24px/1.2 var(--heading),system-ui,sans-serif;
 }
+.price b small,
+.price-tag b small {
+    font-size: 0.62em;
+    font-weight: 500;
+}
 .price em {
     font-style: normal;
     color: var(--mut);
@@ -478,6 +483,44 @@ cite {
 }
 .x-center {
     padding-bottom: 0;
+}
+
+/* Services: the name is the button, its area covers the whole item. */
+.s-services li {
+    position: relative;
+}
+.pick {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    text-align: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+.pick::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+}
+.pick:focus-visible {
+    outline: 0;
+}
+.pick:focus-visible::after {
+    outline: 3px solid var(--fg,var(--ink));
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+li:hover .pick {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: .16em;
 }
 
 /* Services: cards and price list. */
@@ -1047,7 +1090,7 @@ cite {
         font-size: 34px;
     }
 }
-.t-arena .lanes a {
+.t-arena .lane {
     display: grid;
     grid-template-columns: 112px 1fr;
     gap: 4px 18px;
@@ -1056,7 +1099,7 @@ cite {
     padding: 18px 0;
     border-top: 2px solid var(--fg);
 }
-.t-arena .lanes li:last-child a {
+.t-arena .lane:last-child {
     border-bottom: 2px solid var(--fg);
 }
 .t-arena .lanes .pic {
@@ -1075,13 +1118,13 @@ cite {
     font-size: 26px;
 }
 @media (min-width: 800px) {
-    .t-arena .lanes a {
+    .t-arena .lane {
         grid-template-columns: 270px 1fr auto;
         gap: 36px;
         padding: 14px 0;
         transition: background .15s;
     }
-    .t-arena .lanes a:hover {
+    .t-arena .lane:hover {
         background: var(--soft);
     }
     .t-arena .lanes .pic {

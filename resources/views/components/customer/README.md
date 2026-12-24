@@ -30,7 +30,7 @@ Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the her
 | `x-customer.category-chips` | `categories` (`key`, `label`, `short`, `count`), `active`, `model` (Alpine property), `variant` (`chips` / `nav`), `label` | Chips scroll on phone and wrap from tablet; `nav` is the desktop side list |
 | `x-customer.date-strip` | `dates` (`date`, `label`, `is_available`, `filled_percent`), `currentDate`, `label`, `heading`, `calendarSheet` | Snap strip; the thin line (`sf-fill`) under a date shows how full it is; Alpine `selectedDate` / `selectDate()` |
 | `x-customer.month-calendar` | `headingId`, `select` | The page gives it a card. Alpine contract in the file header (`calendarDays`, `monthLabel`, …) |
-| `x-customer.time-grid` | `items` (Alpine collection), `label` | 3 columns of large times, with the note or the end time; `isSlotSelected()` / `selectSlot()` |
+| `x-customer.time-grid` | `items` (Alpine collection), `label`, `prices` (Alpine expression: show the price on each time) | 3 columns of large times, with the note or the end time; `isSlotSelected()` / `selectSlot()` |
 | `x-customer.sheet` | `id`, `title`, `description`; slot `footer` | Bottom sheet; needs `resources/js/owner/ui.js` (`ownerDialog`) on the page |
 | `x-customer.summary-panel` | `title`, `eyebrow`, `rows`, `total`, `totalLabel`, `sticky`; slots default, `action`, `note` | Desktop side summary |
 | `x-customer.ticket` | `month`, `day`, `weekday`, `service`, `time`, `location`, `code`, `image` | Success page ticket with picture and copy |
@@ -40,6 +40,8 @@ Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the her
 
 Other customer components: `x-customer.stepper` (−/+ quantity, 44 px; with `addLabel` it is one button while the quantity is zero), `x-customer.help-link` (WhatsApp help in the plain header). `x-customer.booking-policy` is shared with the owner policy settings and keeps the owner tokens.
 
-`x-customer.landing.*` (`picture`, `price`, `stars`) belong to the landing page (D-036), which has its own document and `resources/css/customer/landing.css` and uses no `sf-*` class.
+`x-customer.share-meta` (`title`, `description`, `url`, `image`, `business`) goes in the head of a page that people share.
+
+`x-customer.landing.*` (`picture`, `price`, `service-name`, `stars`) belong to the landing page (D-036), which has its own document and `resources/css/customer/landing.css` and uses no `sf-*` class.
 
 The shell's `@section('immersive')` is for design A pages that draw their own hero or step header; `@section('bottom_bar')` keeps room for a bottom bar (`'always'` when it also shows on desktop). `@section('cover')` marks the storefront, the only page with the full brand colour on top. The payment countdown is `sf-timebar` (`[data-countdown-bar]`), and the reservation history is `sf-steps` with `data-state` `done`, `ended`, `due` or `next`.

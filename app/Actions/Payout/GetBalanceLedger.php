@@ -9,6 +9,7 @@ use App\Domain\Payout\PayoutState;
 use App\Models\Tenant;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,6 +41,7 @@ class GetBalanceLedger
             ->orderByDesc('sort_key')
             ->paginate(self::PER_PAGE, ['*'], $pageName)
             ->withQueryString();
+        $this->addBookingCodes((int) $tenant->id, $rows->getCollection());
 
         return [
             'rows' => $rows,
@@ -47,15 +49,48 @@ class GetBalanceLedger
         ];
     }
 
+    /**
+     * The code of the first booking of each shown payment. Only the rows of one page are looked up: inside the
+     * union the lookup ran for every payment of the business, once for the count and once more for the total.
+     *
+     * @param  Collection<int, object>  $rows
+     */
+    private function addBookingCodes(int $tenantId, Collection $rows): void
+    {
+        $paymentIds = $rows->where('kind', 'payment')->map(fn (object $row): int => intdiv((int) $row->sort_key, 4))->values();
+        if ($paymentIds->isEmpty()) {
+            return;
+        }
+
+        $first = [];
+        $keep = function (int $paymentId, object $booking) use (&$first): void {
+            if (! isset($first[$paymentId]) || $booking->id < $first[$paymentId]->id) {
+                $first[$paymentId] = $booking;
+            }
+        };
+        foreach (DB::table('bookings')->where('idtenant', $tenantId)->whereIn('idpayment', $paymentIds)->get(['id', 'idpayment', 'booking_code']) as $booking) {
+            $keep((int) $booking->idpayment, $booking);
+        }
+        // Older payments name their booking themselves.
+        $named = DB::table('payments')->join('bookings', 'bookings.id', '=', 'payments.idbooking')
+            ->where('payments.idtenant', $tenantId)->where('bookings.idtenant', $tenantId)->whereIn('payments.id', $paymentIds)
+            ->get(['payments.id as payment_id', 'bookings.id', 'bookings.booking_code']);
+        foreach ($named as $booking) {
+            $keep((int) $booking->payment_id, $booking);
+        }
+
+        foreach ($rows->where('kind', 'payment') as $row) {
+            $row->booking_code = $first[intdiv((int) $row->sort_key, 4)]->booking_code ?? null;
+        }
+    }
+
     private function movements(int $tenantId): Builder
     {
-        $bookingCode = '(SELECT b.booking_code FROM bookings b WHERE b.idtenant = payments.idtenant AND (b.idpayment = payments.id OR b.id = payments.idbooking) ORDER BY b.id LIMIT 1)';
-
         $credits = DB::table('payments')
             ->where('payments.idtenant', $tenantId)
             ->where('payments.tipe', PaymentState::TIPE_BOOKING)
             ->whereNotNull('payments.balance_credited_at')
-            ->selectRaw("'payment' AS kind, payments.balance_credited_at AS occurred_at, COALESCE(payments.net_amount, payments.jumlah) AS amount, payments.provider_fee + payments.platform_fee AS fees, {$bookingCode} AS booking_code, payments.order_id AS reference, payments.id * 4 AS sort_key");
+            ->selectRaw("'payment' AS kind, payments.balance_credited_at AS occurred_at, COALESCE(payments.net_amount, payments.jumlah) AS amount, payments.provider_fee + payments.platform_fee AS fees, NULL AS booking_code, payments.order_id AS reference, payments.id * 4 AS sort_key");
 
         $refunds = DB::table('refunds')
             ->join('payments', 'payments.id', '=', 'refunds.payment_id')

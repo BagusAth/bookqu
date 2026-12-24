@@ -47,6 +47,6 @@ class OwnerReviewController extends Controller
         $review = $toggleReviewVisibility->execute($tenant, $id);
 
         return back(fallback: route('owner.reviews'))
-            ->with('sukses', $review->is_hidden ? 'Ulasan disembunyikan dari halaman booking.' : 'Ulasan ditampilkan lagi di halaman booking.');
+            ->with('sukses', $review->is_hidden ? 'Ulasan disembunyikan dari halaman depan.' : 'Ulasan bisa tampil lagi di halaman depan.');
     }
 }

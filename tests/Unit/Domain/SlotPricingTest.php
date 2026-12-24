@@ -99,4 +99,16 @@ class SlotPricingTest extends TestCase
         $this->assertSame([], $quote['add_ons']);
         $this->assertNull($quote['promo']);
     }
+
+    public function test_the_starting_price_is_the_lowest_and_says_when_a_slot_can_cost_more(): void
+    {
+        $peak = [['name' => 'Malam', 'days' => [1], 'starts_at' => '18:00:00', 'ends_at' => '21:00:00', 'extra' => 5000.0, 'service_ids' => [2]]];
+
+        $this->assertSame(['price' => 100000, 'varies' => false], SlotPricing::starting($this->service(), $this->rules()));
+        $this->assertSame(['price' => 100000, 'varies' => true], SlotPricing::starting($this->service(), $this->rules('multiplier', 1.5)));
+        $this->assertSame(['price' => 80000, 'varies' => true], SlotPricing::starting($this->service(), $this->rules(special: ['1|2026-11-07' => 80000.0, '2|2026-11-07' => 10.0])));
+        $this->assertSame(['price' => 90000, 'varies' => true], SlotPricing::starting($this->service(), $this->rules(), [90000.0, 120000.0]));
+        $this->assertSame(['price' => 100000, 'varies' => false], SlotPricing::starting($this->service(), $this->rules(peak: $peak)));
+        $this->assertSame(['price' => 100000, 'varies' => true], SlotPricing::starting($this->service(2), $this->rules(peak: $peak)));
+    }
 }

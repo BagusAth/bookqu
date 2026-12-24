@@ -31,6 +31,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 final class GetOwnerCalendarData
 {
@@ -229,13 +230,46 @@ final class GetOwnerCalendarData
             OpeningHour::where('idtenant', $tenant->id)->where('day_of_week', $date->dayOfWeekIso)->orderBy('opens_at')->get()
                 ->map(fn (OpeningHour $hours): array => [(string) $hours->opens_at, (string) $hours->closes_at])->all()) : null;
         $hasEntries = array_any($days, fn (array $day): bool => $day['slots'] !== [] || $day['bookings'] !== [] || $day['closed'] !== null);
+        $emptyPeriod = $hasEntries ? null : $this->emptyPeriod((int) $tenant->id, $days, $today);
         $strip = $view === 'day' ? app(GetDayOccupancy::class)->execute($tenant, $date->startOfWeek(), 7, $serviceId, $unitId) : [];
         $summary = $this->summary(collect($view === 'day' ? $strip : $days)->filter(fn (array $day): bool => $day['total'] > 0 && $day['closed'] === null));
         $monthOffset = $start->dayOfWeekIso - 1;
         $scheduleUrl = $canEdit ? route('owner.schedule') : null;
 
         return compact('views', 'view', 'date', 'dateLabel', 'previous', 'next', 'today', 'todayTime', 'monthOffset',
-            'filters', 'services', 'units', 'staff', 'slotStatuses', 'statuses', 'unitMode', 'canViewUnits', 'days', 'dayGrid', 'hasEntries', 'scheduleUrl', 'strip', 'summary');
+            'filters', 'services', 'units', 'staff', 'slotStatuses', 'statuses', 'unitMode', 'canViewUnits', 'days', 'dayGrid', 'hasEntries', 'emptyPeriod', 'scheduleUrl', 'strip', 'summary');
+    }
+
+    /**
+     * Why the shown period is empty: it has passed, its slots are not opened yet, or no opening hours exist.
+     *
+     * @param  array<string, array<string, mixed>>  $days
+     * @return array{title: string, text: string, action: string}
+     */
+    private function emptyPeriod(int $tenantId, array $days, string $today): array
+    {
+        $lastOpened = DB::table('schedules')->where('idtenant', $tenantId)->max('tanggal');
+        $hasHours = OpeningHour::where('idtenant', $tenantId)->exists();
+
+        return match (true) {
+            $lastOpened === null && ! $hasHours => [
+                'title' => 'Belum ada jam buka',
+                'text' => 'Atur jam buka sekali. Slot lalu terbuka otomatis setiap minggu dan pelanggan bisa memilih jamnya.',
+                'action' => 'Atur jam buka',
+            ],
+            array_key_last($days) < $today => [
+                'title' => 'Tidak ada slot di periode ini',
+                'text' => 'Tanggal ini sudah lewat dan tidak punya slot atau booking.',
+                'action' => 'Buka jadwal',
+            ],
+            default => [
+                'title' => 'Slot di periode ini belum dibuka',
+                'text' => $lastOpened !== null && substr((string) $lastOpened, 0, 10) >= $today
+                    ? 'Slot baru terbuka sampai '.CarbonImmutable::parse((string) $lastOpened)->locale('id')->translatedFormat('l, j F Y').'.'
+                    : 'Jam buka sudah diatur, tetapi belum ada slot yang bisa dipilih pelanggan.',
+                'action' => 'Buka slot',
+            ],
+        };
     }
 
     /**

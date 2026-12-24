@@ -129,6 +129,8 @@ Passwords shall use a secure password hashing mechanism.
 
 An owner who forgot the password can request a reset link by e-mail and set a new password with a valid, expiring token. Implemented in commit `ab24193`.
 
+Amended 2026-12-25 (BQ-197): the request form answers the same for every e-mail address, whether or not it belongs to an account.
+
 ### FR-AUTH-008 — Authentication Rate Limiting (Accepted 2026-11-04, D-022)
 
 Login, registration, password-reset requests and other public state-changing endpoints are rate limited per account and per IP. Tracked in BQ-007.
@@ -264,7 +266,7 @@ A tenant whose plan includes the landing page (`product.md` §7) can publish one
 
 Amended 2026-12-24 (D-035): the landing page is separate from the booking page. Customers see it only on the home of the business's connected custom domain (FR-TENANT-007), while it is published and the plan includes it. Without a connected domain it stays saved and only the owner's preview shows it. It links to the booking page, and its footer reads "© {year} {business} · Didukung oleh BookQu". The badge rule of booking pages (FR-PUBLIC-008) does not change.
 
-Amended 2026-12-24 (D-036): the templates are Arena, Etalase, Teduh and Bingkai. The page starts filled with the business's own data; the owner changes the template, colours, font, corners, buttons and background, and the order, visibility, layout, texts and pictures of its sections, and can add up to three free sections. Changes are kept as a draft; customers keep seeing the published version until the owner publishes again. The page shows only real data of the business: a section without data is left out, reviews are the three newest visible ones with a shortened name while the average counts all, and a promo appears only when chosen and still valid. Text stays readable (4.5:1) on any colour the owner picks. Changing the template keeps the content and the choices of the owner.
+Amended 2026-12-24 (D-036): the templates are Arena, Etalase, Teduh and Bingkai. The page starts filled with the business's own data; the owner changes the template, colours, font, corners, buttons and background, and the order, visibility, layout, texts and pictures of its sections, and can add up to three free sections. Changes are kept as a draft; customers keep seeing the published version until the owner publishes again. The page shows only real data of the business: a section without data is left out, reviews are the three newest visible ones with a shortened name while the average counts all, and a promo appears only when chosen and still valid. Text stays readable (4.5:1) on any colour the owner picks. Changing the template keeps the content and the choices of the owner. A service on the page opens the schedule of that service, or the booking page while the business takes no online booking. Today's status follows the clock: open now, opens later, or closed. A shared link of the landing page or the booking page shows a photo of the business, or a picture that fits its kind.
 
 ### FR-PUBLIC-008 — Ended Subscription Storefront (Accepted 2026-11-04, D-002)
 
@@ -425,6 +427,8 @@ A price simulator shows the resulting price per hour for a service and date. "Ap
 
 Amended 2026-12-24 (BQ-191): the price simulator answers "Tutup" without prices on a closed date and on a weekday without opening hours. Open slots that exist on such a weekday are still shown with their price. While the business has not filled in any opening hours, the simulator prices the whole day and says so.
 
+Amended 2026-12-25 (BQ-197): a public page that names a price before a day is chosen shows the lowest price of the service, preceded by "Mulai" when another day or hour can cost more. The schedule page shows the price of the chosen day, and of each hour when the hours differ.
+
 ### FR-SCHEDULE-013 — Closed Date Conflicts (Accepted 2026-11-04, D-007 Revisi 1)
 
 Adding a closed date that has active bookings lists those bookings and is refused until each is rescheduled or cancelled.
@@ -448,6 +452,8 @@ A customer shall be able to select an eligible service from the tenant's public 
 ### FR-BOOKING-002 — Date Selection
 
 A customer shall be able to select an eligible booking date on the combined Jadwal page (step 2 of Layanan → Jadwal → Data & Pembayaran). Changing the date loads its time slots without reloading the page; full or owner-closed dates cannot be selected.
+
+Amended 2026-12-25 (BQ-197): a date closed by the business says so and shows the reason the owner wrote. The owner form states that customers read it.
 
 ### FR-BOOKING-003 — Time Selection
 
@@ -585,6 +591,16 @@ Amended 2026-11-19 (D-027): automatic completion includes only sessions ending a
 A Pemilik, Manajer or Kasir can complete several bookings at once: selected rows, or every ended session that is still `paid`. Each booking passes the same rules as a single completion; bookings that cannot be completed (not ended, refund or cancellation request, other state) are skipped, and the result states how many were completed and how many were skipped. Only bookings of the current tenant are affected.
 
 Amended 2026-11-19 (T-13, Tech Lead approval confirmed through the developer): manual bulk submissions process at most 500 candidates. When the limit is reached the response directs the user to review the remaining list and continue as needed.
+
+### FR-BOOKING-026 — Checkout Limits (Accepted 2026-12-25, BQ-197)
+
+A visitor cannot hold an unreasonable part of a business's schedule without paying. The storefront enforces, per business:
+
+* at most 24 sessions in one checkout;
+* at most 3 unpaid online orders at the same time for one phone number, however the number is written;
+* at most 48 sessions per hour from one internet address.
+
+A refused customer sees which limit applies and what to do. Bookings recorded by the business itself are not limited.
 
 ## Multi-Slot Booking Requirements
 
@@ -1140,6 +1156,8 @@ Eligible assets may be used by the tenant's public-facing pages.
 ### FR-ASSET-005 — Media Gallery (Accepted 2026-11-04, D-009)
 
 Every image of a tenant (logo, cover, service, unit, landing page) lives in one media gallery with a title and a category (`logo`, `cover`, `service`, `gallery`, `other`). Every image field picks from or uploads into the gallery. Deleting an image that is in use asks for confirmation and clears the reference.
+
+Amended 2026-12-25: a photo larger than 1600 px or 300 KB is made smaller on upload, so customers never load the original from the camera. A picture that cannot be made smaller is stored as it came.
 
 ## Notification Requirements
 

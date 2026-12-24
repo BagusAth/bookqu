@@ -28,8 +28,6 @@ final class LandingArtwork
 
     /** @var array<string, string> Drawings for services that ServiceArtwork knows only by their group. */
     private const array SERVICES = [
-        'futsal' => 'futsal',
-        'soccer' => 'soccer|sepak ?bola',
         'cukur' => 'jenggot|kumis|shaving',
         'semir' => 'semir|warna rambut|pewarnaan|colou?ring',
         'pilates' => 'pilates',

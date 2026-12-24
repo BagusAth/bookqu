@@ -25,8 +25,8 @@ use Illuminate\Validation\ValidationException;
  */
 class DeleteMediaAsset
 {
-    /** @var array<int, ?TenantLandingPage> */
-    private array $landingPages = [];
+    /** @var array<int, array{services: array<string, int>, units: array<string, int>, staff: array<string, int>, landing: list<int>}> */
+    private array $used = [];
 
     /**
      * @throws ValidationException when the image is in use and the deletion is not confirmed
@@ -38,6 +38,7 @@ class DeleteMediaAsset
         $asset = DB::transaction(function () use ($tenant, $assetId, $confirmed): Asset {
             ClaimSlots::lockTenant((int) $tenant->id);
             $asset = Asset::where('idtenant', $tenant->id)->findOrFail($assetId);
+            unset($this->used[(int) $tenant->id]);
             $usage = $this->usage($tenant, $asset);
             if ($usage !== [] && ! $confirmed) {
                 throw ValidationException::withMessages([
@@ -71,6 +72,8 @@ class DeleteMediaAsset
      */
     public function usage(Tenant $tenant, Asset $asset): array
     {
+        $used = $this->used[(int) $tenant->id] ??= $this->used($tenant);
+        $path = (string) $asset->file_path;
         $usage = [];
         if ($tenant->logo_path === $asset->file_path) {
             $usage[] = 'logo';
@@ -78,40 +81,49 @@ class DeleteMediaAsset
         if ($tenant->banner_path === $asset->file_path) {
             $usage[] = 'sampul';
         }
-        $services = Service::where('idtenant', $tenant->id)->where('image_url', $asset->file_path)->count();
-        if ($services > 0) {
-            $usage[] = $services.' gambar layanan';
+        if (isset($used['services'][$path])) {
+            $usage[] = $used['services'][$path].' gambar layanan';
         }
-        if ($this->onLandingPage($tenant, $asset)) {
+        if (in_array((int) $asset->id, $used['landing'], true)) {
             $usage[] = 'gambar halaman depan';
         }
-
-        if (Unit::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->exists()) {
+        if (isset($used['units'][$path])) {
             $usage[] = 'gambar unit';
         }
-
-        if (Staff::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->exists()) {
+        if (isset($used['staff'][$path])) {
             $usage[] = 'foto staf';
         }
 
         return $usage;
     }
 
-    private function onLandingPage(Tenant $tenant, Asset $asset): bool
+    /**
+     * Every image in use, read once per tenant: the gallery asks for the usage of each of its images.
+     *
+     * @return array{services: array<string, int>, units: array<string, int>, staff: array<string, int>, landing: list<int>}
+     */
+    private function used(Tenant $tenant): array
     {
-        $landing = $this->landingPage($tenant);
+        $count = fn (string $model, string $column): array => array_count_values($model::query()->where('idtenant', $tenant->id)
+            ->whereNotNull($column)->pluck($column)->map(fn (mixed $path): string => (string) $path)->all());
+        $landing = TenantLandingPage::where('idtenant', $tenant->id)->first();
 
-        return in_array((int) $asset->id, [
-            ...LandingDesign::references($landing->draft ?? [])['images'],
-            ...LandingDesign::references($landing->published ?? [])['images'],
-        ], true);
+        return [
+            'services' => $count(Service::class, 'image_url'),
+            'units' => $count(Unit::class, 'image_path'),
+            'staff' => $count(Staff::class, 'image_path'),
+            'landing' => [
+                ...LandingDesign::references($landing->draft ?? [])['images'],
+                ...LandingDesign::references($landing->published ?? [])['images'],
+            ],
+        ];
     }
 
     /** The draft and the published page both lose the image; an open editor has to load the page again. */
     private function clearFromLandingPage(Tenant $tenant, Asset $asset): void
     {
-        $landing = $this->landingPage($tenant);
-        if ($landing === null || ! $this->onLandingPage($tenant, $asset)) {
+        $landing = TenantLandingPage::where('idtenant', $tenant->id)->first();
+        if ($landing === null || ! in_array((int) $asset->id, $this->used($tenant)['landing'], true)) {
             return;
         }
 
@@ -125,11 +137,5 @@ class DeleteMediaAsset
         }
         $landing->revision++;
         $landing->save();
-    }
-
-    /** Read once per tenant: the gallery asks for the usage of every image. */
-    private function landingPage(Tenant $tenant): ?TenantLandingPage
-    {
-        return $this->landingPages[(int) $tenant->id] ??= TenantLandingPage::where('idtenant', $tenant->id)->first();
     }
 }

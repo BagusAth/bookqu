@@ -7,7 +7,7 @@
 @php
     $storefront = \App\Support\CustomerBookingRoutes::url('customer.booking.program', $tenant->slug);
     $serviceMeta = ($service->durasi ?? 60).' '.($service->satuan_durasi ?: 'menit').' per sesi'.($service->max_people ? ' · Maksimal '.$service->max_people.' orang' : '');
-    $priceLine = $servicePayload['price_label'].' per '.($service->satuan_harga ?: 'sesi');
+    $priceUnit = 'per '.($service->satuan_harga ?: 'sesi');
     $scheduleConfig = [
         'slotsUrl' => \App\Support\CustomerBookingRoutes::url('customer.booking.schedule-slots', $tenant->slug).($selectedStaffId ? '?staff='.$selectedStaffId : ''),
         'initialDate' => $selectedDate,
@@ -17,6 +17,7 @@
         'initialAfternoonSlots' => $afternoonSlots,
         'initialEveningSlots' => $eveningSlots,
         'selectedTimes' => $selectedTimes,
+        'basePriceLabel' => $servicePayload['price_label'],
         'selectedScheduleIds' => $selectedScheduleIds,
     ];
     $scheduleUrl = \App\Support\CustomerBookingRoutes::url('customer.booking.schedule', $tenant->slug);
@@ -89,7 +90,7 @@
                     </div>
                 @endif
                 <p class="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-sm text-sf-muted">
-                    <span class="sf-num">{{ $priceLine }}</span>
+                    <span class="sf-num"><span x-text="priceLine">{{ $servicePayload['price_label'] }}</span> {{ $priceUnit }}</span>
                     <span>Bisa pilih beberapa sesi berurutan</span>
                 </p>
 
@@ -113,13 +114,14 @@
                     @foreach ($groups as $group)
                         <div x-show="{{ $group['items'] }}.length" class="mt-5">
                             <h3 class="mb-2 text-sm font-semibold text-sf-muted">{{ $group['label'] }}</h3>
-                            <x-customer.time-grid :items="$group['items']" :label="'Jam sesi '.strtolower($group['label'])" />
+                            <x-customer.time-grid :items="$group['items']" prices="pricesVary" :label="'Jam sesi '.strtolower($group['label'])" />
                         </div>
                     @endforeach
 
                     <div x-show="allCurrentSlots.length === 0 && !errorMessage" x-cloak role="status"
                         class="mt-4 rounded-sf-card-small bg-sf-page p-[22px] text-center">
-                        <p class="text-[15px] font-bold">Tidak ada sesi di tanggal ini</p>
+                        <p class="text-[15px] font-bold" x-text="closedDay ? 'Tutup di tanggal ini' : 'Tidak ada sesi di tanggal ini'">Tidak ada sesi di tanggal ini</p>
+                        <p class="mt-1 break-words text-sm" x-show="closedDay?.closed_reason" x-text="closedDay?.closed_reason"></p>
                         <p class="mt-1 text-[13px] text-sf-muted" x-show="nearestAvailableDay">Coba tanggal terdekat yang masih ada sesi.</p>
                         <p class="mt-1 text-[13px] text-sf-muted" x-show="!nearestAvailableDay">Belum ada sesi yang bisa dipesan. Hubungi bisnis untuk jadwal lain.</p>
                         <button type="button" class="sf-btn sf-btn-sm mt-3.5" x-show="nearestAvailableDay" x-on:click="selectDate(nearestAvailableDay.date)">

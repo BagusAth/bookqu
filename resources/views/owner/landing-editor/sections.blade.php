@@ -40,7 +40,7 @@
 
             <div x-show="empty.includes(section) && emptyNotes[current.type]" class="rounded-bq-control bg-bq-warning-bg p-3.5 text-bq-warning-copy">
                 <p x-text="emptyNotes[current.type]?.text"></p>
-                <a x-show="emptyNotes[current.type]?.url" x-bind:href="emptyNotes[current.type]?.url" class="bq-link mt-1 inline-flex min-h-9 items-center" x-text="emptyNotes[current.type]?.label" x-on:click="leave($event)"></a>
+                <a x-show="emptyNotes[current.type]?.url" x-bind:href="emptyNotes[current.type]?.url" class="bq-link mt-1 inline-flex min-h-9 items-center" x-text="emptyNotes[current.type]?.label" x-on:click="finish($event)"></a>
             </div>
             <p x-show="!current.visible" class="rounded-bq-control bg-bq-background p-3.5 text-bq-text-muted">Bagian ini sedang disembunyikan. <button type="button" class="bq-link cursor-pointer" x-on:click="toggle(section)">Tampilkan</button></p>
 
@@ -115,7 +115,7 @@
 
             <div x-show="current.type === 'promo'">
                 <p class="bq-label">Promo yang tampil</p>
-                <p x-show="!vouchers.length" class="mt-1 text-bq-text-muted">Belum ada promo yang berlaku. <a class="bq-link" href="{{ route('owner.promos.create') }}" x-on:click="leave($event)">Buat promo</a></p>
+                <p x-show="!vouchers.length" class="mt-1 text-bq-text-muted">Belum ada promo yang berlaku. <a class="bq-link" href="{{ route('owner.promos.create') }}" x-on:click="finish($event)">Buat promo</a></p>
                 <div class="mt-2 grid gap-1.5">
                     <template x-for="voucher in vouchers" x-bind:key="voucher.id">
                         <label class="bq-choice w-full"><input type="radio" name="landing-voucher" class="sr-only" x-bind:checked="current?.content.voucherId === voucher.id" x-on:change="edit((item) => { item.content.voucherId = voucher.id; item.visible = true })"><span class="min-w-0 flex-1"><b x-text="voucher.code"></b> <span class="font-medium" x-text="voucher.offer"></span></span></label>

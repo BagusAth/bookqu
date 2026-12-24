@@ -17,7 +17,7 @@ The central domain: creating, changing and ending reservations, including multi-
 
 | Action | Does |
 |---|---|
-| `GetScheduleSelection` | Builds 31 Indonesian date entries and morning/afternoon/evening slots through `GetAvailableSchedules`; shared by page and AJAX. AJAX service comes only from the tenant-scoped session; closed dates expose no slots. |
+| `GetScheduleSelection` | Builds 31 Indonesian date entries and morning/afternoon/evening slots through `GetAvailableSchedules`; shared by page and AJAX. AJAX service comes only from the tenant-scoped session; closed dates expose no slots, only the reason written by the owner. |
 | `ValidateBookingDate` | Shared POST date-window, monthly-quota, owner-closed and availability checks before session mutation. The controller's shared `storeSelectedTime` path validates both new and legacy slot submissions; legacy POST time ignores request-supplied dates. |
 | `CreateBooking` | One transaction: lock subscription/tenant row and check monthly quota (`EntitlementRules::canCreateBooking`), lock schedules, evict stale pending, validate tenant/service/date/status/past/occupancy, check contiguity, quote through `BookingPricing::quote` (ADR-0019 decision 1) inside the lock and store it as `payments.price_breakdown`, create one payment + N bookings (`pending`, or `paid` when free). After commit: initialize the gateway payment; on failure mark payment `gagal` and bookings `cancelled`; clear availability cache. |
 | `CreateWalkInBooking` | Owner booking of one slot or several contiguous slots with one payment (`schedule_ids`): lock tenant and subscription, check the booking quota for the selected slot's month, then lock the slot, evict stale pending and check capacity and unit conflicts before recording a `paid` booking and a successful manual payment. An exhausted quota returns a field error (`quota`) for JSON and form requests before any booking or payment is written. |
@@ -29,6 +29,7 @@ The central domain: creating, changing and ending reservations, including multi-
 | `PlanRecurringBooking`, `CreateRecurringBooking` | Weekly booking of 2–12 meetings, recorded by the business only (BQ-194). The plan marks each date ready, to be opened or in conflict. Each meeting has its own `WLK-` payment, pending until a week after the meeting (`payUntil`), and shares `bookings.series_id`. The customer's maximum days ahead does not apply. |
 | `Actions/Staff/ClaimStaff` | Runs after `ClaimSlots` in the same transaction: gives every slot of one checkout to one free staff member of `StaffRoster` (the chosen person, or the free one with the fewest bookings that day) and closes that person's expired holds at the same time on other slots. |
 | `EvictStalePendingBookings` | Inside the caller's transaction: request the stale pending booking's payment expiry from `PaymentLifecycle` and cancel the booking. |
+| `LimitVisitorSessions` | Storefront checkout only: counts the sessions of successful checkouts per business and internet address for an hour (FR-BOOKING-026). |
 
 Unexpected checkout/reschedule failures return generic Indonesian messages to customers and owners. Provider initialization failures (Exception or Error) still transition through PaymentLifecycle and release the pending bookings. Explicit slot-refusal messages remain actionable. Related diagnostics log operation identifiers and exception type/location, without raw exception messages, objects or provider response bodies (BQ-005).
 
@@ -37,6 +38,8 @@ Unexpected checkout/reschedule failures return generic Indonesian messages to cu
 `App\Domain\Booking\BookingState` (states, transitions, labels) · `App\Domain\Booking\BookingRules` (pending hold from the payment deadline, occupancy condition, room for participants against the service capacity, unit conflicts, contiguity, cancel/reschedule policy, no-show time condition) · `App\Domain\Booking\StaffRoster` (who can serve a slot: does the service, active, inside the plan limit, at work, free) · `App\Domain\Booking\BookingSeats` (seat rows that follow each booking).
 
 `App\Rules\PhoneNumber` is the one format of a saved WhatsApp or phone number (FR-BOOKING-004).
+
+`App\Domain\Booking\CheckoutLimits` owns the numbers and messages of FR-BOOKING-026. `ValidateCheckoutSlots` and `CreateBooking` check the sessions of one checkout; `CreateBooking` counts the unpaid orders of a phone number under the tenant lock, so parallel requests cannot pass it. The hourly limit is per internet address and therefore needs real client addresses (`operations.md` §8).
 
 Every owner page (Booking, its panel, Beranda, Kalender, Pelanggan and the search) labels a pending booking through `GetBookingBadges` or the same two rules, `BookingRules::heldPendingIds` and `StatusBadge::forBooking`: "Menunggu bayar" only while the slot is held, otherwise "Waktu bayar habis", "Pembayaran gagal" or "Dibayar, belum terkonfirmasi". Reading changes no status. Tab counts ignore search and filters; the result has its own count (BQ-191).
 

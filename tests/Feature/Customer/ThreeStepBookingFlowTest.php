@@ -3,6 +3,7 @@
 namespace Tests\Feature\Customer;
 
 use App\Actions\Subscription\CreateTrialSubscription;
+use App\Actions\Tenant\GetStorefrontTenant;
 use App\Infrastructure\Payments\Midtrans\MidtransPaymentGateway;
 use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
@@ -534,5 +535,45 @@ class ThreeStepBookingFlowTest extends TestCase
         $response->assertDontSee('<script>window.injected=true</script>', false)
             ->assertSee(app(Vite::class)->asset('resources/js/customer/app.js'))
             ->assertDontSee('cdn.jsdelivr.net/npm/alpinejs', false);
+    }
+
+    public function test_a_closed_day_carries_the_reason_the_owner_wrote_for_customers(): void
+    {
+        OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => $this->tomorrow, 'alasan' => 'Libur keluarga']);
+        $other = Tenant::factory()->create();
+        OwnerBlockedDate::create(['idtenant' => $other->id, 'tanggal' => Carbon::parse($this->tomorrow)->addDay()->toDateString(), 'alasan' => 'Rahasia bisnis lain']);
+
+        $this->post('/creative-hub-studio/booking/select-program', ['service_id' => $this->service->id]);
+        $page = $this->get('/creative-hub-studio/booking/schedule')->assertOk()->assertDontSee('Rahasia bisnis lain');
+
+        $day = collect($page->viewData('dates'))->firstWhere('date', $this->tomorrow);
+        $this->assertTrue($day['is_blocked']);
+        $this->assertSame('Libur keluarga', $day['closed_reason']);
+    }
+
+    public function test_checkout_without_a_chosen_time_goes_to_the_schedule_and_says_why(): void
+    {
+        $this->post('/creative-hub-studio/booking/select-program', ['service_id' => $this->service->id]);
+
+        $this->get('/creative-hub-studio/booking/checkout')
+            ->assertRedirectContains('/creative-hub-studio/booking/schedule')
+            ->assertSessionHasErrors(['jam' => 'Pilih jam dulu, lalu lanjutkan ke data diri.']);
+    }
+
+    public function test_the_service_list_says_when_a_day_can_cost_more_than_the_shown_price(): void
+    {
+        $this->get('/creative-hub-studio')->assertSee('Rp35.000')->assertDontSee('Mulai Rp35.000');
+
+        $this->tenant->update(['weekend_price_type' => 'multiplier', 'weekend_price_value' => 1.2]);
+        app(GetStorefrontTenant::class)->forget($this->tenant->id);
+
+        $this->get('/creative-hub-studio')->assertSee('Mulai Rp35.000');
+    }
+
+    public function test_the_service_list_counts_the_price_set_on_a_single_slot_of_this_business(): void
+    {
+        $this->morningSchedule->update(['harga_override' => 30000]);
+
+        $this->get('/creative-hub-studio')->assertSee('Mulai Rp30.000');
     }
 }

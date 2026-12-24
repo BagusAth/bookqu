@@ -67,10 +67,10 @@
             </nav>
         @endif
         @if (! $hasEntries)
-            <x-owner.first-time scene="ruang" title="Belum ada jam buka di periode ini" description="Atur jam buka sekali. Slot lalu terbuka otomatis setiap minggu dan pelanggan bisa memilih jamnya."
+            <x-owner.first-time scene="ruang" :title="$emptyPeriod['title']" :description="$emptyPeriod['text']"
                 :hints="[['calendar', 'Siapa datang jam berapa', 'Per layanan, per unit atau per minggu'], ['chart', 'Hari yang paling ramai', 'Garis di tiap tanggal berarti seberapa penuh'], ['plus', 'Jam yang masih kosong', 'Klik untuk mencatat booking']]">
                 @if ($scheduleUrl)
-                    <x-slot:action><x-ui.button variant="primary" :href="$scheduleUrl">Atur jam buka</x-ui.button></x-slot:action>
+                    <x-slot:action><x-ui.button variant="primary" :href="$scheduleUrl">{{ $emptyPeriod['action'] }}</x-ui.button></x-slot:action>
                 @endif
             </x-owner.first-time>
         @elseif ($view === 'day')

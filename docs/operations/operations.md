@@ -212,6 +212,8 @@ All must be checked before the first real customer (gate G5 in `docs/work/ROADMA
 - [ ] Sessions are encrypted (SEC-8): `php artisan config:show session.encrypt` prints `true`
 - [ ] The server answers only its own hosts: `curl -sk -o /dev/null -w '%{http_code}' --resolve evil.example:443:<SERVER_IP> https://evil.example/forgot-password` must not return 200. Mailed auth links are built from `APP_URL` (BQ-173), but other pages would still render on a foreign host
 - [ ] Client IPs are real: rate limits are per IP, so `laravel.log` and the `sessions` table must show different visitor IPs, not one proxy address (`TRUSTED_PROXIES`, §2)
+- [ ] The hosting's bot check lets machines through. On 2026-12-25 `https://bookqu.my.id` answered non-browser clients with a "One moment, please…" page and status 200, which would swallow payment webhooks. Exempt `/midtrans/webhook`, `/api/*`, `/up`, `/robots.txt`, `/sitemap.xml` and `/build/*`, then prove it with `curl -s https://bookqu.my.id/robots.txt` (must print the real file) and one sandbox webhook
+- [ ] The uptime monitor and the post-deploy check look for a text of the page, not only for status 200, because the bot check page also answers 200
 - [ ] Own domains (BQ-154): `CUSTOM_DOMAIN_CNAME_TARGET` and/or `CUSTOM_DOMAIN_A_RECORDS` set, TLS certificates issued by the server for custom domains (for example on-demand certificates), and `php artisan domains:check` run right after the migration, because domains saved before BQ-154 do not resolve until a check connects them and their owners have added the `_bookqu` TXT record
 - [ ] Smoke test: public page, booking with payment, management link (view/cancel/reschedule), owner portal, subscription checkout
 - [ ] Legal pages reviewed

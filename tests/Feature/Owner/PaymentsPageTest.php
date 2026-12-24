@@ -289,4 +289,20 @@ class PaymentsPageTest extends TestCase
 
         $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']))->assertOk();
     }
+
+    public function test_the_ledger_names_the_booking_of_every_payment_on_the_page_only_from_this_business(): void
+    {
+        $grouped = $this->paidBooking(90000, 'Rani', 'BKQ-GRP2');
+        // An older payment names its booking itself; the booking does not name the payment.
+        $older = $this->paidBooking(70000, 'Budi', 'BKQ-OLD1');
+        $booking = Booking::withoutGlobalScopes()->where('idpayment', $older->id)->sole();
+        $older->update(['idbooking' => $booking->id]);
+        $booking->update(['idpayment' => null]);
+        Booking::factory()->create(['idtenant' => Tenant::factory()->create()->id, 'idpayment' => $grouped->id, 'booking_code' => 'BKQ-LAIN']);
+
+        $rows = $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']))->assertOk()
+            ->assertDontSee('BKQ-LAIN')->viewData('ledger')['rows'];
+
+        $this->assertEqualsCanonicalizing(['BKQ-GRP2', 'BKQ-OLD1'], collect($rows->items())->pluck('booking_code')->all());
+    }
 }

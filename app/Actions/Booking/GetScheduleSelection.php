@@ -5,6 +5,7 @@ namespace App\Actions\Booking;
 use App\Actions\Schedule\GetAvailableSchedules;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Schedule\SlotPricing;
+use App\Models\OwnerBlockedDate;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\Rupiah;
@@ -20,6 +21,10 @@ final class GetScheduleSelection
         $min = Carbon::today('Asia/Jakarta');
         $max = $min->copy()->addDays(BookingRules::maximumAdvanceDays($tenant));
         $availability = collect($this->availability->getDateAvailability($tenant, $service, $min, $max, $staffId))->keyBy('date');
+        // Closed days with the owner's reason; a closed day without slots is not in the availability list.
+        $closed = OwnerBlockedDate::where('idtenant', $tenant->id)
+            ->whereBetween('tanggal', [$min->toDateString(), $max->toDateString()])->get(['tanggal', 'alasan'])
+            ->mapWithKeys(fn (OwnerBlockedDate $day): array => [Carbon::parse($day->tanggal)->toDateString() => trim((string) $day->alasan)]);
         $dates = [];
         for ($day = $min->copy(); $day->lte($max); $day->addDay()) {
             $iso = $day->toDateString();
@@ -29,7 +34,8 @@ final class GetScheduleSelection
                 'date' => $iso,
                 'label' => $day->locale('id')->translatedFormat('D, j M'),
                 'is_available' => $sessionCount > 0,
-                'is_blocked' => $entry['is_blocked'] ?? false,
+                'is_blocked' => $closed->has($iso),
+                'closed_reason' => $closed->get($iso) ?: null,
                 'session_count' => $sessionCount,
                 // Share of the day's sessions that can no longer be booked, for the thin line under the date.
                 'filled_percent' => ($entry['total_slots'] ?? 0) > 0 ? (int) round(100 - $sessionCount / $entry['total_slots'] * 100) : null,

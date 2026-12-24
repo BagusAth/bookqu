@@ -86,7 +86,7 @@ return [
         'team' => ['kasir' => null, 'manajer' => null],
         'features' => [
             'staff' => '10 staf yang bisa dibooking', 'team' => 'Akun Kasir dan Manajer tanpa batas', 'staff-reports' => 'Laporan per staf',
-            'custom-domain' => 'Domain sendiri', 'landing-page' => 'Landing page builder', 'api' => 'API', 'webhooks' => 'Webhook',
+            'custom-domain' => 'Domain sendiri', 'landing-page' => 'Halaman depan yang bisa diatur', 'api' => 'API', 'webhooks' => 'Webhook',
             'priority-support' => 'Bantuan WhatsApp prioritas',
         ],
         'coming_soon' => ['Pengingat WhatsApp otomatis, 300 pesan per bulan', 'Multi-cabang', 'White-label', 'Automation'],

@@ -107,7 +107,7 @@ class BookingManageController extends Controller
         $access = $this->access($request);
         $booking = $this->targets->booking($access, $bookingCode, AccessOperation::CancelBooking);
         if (! BookingRules::canRequestRefund($booking)) {
-            return back()->withErrors(['cancel' => 'Permintaan refund tidak tersedia. Hubungi pemilik.']);
+            return back()->withErrors(['cancel' => 'Permintaan pengembalian dana tidak tersedia. Hubungi bisnis.']);
         }
 
         $data = $request->validate([
@@ -119,7 +119,7 @@ class BookingManageController extends Controller
         $refund->execute($booking, $access, $data);
 
         return redirect()->route('booking.manage', ['booking_code' => $bookingCode])
-            ->with('success', 'Permintaan refund dikirim. Booking tetap berlaku sampai ada keputusan.');
+            ->with('success', 'Permintaan pengembalian dana dikirim. Reservasi tetap berlaku sampai ada keputusan.');
     }
 
     // ── Show reschedule form ───────────────────────────────────────────────────

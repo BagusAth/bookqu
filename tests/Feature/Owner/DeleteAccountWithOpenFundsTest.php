@@ -13,7 +13,11 @@ use App\Models\RefundRequest;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 class DeleteAccountWithOpenFundsTest extends TestCase
@@ -250,5 +254,50 @@ class DeleteAccountWithOpenFundsTest extends TestCase
         }
         $this->assertDatabaseHas('users', ['id' => $this->user->id]);
         $this->assertDatabaseHas('tenants', ['id' => $this->tenant->id]);
+    }
+
+    #[TestWith(['pending', 'pending', 'Ada pembayaran online pelanggan yang baru saja berjalan. Coba lagi 24 jam setelah pembayaran terakhir ditutup.'])]
+    #[TestWith(['cancelled', 'gagal', 'Ada pembayaran online pelanggan yang baru saja berjalan. Coba lagi 24 jam setelah pembayaran terakhir ditutup.'])]
+    public function test_deletion_rejected_while_an_online_payment_can_still_arrive(string $booking, string $payment, string $message): void
+    {
+        $this->customerBooking($booking, $payment, '-1 day');
+
+        $this->deleteAccount()->assertSessionHasErrors(['confirm_account' => $message]);
+        $this->assertDatabaseHas('tenants', ['id' => $this->tenant->id]);
+    }
+
+    public function test_deletion_rejected_while_a_customer_still_has_a_session_to_come(): void
+    {
+        $this->customerBooking('paid', 'sukses', '+7 days');
+
+        $this->deleteAccount()->assertSessionHasErrors([
+            'confirm_account' => 'Masih ada booking hari ini atau nanti. Selesaikan atau batalkan dulu supaya pelanggan mendapat kabar.',
+        ]);
+        $this->assertDatabaseHas('tenants', ['id' => $this->tenant->id]);
+    }
+
+    public function test_deletion_allowed_when_every_session_and_payment_is_in_the_past(): void
+    {
+        $this->customerBooking('completed', 'sukses', '-7 days');
+        $this->customerBooking('cancelled', 'gagal', '-7 days');
+        DB::table('payments')->where('status', 'gagal')->update(['updated_at' => now()->subDays(2)]);
+
+        $this->deleteAccount()->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('tenants', ['id' => $this->tenant->id]);
+    }
+
+    private function customerBooking(string $status, string $paymentStatus, string $when): void
+    {
+        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'metode' => 'singapay', 'provider' => 'singapay', 'status' => $paymentStatus]);
+        Booking::factory()->create(['idtenant' => $this->tenant->id, 'idpayment' => $payment->id, 'status' => $status, 'tanggalbooking' => now('Asia/Jakarta')->modify($when)->toDateString()]);
+    }
+
+    /** @return TestResponse<Response> */
+    private function deleteAccount(): TestResponse
+    {
+        return $this->actingAs($this->user)->delete('/owner/settings/account', [
+            'confirm_account' => 'owner@example.com',
+            'delete_password' => 'password',
+        ]);
     }
 }

@@ -92,11 +92,54 @@ class LandingPageContentTest extends TestCase
         }
 
         $hours = $this->page(LandingDesign::default('teduh'))['hours'];
-        $this->assertSame('Buka hari ini, 09.00–24.00', $hours['today']['status']);
+        $this->assertSame([true, 'Buka sekarang, sampai 24.00', '09.00–24.00'], [$hours['today']['now'], $hours['today']['status'], $hours['today']['label']]);
         $this->assertSame([['Senin–Jumat', '09.00–24.00'], ['Sabtu–Minggu', 'Tutup']], array_map(fn (array $group): array => [$group['days'], $group['label']], $hours['groups']));
 
         OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => '2026-12-25', 'alasan' => 'Libur']);
         $this->assertSame('Hari ini tutup', $this->page(LandingDesign::default('teduh'))['hours']['today']['status']);
+    }
+
+    public function test_the_status_follows_the_clock_also_after_midnight(): void
+    {
+        OpeningHour::create(['idtenant' => $this->tenant->id, 'day_of_week' => 5, 'opens_at' => '08:00', 'closes_at' => '12:00']);
+        OpeningHour::create(['idtenant' => $this->tenant->id, 'day_of_week' => 5, 'opens_at' => '18:00', 'closes_at' => '02:00']);
+
+        foreach ([
+            ['2026-12-25 07:59', false, 'Buka hari ini pukul 08.00'],
+            ['2026-12-25 11:59', true, 'Buka sekarang, sampai 12.00'],
+            ['2026-12-25 12:00', false, 'Buka hari ini pukul 18.00'],
+            ['2026-12-25 23:40', true, 'Buka sekarang, sampai 02.00'],
+            ['2026-12-26 01:59', true, 'Buka sekarang, sampai 02.00'],
+            ['2026-12-26 02:00', false, 'Hari ini tutup'],
+        ] as [$at, $now, $status]) {
+            $this->travelTo(Carbon::parse($at, 'Asia/Jakarta'));
+            $today = $this->page(LandingDesign::default('arena'))['hours']['today'];
+            $this->assertSame([$now, $status], [$today['now'], $today['status']], $at);
+        }
+
+        OpeningHour::query()->withoutGlobalScopes()->where('opens_at', '18:00')->delete();
+        $this->travelTo(Carbon::parse('2026-12-25 12:00', 'Asia/Jakarta'));
+        $this->assertSame('Hari ini sudah tutup', $this->page(LandingDesign::default('arena'))['hours']['today']['status']);
+    }
+
+    public function test_the_opening_and_the_about_section_do_not_repeat_each_other(): void
+    {
+        $page = $this->page(LandingDesign::default('arena'));
+        $texts = array_column($page['sections'], 'text', 'id');
+        $this->assertSame('Cukur rambut di Yogyakarta.', $texts['hero']);
+        $this->assertSame('Pangkas <Rapi> melayani Anda di Jl. Kaliurang 5. Lihat jam yang masih kosong, lalu pesan langsung dari HP.', $texts['about']);
+
+        $long = 'Cukur rambut di Yogyakarta. '.str_repeat('Kami sudah lama di sini. ', 10);
+        $this->tenant->update(['deskripsi' => $long]);
+        $this->assertSame(trim($long), array_column($this->page(LandingDesign::default('arena'))['sections'], 'text', 'id')['about']);
+    }
+
+    public function test_a_shared_link_shows_a_photo_or_the_picture_of_the_kind_of_business(): void
+    {
+        $this->assertStringContainsString('<meta property="og:image" content="'.asset('images/bagikan/salon.jpg').'">', $this->draw(LandingDesign::default('arena')));
+
+        $photo = Asset::create(['idtenant' => $this->tenant->id, 'title' => 'Ruang', 'category' => 'other', 'file_path' => 'assets/ruang.jpg']);
+        $this->assertSame(url($photo->url), $this->page(LandingDesign::default('arena'))['shareImage']);
     }
 
     public function test_a_promo_shows_only_when_chosen_and_valid(): void

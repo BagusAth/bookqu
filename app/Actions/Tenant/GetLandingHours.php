@@ -12,7 +12,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * The opening hours of a business in the visitor's words (D-036): today's status in the business's time, the week, the same week with equal
- * days grouped, and the share of the day for a drawing. A closed date counts as closed today.
+ * days grouped, and the share of the day for a drawing. A closed date counts as closed today. `open` means the business
+ * opens at all today, `now` that it is open at this moment, also when last night's hours run past midnight.
  */
 final class GetLandingHours
 {
@@ -24,7 +25,7 @@ final class GetLandingHours
      * @return array{
      *     week: list<array{day: string, label: ?string, today: bool, bars: list<array{left: float, width: float, label: string}>}>,
      *     groups: list<array{days: string, label: string, today: bool}>,
-     *     today: ?array{open: bool, label: string, status: string, from: string, until: string, progress: float}
+     *     today: ?array{open: bool, now: bool, label: string, status: string, from: string, until: string, progress: float}
      * }
      */
     public function execute(Tenant $tenant): array
@@ -63,18 +64,37 @@ final class GetLandingHours
         return [
             'week' => $week,
             'groups' => $this->groups($week),
-            'today' => $this->today($shifts[$now->dayOfWeekIso] ?? [], $now, AvailabilityRules::isDateBlocked((int) $tenant->id, $now->toDateString())),
+            'today' => $this->today(
+                $this->opened($tenant, $shifts, $now),
+                array_values(array_filter($this->opened($tenant, $shifts, $now->subDay()), fn (array $shift): bool => $shift[1] > ShiftHours::DAY_MINUTES)),
+                $now->hour * 60 + $now->minute,
+            ),
         ];
     }
 
     /**
-     * @param  list<array{0: int, 1: int}>  $shifts
-     * @return array{open: bool, label: string, status: string, from: string, until: string, progress: float}
+     * The hours of a date, none on a closed date.
+     *
+     * @param  array<int, list<array{0: int, 1: int}>>  $shifts
+     * @return list<array{0: int, 1: int}>
      */
-    private function today(array $shifts, CarbonImmutable $now, bool $isBlocked): array
+    private function opened(Tenant $tenant, array $shifts, CarbonImmutable $date): array
     {
-        if ($shifts === [] || $isBlocked) {
-            return ['open' => false, 'label' => 'Tutup', 'status' => 'Hari ini tutup', 'from' => '', 'until' => '', 'progress' => 0.0];
+        $open = $shifts[$date->dayOfWeekIso] ?? [];
+
+        return $open === [] || AvailabilityRules::isDateBlocked((int) $tenant->id, $date->toDateString()) ? [] : $open;
+    }
+
+    /**
+     * @param  list<array{0: int, 1: int}>  $shifts
+     * @param  list<array{0: int, 1: int}>  $lastNight  hours of yesterday that end today
+     * @return array{open: bool, now: bool, label: string, status: string, from: string, until: string, progress: float}
+     */
+    private function today(array $shifts, array $lastNight, int $minute): array
+    {
+        $status = $this->status($shifts, $lastNight, $minute);
+        if ($shifts === []) {
+            return ['open' => false, 'label' => 'Tutup', 'from' => '', 'until' => '', 'progress' => 0.0] + $status;
         }
 
         $label = implode(', ', array_map(self::range(...), $shifts));
@@ -83,11 +103,36 @@ final class GetLandingHours
         return [
             'open' => true,
             'label' => $label,
-            'status' => 'Buka hari ini, '.$label,
             'from' => self::clock($from),
             'until' => self::clock($until),
-            'progress' => max(0.04, min(0.96, ($now->hour * 60 + $now->minute - $from) / max(1, $until - $from))),
-        ];
+            'progress' => max(0.04, min(0.96, ($minute - $from) / max(1, $until - $from))),
+        ] + $status;
+    }
+
+    /**
+     * What a visitor needs at this moment.
+     *
+     * @param  list<array{0: int, 1: int}>  $shifts
+     * @param  list<array{0: int, 1: int}>  $lastNight
+     * @return array{now: bool, status: string}
+     */
+    private function status(array $shifts, array $lastNight, int $minute): array
+    {
+        foreach ($lastNight as $shift) {
+            if ($minute < $shift[1] - ShiftHours::DAY_MINUTES) {
+                return ['now' => true, 'status' => 'Buka sekarang, sampai '.self::clock($shift[1])];
+            }
+        }
+        foreach ($shifts as $shift) {
+            if ($minute < $shift[0]) {
+                return ['now' => false, 'status' => 'Buka hari ini pukul '.self::clock($shift[0])];
+            }
+            if ($minute < $shift[1]) {
+                return ['now' => true, 'status' => self::range($shift) === '24 jam' ? 'Buka 24 jam' : 'Buka sekarang, sampai '.self::clock($shift[1])];
+            }
+        }
+
+        return ['now' => false, 'status' => $shifts === [] ? 'Hari ini tutup' : 'Hari ini sudah tutup'];
     }
 
     /**

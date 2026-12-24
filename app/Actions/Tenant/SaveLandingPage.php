@@ -26,7 +26,7 @@ class SaveLandingPage
     private const array FIRST_TEMPLATE = ['court' => 'arena', 'vehicle' => 'arena', 'hair' => 'etalase', 'general' => 'etalase', 'class' => 'teduh', 'clinic' => 'teduh', 'studio' => 'bingkai'];
 
     /**
-     * @param  array<string, mixed>|null  $design  the draft as the editor holds it, for `save` and `publish`
+     * @param  array<string, mixed>|null  $design  the draft as the editor holds it, for `save`, `publish` and `unpublish`
      *
      * @throws LandingDraftOutdated when the draft was changed elsewhere since `$revision`
      */

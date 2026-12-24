@@ -56,7 +56,7 @@
             </div>
             <div class="door" aria-hidden="true">
                 <div class="glass">
-                    @if ($today)<div class="sign"><b>{{ $today['open'] ? 'Buka' : 'Tutup' }}</b><span>{{ $today['open'] ? $today['from'].'–'.$today['until'] : 'hari ini' }}</span></div>@endif
+                    @if ($today)<div class="sign"><b>{{ $today['now'] ? 'Buka' : 'Tutup' }}</b><span>{{ $today['open'] ? $today['from'].'–'.$today['until'] : 'hari ini' }}</span></div>@endif
                 </div>
                 <i></i>
             </div>

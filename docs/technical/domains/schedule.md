@@ -26,6 +26,7 @@ Automatic slots (FR-SCHEDULE-015, BQ-162, BQ-191): `OpenAutomaticSlots` runs eve
 | `App\Domain\Schedule\AvailabilityRules` | Slot status `AVAILABLE` / `BOOKED` / `BLOCKED` / `UNAVAILABLE`; blocked dates; past slots |
 | `App\Domain\Schedule\ScheduleConflictRules` | Overlap detection, deletability |
 | `App\Domain\Schedule\SlotPricing` (with `PriceRules`) | A slot's price: override, else special-date price, else base with the weekend rule; plus matching peak-hour extras; whole rupiah (FR-SCHEDULE-012) |
+| `SlotPricing::starting`, read through `Actions/Schedule/GetStartingPrices` | The lowest price of a service and whether a slot can cost more, for public pages before a day is chosen; counts the prices set on single future slots |
 | `App\Domain\Booking\BookingRules::isSlotOccupied` | Occupancy (see `booking.md`, INV-BOOK-03) |
 | `App\Domain\Booking\BookingRules::hasRoomFor` / `hasRoomSql` / `unitBusyRanges` | Room for the participants against `services.kapasitas`, and unit conflicts; listings show `seats_left` (ADR-0017 decision 7) |
 

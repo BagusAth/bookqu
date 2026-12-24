@@ -6,6 +6,7 @@ namespace Tests\Feature\Owner;
 
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Booking;
+use App\Models\OpeningHour;
 use App\Models\Plan;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -108,5 +109,23 @@ final class CalendarPageTest extends TestCase
         $leapMonth = $this->get(route('owner.calendar', ['view' => 'month', 'date' => '2028-02-29']))->assertOk();
         $this->assertSame('2028-01-01', $leapMonth->viewData('previous')->toDateString());
         $this->assertSame('2028-03-01', $leapMonth->viewData('next')->toDateString());
+    }
+
+    public function test_an_empty_period_says_whether_hours_are_missing_or_slots_are_not_opened_yet(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2028-01-10 08:00:00', 'Asia/Jakarta'));
+        $tenant = Tenant::factory()->create();
+        app(CreateTrialSubscription::class)->execute($tenant);
+        $this->actingAs($tenant->user);
+        $this->get(route('owner.calendar', ['date' => '2028-03-01']))->assertOk()->assertSee('Belum ada jam buka');
+
+        OpeningHour::create(['idtenant' => $tenant->id, 'day_of_week' => 1, 'opens_at' => '09:00', 'closes_at' => '17:00']);
+        $service = Service::factory()->create(['idtenant' => $tenant->id]);
+        Schedule::factory()->create(['idtenant' => $tenant->id, 'idlayanan' => $service->id, 'tanggal' => '2028-01-20']);
+
+        $this->get(route('owner.calendar', ['date' => '2028-03-01']))->assertOk()
+            ->assertDontSee('Belum ada jam buka')
+            ->assertSee('Slot di periode ini belum dibuka')->assertSee('Slot baru terbuka sampai Kamis, 20 Januari 2028.');
+        $this->get(route('owner.calendar', ['date' => '2027-12-01']))->assertOk()->assertSee('Tidak ada slot di periode ini');
     }
 }

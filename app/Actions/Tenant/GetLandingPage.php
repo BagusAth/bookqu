@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Tenant;
 
+use App\Actions\Booking\AcceptsOnlineBookings;
 use App\Actions\Customer\GetCustomerPanel;
+use App\Actions\Schedule\GetStartingPrices;
 use App\Domain\Booking\StaffRoster;
 use App\Domain\Landing\LandingDesign;
 use App\Domain\Subscription\EntitlementRules;
@@ -16,10 +18,12 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
 use App\Models\Voucher;
+use App\Support\CustomerBookingRoutes;
 use App\Support\LandingArtwork;
 use App\Support\LandingCopy;
 use App\Support\LandingPalette;
 use App\Support\Rupiah;
+use App\Support\ShareImage;
 use App\Support\StorefrontBranding;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
@@ -50,7 +54,7 @@ class GetLandingPage
 
     private const int SERVICES = 4;
 
-    public function __construct(private GetLandingHours $getLandingHours, private TenantContext $tenantContext) {}
+    public function __construct(private GetLandingHours $getLandingHours, private AcceptsOnlineBookings $acceptsOnlineBookings, private TenantContext $tenantContext) {}
 
     /**
      * The published landing page for the home of the business's own domain, or null.
@@ -62,6 +66,12 @@ class GetLandingPage
         $landing = $this->publishedRow($tenant);
 
         return $landing === null ? null : $this->present($tenant, $landing->published ?? []);
+    }
+
+    /** Whether the home of the own domain shows a landing page now; also for a caller outside a tenant. */
+    public function isShown(Tenant $tenant): bool
+    {
+        return $this->tenantContext->run((int) $tenant->id, fn (): bool => $this->publishedRow($tenant) !== null);
     }
 
     /**
@@ -110,7 +120,8 @@ class GetLandingPage
             ->filter(fn (Asset $asset): bool => $asset->isImage())->keyBy('id');
         $services = Service::query()->where('idtenant', $tenant->id)->where('is_active', true)
             ->orderByDesc('is_popular')->orderBy('namalayanan')->orderBy('id')->get();
-        $cards = $services->map(fn (Service $service): array => $this->service($tenant, $service));
+        $startingPrices = app(GetStartingPrices::class)->execute($tenant, $services);
+        $cards = $services->map(fn (Service $service): array => $this->service($tenant, $service, $startingPrices[(int) $service->id]));
         $photos = $this->photos($tenant, $assets);
         // The opening and the closing never stay without a picture: the owner's photos first, then those of the services.
         $pictures = $this->fillUp([...$this->banner($tenant), ...$photos], $cards->pluck('picture')->all(), $tenant);
@@ -167,9 +178,12 @@ class GetLandingPage
             'button' => $opening['button'],
             'title' => $opening['title'],
             'description' => $opening['text'],
+            'shareImage' => ShareImage::for($tenant, $opening['pictures'][0]['url'] ?? null),
+            'canPick' => $this->acceptsOnlineBookings->execute($tenant),
+            'pickUrl' => CustomerBookingRoutes::url('customer.booking.select-program', $tenant->slug),
             'hours' => $hours,
             'servicesCount' => $services->count(),
-            'startingPrice' => $services->isEmpty() ? null : Rupiah::format($services->min('harga')),
+            'startingPrice' => $services->isEmpty() ? null : Rupiah::format(min(array_column($startingPrices, 'price'))),
             'address' => trim((string) $tenant->alamat),
             'phone' => trim((string) $tenant->nomorhp),
             'whatsappUrl' => GetCustomerPanel::whatsAppUrl((string) $tenant->nomorhp),
@@ -214,8 +228,11 @@ class GetLandingPage
         return implode(';', array_map(fn (string $name, string $value): string => $name.':'.$value, array_keys($variables), $variables));
     }
 
-    /** @return array{name: string, price: string, unit: string, duration: string, text: string, picture: Picture, id: int} */
-    private function service(Tenant $tenant, Service $service): array
+    /**
+     * @param  array{price: int, varies: bool}  $starting
+     * @return array{name: string, price: string, priceVaries: bool, unit: string, duration: string, text: string, picture: Picture, id: int}
+     */
+    private function service(Tenant $tenant, Service $service, array $starting): array
     {
         $name = (string) $service->namalayanan;
         $photo = $service->cover_image_url;
@@ -223,7 +240,8 @@ class GetLandingPage
         return [
             'id' => (int) $service->id,
             'name' => $name,
-            'price' => Rupiah::format($service->harga),
+            'price' => Rupiah::format($starting['price']),
+            'priceVaries' => $starting['varies'],
             'unit' => (string) ($service->satuan_harga ?: 'sesi'),
             'duration' => ($service->durasi ?: 60).' '.($service->satuan_durasi ?: 'menit'),
             'text' => mb_strimwidth(trim((string) $service->deskripsi), 0, 110, '…'),

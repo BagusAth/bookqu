@@ -5,6 +5,6 @@
     @if ($section['text'] !== '')<p data-field="text">{{ $section['text'] }}</p>@endif
     <div class="hero-actions">
         <a class="btn" href="{{ $storefrontUrl }}" data-field="button">{{ $section['button'] }}</a>
-        @if ($today)<span class="status"><i @class(['on' => $today['open']])></i>{{ $today['status'] }}</span>@endif
+        @if ($today)<span class="status"><i @class(['on' => $today['now']])></i>{{ $today['status'] }}</span>@endif
     </div>
 </div>

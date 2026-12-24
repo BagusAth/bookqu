@@ -19,7 +19,7 @@ class KeepPlatformPagesOffTenantDomains
     /** Requests that only mail a link are not listed: they sign nobody in and their links use the platform host. */
     private const array PLATFORM_PATHS = [
         'owner', 'owner/*', 'admin', 'admin/*', 'auth/*', 'login', 'logout', 'register',
-        'reset-password', 'reset-password/*', 'reset-password-update', 'early-access',
+        'reset-password', 'reset-password/*', 'reset-password-update', 'early-access', 'sitemap.xml',
     ];
 
     public function handle(Request $request, Closure $next): Response

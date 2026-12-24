@@ -59,11 +59,12 @@ final class LandingCopy
         $words = self::KINDS[LandingArtwork::kind($tenant->jenisbisnis, $tenant->namabisnis)];
         $name = (string) $tenant->namabisnis;
         $description = trim((string) $tenant->deskripsi);
+        $opening = $description !== '' ? self::firstSentences($description, 140) : 'Pilih layanan dan jadwal langsung dari HP.';
 
         return [
-            'hero' => ['title' => $words['hero'], 'text' => $description !== '' ? self::firstSentences($description, 140) : 'Pilih layanan dan jadwal langsung dari HP.', 'button' => 'Booking sekarang'],
+            'hero' => ['title' => $words['hero'], 'text' => $opening, 'button' => 'Booking sekarang'],
             'services' => ['title' => $words['services']],
-            'about' => ['title' => 'Tentang '.$name, 'text' => mb_substr($description, 0, 600)],
+            'about' => ['title' => 'Tentang '.$name, 'text' => self::about($tenant, $description, $opening)],
             'steps' => ['title' => $words['steps'], 'items' => array_map(fn (array $item): array => ['title' => $item[0], 'text' => $item[1]], $words['items'])],
             'gallery' => ['title' => $words['gallery']],
             'hours' => ['title' => 'Jam buka'],
@@ -92,6 +93,17 @@ final class LandingCopy
                 ? 'Pengembalian dana bisa diajukan '.$deadline($tenant->cancel_before_hours).' dan kami tinjau dulu.'
                 : 'Hubungi kami untuk membatalkan pesanan.'],
         ];
+    }
+
+    /** The saved description, unless the opening already says all of it: then where to find the business. */
+    private static function about(Tenant $tenant, string $description, string $opening): string
+    {
+        $address = trim((string) $tenant->alamat);
+        if ($address === '' || preg_replace('/\s+/u', ' ', $description) !== $opening) {
+            return mb_substr($description, 0, 600);
+        }
+
+        return mb_substr($tenant->namabisnis.' melayani Anda di '.rtrim($address, ' .').'. Lihat jam yang masih kosong, lalu pesan langsung dari HP.', 0, 600);
     }
 
     /** Whole sentences up to the limit; a longer first sentence is cut at a word. */

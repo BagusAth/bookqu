@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Customer;
 
 use App\Actions\Booking\CreateBooking;
 use App\Actions\Booking\GetBookingAddOnOptions;
+use App\Actions\Booking\LimitVisitorSessions;
 use App\Actions\Booking\QuoteBooking;
 use App\Actions\Booking\ResumeCheckout;
 use App\Actions\Booking\StorefrontCheckoutState;
@@ -48,8 +49,15 @@ final class BookingCheckoutController extends StorefrontBookingController
         $selectedTimes = is_array($rawJam) ? $rawJam : ($rawJam ? [$rawJam] : []);
         $scheduleIds = is_array($rawScheduleIds) ? $rawScheduleIds : ($rawScheduleIds ? [$rawScheduleIds] : []);
 
-        if (! $serviceId || ! $selectedDate || empty($selectedTimes)) {
+        if (! $serviceId) {
             return $this->restartBooking($slug_usaha);
+        }
+
+        if (! $selectedDate || empty($selectedTimes)) {
+            session()->reflash();
+
+            return CustomerBookingRoutes::route('customer.booking.schedule', $slug_usaha)
+                ->withErrors(['jam' => 'Pilih jam dulu, lalu lanjutkan ke data diri.']);
         }
 
         $service = $this->resolveService($tenant->id, (int) $serviceId);
@@ -135,7 +143,7 @@ final class BookingCheckoutController extends StorefrontBookingController
      * Process checkout for multiple time slots.
      * Creates one booking per slot, with a single payment covering total.
      */
-    public function processCheckout(CreateBookingRequest $request, string $slug_usaha, CreateBooking $createBooking)
+    public function processCheckout(CreateBookingRequest $request, string $slug_usaha, CreateBooking $createBooking, LimitVisitorSessions $visitorSessions)
     {
         $tenant = $this->resolveTenant($slug_usaha);
         if (! $tenant) {
@@ -228,6 +236,12 @@ final class BookingCheckoutController extends StorefrontBookingController
             'catatan' => $request->input('catatan'),
         ];
 
+        $refusal = $visitorSessions->refusal($tenant, $request->ip(), count($scheduleIds));
+        if ($refusal !== null) {
+            return CustomerBookingRoutes::route('customer.booking.checkout', $slug_usaha)
+                ->withErrors(['checkout' => $refusal])->withInput($request->except('checkout_fingerprint'));
+        }
+
         try {
             $result = $createBooking->execute(
                 $tenant,
@@ -261,6 +275,7 @@ final class BookingCheckoutController extends StorefrontBookingController
                 ->withErrors(['jam' => $result['error']]);
         }
 
+        $visitorSessions->record($tenant, $request->ip(), count($scheduleIds));
         $this->drafts->clear();
         if (empty($result['free']) && ($result['payment'] ?? null) instanceof Payment) {
             $checkoutState->remember($result['payment'], is_string($fingerprint) ? $fingerprint : null);

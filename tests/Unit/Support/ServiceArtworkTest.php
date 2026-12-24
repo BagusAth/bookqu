@@ -15,6 +15,17 @@ class ServiceArtworkTest extends TestCase
         $this->assertFileExists(public_path("images/layanan/{$scene}.svg"));
     }
 
+    public function test_every_scene_has_its_drawings_everywhere_it_is_shown(): void
+    {
+        foreach ([...array_keys(ServiceArtwork::SCENES), 'ruang'] as $scene) {
+            foreach (['', '2', '3'] as $variant) {
+                $this->assertFileExists(public_path('images/layanan/'.($variant === '' ? '' : $variant.'/').$scene.'.svg'));
+                $this->assertFileExists(resource_path("art/landing/scene-{$scene}{$variant}.svg"));
+            }
+            $this->assertFileExists(public_path("images/bagikan/{$scene}.jpg"));
+        }
+    }
+
     /** @return array<string, array{?string, ?string, string}> */
     public static function names(): array
     {
@@ -22,6 +33,8 @@ class ServiceArtworkTest extends TestCase
             'photo studio' => ['Studio Foto Basic (1 Jam)', null, 'foto'],
             'podcast room' => ['Studio Podcast 4 Orang', null, 'podcast'],
             'court' => ['Lapangan Badminton A', null, 'lapangan'],
+            'futsal is not badminton' => ['Lapangan Futsal Vinyl', null, 'futsal'],
+            'football' => ['Mini Soccer Rumput Sintetis', null, 'soccer'],
             'business type decides an unclear name' => ['Paket Hemat', 'Salon Kecantikan', 'salon'],
             'unknown words' => ['Paket Hemat', null, 'ruang'],
             'no name' => [null, null, 'ruang'],

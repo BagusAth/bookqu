@@ -37,7 +37,7 @@ BQ-141: the balance ledger has no table. `GetBalanceLedger` reads the records wh
 - payout holds at request, as money out;
 - rejected or failed payouts at processing, as money back in.
 
-Its total therefore equals the balance (AC-PAY-02). A balance written directly, as the local `DatabaseSeeder` does, shows up as a difference. The page is Pemilik only through `payouts.manage` (AC-PAY-01) and stays open when the subscription has ended (D-002). The owner gateway form is removed (D-016, AC-PAY-05). Evidence: `Owner/PaymentsPageTest`.
+Its total therefore equals the balance (AC-PAY-02). Booking codes are looked up only for the page being shown, never inside the union: joining them there made the page unusable from about 3,000 payments (BQ-197). A balance written directly, as the local `DatabaseSeeder` does, shows up as a difference. The page is Pemilik only through `payouts.manage` (AC-PAY-01) and stays open when the subscription has ended (D-002). The owner gateway form is removed (D-016, AC-PAY-05). Evidence: `Owner/PaymentsPageTest`.
 
 ## Evidence
 

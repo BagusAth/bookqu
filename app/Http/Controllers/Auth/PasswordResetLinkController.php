@@ -32,12 +32,9 @@ class PasswordResetLinkController extends Controller
             'email.email' => 'Format email tidak valid.',
         ]);
 
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        // The same answer for every address, so this form does not tell who has an account.
+        Password::sendResetLink($request->only('email'));
 
-        return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', __($status))
-            : back()->withInput($request->only('email'))->withErrors(['email' => __($status)]);
+        return back()->with('status', 'Jika email itu terdaftar, link untuk membuat kata sandi baru sudah dikirim. Periksa juga folder spam.');
     }
 }

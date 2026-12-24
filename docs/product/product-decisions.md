@@ -4,11 +4,30 @@ Dokumen ini berisi keputusan yang perlu divalidasi Product Lead, dan catatan kep
 
 **Cara menjawab:** balas dengan nomor entri dan poinnya, misalnya "D-001 setuju semua" atau "D-001 setuju kecuali poin 3: …". Setelah disetujui, Tech Lead membuat pekerjaannya. Keputusan yang sudah diambil bisa dibuka lagi kapan saja dengan menyebut nomornya.
 
-Terakhir diperbarui: 24 Desember 2026
+Terakhir diperbarui: 25 Desember 2026
 
 ---
 
 ## Menunggu keputusan
+
+### D-037 · Sewa per jam untuk lapangan dan studio
+
+*Status:* Menunggu · *Diajukan:* 25 Des 2026 · *Menahan rilis:* tidak
+
+*Masalah*
+Bisnis sewa per jam (lapangan, studio) harus mengakali aplikasi: lapangan berkapasitas 10 bisa terpesan orang yang tidak saling kenal, slot tidak bisa berakhir pukul 24.00, booking beberapa jam tidak bisa dipindah, dan pelanggan tetap harus dicatat satu per satu.
+
+*Usulan keputusan*
+1. Owner memilih cara jual tiap layanan: disewa satu pihak dengan satu harga, atau dipakai bersama dengan harga per orang. Layanan lama tidak berubah sampai owner memilih.
+2. Jam tutup boleh 24.00 atau lewat tengah malam. Slot dihitung pada tanggal mulainya.
+3. Booking beberapa jam dipindah sekaligus, oleh owner maupun pelanggan.
+4. Owner bisa mencatat beberapa jam berurutan dengan satu pembayaran.
+5. Owner bisa mencatat booking mingguan, 2 sampai 12 pertemuan, masing-masing dengan pembayarannya sendiri.
+6. Berlaku untuk semua paket. Uang muka tidak termasuk.
+
+*Catatan 25 Des 2026:* sudah dikerjakan di branch atas persetujuan Tech Lead (BQ-194), belum masuk ke versi utama.
+
+*Jawaban Product Lead:* —
 
 ### D-034 · Pola header halaman booking
 

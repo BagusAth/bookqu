@@ -21,6 +21,11 @@
     $canChoose = $acceptsOnlineBookings && $services->isNotEmpty();
 @endphp
 
+@section('head')
+    <x-customer.share-meta :title="'Reservasi di '.$tenant->namabisnis" :business="$tenant->namabisnis" :url="$storefrontUrl" :image="$shareImage"
+        :description="\Illuminate\Support\Str::limit(trim((string) $tenant->deskripsi) ?: 'Pilih layanan dan jadwal langsung dari HP.', 155)" />
+@endsection
+
 @section('content')
     <x-customer.hero :pattern="$branding['pattern']" :name="$tenant->namabisnis" :description="$tenant->deskripsi" :logo="$businessLogo ?? null" :initials="$businessInitials ?? null"
         :banner="$businessBanner ?? null" :address="$tenant->alamat" :maps-url="$tenant->map_url"

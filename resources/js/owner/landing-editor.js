@@ -1,6 +1,8 @@
 // The landing page editor (D-036, owner-portal.md §8.9). The draft lives here while the owner works; every change is
 // saved after a short pause and the server answers with the page as customers would see it. Nothing is public until
-// published. Undo and redo step through whole drafts and are saved like any other change.
+// published. A method used from the "Pilihan lain" menu must not share a name with ownerMenu (ui.js: open, items, show,
+// close, leave, move), because the menu is the nearer scope and wins.
+// Undo and redo step through whole drafts and are saved like any other change.
 document.addEventListener('alpine:init', () => {
     const WIDTHS = { phone: 390, desktop: 1280 };
     const HISTORY = 60;
@@ -97,12 +99,13 @@ document.addEventListener('alpine:init', () => {
             this.saving = true;
             this.waiting = false;
             this.status = 'saving';
+            // Hiding the page carries the draft too, so a change made just before it is never lost.
             const sent = JSON.stringify(this.design);
             try {
                 const response = await fetch(urls.save, {
                     method: 'POST',
                     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
-                    body: JSON.stringify({ action, revision: this.revision, design: ['save', 'publish'].includes(action) ? this.design : null }),
+                    body: JSON.stringify({ action, revision: this.revision, design: ['discard', 'reset'].includes(action) ? null : this.design }),
                 });
                 const answer = await response.json().catch(() => ({}));
                 if (response.status === 409) {
@@ -119,8 +122,10 @@ document.addEventListener('alpine:init', () => {
                 }
                 for (const key of ['revision', 'published', 'publishedAt', 'hasChanges', 'colors', 'empty']) this[key] = answer[key];
                 this.status = 'saved';
-                this.show(answer.html);
-                if (this.tab !== 'template') this.cardsStale = true;
+                this.draw(answer.html);
+                this.cardsStale = true;
+                // The cards wait until their tab opens, unless the whole design was replaced in front of them.
+                if (replaced && this.tab === 'template') this.refreshCards();
                 if (answer.message) this.toast('success', answer.message);
                 if (!replaced && JSON.stringify(this.design) !== sent) this.waiting = true;
                 return true;
@@ -142,7 +147,7 @@ document.addEventListener('alpine:init', () => {
             this.$dispatch('open-confirm', { title, message, confirmText, tone, trigger, action: () => this.send(action) });
         },
         /** Links out of the editor wait until the last change is saved. */
-        async leave(event) {
+        async finish(event) {
             if (this.status === 'saved') return;
             event.preventDefault();
             const { href, target } = event.currentTarget;
@@ -175,7 +180,7 @@ document.addEventListener('alpine:init', () => {
             // The opening motion plays once; a page drawn again after a change stands still.
             setTimeout(() => { this.settled = true; }, 2500);
         },
-        show(markup) {
+        draw(markup) {
             const page = this.$refs.frame.contentDocument;
             if (!markup || !page?.body) return;
             const next = new DOMParser().parseFromString(markup, 'text/html');
@@ -203,14 +208,15 @@ document.addEventListener('alpine:init', () => {
 
         // ── Template ──
         cardUrl(template) { return `${urls.preview}?frame=1&template=${template}&v=${this.cardsRevision}`; },
+        refreshCards() {
+            this.cardsRevision = this.revision;
+            this.cardsStale = false;
+        },
         openTab(tab) {
             this.tab = tab;
             this.section = null;
             this.mark();
-            if (tab === 'template' && this.cardsStale) {
-                this.cardsRevision = this.revision;
-                this.cardsStale = false;
-            }
+            if (tab === 'template' && this.cardsStale) this.refreshCards();
             this.$nextTick(() => { this.$refs.panel.scrollTop = 0; });
         },
         /** The same rule as LandingDesign::withTemplate(): what the owner set stays, untouched looks follow. */

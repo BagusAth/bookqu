@@ -92,7 +92,7 @@ final class GetDashboardActions
             'refunds' => [$count.' permintaan refund', 'Pelanggan menunggu keputusan Anda.', 'Putuskan', 'wallet'],
             'cancellations' => [$count.' permintaan pembatalan', 'Diajukan Kasir, menunggu keputusan Anda.', 'Putuskan', 'x'],
             'ended' => [$count.' sesi sudah lewat', 'Tandai selesai atau tidak datang.', 'Tandai', 'check'],
-            'reviews' => [$count.' ulasan belum dibalas', 'Bintang 3 atau kurang.', 'Balas', 'star'],
+            'reviews' => [$count.' ulasan bintang 1–3 belum dibalas', 'Pelanggan kurang puas menunggu jawaban Anda.', 'Balas', 'star'],
             default => ['Status pencairan berubah', $count.' pembaruan belum Anda baca.', 'Lihat', 'wallet'],
         };
 

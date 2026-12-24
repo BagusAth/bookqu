@@ -12,7 +12,7 @@ Owns the owner's view of customers (derived from bookings), internal customer no
 
 Customers are not stored as their own table: a customer is identified from booking contact fields within one tenant by `App\Domain\Customer\CustomerIdentity` (normalized email, else phone, else the booking). The same key is `customer_notes.customer_identifier` (AC-PLG-01).
 
-Spending (rule 8, AC-PLG-02) is `Actions/Customer/SumCustomerPayments`: successful booking payments, each counted once, for bookings that are paid, completed or no-show. The list and the panel use it; a Kasir gets no spending figures or payment history (AC-PLG-03).
+Spending (rule 8, AC-PLG-02) is `Actions/Customer/SumCustomerPayments`: successful booking payments, each counted once, for bookings that are paid, completed or no-show. The two ways a payment points at a booking are two joins combined with `UNION`, not one join with `OR`, so both use their index (BQ-197). The list and the panel use it; a Kasir gets no spending figures or payment history (AC-PLG-03).
 
 ## Data
 

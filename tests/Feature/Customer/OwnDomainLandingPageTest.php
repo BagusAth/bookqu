@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Customer;
 
+use App\Models\Booking;
 use App\Models\Plan;
 use App\Models\Service;
 use App\Models\Subscription;
@@ -161,9 +162,53 @@ class OwnDomainLandingPageTest extends TestCase
         $this->assertSame(self::PLATFORM.'/studio-rani', CustomerBookingRoutes::storefront($this->tenant));
     }
 
-    private function publishLanding(): void
+    public function test_a_service_on_the_landing_page_opens_its_own_schedule(): void
     {
-        TenantLandingPage::factory()->design(['template' => 'bingkai', 'sections' => [['type' => 'hero', 'content' => ['title' => 'Foto keluarga terbaik']]]])
+        $this->publishLanding([['type' => 'services']]);
+        $service = Service::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->firstOrFail();
+
+        $this->get(self::HOME.'/')->assertOk()
+            ->assertSee('action="'.self::HOME.'/booking/select-program"', false)
+            ->assertSee('name="service_id" value="'.$service->id.'"', false);
+        $this->post(self::HOME.'/booking/select-program', ['service_id' => $service->id])->assertRedirect(self::HOME.'/booking/schedule');
+        $this->get(self::HOME.'/booking/schedule')->assertOk()->assertSee('Layanan Studio Rani');
+    }
+
+    public function test_services_lead_to_the_booking_page_while_the_business_takes_no_online_booking(): void
+    {
+        $this->publishLanding([['type' => 'services']]);
+        config(['plans.premium.limits.bookings' => 1]);
+        Booking::factory()->create(['idtenant' => $this->tenant->id, 'status' => 'paid']);
+
+        $this->get(self::HOME.'/')->assertOk()
+            ->assertDontSee('name="service_id"', false)
+            ->assertSee('<a class="pick" href="'.self::HOME.'/booking">', false);
+    }
+
+    public function test_search_engines_and_shared_links_get_the_right_addresses(): void
+    {
+        $sitemap = fn (): string => (string) $this->get(self::PLATFORM.'/sitemap.xml')->assertOk()->getContent();
+        $this->assertStringContainsString('<loc>https://studio-rani.example/booking</loc>', $sitemap());
+        $this->assertStringNotContainsString('<loc>https://studio-rani.example/</loc>', $sitemap());
+        $this->assertStringNotContainsString(self::PLATFORM.'/studio-rani<', $sitemap());
+
+        $this->publishLanding();
+        $this->assertStringContainsString('<loc>https://studio-rani.example/</loc>', $sitemap());
+        $this->get(self::HOME.'/sitemap.xml')->assertNotFound();
+        $this->subscribe('basic');
+        $this->assertStringNotContainsString('<loc>https://studio-rani.example/</loc>', $sitemap());
+        $this->subscribe('premium');
+
+        $this->get(self::HOME.'/?utm_source=ig')->assertSee('<link rel="canonical" href="'.self::HOME.'">', false)->assertSee('property="og:image"', false);
+        $this->get(self::HOME.'/booking?utm_source=ig')->assertSee('<link rel="canonical" href="'.self::HOME.'/booking">', false)
+            ->assertSee('<meta property="og:title" content="Reservasi di Studio Rani">', false)
+            ->assertSee('/images/bagikan/', false);
+    }
+
+    /** @param list<array{type: string}> $sections */
+    private function publishLanding(array $sections = []): void
+    {
+        TenantLandingPage::factory()->design(['template' => 'bingkai', 'sections' => [['type' => 'hero', 'content' => ['title' => 'Foto keluarga terbaik']], ...$sections]])
             ->published()->create(['idtenant' => $this->tenant->id]);
     }
 
