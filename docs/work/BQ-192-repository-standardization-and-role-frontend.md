@@ -83,3 +83,11 @@ Verification results:
 - `php artisan test --compact`: 1,196/1,197 passed on the full run; fixed the single failure (`PaymentsPageTest`), re-ran `PaymentsPageTest` → 12 passed (169 assertions) — 1,197/1,197 passing.
 - Browser smoke check on `http://127.0.0.1:8099`: `/`, `/early-access`, `/kebijakan-privasi`, `/syarat-ketentuan`, `/login`, `/register` all returned HTTP 200 with 0 console/JS errors and 0 failed asset requests; `/owner` and `/admin` (no bare index route; routes live at `/owner/dashboard` and `/admin/dashboard`) rendered the styled 404 page with 0 console/JS errors and 0 bytes added to `storage/logs/laravel.log`.
 - Ready to open PR `bagus` → `integration` (and move this item to `docs/work/done.md` in that PR per `docs/operations/workflow.md` §4.7).
+
+## Merge into `agathan` (2026-12-24)
+
+- Structure, class names and per-role assets come from this work item; page content and look come from `agathan` (BQ-191). Files added there follow the new folders.
+- Renumbered from BQ-182, which `done.md` already uses.
+- `owner/booking-page.css` replaces `owner/app.css` on Halaman Booking instead of loading next to it: two Tailwind builds on one page broke the layout of that page.
+- Every owner, customer, public, auth and admin page was photographed before and after at 390 and 1440 px; the remaining differences are the clock, loading pictures and the wording rules below.
+- One way to write prices, dates, times and messages is in `.ai/rules/frontend.md` ("User text") and guarded by `tests/Guardrails/ConsistencyRulesTest.php`.

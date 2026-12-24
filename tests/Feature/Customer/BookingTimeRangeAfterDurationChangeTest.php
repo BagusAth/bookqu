@@ -104,7 +104,7 @@ class BookingTimeRangeAfterDurationChangeTest extends TestCase
             $html = $mail->render();
             $this->assertStringContainsString(e($this->tenant->namabisnis), $html);
             $this->assertStringContainsString('14.00 – 15.00 WIB', $html);
-            $this->assertStringContainsString('Rabu, 04 Nov 2026', $html);
+            $this->assertStringContainsString('Rabu, 4 Nov 2026', $html);
             $this->assertStringContainsString('Rp150.000', $html);
             $this->assertStringContainsString('bgcolor="#FDE047"', $html);
             $this->assertStringContainsString('color:#17151F', $html); // Design A §2.1 dark text on a light brand.
