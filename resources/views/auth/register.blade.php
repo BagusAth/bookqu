@@ -17,7 +17,7 @@
     };
 @endphp
 
-<x-auth.layout title="Daftar" :heading="$googleProfile ? 'Lengkapi data bisnis' : 'Daftar akun baru'" picture="salon" second-picture="lapangan"
+<x-auth.layout title="Daftar" :heading="$googleProfile ? 'Lengkapi data bisnis' : 'Daftar akun baru'"
     :intro="$googleProfile ? 'Satu langkah lagi untuk mulai memakai BookQu dengan akun Google Anda.' : 'Gratis, tanpa kartu kredit.'"
     aside="Mulai gratis. Link booking Anda siap dibagikan hari ini juga.">
     <x-auth.messages title="Pendaftaran belum berhasil" :fields="['name', 'email', 'password', 'password_confirmation', ...$businessFields]" />
@@ -87,6 +87,12 @@
 
         <fieldset x-bind:disabled="step === 1" x-show="step !== 1" @if ($startStep === 1) x-cloak @endif @class(['mt-4' => $startStep === 0])>
             <legend class="sr-only">Data bisnis</legend>
+            @unless ($googleProfile)
+                <div class="mb-4" x-show="step === 2" @if ($startStep === 0) x-cloak @endif>
+                    <button type="button" x-on:click="show(1, 'name')" class="bq-link -mt-3 inline-flex min-h-11 cursor-pointer items-center gap-1 text-bq-body"><x-owner.icon name="chevron-left" class="size-4" />Kembali ke data Anda</button>
+                    <h2 class="text-bq-section">Tentang bisnis Anda</h2>
+                </div>
+            @endunless
             <div class="grid gap-4">
                 @if ($googleProfile)
                     <x-auth.text-field name="name" label="Nama lengkap" autocomplete="name" :value="$googleProfile['name'] ?? ''" />
@@ -114,9 +120,6 @@
                     @enderror
                 </div>
                 <x-auth.submit :label="$googleProfile ? 'Mulai pakai BookQu' : 'Daftar sekarang'" loading-label="Membuat akun…" />
-                @unless ($googleProfile)
-                    <button type="button" x-show="step === 2" @if ($startStep === 0) x-cloak @endif x-on:click="show(1, 'name')" class="bq-btn bq-btn-ghost w-full">Kembali ke data Anda</button>
-                @endunless
             </div>
         </fieldset>
     </form>

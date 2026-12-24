@@ -1,4 +1,4 @@
-@extends('errors.customer', [
+@extends(request()->is('owner', 'owner/*', 'admin', 'admin/*') ? 'errors.owner' : 'errors.customer', [
     'code' => 500,
     'title' => 'Ada gangguan di pihak kami',
     'picture' => 'video',

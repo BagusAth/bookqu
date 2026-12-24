@@ -7,18 +7,18 @@
 <x-landing.navbar />
 
 <main id="konten">
-    <div class="relative overflow-hidden bg-bq-primary text-white">
+    <div class="relative overflow-hidden bg-linear-to-b from-bq-primary-light to-bq-background">
         <x-landing.orbit class="-right-40 -top-56 size-[480px] md:-right-20 md:size-[620px]" />
         <div class="relative mx-auto grid max-w-[1120px] items-end gap-8 px-4 pt-10 md:grid-cols-[minmax(0,1fr)_200px] md:px-8 md:pt-16">
             <div class="pb-10 md:pb-16">
                 <h1 class="text-[32px] font-bold leading-tight tracking-[-.02em] md:text-[48px]">{{ $title }}</h1>
-                <p class="mt-2 text-bq-form text-white/90">Terakhir diperbarui: {{ $updated }}</p>
+                <p class="mt-2 text-bq-form text-bq-text-muted">Terakhir diperbarui: {{ $updated }}</p>
             </div>
-            <img src="{{ asset('images/layanan/'.$picture.'.svg') }}" alt="" class="hidden size-48 translate-y-10 rounded-[28px] object-cover md:block">
+            <img src="{{ asset('images/akun/'.$picture.'.svg') }}" alt="" class="hidden size-48 self-center md:mb-12 rounded-[28px] object-cover md:block">
         </div>
     </div>
 
-    <div class="mx-auto grid max-w-[1120px] gap-6 px-4 pb-20 pt-6 md:px-8 md:pt-20 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
+    <div class="mx-auto grid max-w-[1120px] gap-6 px-4 pb-20 pt-2 md:px-8 md:pt-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
         <details class="group self-start rounded-bq-panel bg-bq-surface shadow-bq-card lg:hidden">
             <summary class="flex min-h-13 cursor-pointer list-none items-center justify-between px-5 font-bold [&::-webkit-details-marker]:hidden">Daftar isi <x-owner.icon name="chevron-down" class="size-5 group-open:rotate-180" /></summary>
             <x-landing.legal-contents :sections="$sections" class="px-3 pb-3" />

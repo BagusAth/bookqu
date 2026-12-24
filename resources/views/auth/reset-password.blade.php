@@ -1,4 +1,4 @@
-<x-auth.layout title="Atur ulang kata sandi" heading="Buat kata sandi baru" intro="Setelah disimpan, masuk lagi dengan kata sandi baru ini." picture="klinik" second-picture="musik" noindex>
+<x-auth.layout title="Atur ulang kata sandi" heading="Buat kata sandi baru" intro="Setelah disimpan, masuk lagi dengan kata sandi baru ini." picture="kunci" aside="Satu kata sandi baru, lalu Anda bisa masuk lagi." noindex>
     <x-auth.messages title="Kata sandi belum tersimpan" :fields="['email', 'password', 'password_confirmation']" />
     @error('email')
         <a href="{{ route('password.request') }}" class="bq-btn bq-btn-secondary mb-5 min-h-13 w-full">Minta tautan baru</a>

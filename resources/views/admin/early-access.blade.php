@@ -16,30 +16,40 @@
                 <x-ui.input id="early-access-closes-at" type="datetime-local" name="closes_at" required
                     :value="old('closes_at', $closesAt->format('Y-m-d\\TH:i'))" />
             </label>
-            <x-ui.button type="submit" variant="primary">Simpan</x-ui.button>
+            <x-ui.button type="submit">Simpan</x-ui.button>
+            @if ($isOpen)
+                <x-ui.button variant="ghost" class="text-bq-danger hover:bg-bq-danger-bg" x-data x-on:click="$dispatch('open-confirm', { title: 'Tutup pendaftaran sekarang?', message: 'Halaman early access langsung berhenti menerima pendaftar. Anda bisa membukanya lagi dengan mengisi waktu tutup yang baru.', formId: 'early-access-close-now', confirmText: 'Tutup sekarang', tone: 'danger', trigger: $el })">Tutup sekarang</x-ui.button>
+            @endif
         </form>
+        @if ($isOpen)
+            <form method="POST" action="{{ route('admin.early-access.closing') }}" id="early-access-close-now" class="hidden">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="closes_at" value="{{ now('Asia/Jakarta')->format('Y-m-d\\TH:i') }}">
+            </form>
+        @endif
         @error('closes_at')<p role="alert" class="mt-2 text-bq-small text-bq-danger">{{ $message }}</p>@enderror
-        <p class="mt-2 text-bq-small text-bq-text-muted">Isi waktu yang sudah lewat untuk menutup sekarang juga.</p>
     </x-ui.panel>
 
-    <x-ui.panel flush>
-        <x-slot:actions>
+    <section class="bq-panel min-w-0" aria-labelledby="signups-title">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-bq-border px-4 py-4 sm:px-5">
+            <div class="min-w-0">
+                <h2 id="signups-title" class="text-bq-section text-bq-ink">{{ number_format($search !== '' ? $signups->total() : $total, 0, ',', '.') }} {{ $search !== '' ? 'hasil' : 'pendaftar' }}</h2>
+                <p class="text-bq-text-muted">
+                    @if ($search !== '')
+                        Untuk "{{ $search }}" dari {{ number_format($total, 0, ',', '.') }} pendaftar. <a href="{{ route('admin.early-access') }}" class="bq-link">Tampilkan semua</a>
+                    @else
+                        Terbaru di atas.
+                    @endif
+                </p>
+            </div>
             <form method="GET" role="search" class="flex w-full items-center gap-2 sm:w-auto">
                 <label for="early-access-search" class="sr-only">Cari pendaftar</label>
                 <x-ui.input id="early-access-search" type="search" name="q" :value="$search" maxlength="100"
-                    placeholder="Cari nama, bisnis, atau email" class="sm:w-72" />
+                    placeholder="Nama, bisnis, atau email" class="min-w-0 flex-1 sm:w-72" />
                 <x-ui.button type="submit" icon="search">Cari</x-ui.button>
             </form>
-        </x-slot:actions>
-
-        <p class="border-b border-bq-border px-4 py-2.5 text-bq-small text-bq-text-muted">
-            @if ($search !== '')
-                {{ number_format($signups->total(), 0, ',', '.') }} hasil untuk "{{ $search }}" dari {{ number_format($total, 0, ',', '.') }} pendaftar.
-                <a href="{{ route('admin.early-access') }}" class="font-medium text-bq-primary underline">Tampilkan semua</a>
-            @else
-                {{ number_format($total, 0, ',', '.') }} pendaftar, terbaru di atas.
-            @endif
-        </p>
+        </div>
 
         @if ($signups->isEmpty())
             <x-ui.empty icon="user"
@@ -77,7 +87,7 @@
                 @endforeach
             </ul>
         @endif
-    </x-ui.panel>
+    </section>
 
     {{ $signups->links() }}
 @endsection

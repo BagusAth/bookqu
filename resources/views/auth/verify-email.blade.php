@@ -1,4 +1,4 @@
-<x-auth.layout title="Verifikasi email" heading="Cek email Anda" picture="rapat" second-picture="wisuda" aside="Satu klik lagi, lalu bisnis Anda siap menerima booking.">
+<x-auth.layout title="Verifikasi email" heading="Cek email Anda" picture="surat" aside="Satu klik lagi, lalu bisnis Anda siap menerima booking.">
     @if (auth()->user()?->email)
         <p class="-mt-4 mb-5 text-bq-form text-bq-text-muted">Kami mengirim tautan aktivasi ke <strong class="break-all text-bq-ink">{{ auth()->user()->email }}</strong>.</p>
     @endif

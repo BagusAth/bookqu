@@ -1,4 +1,4 @@
-<x-auth.layout title="Aktifkan verifikasi dua langkah" heading="Aktifkan verifikasi dua langkah" intro="Akun admin wajib memakai kode dari aplikasi authenticator, misalnya Google Authenticator, Microsoft Authenticator, atau Authy." noindex picture="kelas" second-picture="rapat" aside="Akun admin dijaga dengan kode dari HP Anda.">
+<x-auth.layout title="Aktifkan verifikasi dua langkah" heading="Aktifkan verifikasi dua langkah" intro="Akun admin wajib memakai kode dari aplikasi authenticator, misalnya Google Authenticator, Microsoft Authenticator, atau Authy." noindex picture="perisai" aside="Akun admin dijaga dengan kode dari HP Anda.">
     <x-auth.messages title="Kode belum cocok" :fields="['code']" />
     <ol class="grid gap-6">
         <li>

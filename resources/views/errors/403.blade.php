@@ -1,4 +1,4 @@
-@extends('errors.customer', [
+@extends(request()->is('owner', 'owner/*', 'admin', 'admin/*') ? 'errors.owner' : 'errors.customer', [
     'code' => 403,
     'title' => 'Tidak punya akses',
     'owner' => true,

@@ -1,4 +1,4 @@
-<x-auth.layout title="Lupa kata sandi" heading="Lupa kata sandi?" intro="Tulis email akun Anda. Kami kirim tautan untuk membuat kata sandi baru." picture="klinik" second-picture="musik">
+<x-auth.layout title="Lupa kata sandi" heading="Lupa kata sandi?" intro="Tulis email akun Anda. Kami kirim tautan untuk membuat kata sandi baru." picture="kunci" aside="Akses baru ke akun Anda dikirim lewat email.">
     <x-auth.messages title="Tautan belum terkirim" :fields="['email']" />
     <form method="POST" action="{{ route('password.email') }}" class="grid gap-5" x-data="{ loading: false }" x-on:submit="loading = true" x-on:pageshow.window="loading = false">
         @csrf

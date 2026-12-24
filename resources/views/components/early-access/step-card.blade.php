@@ -8,7 +8,7 @@
 <li {{ $attributes->class('flex items-center gap-4 rounded-bq-panel bg-bq-surface p-5 shadow-bq-card') }}>
     <span @class([
         'bq-num grid size-12 shrink-0 place-items-center rounded-full text-xl font-bold',
-        'bg-bq-accent text-bq-ink' => $accent,
+        'bg-bq-data-bg text-bq-data-text' => $accent,
         'bg-bq-primary-light text-bq-primary' => ! $accent,
     ]) aria-hidden="true">{{ $number }}</span>
     <div>

@@ -1,4 +1,4 @@
-<x-auth.layout title="Verifikasi dua langkah" heading="Verifikasi dua langkah" intro="Buka aplikasi authenticator di HP Anda, lalu masukkan kode 6 digit untuk BookQu." noindex picture="kelas" second-picture="rapat" aside="Akun admin dijaga dengan kode dari HP Anda.">
+<x-auth.layout title="Verifikasi dua langkah" heading="Verifikasi dua langkah" intro="Buka aplikasi authenticator di HP Anda, lalu masukkan kode 6 digit untuk BookQu." noindex picture="perisai" aside="Akun admin dijaga dengan kode dari HP Anda.">
     <x-auth.messages title="Kode belum cocok" :fields="['code']" />
     <form method="POST" action="{{ route('admin.two-factor.challenge.store') }}" class="grid gap-5" x-data="{ loading: false }" x-on:submit="loading = true" x-on:pageshow.window="loading = false">
         @csrf

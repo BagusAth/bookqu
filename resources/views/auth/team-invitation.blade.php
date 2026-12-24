@@ -1,4 +1,4 @@
-<x-auth.layout title="Undangan tim" heading="Undangan tim BookQu" noindex :scripts="false" picture="ruang" second-picture="rapat" aside="Kerja bareng di satu kalender, tanpa saling menunggu kabar."
+<x-auth.layout title="Undangan tim" heading="Undangan tim BookQu" noindex :scripts="false" aside="Kerja bareng di satu kalender, tanpa saling menunggu kabar."
     :intro="$invite ? 'Undangan ini untuk '.$invite->email.'.' : null">
     @if ($invite)
         @if ($errors->any())

@@ -63,31 +63,31 @@
     <main id="konten">
         {{-- Hero --}}
         <section id="hero" aria-labelledby="hero-title" class="pb-16 lg:pb-24">
-            <div class="relative overflow-hidden bg-bq-primary px-4 pb-40 pt-12 text-center text-white md:pb-52 md:pt-16">
-                <x-landing.orbit class="-right-44 -top-72 size-[560px] md:-right-24 md:-top-[440px] md:size-[860px]" />
+            <div class="relative overflow-hidden bg-linear-to-b from-bq-primary-light to-bq-background px-4 pb-36 pt-12 text-center md:pb-48 md:pt-16">
+                <x-landing.orbit class="-right-44 -top-72 size-[560px] md:-right-80 md:-top-[440px] md:size-[860px] xl:-right-24" />
                 <div class="relative mx-auto max-w-[760px]">
-                    <p data-aos="fade-up" data-aos-delay="0" class="inline-flex items-center gap-2 rounded-full bg-bq-accent px-4 py-1.5 text-bq-small font-bold text-bq-ink">
+                    <p data-aos="fade-up" data-aos-delay="0" class="inline-flex items-center gap-2 rounded-full border border-bq-primary-border bg-bq-surface px-4 py-1.5 text-bq-small font-bold text-bq-primary">
                         {{ $isOpen ? 'Daftar sekarang, coba BookQu gratis 1 bulan' : 'Pendaftaran early access sudah ditutup' }}
                     </p>
                     <h1 id="hero-title" data-aos="fade-up" data-aos-delay="50" class="mt-5 text-[34px] font-bold leading-[1.12] tracking-[-.03em] text-balance md:text-[56px]">
                         Sistem booking yang kerjanya kayak punya Admin Sendiri
                     </h1>
-                    <p data-aos="fade-up" data-aos-delay="100" class="mx-auto mt-5 max-w-xl text-base text-white/90 md:text-lg">
+                    <p data-aos="fade-up" data-aos-delay="100" class="mx-auto mt-5 max-w-xl text-base text-bq-text-muted md:text-lg">
                         Customer bisa booking sendiri lewat satu link, jadwal tercatat otomatis, dan pengingat terkirim
                         sebelum mereka datang. Nggak perlu lagi bales "Kak, kosong?" satu-satu.
                     </p>
                     <div data-aos="fade-up" data-aos-delay="150" class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                         @if ($isOpen)
-                            <a href="#daftar" class="bq-btn bq-btn-accent min-h-14 px-7 text-base">Coba Gratis 1 Bulan</a>
+                            <a href="#daftar" class="bq-btn bq-btn-primary min-h-14 px-7 text-base">Coba Gratis 1 Bulan</a>
                         @endif
                         @if ($whatsappUrl)
-                            <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="bq-btn min-h-14 bg-white/15 px-7 text-base text-white hover:bg-white/25">
+                            <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="bq-btn bq-btn-secondary min-h-14 px-7 text-base">
                                 <x-owner.icon name="whatsapp" class="size-5" />
                                 Tanya via WhatsApp
                             </a>
                         @endif
                     </div>
-                    <p data-aos="fade-up" data-aos-delay="200" class="mt-5 text-bq-form text-white/90">Gratis 1 bulan · Tanpa kartu kredit · Kami bantu setup</p>
+                    <p data-aos="fade-up" data-aos-delay="200" class="mt-5 text-bq-form text-bq-text-muted">Gratis 1 bulan · Tanpa kartu kredit · Kami bantu setup</p>
                     @if ($isOpen)
                         <p class="mt-1.5 text-bq-form font-bold">Pendaftaran ditutup {{ $closesAtLabel }}</p>
                     @endif
@@ -99,12 +99,12 @@
                 <x-early-access.feature-card eyebrow="Kami bikin gampang" data-aos="fade-up" data-aos-delay="0">
                     <x-slot:illustration>
                         <p class="text-bq-small text-bq-text-muted">Pilih jam</p>
-                        <div class="mt-2 flex gap-2 text-bq-small font-semibold">
+                        <div class="mt-2 flex gap-2 text-bq-small font-semibold md:max-lg:gap-1 md:max-lg:[&>span]:px-1.5">
                             <span class="rounded-full bg-white px-3 py-1 text-bq-ink">18.00</span>
-                            <span class="rounded-full bg-bq-primary px-3 py-1 text-white">19.00</span>
+                            <span class="bq-selected rounded-full px-3 py-1">19.00</span>
                             <span class="rounded-full bg-white px-3 py-1 text-bq-ink">20.00</span>
                         </div>
-                        <div class="mt-3 rounded-full bg-bq-primary/70 py-1.5 text-center text-bq-small font-semibold text-white">Booking Sekarang</div>
+                        <div class="mt-3 rounded-full bg-bq-data py-1.5 text-center text-bq-small font-semibold text-white">Booking Sekarang</div>
                     </x-slot:illustration>
                     <strong>Bagikan link.</strong> Customer pilih jam. <strong>Booking langsung masuk.</strong>
                 </x-early-access.feature-card>
@@ -128,7 +128,7 @@
                         <p class="text-bq-small text-bq-text-muted">Jam paling ramai</p>
                         <div class="mt-2 flex h-16 items-end gap-1.5">
                             @foreach ([30, 45, 60, 90, 100, 70, 40] as $barHeight)
-                                <span @class(['w-full rounded-t', 'bg-bq-accent' => $barHeight === 100, 'bg-bq-primary/40' => $barHeight !== 100]) style="height: {{ $barHeight }}%"></span>
+                                <span @class(['w-full rounded-t', 'bg-bq-data' => $barHeight === 100, 'bg-bq-heat-2' => $barHeight !== 100]) style="height: {{ $barHeight }}%"></span>
                             @endforeach
                         </div>
                     </x-slot:illustration>
@@ -226,12 +226,12 @@
         {{-- Closing call --}}
         @if ($isOpen)
         <section id="cta" aria-labelledby="cta-title" class="px-4 pb-20 md:px-8">
-            <div data-aos="fade-up" class="relative mx-auto max-w-[1120px] overflow-hidden rounded-[28px] bg-bq-primary px-6 py-12 text-center text-white md:py-16">
+            <div data-aos="fade-up" class="relative mx-auto max-w-[1120px] overflow-hidden rounded-[28px] bg-bq-primary-light px-6 py-12 text-center md:py-16">
                 <x-landing.orbit class="-bottom-56 -right-40 size-[480px]" />
                 <div class="relative">
                 <h2 id="cta-title" class="text-[28px] font-bold leading-tight tracking-[-.02em] md:text-[40px]">Udah saatnya Bookingmu Rapi</h2>
-                <p class="mx-auto mt-3 max-w-xl text-white/90">Gabung bersama BookQu dengan 3 langkah mudah, cepat, dan simpel.</p>
-                <a href="#daftar" class="bq-btn bq-btn-accent mt-7 min-h-14 px-7 text-base">
+                <p class="mx-auto mt-3 max-w-xl text-bq-text-muted">Gabung bersama BookQu dengan 3 langkah mudah, cepat, dan simpel.</p>
+                <a href="#daftar" class="bq-btn bq-btn-primary mt-7 min-h-14 px-7 text-base">
                     Daftar Early Access
                 </a>
                 </div>

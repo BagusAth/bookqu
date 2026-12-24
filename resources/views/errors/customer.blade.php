@@ -5,6 +5,9 @@
 
 @section('head')
     <meta name="robots" content="noindex,nofollow">
+    @unless ($branding ?? null)
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @endunless
 @endsection
 
 {{--
@@ -35,7 +38,7 @@
             <div class="relative mx-auto w-full max-w-[250px] md:max-w-[360px]" aria-hidden="true">
                 <img src="{{ $artwork }}" alt="" class="aspect-[4/3] w-full -rotate-3 rounded-[28px] bg-sf-tint-strong object-cover">
                 @if ($errorCode)
-                    <span @class(['sf-num absolute -bottom-4 -right-2 rounded-[18px] px-5 py-2 text-3xl font-bold md:text-[44px] md:leading-tight', 'bg-sf-primary text-sf-on-primary' => $isBranded, 'bg-bq-accent text-bq-text-main' => ! $isBranded])>{{ $errorCode }}</span>
+                    <span @class(['sf-num absolute -bottom-4 -right-2 rounded-[18px] px-5 py-2 text-3xl font-bold md:text-[44px] md:leading-tight', 'bg-sf-primary text-sf-on-primary' => $isBranded, 'bg-bq-accent text-bq-ink' => ! $isBranded])>{{ $errorCode }}</span>
                 @endif
             </div>
             <div class="text-center md:text-left">

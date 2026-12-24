@@ -17,7 +17,7 @@
             <h2 class="text-bq-body font-bold">Kontak</h2>
             <ul class="mt-1 text-bq-body text-bq-text-muted">
                 <li><a href="mailto:bookquind@gmail.com" class="inline-flex min-h-11 items-center hover:text-bq-ink hover:underline md:min-h-9">bookquind@gmail.com</a></li>
-                <li><a href="https://wa.me/62895416023108" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center hover:text-bq-ink hover:underline md:min-h-9">WhatsApp +62 895 4160 23108</a></li>
+                <li><a href="https://wa.me/62895416023108" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center hover:text-bq-ink hover:underline md:min-h-9"><span>WhatsApp <span class="whitespace-nowrap">+62 895-4160-23108</span></span></a></li>
                 <li class="flex min-h-9 items-center">Tembalang, Semarang</li>
             </ul>
         </div>

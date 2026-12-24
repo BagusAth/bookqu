@@ -8,13 +8,13 @@
     ];
 @endphp
 
-<header class="sticky top-0 z-50 bg-bq-primary text-white" x-data="{ open: false }" x-on:keydown.escape="open = false">
+<header class="sticky top-0 z-50 border-b border-bq-border bg-bq-surface text-bq-ink" x-data="{ open: false }" x-on:keydown.escape="open = false">
     <div class="mx-auto flex h-16 max-w-[1296px] items-center justify-between gap-4 px-4 md:h-[76px] md:px-8 xl:px-12">
         <x-landing.brand />
 
         <nav aria-label="Menu utama" class="hidden items-center gap-1 md:flex">
             @foreach ($links as $link)
-                <a href="{{ $link['url'] }}" class="inline-flex min-h-11 items-center rounded-bq-control px-4 text-bq-form font-semibold text-white/90 transition-colors hover:bg-white/10 hover:text-white">{{ $link['label'] }}</a>
+                <a href="{{ $link['url'] }}" class="inline-flex min-h-11 items-center rounded-bq-control px-4 text-bq-form font-semibold transition-colors hover:bg-bq-primary-light hover:text-bq-primary">{{ $link['label'] }}</a>
             @endforeach
         </nav>
 
@@ -22,12 +22,12 @@
             @if ($visitor)
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center rounded-bq-control px-4 text-bq-form font-semibold text-white/90 transition-colors hover:bg-white/10 hover:text-white">Keluar</button>
+                    <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center rounded-bq-control px-4 text-bq-form font-semibold transition-colors hover:bg-bq-primary-light hover:text-bq-primary">Keluar</button>
                 </form>
             @else
-                <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center rounded-bq-control px-4 text-bq-form font-semibold text-white/90 transition-colors hover:bg-white/10 hover:text-white">Masuk</a>
+                <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center rounded-bq-control px-4 text-bq-form font-semibold transition-colors hover:bg-bq-primary-light hover:text-bq-primary">Masuk</a>
             @endif
-            <x-landing.account-action guest-label="Coba gratis" class="bg-white text-bq-primary hover:bg-bq-primary-light" />
+            <x-landing.account-action class="bq-btn-soft" />
         </div>
 
         <div class="flex items-center gap-1 md:hidden">
@@ -35,24 +35,24 @@
                 <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center rounded-bq-control px-3 text-bq-form font-semibold">Masuk</a>
             @endunless
             <button type="button" x-on:click="open = ! open" aria-expanded="false" x-bind:aria-expanded="open.toString()" aria-controls="menu-publik"
-                aria-label="Menu utama" class="grid min-h-[44px] min-w-[44px] cursor-pointer place-items-center rounded-bq-control hover:bg-white/10">
+                aria-label="Menu utama" class="grid min-h-[44px] min-w-[44px] cursor-pointer place-items-center rounded-bq-control hover:bg-bq-primary-light">
                 <x-owner.icon name="menu" class="size-6" x-show="! open" />
                 <x-owner.icon name="x" class="size-6" x-show="open" x-cloak />
             </button>
         </div>
     </div>
 
-    <div id="menu-publik" x-show="open" x-cloak class="border-t border-white/15 px-4 pb-5 pt-2 md:hidden">
+    <div id="menu-publik" x-show="open" x-cloak class="border-t border-bq-border px-4 pb-5 pt-2 md:hidden">
         <nav aria-label="Menu utama" class="grid">
             @foreach ($links as $link)
-                <a href="{{ $link['url'] }}" x-on:click="open = false" class="flex min-h-12 items-center rounded-bq-control px-3 text-base font-semibold hover:bg-white/10">{{ $link['label'] }}</a>
+                <a href="{{ $link['url'] }}" x-on:click="open = false" class="flex min-h-12 items-center rounded-bq-control px-3 text-base font-semibold hover:bg-bq-primary-light">{{ $link['label'] }}</a>
             @endforeach
         </nav>
-        <x-landing.account-action guest-label="Coba gratis" class="mt-3 w-full bg-white text-bq-primary" />
+        <x-landing.account-action class="bq-btn-soft mt-3 w-full" />
         @if ($visitor)
             <form method="POST" action="{{ route('logout') }}" class="mt-1">
                 @csrf
-                <button type="submit" class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-bq-control text-base font-semibold hover:bg-white/10">Keluar</button>
+                <button type="submit" class="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-bq-control text-base font-semibold hover:bg-bq-primary-light">Keluar</button>
             </form>
         @endif
     </div>
