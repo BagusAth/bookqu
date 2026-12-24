@@ -14,6 +14,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
+use App\Support\HeaderPattern;
 use App\Support\Rupiah;
 use App\Support\StorefrontBranding;
 use App\Support\TenantContext;
@@ -62,6 +63,7 @@ class GetBookingPageData
                 'button_style' => $branding['buttonStyle'],
                 'card_style' => $branding['cardStyle'],
                 'font_family' => $branding['font'],
+                'header_pattern' => array_key_exists((string) $tenant->header_pattern, HeaderPattern::PATTERNS) ? $tenant->header_pattern : HeaderPattern::AUTOMATIC,
                 'deskripsi' => (string) ($tenant->deskripsi ?? ''),
                 'logo_asset_id' => $assets->firstWhere('file_path', $tenant->logo_path)?->id,
                 'cover_asset_id' => $assets->firstWhere('file_path', $tenant->banner_path)?->id,
@@ -80,6 +82,8 @@ class GetBookingPageData
                 'buttons' => StorefrontBranding::BUTTON_STYLES,
                 'cards' => StorefrontBranding::CARD_STYLES,
                 'fonts' => StorefrontBranding::FONTS,
+                'patterns' => HeaderPattern::PATTERNS,
+                'automaticPattern' => HeaderPattern::forBusiness($tenant->jenisbisnis, $tenant->namabisnis),
             ],
             'colors' => ['style' => StorefrontBranding::colorStyle($branding), 'note' => StorefrontBranding::colorNote($branding['color'])],
             'categories' => StoreMediaAsset::CATEGORIES,

@@ -1,14 +1,15 @@
 {{-- Tampilan (FR-PUBLIC-003, AC-HBK-01, D-028): one form; the phone beside it shows every choice before saving. --}}
 @php
     $brand = \App\Support\StorefrontBranding::class;
-    $look = collect($appearance)->only(['theme_color', 'button_style', 'card_style', 'font_family', 'logo_asset_id', 'cover_asset_id'])->map(fn ($value, $key): string => (string) old($key, $value ?? ''))->all();
+    $patterns = \App\Support\HeaderPattern::class;
+    $look = collect($appearance)->only(['theme_color', 'button_style', 'card_style', 'font_family', 'header_pattern', 'logo_asset_id', 'cover_asset_id'])->map(fn ($value, $key): string => (string) old($key, $value ?? ''))->all();
     // After a refused save the fields show the refused look, which is not the saved one.
     $savedLook = collect($look)->map(fn ($value, $key): string => (string) ($appearance[$key] ?? ''))->all();
     $currentTemplate = $brand::templateKey($look['button_style'], $look['card_style'], $look['font_family']);
     $initials = mb_strtoupper(mb_substr($tenant->namabisnis ?: 'BQ', 0, 2));
 @endphp
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @xl/page:grid-cols-[minmax(0,1fr)_15rem] @4xl/page:grid-cols-[minmax(0,1fr)_19rem]"
-    x-data="ownerAppearance({{ \Illuminate\Support\Js::from(['look' => $look, 'savedLook' => $savedLook, 'images' => $pickerImages, 'templates' => $brand::TEMPLATES, 'shapes' => $brand::SHAPES, 'surfaces' => $brand::SURFACES, 'colors' => $colors, 'colorsUrl' => route('owner.booking-page.appearance.colors', [], false)]) }})">
+    x-data="ownerAppearance({{ \Illuminate\Support\Js::from(['look' => $look, 'savedLook' => $savedLook, 'images' => $pickerImages, 'templates' => $brand::TEMPLATES, 'shapes' => $brand::SHAPES, 'surfaces' => $brand::SURFACES, 'colors' => $colors, 'automaticPattern' => $branding['automaticPattern'], 'colorsUrl' => route('owner.booking-page.appearance.colors', [], false)]) }})">
     <form method="POST" action="{{ route('owner.booking-page.appearance') }}" data-guard x-bind:data-dirty="dirty.toString()" class="grid grid-cols-[minmax(0,1fr)] gap-4">
         @csrf
         <section class="bq-rows p-4 sm:p-5" x-data="{ detail: @js($currentTemplate === 'custom' || $errors->hasAny(['button_style', 'card_style', 'font_family'])) }">
@@ -63,6 +64,23 @@
             <p class="mt-3 flex items-center gap-2 text-bq-small text-bq-text-muted" aria-live="polite"><x-owner.icon name="info" class="size-4 shrink-0" /><span x-text="colorNote"></span></p>
         </section>
 
+        <section class="bq-rows p-4 sm:p-5">
+            <fieldset aria-describedby="header-pattern-hint">
+                <legend class="text-bq-section text-bq-ink">Pola header</legend>
+                <p id="header-pattern-hint" class="text-bq-small text-bq-text-muted">Gambar garis di bagian atas halaman booking. <span x-show="image(look.cover_asset_id)" @unless ($look['cover_asset_id']) x-cloak @endunless>Halaman utama memakai foto sampul Anda, jadi pola ini tampil di halaman jadwal dan pembayaran.</span></p>
+                <div class="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+                    @foreach ([$patterns::AUTOMATIC => 'Otomatis', ...$branding['patterns']] as $key => $label)
+                        <label class="bq-look relative" data-pattern-choice="{{ $key }}">
+                            <input type="radio" name="header_pattern" value="{{ $key }}" x-model="look.header_pattern" class="sr-only" @checked($look['header_pattern'] === $key)>
+                            <span class="sf-hero block h-16 rounded-bq-control sm:h-20" x-bind:style="previewStyle" style="{{ $colors['style'] }}" aria-hidden="true"><x-customer.hero-ornament :pattern="$key === $patterns::AUTOMATIC ? $branding['automaticPattern'] : $key" rings="-right-6 -top-3 size-28" class="w-full" /></span>
+                            <span class="px-0.5"><b class="block text-bq-ink">{{ $label }}</b>@if ($key === $patterns::AUTOMATIC)<span class="block text-bq-small text-bq-text-muted">Sesuai jenis bisnis</span>@endif</span>
+                        </label>
+                    @endforeach
+                </div>
+                <x-owner.field-error name="header_pattern" />
+            </fieldset>
+        </section>
+
         <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-2">
             @foreach ([['logo_asset_id', 'Logo', 'Tanpa logo, dua huruf nama bisnis yang tampil.', 'Pilih logo'], ['cover_asset_id', 'Foto sampul', 'Muncul paling atas di halaman booking.', 'Pilih sampul']] as [$name, $title, $hint, $pickLabel])
                 <section class="bq-rows p-4 sm:p-5" x-data="{ open: @js($errors->has($name)) }">
@@ -71,8 +89,8 @@
                         @if ($name === 'logo_asset_id')
                             <span x-show="!image(look.logo_asset_id)" x-bind:style="previewStyle" class="grid size-16 shrink-0 place-items-center rounded-bq-panel bg-sf-tint-strong text-lg font-bold text-sf-primary-text" aria-hidden="true">{{ $initials }}</span>
                         @else
-                            {{-- Without a cover the storefront shows the brand colour with rings; so does this example. --}}
-                            <span x-show="!image(look.cover_asset_id)" x-bind:style="previewStyle" class="block w-24 shrink-0 overflow-clip rounded-bq-control bg-sf-page shadow-bq-card" aria-hidden="true"><span class="sf-hero block h-9"><x-customer.hero-ornament class="-top-8 -right-6 size-20" /></span><span class="mx-2 my-1.5 grid gap-1"><span class="h-1.5 w-3/5 rounded-full bg-bq-border-strong"></span><span class="h-1.5 rounded-full bg-bq-border"></span></span></span>
+                            {{-- Without a cover the storefront shows the brand colour with the chosen pattern; so does this example. --}}
+                            <span x-show="!image(look.cover_asset_id)" x-bind:style="previewStyle" class="block w-24 shrink-0 overflow-clip rounded-bq-control bg-sf-page shadow-bq-card" aria-hidden="true"><span class="sf-hero block h-9">@foreach ($branding['patterns'] as $key => $label)<x-customer.hero-ornament :pattern="$key" rings="-top-8 -right-6 size-20" x-show="pattern === {{ Js::from($key) }}" />@endforeach</span><span class="mx-2 my-1.5 grid gap-1"><span class="h-1.5 w-3/5 rounded-full bg-bq-border-strong"></span><span class="h-1.5 rounded-full bg-bq-border"></span></span></span>
                         @endif
                         <div class="min-w-0"><h2 class="text-bq-section text-bq-ink">{{ $title }}</h2><p class="text-bq-small text-bq-text-muted">{{ $hint }}</p></div>
                     </div>

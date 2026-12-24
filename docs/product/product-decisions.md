@@ -10,6 +10,24 @@ Terakhir diperbarui: 24 Desember 2026
 
 ## Menunggu keputusan
 
+### D-034 · Pola header halaman booking
+
+*Status:* Menunggu · *Diajukan:* 24 Des 2026 · *Menahan rilis:* tidak
+
+*Masalah*
+Bagian atas halaman booking memakai pola tiga lingkaran yang sama untuk semua bisnis. Klinik, lapangan, dan studio musik terlihat serupa.
+
+*Usulan keputusan*
+1. Ada delapan pola: gelombang, garis lapangan, bidik dan sorot, gelombang suara, garis miring, tanda plus, jalan, dan lingkaran.
+2. Bawaannya "Otomatis": pola mengikuti jenis bisnis. Bisnis yang jenisnya tidak dikenali tetap memakai lingkaran.
+3. Owner bisa memilih pola sendiri di Halaman Booking → Tampilan, dengan pratinjau langsung.
+4. Foto sampul tetap menggantikan pola di halaman utama; halaman jadwal dan pembayaran tetap memakai pola.
+5. Berlaku untuk semua paket, sama seperti pengaturan tampilan lain (D-009, D-028).
+
+*Catatan 24 Des 2026:* sudah dikerjakan di branch atas permintaan Tech Lead, belum masuk ke versi utama.
+
+*Jawaban Product Lead:* —
+
 ### D-033 · Bunyi penawaran early access setelah ada paket Basic gratis
 
 *Status:* Menunggu · *Diajukan:* 24 Des 2026 · *Menahan rilis:* tidak

@@ -28,7 +28,7 @@ Dihitung di server oleh `StorefrontBranding::colorStyle()` dari `theme_color` bi
 | `--sf-on-primary` | gelap atau putih menurut warna aksi | teks tombol |
 | `--sf-on-primary-soft` | teks di atas merek, 80–86% | deskripsi di sampul |
 | `--sf-on-primary-faint` | lapisan 10–14% dari warna teks | chip dan tombol di atas sampul |
-| `--sf-on-primary-line` | garis 18–24% | ornamen cincin di sampul |
+| `--sf-on-primary-line` | garis 18–24% | garis pola di sampul |
 | `--sf-primary-text` | warna aksi, dituakan dengan rona tetap (`BrandTone`, OKLCH) sampai 4,5:1 di atas tint kuat | harga, tautan "Ganti", angka hitung mundur, teks merek di atas putih |
 | `--sf-tint` | versi muda dari rona merek | kepala ringkasan, kotak bantuan |
 | `--sf-tint-strong` | versi muda yang lebih kuat | ikon layanan, tanggal hari ini |
@@ -109,9 +109,9 @@ Setelah memilih template, owner tetap bebas mengubah tiap pengaturan. Bila kombi
 | Tablet | 768–1023 px | sampul dua kolom, dua panel berdampingan (kalender + jam), ringkasan di kepala halaman, bilah aksi bawah menempel |
 | Desktop | ≥ 1024 px | lebar konten maksimal 1240 px, navigasi kategori di samping, tiga kolom di jadwal (kalender, jam, ringkasan), ringkasan menempel di kanan |
 
-Sampul halaman bisnis (`/{slug}`): warna merek dengan ornamen tiga cincin tipis (`--bq-on-primary-line`) dan satu bulatan (`--bq-on-primary-faint`) di kanan bawah, supaya bulatan tidak berada di belakang tombol. Bila bisnis punya banner (`banner_path`), banner menjadi latar sampul dengan lapisan gelap 55–70% dan teks putih; ornamen disembunyikan.
+Sampul halaman bisnis (`/{slug}`): warna merek dengan pola garis di sisi kanan (`--sf-on-primary-line` untuk garis, `--sf-on-primary-faint` untuk bidang). Polanya dipilih owner atau mengikuti jenis bisnis (`App\Support\HeaderPattern`, D-034); bawaannya tiga cincin dan satu bulatan. Pola selain cincin memudar ke arah teks. Bila bisnis punya banner (`banner_path`), banner menjadi latar sampul dengan lapisan gelap 55–70% dan teks putih; ornamen disembunyikan.
 
-Kepala halaman sesudahnya (jadwal, data, pembayaran, invoice, kelola, ubah jadwal) memakai `sf-head`: warna merek tingkat tengah (17% warna tombol di atas `--sf-tint-strong`) dengan garis bawah yang tegas, cincin dan bulatan satu tingkat lebih tua. Warna merek penuh hanya ada di logo, penanda langkah, dan tombol utama. Kartu pertama menumpuk setengah di atas kepala (`sf-lift`). Alasannya: blok warna penuh di setiap langkah menutupi isi, sedangkan warna yang terlalu pucat membuat kepala hilang.
+Kepala halaman sesudahnya (jadwal, data, pembayaran, invoice, kelola, ubah jadwal) memakai `sf-head`: warna merek tingkat tengah (17% warna tombol di atas `--sf-tint-strong`) dengan garis bawah yang tegas, pola yang sama satu tingkat lebih tua. Warna merek penuh hanya ada di logo, penanda langkah, dan tombol utama. Kartu pertama menumpuk setengah di atas kepala (`sf-lift`). Alasannya: blok warna penuh di setiap langkah menutupi isi, sedangkan warna yang terlalu pucat membuat kepala hilang.
 
 ## 6. Komponen
 

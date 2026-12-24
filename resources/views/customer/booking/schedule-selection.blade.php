@@ -31,7 +31,7 @@
 @endphp
 
 @section('content')
-    <x-customer.step-header title="Pilih jadwal" :step="2" :back-url="$storefront" back-label="Kembali ke pilih layanan"
+    <x-customer.step-header title="Pilih jadwal" :pattern="$branding['pattern']" :step="2" :back-url="$storefront" back-label="Kembali ke pilih layanan"
         :service="$service->namalayanan" :service-meta="$serviceMeta" :service-image="$servicePayload['image_url']" :change-url="$storefront"
         :logo="$businessLogo ?? null" :initials="$businessInitials ?? null" :home-url="$storefront" />
 

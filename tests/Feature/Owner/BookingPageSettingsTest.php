@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Models\User;
 use App\Support\CustomerBookingRoutes;
+use App\Support\HeaderPattern;
 use App\Support\StorefrontBranding;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -229,6 +230,49 @@ class BookingPageSettingsTest extends TestCase
             ->assertSee('family=Inter:wght@400;500;600;700&', false)
             ->assertSee('data-button-style="pill"', false)
             ->assertSee('data-card-style="outline"', false);
+    }
+
+    public function test_the_header_pattern_follows_the_business_type_until_the_owner_chooses_one(): void
+    {
+        $other = Tenant::factory()->create(['slug' => 'klinik-lain', 'jenisbisnis' => 'Klinik']);
+        Service::factory()->create(['idtenant' => $other->id, 'is_active' => true]);
+        $this->tenant->forceFill(['jenisbisnis' => 'Studio Musik'])->save();
+
+        $this->get('/studio-cahaya')->assertOk()->assertSee('data-pattern="sound"', false);
+
+        $this->actingAs($this->owner)->post(route('owner.booking-page.appearance'), ['header_pattern' => 'waves'])->assertSessionHasNoErrors();
+        $this->assertSame('waves', $this->tenant->fresh()->header_pattern);
+        $this->get('/studio-cahaya')->assertOk()->assertSee('data-pattern="waves"', false)->assertDontSee('data-pattern="sound"', false);
+        $this->get('/klinik-lain')->assertOk()->assertSee('data-pattern="plus"', false);
+
+        $this->post(route('owner.booking-page.appearance'), ['header_pattern' => 'auto'])->assertSessionHasNoErrors();
+        $this->assertNull($this->tenant->fresh()->header_pattern);
+        $this->get('/studio-cahaya')->assertOk()->assertSee('data-pattern="sound"', false);
+    }
+
+    public function test_tampilan_offers_every_header_pattern_and_marks_the_saved_one(): void
+    {
+        $page = fn (): string => (string) $this->actingAs($this->owner)->get(route('owner.booking-page', ['section' => 'tampilan']))->assertOk()->getContent();
+
+        foreach (['auto', ...array_keys(HeaderPattern::PATTERNS)] as $pattern) {
+            $this->assertStringContainsString('data-pattern-choice="'.$pattern.'"', $page());
+        }
+        $this->assertMatchesRegularExpression('/name="header_pattern" value="auto"[^>]*checked/', $page());
+
+        $this->tenant->forceFill(['header_pattern' => 'court'])->save();
+
+        $this->assertMatchesRegularExpression('/name="header_pattern" value="court"[^>]*checked/', $page());
+        $this->assertDoesNotMatchRegularExpression('/name="header_pattern" value="auto"[^>]*checked/', $page());
+    }
+
+    public function test_an_unknown_header_pattern_is_refused_and_saving_other_settings_keeps_the_choice(): void
+    {
+        $this->tenant->forceFill(['header_pattern' => 'road'])->save();
+
+        $this->actingAs($this->owner)->post(route('owner.booking-page.appearance'), ['header_pattern' => '"><script>'])->assertSessionHasErrors('header_pattern');
+        $this->post(route('owner.booking-page.appearance'), ['theme_color' => '#0F766E'])->assertSessionHasNoErrors();
+
+        $this->assertSame('road', $this->tenant->fresh()->header_pattern);
     }
 
     public function test_appearance_values_are_validated_so_nothing_is_injected_into_the_storefront(): void

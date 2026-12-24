@@ -18,7 +18,7 @@
 
 @section('content')
     <div x-data="customerReschedule(@js($config))">
-        <x-customer.step-header title="Ubah jadwal" :back-url="$manageUrl" back-label="Kembali ke reservasi" :business="$tenant->namabisnis ?? null"
+        <x-customer.step-header title="Ubah jadwal" :pattern="$branding['pattern']" :back-url="$manageUrl" back-label="Kembali ke reservasi" :business="$tenant->namabisnis ?? null"
             :logo="$businessLogo ?? null" :initials="$businessInitials ?? null" :home-url="$storefrontUrl ?? null" />
 
         {{-- Old and new schedule side by side on every screen, above the choices (spec §7.7). --}}

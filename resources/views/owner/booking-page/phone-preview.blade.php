@@ -6,7 +6,9 @@
             <template x-if="image(look.cover_asset_id)">
                 <span><img x-bind:src="image(look.cover_asset_id)" alt="" class="sf-hero-banner"><span class="sf-hero-scrim"></span></span>
             </template>
-            <x-customer.hero-ornament class="-right-16 top-2 size-40" />
+            @foreach ($branding['patterns'] as $key => $label)
+                <x-customer.hero-ornament :pattern="$key" rings="-right-16 top-2 size-40" x-show="pattern === {{ Js::from($key) }}" />
+            @endforeach
             <div class="flex items-center gap-2">
                 <template x-if="image(look.logo_asset_id)"><img x-bind:src="image(look.logo_asset_id)" alt="" class="size-8 rounded-sf-card-small bg-sf-surface object-cover"></template>
                 <template x-if="!image(look.logo_asset_id)"><span class="grid size-8 place-items-center rounded-sf-card-small bg-sf-hero-faint text-xs font-bold">{{ mb_strtoupper(mb_substr($tenant->namabisnis ?: 'BQ', 0, 2)) }}</span></template>

@@ -17,7 +17,7 @@
         </div>
     </div>
 
-    <x-customer.hero :name="$tenant->namabisnis" :description="$tenant->deskripsi" :logo="$businessLogo ?? null" :initials="$businessInitials ?? null"
+    <x-customer.hero :pattern="$branding['pattern']" :name="$tenant->namabisnis" :description="$tenant->deskripsi" :logo="$businessLogo ?? null" :initials="$businessInitials ?? null"
         :banner="$businessBanner ?? null" :address="$tenant->alamat" :maps-url="$tenant->map_url"
         :wa-url="$merchantWaUrl ?? null" :home-url="$storefrontUrl ?? null" :overlap="(bool) $landing" />
 

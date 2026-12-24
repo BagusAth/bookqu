@@ -23,7 +23,7 @@
 @section('content')
     @if ($isSuccess)
         <header class="sf-head no-print">
-            <x-customer.hero-ornament class="left-1/2 -top-24 size-[420px] -translate-x-1/2 md:-top-[190px] md:size-[640px]" />
+            <x-customer.hero-ornament rings="left-1/2 -top-24 size-[420px] -translate-x-1/2 md:-top-[190px] md:size-[640px]" />
             <div class="mx-auto max-w-[1180px] px-4 pb-[72px] pt-3 md:px-8 md:pb-[80px] md:pt-[18px] lg:px-14 lg:pt-5">
                 <div class="flex items-center gap-3">
                     <a href="{{ $invoiceBackUrl }}" aria-label="Kembali" title="Kembali ke halaman bisnis" class="sf-btn-secondary sf-btn-icon">
@@ -48,7 +48,7 @@
             </div>
         </header>
     @else
-        <x-customer.step-header title="Invoice pembayaran" :business="$tenant->namabisnis" :back-url="$invoiceBackUrl" back-label="Kembali ke kelola reservasi"
+        <x-customer.step-header title="Invoice pembayaran" :pattern="$branding['pattern']" :business="$tenant->namabisnis" :back-url="$invoiceBackUrl" back-label="Kembali ke kelola reservasi"
             :logo="$invoice['logo']" :initials="$businessInitials ?? 'BQ'" :home-url="$storefrontUrl ?? null" width="max-w-[1180px]">
             <x-slot:actions>
                 <button type="button" class="sf-btn-secondary shrink-0 px-3.5 text-sm" onclick="window.print()">

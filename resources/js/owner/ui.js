@@ -141,12 +141,13 @@ import './unsaved.js';
         }));
 
         // Halaman Booking, Tampilan: the phone preview follows every choice; `dirty` shows the save bar.
-        window.Alpine.data('ownerAppearance', ({ look, savedLook, images, templates, shapes, surfaces, colors, colorsUrl }) => ({
-            look, images, templates, shapes, surfaces, colors, colorsUrl,
+        window.Alpine.data('ownerAppearance', ({ look, savedLook, images, templates, shapes, surfaces, colors, automaticPattern, colorsUrl }) => ({
+            look, images, templates, shapes, surfaces, colors, automaticPattern, colorsUrl,
             saved: JSON.stringify(savedLook),
             get dirty() { return JSON.stringify(this.look) !== this.saved; },
             undo() { this.look = JSON.parse(this.saved); },
             image(id) { return this.images.find((item) => String(item.id) === String(id))?.url ?? null; },
+            get pattern() { return this.look.header_pattern === 'auto' ? this.automaticPattern : this.look.header_pattern; },
             get template() {
                 const match = Object.entries(this.templates).find(([, item]) => item.button_style === this.look.button_style && item.card_style === this.look.card_style && item.font_family === this.look.font_family);
                 return match ? match[0] : 'custom';

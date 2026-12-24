@@ -21,10 +21,11 @@
     'waUrl' => null,
     'meta' => null,
     'width' => 'max-w-[1240px]',
+    'pattern' => 'rings',
 ])
 
 <header {{ $attributes->class('sf-head no-print') }}>
-    <x-customer.hero-ornament class="-right-[130px] -top-[150px] size-[340px] md:-right-[270px] md:-top-[160px] md:size-[620px]" />
+    <x-customer.hero-ornament :pattern="$pattern" rings="-right-[130px] -top-[150px] size-[340px] md:-right-[270px] md:-top-[160px] md:size-[620px]" />
     <div class="mx-auto {{ $width }} px-4 pb-[60px] pt-3 md:px-8 md:pb-[68px] md:pt-[18px] lg:px-14 lg:pt-6">
         <div class="flex items-center gap-3">
             @if ($backUrl)

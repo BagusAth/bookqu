@@ -240,6 +240,8 @@ Branding may include:
 
 Amended 2026-11-04 (D-009): branding is available to every plan. It also covers button style, card style, font and description, with a live phone-sized preview. Images come from the tenant's media gallery (FR-ASSET-005).
 
+Amended 2026-12-24 (Tech Lead, D-034 waiting for the Product Lead): the header carries a line pattern that follows the business type until the owner chooses one.
+
 ### FR-PUBLIC-004 — Booking Entry Point
 
 The public page shall provide a clear entry point into the customer booking flow.

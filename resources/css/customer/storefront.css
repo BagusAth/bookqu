@@ -450,7 +450,7 @@
         font: inherit;
     }
 
-    /* Hero (§5): brand colour with three thin rings and one disc, or the business banner under a dark scrim. */
+    /* Hero (§5): brand colour with a line pattern, or the business banner under a dark scrim. */
     .sf-hero {
         position: relative;
         overflow: hidden;
@@ -473,6 +473,29 @@
     }
     .sf-hero-ornament .sf-hero-disc {
         fill: var(--sf-on-primary-faint);
+    }
+    .sf-hero-line {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        vector-effect: non-scaling-stroke;
+    }
+    /* Every pattern but the rings (HeaderPattern): the right side of the header, fading towards the text. */
+    .sf-hero-pattern {
+        top: 0;
+        right: 0;
+        width: max(48%, min(60%, 230px));
+        height: 100%;
+        mask-image: linear-gradient(to right, transparent 5%, rgba(0, 0, 0, 0.45) 40%, #000 75%);
+    }
+    /* Below desktop the description runs over the pattern: full-strength text and lighter shapes keep it at 4.5:1. */
+    @media (max-width: 1023px) {
+        .sf-hero:not([data-banner]) {
+            --sf-hero-soft: var(--sf-on-cover, var(--sf-on-primary));
+        }
+        .sf-hero-pattern .sf-hero-disc {
+            fill-opacity: 0.5;
+        }
     }
     .sf-hero-banner,
     .sf-hero-scrim {

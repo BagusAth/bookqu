@@ -17,7 +17,7 @@ final class GetStorefrontTenant
         'deskripsi', 'logo_path', 'banner_path', 'nomorhp', 'weekend_price_type',
         'weekend_price_value', 'cancel_before_hours', 'reschedule_before_hours',
         'refunds_enabled', 'booking_min_lead_hours', 'booking_max_days_ahead', 'booking_buffer_minutes',
-        'theme_color', 'button_style', 'font_family', 'card_style',
+        'theme_color', 'button_style', 'font_family', 'card_style', 'header_pattern',
     ];
 
     public function execute(int $tenantId): ?Tenant

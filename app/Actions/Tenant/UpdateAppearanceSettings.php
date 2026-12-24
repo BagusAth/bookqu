@@ -6,6 +6,7 @@ namespace App\Actions\Tenant;
 
 use App\Models\Asset;
 use App\Models\Tenant;
+use App\Support\HeaderPattern;
 use App\Support\TenantContext;
 
 class UpdateAppearanceSettings
@@ -27,6 +28,10 @@ class UpdateAppearanceSettings
             'font_family' => $data['font_family'] ?? $tenant->font_family,
             'card_style' => $data['card_style'] ?? $tenant->card_style,
         ];
+
+        if (isset($data['header_pattern'])) {
+            $attributes['header_pattern'] = $data['header_pattern'] === HeaderPattern::AUTOMATIC ? null : $data['header_pattern'];
+        }
 
         foreach (['logo_asset_id' => 'logo_path', 'cover_asset_id' => 'banner_path'] as $input => $column) {
             if (! array_key_exists($input, $data)) {

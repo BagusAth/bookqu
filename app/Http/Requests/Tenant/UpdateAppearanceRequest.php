@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Tenant;
 
+use App\Support\HeaderPattern;
 use App\Support\StorefrontBranding;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Foundation\Http\FormRequest;
@@ -34,6 +35,7 @@ class UpdateAppearanceRequest extends FormRequest
             'button_style' => ['nullable', 'string', Rule::in(array_keys(StorefrontBranding::BUTTON_STYLES))],
             'card_style' => ['nullable', 'string', Rule::in(array_keys(StorefrontBranding::CARD_STYLES))],
             'font_family' => ['nullable', 'string', Rule::in(StorefrontBranding::FONTS)],
+            'header_pattern' => ['nullable', 'string', Rule::in([HeaderPattern::AUTOMATIC, ...array_keys(HeaderPattern::PATTERNS)])],
             'logo_asset_id' => ['nullable', 'integer', $ownAsset],
             'cover_asset_id' => ['nullable', 'integer', $ownAsset],
         ];
@@ -46,6 +48,7 @@ class UpdateAppearanceRequest extends FormRequest
     {
         return [
             'theme_color.regex' => 'Warna tema harus kode heksadesimal, misalnya #5746D9.',
+            'header_pattern.in' => 'Pilih salah satu pola header yang tersedia.',
             'logo_asset_id.exists' => 'Pilih logo dari galeri bisnis Anda.',
             'cover_asset_id.exists' => 'Pilih sampul dari galeri bisnis Anda.',
         ];

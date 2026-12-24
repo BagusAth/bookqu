@@ -1,8 +1,8 @@
 {{--
-    Storefront hero: brand colour with the ring ornament, or the business banner under a dark scrim. Logo, name,
+    Storefront hero: brand colour with the header pattern (`HeaderPattern`), or the business banner under a dark scrim. Logo, name,
     WhatsApp, one large title and the address. `overlap` leaves room for the search bar that sits half on it.
     The initials and the WhatsApp button are a layer of the cover itself, not white blocks, and the disc of the
-    ornament stays in the lower right corner, clear of both.
+    rings stays in the lower right corner, clear of both.
     Every value is prepared by the controller.
 --}}
 @props([
@@ -17,6 +17,7 @@
     'waUrl' => null,
     'homeUrl' => null,
     'overlap' => false,
+    'pattern' => 'rings',
 ])
 
 @php
@@ -29,7 +30,7 @@
         <img src="{{ $banner }}" alt="" class="sf-hero-banner">
         <span class="sf-hero-scrim" aria-hidden="true"></span>
     @endif
-    <x-customer.hero-ornament class="-right-[140px] top-[10px] size-[328px] md:-right-[180px] md:top-0 md:size-[480px] lg:-right-[250px] lg:-top-[10px] lg:size-[620px]" />
+    <x-customer.hero-ornament :pattern="$pattern" rings="-right-[140px] top-[10px] size-[328px] md:-right-[180px] md:top-0 md:size-[480px] lg:-right-[250px] lg:-top-[10px] lg:size-[620px]" />
 
     <div @class(['mx-auto max-w-[1240px] px-4 pt-3.5 md:px-8 md:pt-6 lg:px-14', $overlap ? 'pb-[46px] md:pb-[58px]' : 'pb-6 md:pb-9'])>
         <div class="flex items-center gap-3">

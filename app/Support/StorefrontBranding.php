@@ -96,7 +96,7 @@ final class StorefrontBranding
      * the same hue, darkened when needed so a button stands out on white and its text reads. `primaryText`
      * and the tints belong to white surfaces.
      *
-     * @return array{color: string, cover: string, light: string, border: string, onPrimary: string, onPrimarySoft: string, onPrimaryFaint: string, onPrimaryLine: string, coverEdge: string, action: string, actionHover: string, onAction: string, primaryText: string, tint: string, tintStrong: string, pictureWash: string, isLight: bool, font: string, buttonStyle: string, buttonRadius: string, cardStyle: string, cardShadow: string, cardBorder: string, shape: array{control: string, tile: string, area: string, chip: string, card: string, cardSmall: string}, surface: array{card: string, raised: string}}
+     * @return array{color: string, cover: string, light: string, border: string, onPrimary: string, onPrimarySoft: string, onPrimaryFaint: string, onPrimaryLine: string, coverEdge: string, action: string, actionHover: string, onAction: string, primaryText: string, tint: string, tintStrong: string, pictureWash: string, isLight: bool, font: string, buttonStyle: string, buttonRadius: string, cardStyle: string, cardShadow: string, cardBorder: string, shape: array{control: string, tile: string, area: string, chip: string, card: string, cardSmall: string}, surface: array{card: string, raised: string}, pattern: string}
      */
     public static function for(Tenant $tenant): array
     {
@@ -158,6 +158,7 @@ final class StorefrontBranding
             'cardBorder' => self::CARD_STYLES[$card]['border'],
             'shape' => self::SHAPES[$button],
             'surface' => self::SURFACES[$card],
+            'pattern' => HeaderPattern::resolve($tenant->header_pattern, $tenant->jenisbisnis, $tenant->namabisnis),
         ];
     }
 

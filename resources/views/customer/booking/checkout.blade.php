@@ -34,7 +34,7 @@
 @endphp
 
 @section('content')
-    <x-customer.step-header title="Data & pembayaran" :step="3" :back-url="$scheduleUrl" back-label="Kembali ke jadwal" :service="$service->namalayanan"
+    <x-customer.step-header title="Data & pembayaran" :pattern="$branding['pattern']" :step="3" :back-url="$scheduleUrl" back-label="Kembali ke jadwal" :service="$service->namalayanan"
         :service-meta="$checkoutSummary['date'].' · '.$timeLabel" :service-image="$service->picture_url" :change-url="$scheduleUrl"
         :logo="$businessLogo ?? null" :initials="$businessInitials ?? null" :home-url="$storefrontUrl ?? null" />
 
