@@ -25,7 +25,7 @@ final class CustomerComponentsTest extends TestCase
     public function test_design_a_components_render_prepared_data_with_customer_tokens(): void
     {
         $html = Blade::render(<<<'BLADE'
-            <x-customer.hero name="Studio Cahaya" description="Studio foto keluarga" address="Jl. Merdeka 1" maps-url="https://maps.test" wa-url="https://wa.test" :badges="['Bayar online']" />
+            <x-customer.hero name="Studio Cahaya" description="Studio foto keluarga" address="Jl. Merdeka 1" maps-url="https://maps.test" wa-url="https://wa.test" />
             <x-customer.step-header title="Pilih jadwal" :step="2" back-url="/studio" service="Sesi foto" change-url="/studio" />
             <x-customer.service-card href="/a" name="Sesi foto" price="Rp150.000" duration="60 menit" category="Foto" />
             <x-customer.service-row href="/b" name="Sesi video" price="Rp300.000" duration="120 menit" />
@@ -38,7 +38,7 @@ final class CustomerComponentsTest extends TestCase
             BLADE);
 
         foreach ([
-            'Reservasi di Studio Cahaya', 'Studio foto keluarga', 'Petunjuk arah', 'Bantuan via WhatsApp', 'Bayar online',
+            'Reservasi di Studio Cahaya', 'Studio foto keluarga', 'Petunjuk arah', 'Tanya lewat WhatsApp',
             'Langkah 2 dari 3', 'Pilih jadwal', 'Ganti', 'Favorit', 'Rp150.000', 'Rp300.000', 'aria-pressed="true"',
             'Pilihan Anda', 'Kode reservasi', 'BQ-7F3K2', 'Salin', 'data-tone="warning"', 'Tidak ada layanan', 'sf-bottom-bar',
         ] as $text) {

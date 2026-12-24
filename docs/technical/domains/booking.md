@@ -36,6 +36,10 @@ Unexpected checkout/reschedule failures return generic Indonesian messages to cu
 
 `App\Domain\Booking\BookingState` (states, transitions, labels) · `App\Domain\Booking\BookingRules` (pending hold from the payment deadline, occupancy condition, room for participants against the service capacity, unit conflicts, contiguity, cancel/reschedule policy, no-show time condition) · `App\Domain\Booking\StaffRoster` (who can serve a slot: does the service, active, inside the plan limit, at work, free) · `App\Domain\Booking\BookingSeats` (seat rows that follow each booking).
 
+`App\Rules\PhoneNumber` is the one format of a saved WhatsApp or phone number (FR-BOOKING-004).
+
+Every owner page (Booking, its panel, Beranda, Kalender, Pelanggan and the search) labels a pending booking through `GetBookingBadges` or the same two rules, `BookingRules::heldPendingIds` and `StatusBadge::forBooking`: "Menunggu bayar" only while the slot is held, otherwise "Waktu bayar habis", "Pembayaran gagal" or "Dibayar, belum terkonfirmasi". Reading changes no status. Tab counts ignore search and filters; the result has its own count (BQ-191).
+
 ## Data
 
 `tenants.auto_completion_started_at` bounds automatic completion under D-027. Existing enabled tenants start at migration time; new tenants start at creation; enabling the setting again records a new boundary. `CompleteBookings::completeEnded` processes at most 200 candidate IDs per batch, while `endedCount` counts in SQL through the shared `BookingTimeRange` end expression. Manual "all ended" processes at most 500 candidates per submission and tells the user to review the remaining list when the limit is reached. The scheduler reports tenant failures and continues (BQ-163).

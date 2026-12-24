@@ -49,7 +49,7 @@ Owns plans, the tenant's subscription state, trials and promo codes, feature ent
 
 ## Evidence
 
-`tests/Feature/Subscription/FreemiumPlansTest.php` (quota, badge, paused accounts, trials, codes, former subscribers, fee), `SubscriptionActionTest`, `SubscriptionRulesAndMechanismsTest`, `ExpiredEntitlementTest`, `Owner/CheckoutMidtransTest`, `Owner/PaketNotifikasiBantuanTest`, `tests/Unit/Domain/EntitlementRulesTest`, `PlanCapabilityTest`, `SubscriptionStateTest`.
+`tests/Feature/Subscription/FreemiumPlansTest.php` (quota, badge, paused accounts, trials, codes, former subscribers, fee), `SubscriptionActionTest`, `SubscriptionRulesAndMechanismsTest`, `ExpiredEntitlementTest`, `Owner/CheckoutMidtransTest`, `Owner/SubscriptionNotificationsAndHelpTest`, `tests/Unit/Domain/EntitlementRulesTest`, `PlanCapabilityTest`, `SubscriptionStateTest`.
 
 ## Status
 

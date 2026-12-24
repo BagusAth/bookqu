@@ -365,7 +365,7 @@ class CustomerAccessTest extends TestCase
     public function test_bootstrap_has_no_external_resources_and_rejects_invalid_attempts_with_rate_limit(): void
     {
         $this->get('/access')->assertOk()->assertSee('history.replaceState', false)
-            ->assertSee('Membuka reservasi Anda…')->assertSee('Tautan tidak berlaku atau sudah kedaluwarsa.')
+            ->assertSee('Membuka reservasi Anda…')->assertSee('Link tidak berlaku atau sudah kedaluwarsa.')
             ->assertDontSee('src=', false)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         for ($attempt = 0; $attempt < 15; $attempt++) {
             $this->postJson('/access', ['credential' => 'invalid'])->assertNotFound();

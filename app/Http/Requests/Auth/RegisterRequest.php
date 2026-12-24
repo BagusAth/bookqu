@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Auth;
 
+use App\Rules\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
@@ -17,17 +18,7 @@ class RegisterRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_scalar($this->nomorhp)) {
-            $phone = preg_replace('/[^\d+]/', '', (string) $this->nomorhp);
-            if (str_starts_with($phone, '+62')) {
-                $phone = substr($phone, 3);
-            } elseif (str_starts_with($phone, '62')) {
-                $phone = substr($phone, 2);
-            }
-            $phone = ltrim($phone, '0');
-            if ($phone !== '') {
-                $phone = '0'.$phone;
-            }
-            $this->merge(['nomorhp' => $phone]);
+            $this->merge(['nomorhp' => PhoneNumber::local((string) $this->nomorhp)]);
         }
     }
 
@@ -39,7 +30,7 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100', 'unique:users,email'],
-            'nomorhp' => ['required', 'string', 'max:20'],
+            'nomorhp' => ['bail', 'required', 'string', new PhoneNumber],
             'nama_bisnis' => ['required', 'string', 'max:150'],
             'jenis_bisnis' => ['required', 'string', 'max:150'],
             'alamat' => ['required', 'string', 'max:255'],

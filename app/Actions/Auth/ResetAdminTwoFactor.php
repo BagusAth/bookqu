@@ -12,7 +12,7 @@ use InvalidArgumentException;
 
 /**
  * Removes an admin's authenticator when the device and the recovery codes are lost (BQ-177,
- * D-031 point 4). Signs the admin out everywhere; the next sign-in starts the setup again.
+ * D-031 point 4). Signs the admin out everywhere; the password alone signs in until they turn it on again (BQ-193).
  */
 final class ResetAdminTwoFactor
 {

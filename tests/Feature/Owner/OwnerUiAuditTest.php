@@ -49,6 +49,6 @@ class OwnerUiAuditTest extends TestCase
 
         $this->actingAs($tenant->user)->get(route('owner.bookings', ['tab' => 'all']))->assertOk()
             ->assertSee($booking->namapelanggan)->assertSeeText('Layanan dihapus');
-        $this->get(route('owner.settings'))->assertOk()->assertSee($tenant->user->email);
+        $this->get(route('owner.settings', ['tab' => 'account']))->assertOk()->assertSee($tenant->user->email);
     }
 }

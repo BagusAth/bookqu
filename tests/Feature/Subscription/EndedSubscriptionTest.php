@@ -48,6 +48,7 @@ class EndedSubscriptionTest extends TestCase
         foreach (['/owner/customers', '/owner/reviews'] as $path) {
             $this->get($path)->assertRedirect(route('owner.subscription'));
         }
+        $this->get('/owner/subscription')->assertSee('data-locked-feature="reviews"', false);
         // Creating is refused only for a missing capability, never because a plan ended.
         foreach (['/owner/services', '/owner/schedule/bulk-slots', '/owner/bookings/walkin'] as $path) {
             $this->postJson($path, [])->assertUnprocessable();

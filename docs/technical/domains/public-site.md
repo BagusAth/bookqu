@@ -6,10 +6,10 @@ BookQu's own marketing pages, separate from tenant storefronts.
 
 | Route | Code |
 |---|---|
-| `/` | closure → `welcome.blade.php` (components in `resources/views/components/landing/`: hero, features, pricing, cta, navbar, footer) |
+| `/` | closure → `resources/views/public/welcome.blade.php` (components in `resources/views/components/public/landing/`: hero, features, pricing, cta, navbar, footer) |
 | `privacy-policy` `/kebijakan-privasi` (redirect from `/privacy-policy`) | closure → `privacy-policy.blade.php` |
 | `terms-conditions` `/syarat-ketentuan` (redirect from `/terms-conditions`) | closure → `terms-conditions.blade.php` |
-| `early-access` `/early-access` (GET), `early-access.store` (POST, `throttle:5,1`) | `EarlyAccessController` → `early-access.blade.php`, cards in `resources/views/components/early-access/`; `StoreEarlyAccessSignupRequest` → `CreateEarlyAccessSignup` (BQ-175, FR-PUBLIC-009). `EarlyAccessWindow` alone decides whether sign-ups are open; the closing time is in `platform_settings`, default 31 January 2027 at 23.59 WIB (BQ-185) |
+| `early-access` `/early-access` (GET), `early-access.store` (POST, `throttle:5,1`) | `EarlyAccessController` → `resources/views/public/early-access.blade.php`, cards in `resources/views/components/public/early-access/`; `StoreEarlyAccessSignupRequest` → `CreateEarlyAccessSignup` (BQ-175, FR-PUBLIC-009). `EarlyAccessWindow` alone decides whether sign-ups are open; the closing time is in `platform_settings`, default 31 January 2027 at 23.59 WIB (BQ-185) |
 | `admin.early-access` `/admin/early-access` (GET), `admin.early-access.closing` (PATCH) | `AdminEarlyAccessController`: sign-up list and the closing time |
 | `sitemap` `/sitemap.xml` | `SitemapController` |
 | `/up` | Laravel health route |
@@ -23,7 +23,7 @@ The owner sets the look of the storefront in Halaman Booking (`owner.booking-pag
 - logo and cover from the media gallery;
 - theme colour, button style (pill, rounded, square), card style (elevated, outline, soft), font and description.
 
-`App\Support\StorefrontBranding` holds the allowed values and normalises stored ones for `customer/layouts/booking-shell`, which writes them as `--sf-*` variables for every customer page (BQ-165). Unknown values fall back to the defaults, so nothing reaches the style block unvalidated. Older values map to the new names. It also derives the text colours on the brand colour, the brand text colour and tints (every text pair at 4.5:1 or more), the corner radii per button style and the shadows per card style.
+`App\Support\StorefrontBranding` holds the allowed values and normalises stored ones for `customer/layouts/booking-shell`, which writes them as `--sf-*` variables for every customer page (BQ-165). The cover shows the brand colour as chosen; buttons use the same hue darkened by `App\Support\BrandTone` when white or the text would not stand out. `colorStyle()` writes the variables for the storefront and for the preview in Tampilan (`owner.booking-page.appearance.colors`). Unknown values fall back to the defaults, so nothing reaches the style block unvalidated. Older values map to the new names. It also derives the text colours on the brand colour, the brand text colour and tints (every text pair at 4.5:1 or more), the corner radii per button style and the shadows per card style.
 
 Templates (D-028): Modern, Rapi and Tegas fill button style, card style and font in Tampilan; the brand colour stays the business's. `StorefrontBranding::templateFor()` recognises the current template from the three saved values, otherwise `custom` ("Kustom"); nothing new is stored.
 
@@ -39,7 +39,7 @@ Every image lives in the tenant's media gallery under `tenants/{id}/assets` (FR-
 - `Actions/Media/StoreMediaAsset` adds images;
 - `Actions/Media/DeleteMediaAsset` asks for confirmation while an image is the logo, the cover, a service image or the landing page banner, then clears those references.
 
-Evidence: `Owner/HalamanBookingPageTest`.
+Evidence: `Owner/BookingPageSettingsTest`.
 
 ## Landing page and own domain for Pro (BQ-154)
 
@@ -54,7 +54,7 @@ Evidence: `Owner/LandingPageAndDomainTest`, `Customer/CustomDomainBookingTest`.
 
 Every customer page — storefront, schedule, checkout, waiting for payment, success and invoice, payment status, manage, reschedule, access link and errors — uses design A "Sampul Imersif" ([spec](../design/desain-a-sampul-imersif.md)) and follows the owner's appearance: colour, font, button style and card style. Phone, tablet and desktop have their own layouts. Views only display server data; availability, prices, payment status and access stay with the existing Actions. The service list is server-rendered and services can be chosen without JavaScript; the customer Vite bundle and the page scripts add search, filters, the calendar and the time picker. The checkout refreshes the server quote after changes. Saved contact details are scoped to the business on the device. BQ-164 brought the pages onto one shell first; BQ-165 replaced its look.
 
-Evidence: `Unit/StorefrontBrandingTest`, `Components/CustomerComponentsTest`, `Owner/HalamanBookingPageTest`, `Customer/CustomerFrontendSpecificationTest`, `Customer/ThreeStepBookingFlowTest`, `Customer/BookingManageTest`.
+Evidence: `Unit/Support/StorefrontBrandingTest`, `Components/CustomerComponentsTest`, `Owner/BookingPageSettingsTest`, `Customer/CustomerFrontendSpecificationTest`, `Customer/ThreeStepBookingFlowTest`, `Customer/BookingManageTest`.
 
 ## Customer navigation and error view data (BQ-166)
 

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Owner;
 use App\Actions\Schedule\ApplyBasePriceToOpenSlots;
 use App\Actions\Schedule\BulkCreateSchedules;
 use App\Actions\Schedule\GetSlotRunway;
+use App\Actions\Schedule\OpenAutomaticSlots;
 use App\Actions\Schedule\SaveOpeningHours;
 use App\Actions\Schedule\SavePriceRules;
 use App\Actions\Schedule\SimulateSlotPrices;
@@ -38,14 +39,14 @@ class OwnerPriceRuleController extends Controller
     {
         $slotOpenDaysAhead = $request->validated('slot_open_days_ahead');
         $autoOpenSlots = $request->validated('auto_open_slots');
-        $action->execute(
+        $opened = $action->execute(
             $this->tenant(),
             $request->days(),
             $slotOpenDaysAhead !== null ? (int) $slotOpenDaysAhead : null,
             $autoOpenSlots !== null ? (bool) $autoOpenSlots : null,
         );
 
-        $request->session()->flash('sukses', 'Jam buka berhasil disimpan.');
+        $request->session()->flash('sukses', 'Jam buka disimpan.'.OpenAutomaticSlots::notice($opened));
 
         return $request->expectsJson() ? response()->json(['success' => true]) : back(303);
     }
@@ -54,21 +55,21 @@ class OwnerPriceRuleController extends Controller
     {
         $action->savePeakRule($this->tenant(), $request->validated());
 
-        return back()->with('sukses', 'Aturan jam sibuk berhasil disimpan.');
+        return back()->with('sukses', 'Aturan jam ramai disimpan.');
     }
 
     public function updatePeakRule(SavePeakHourRuleRequest $request, PeakHourRule $peakRule, SavePriceRules $action): RedirectResponse
     {
         $action->savePeakRule($this->tenant(), $request->validated(), $peakRule);
 
-        return back()->with('sukses', 'Aturan jam sibuk berhasil diperbarui.');
+        return back()->with('sukses', 'Aturan jam ramai diperbarui.');
     }
 
     public function destroyPeakRule(PeakHourRule $peakRule, SavePriceRules $action): RedirectResponse
     {
         $action->deletePeakRule($this->tenant(), $peakRule);
 
-        return back()->with('sukses', 'Aturan jam sibuk berhasil dihapus.');
+        return back()->with('sukses', 'Aturan jam ramai dihapus.');
     }
 
     public function storeSpecialDate(SaveSpecialDatePriceRequest $request, SavePriceRules $action): RedirectResponse
@@ -76,23 +77,23 @@ class OwnerPriceRuleController extends Controller
         $data = $request->validated();
         $action->saveSpecialDate($this->tenant(), (string) $data['tanggal'], (float) $data['price'], array_map('intval', $data['service_ids']));
 
-        return back()->with('sukses', 'Harga tanggal khusus berhasil disimpan.');
+        return back()->with('sukses', 'Harga tanggal khusus disimpan.');
     }
 
     public function destroySpecialDate(SpecialDatePrice $specialDate, SavePriceRules $action): RedirectResponse
     {
         $action->deleteSpecialDate($this->tenant(), $specialDate);
 
-        return back()->with('sukses', 'Harga tanggal khusus berhasil dihapus.');
+        return back()->with('sukses', 'Harga tanggal khusus dihapus.');
     }
 
     public function simulate(SimulateSlotPricesRequest $request, SimulateSlotPrices $action): JsonResponse
     {
         $tenant = $this->tenant();
 
-        return response()->json([
-            'hours' => $action->execute($tenant, $this->service($tenant, (int) $request->validated('idlayanan')), (string) $request->validated('tanggal')),
-        ]);
+        return response()->json(
+            $action->execute($tenant, $this->service($tenant, (int) $request->validated('idlayanan')), (string) $request->validated('tanggal')),
+        );
     }
 
     public function applyBasePrice(Request $request, ApplyBasePriceToOpenSlots $action): RedirectResponse

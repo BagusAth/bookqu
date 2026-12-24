@@ -1,8 +1,9 @@
 {{--
-    Booking step header (design A §6, §7.2): back button, "Langkah n dari 3", screen title and a three-part
-    progress bar on the brand colour. Tablet and desktop also show the chosen service with "Ganti".
-    `overlap` leaves room for a card that sits on the header (phone service card, desktop panels).
-    The `aside` slot replaces the service card, for example the From → To comparison when rescheduling.
+    Light header of every page after the storefront (design A §6, §7.2–§7.8): a clear mid tint of the brand
+    colour with a hard lower edge; the full brand colour stays in the logo, the step marker and the main button. The
+    first cards of the page lie half on it (`sf-lift`).
+    Booking steps pass `step` (1–3); payment and manage pages pass `business`. `service` shows the chosen service
+    with "Ganti". The default slot adds content under the title. All values are prepared by the server.
 --}}
 @props([
     'title',
@@ -11,53 +12,83 @@
     'backLabel' => 'Kembali',
     'service' => null,
     'serviceMeta' => null,
-    'serviceIcon' => 'calendar',
+    'serviceImage' => null,
     'changeUrl' => null,
-    'overlap' => false,
+    'business' => null,
+    'homeUrl' => null,
+    'logo' => null,
+    'initials' => null,
+    'waUrl' => null,
+    'meta' => null,
+    'width' => 'max-w-[1240px]',
 ])
 
-<header {{ $attributes->class('sf-hero no-print') }}>
-    <x-customer.hero-ornament class="-right-[120px] -top-[150px] size-[300px]" />
-    <div class="mx-auto max-w-[1240px] px-4 pt-3 md:px-8 md:pt-[18px] lg:px-14 lg:pt-5">
+<header {{ $attributes->class('sf-head no-print') }}>
+    <x-customer.hero-ornament class="-right-[130px] -top-[150px] size-[340px] md:-right-[215px] md:-top-[250px] md:size-[620px]" />
+    <div class="mx-auto {{ $width }} px-4 pb-[60px] pt-3 md:px-8 md:pb-[68px] md:pt-[18px] lg:px-14 lg:pt-6">
         <div class="flex items-center gap-3">
             @if ($backUrl)
-                <a href="{{ $backUrl }}" aria-label="{{ $backLabel }}" class="sf-btn-on-primary sf-btn-icon">
+                <a href="{{ $backUrl }}" aria-label="{{ $backLabel }}" class="sf-btn-secondary sf-btn-icon">
                     <x-customer.icon name="chevron-left" :stroke="2" />
+                </a>
+            @endif
+            @if ($logo || $initials)
+                <a href="{{ $homeUrl ?? '#' }}" class="shrink-0 rounded-sf-card-small" @if ($business) aria-label="Beranda {{ $business }}" @else aria-label="Beranda" @endif>
+                    @if ($logo)
+                        <img src="{{ $logo }}" alt="" class="size-11 rounded-sf-card-small bg-sf-surface object-cover">
+                    @else
+                        <span aria-hidden="true" class="grid size-11 place-items-center rounded-sf-card-small bg-sf-primary text-[15px] font-bold text-sf-on-primary">{{ $initials }}</span>
+                    @endif
                 </a>
             @endif
             <div class="min-w-0 grow">
                 @if ($step)
-                    <p class="text-xs font-semibold text-sf-hero-soft">Langkah {{ $step }} dari 3</p>
+                    <p class="text-[13px] font-semibold leading-4 sf-head-soft">Langkah {{ $step }} dari 3</p>
+                @elseif ($business)
+                    <p class="truncate text-[13px] font-semibold leading-4 sf-head-soft">{{ $business }}</p>
                 @endif
-                <h1 class="text-lg font-bold tracking-[-0.3px] md:text-2xl">{{ $title }}</h1>
+                <h1 id="page-title" class="text-[20px] font-bold leading-7 tracking-[-0.4px] md:text-[30px] md:leading-9 md:tracking-[-0.6px]">{{ $title }}</h1>
+                @if ($meta)
+                    <p class="sf-num mt-0.5 text-[13px] sf-head-soft">{{ $meta }}</p>
+                @endif
             </div>
-            @isset($aside)
-                <div class="hidden md:block">{{ $aside }}</div>
-            @elseif ($service)
-                <div class="hidden items-center gap-3 rounded-sf-card-small bg-sf-hero-faint py-2 pl-2 pr-3.5 md:flex">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-sf-card-small bg-sf-surface text-sf-primary-text">
-                        <x-customer.icon :name="$serviceIcon" :stroke="1.6" />
-                    </span>
-                    <span class="min-w-0">
-                        <span class="block max-w-64 truncate text-sm font-bold" title="{{ $service }}">{{ $service }}</span>
-                        @if ($serviceMeta)
-                            <span class="block text-xs text-sf-hero-soft">{{ $serviceMeta }}</span>
-                        @endif
-                    </span>
-                    @if ($changeUrl)
-                        <a href="{{ $changeUrl }}" class="ml-1.5 py-3 text-[13px] font-bold underline">Ganti</a>
-                    @endif
-                </div>
+            @if ($step)
+                <ol class="sf-stepper hidden md:flex" aria-hidden="true">
+                    @foreach (['Layanan', 'Jadwal', 'Data & bayar'] as $label)
+                        <li @if ($loop->iteration < $step) data-done @elseif ($loop->iteration === (int) $step) data-current @endif>
+                            <span>@if ($loop->iteration < $step)<x-customer.icon name="check" :size="14" :stroke="2.8" />@else{{ $loop->iteration }}@endif</span><span @class(['sf-stepper-label', 'hidden lg:inline' => $loop->iteration !== (int) $step])>{{ $label }}</span>
+                        </li>
+                    @endforeach
+                </ol>
+            @endif
+            {{ $actions ?? '' }}
+            @if ($waUrl)
+                <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" aria-label="Bantuan via WhatsApp" class="sf-btn-secondary sf-btn-icon md:w-auto md:px-4 md:text-sm">
+                    <x-customer.icon name="whatsapp" /><span class="hidden md:inline">Bantuan</span>
+                </a>
             @endif
         </div>
         @if ($step)
-            <div class="sf-progress mt-3.5 max-w-[420px]" aria-hidden="true">
+            <div class="sf-progress mt-3.5 md:hidden" aria-hidden="true">
                 @foreach ([1, 2, 3] as $part)
                     <span @if ($part < $step) data-done @elseif ($part === (int) $step) data-current @endif></span>
                 @endforeach
             </div>
         @endif
+        @if ($service)
+            <div class="mt-3.5 flex items-center gap-3 md:mt-4 lg:hidden">
+                <x-customer.service-picture :src="$serviceImage" :name="$service" class="size-11 shrink-0 rounded-sf-card-small" />
+                <span class="min-w-0 grow">
+                    <span class="line-clamp-2 text-[15px] font-bold leading-5" title="{{ $service }}">{{ $service }}</span>
+                    @if ($serviceMeta)
+                        <span class="sf-num block text-[13px] sf-head-soft">{{ $serviceMeta }}</span>
+                    @endif
+                </span>
+                @if ($changeUrl)
+                    <a href="{{ $changeUrl }}" class="grid min-h-11 shrink-0 place-items-center px-2 text-sm font-bold underline underline-offset-4">Ganti</a>
+                @endif
+            </div>
+        @endif
         {{ $slot }}
     </div>
-    <div @class(['h-5', 'h-9 lg:h-14' => $overlap])></div>
 </header>

@@ -62,7 +62,7 @@ class StoreEarlyAccessSignupRequest extends FormRequest
         return [
             'full_name.regex' => 'Nama lengkap hanya boleh berisi huruf, spasi, titik, apostrof, dan tanda hubung.',
             'email.email' => 'Format email belum benar, contoh: nama@bisnis.com.',
-            'email.unique' => 'Email ini sudah terdaftar early access. Kami akan menghubungi kamu segera.',
+            'email.unique' => 'Email ini sudah terdaftar early access. Kami akan menghubungi Anda segera.',
             'whatsapp_number.regex' => 'Nomor WhatsApp harus nomor HP Indonesia, contoh: 0812 3456 7890.',
             self::HONEYPOT.'.prohibited' => 'Pendaftaran tidak dapat diproses. Muat ulang halaman lalu coba lagi.',
         ];

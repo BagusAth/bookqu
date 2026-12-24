@@ -13,6 +13,7 @@ use App\Contracts\Payments\PaymentGatewayInterface;
 use App\Domain\Integrations\BookingIntegrationEvent;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Notifications\NotificationPreferences;
+use App\Http\Middleware\LimitPayoutAccountChanges;
 use App\Infrastructure\Payments\PaymentGatewayManager;
 use App\Jobs\DeliverGoogleCalendarEvent;
 use App\Models\AdditionalItem;
@@ -49,6 +50,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Events\NotificationSending;
@@ -61,6 +63,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -94,7 +97,10 @@ class AppServiceProvider extends ServiceProvider
         Markdown::withSecuredEncoding();
 
         RateLimiter::for('current-password', fn (Request $request): Limit => Limit::perMinute(5)
-            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers): Response => $request->routeIs('owner.payout-accounts.*')
+                ? LimitPayoutAccountChanges::refuse($request, 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.', (int) ($headers['Retry-After'] ?? 60))
+                : throw new ThrottleRequestsException('Too Many Attempts.', null, $headers)));
 
         Event::listen(DiagnosingHealth::class, function (DiagnosingHealth $event): void {
             $heartbeat = Cache::get('ops:scheduler-heartbeat');
@@ -143,10 +149,10 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
-        View::composer('components.landing.pricing', fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
+        View::composer(['components.public.landing.pricing', 'components.public.landing.faq'], fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
 
         // Design A pages (BQ-165) draw the business hero themselves, so they get the same display data as the shell.
-        View::composer(['customer.layouts.booking-shell', 'customer.booking.program-selection', 'customer.booking.schedule-selection', 'customer.booking.checkout', 'customer.booking.payment', 'customer.booking.invoice', 'customer.manage.details', 'customer.manage.reschedule'], function (\Illuminate\View\View $view): void {
+        View::composer(['customer.layouts.booking-shell', 'customer.booking.service-selection', 'customer.booking.schedule-selection', 'customer.booking.checkout', 'customer.booking.payment', 'customer.booking.invoice', 'customer.manage.details', 'customer.manage.reschedule', 'owner.booking-page-landing-preview'], function (\Illuminate\View\View $view): void {
             $data = $view->getData();
             $tenant = $data['tenant'] ?? null;
             if ($tenant instanceof Tenant) {
@@ -195,8 +201,16 @@ class AppServiceProvider extends ServiceProvider
                 'storefrontUrl' => ($brandedTenant !== null ? $storefrontUrl : null) ?? app(CustomerAccessLinks::class)->canonical('/'),
             ]);
 
+            $isOwnerPage = request()->is('owner', 'owner/*') || (($data['owner'] ?? false) && auth()->check());
+
+            $view->with('recoveryLabel', match (true) {
+                $isOwnerPage => 'Kembali ke Beranda',
+                $storefrontUrl !== null || $slug !== null => 'Lihat halaman booking',
+                default => 'Kembali ke halaman utama',
+            });
+
             $view->with('recoveryUrl', match (true) {
-                ($data['owner'] ?? false) && auth()->check() => url('/owner/dashboard'),
+                $isOwnerPage => url('/owner/dashboard'),
                 $storefrontUrl !== null => $storefrontUrl,
                 $slug !== null => CustomerBookingRoutes::canonical('customer.booking.program', ['slug_usaha' => $slug]),
                 default => url('/'),
@@ -208,7 +222,7 @@ class AppServiceProvider extends ServiceProvider
         $this->buildMailedAuthLinksFromAppUrl();
 
         // The owner app shell (sidebar, top bar, phone navigation) is prepared once per request (BQ-128).
-        View::composer('layouts.owner-layout', function ($view): void {
+        View::composer('owner.layouts.app', function ($view): void {
             $view->with('shell', app(GetOwnerShell::class)->execute(auth()->user(), request()->route()?->getName()));
         });
     }

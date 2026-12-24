@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Owner;
 
+use App\Actions\Booking\ListWalkInSlots;
 use App\Actions\Booking\QuoteBooking;
-use App\Actions\Owner\ListWalkInSlots;
 use App\Domain\Booking\BookingMode;
 use App\Domain\Booking\BookingRules;
 use App\Models\Booking;
@@ -62,8 +62,8 @@ class ServiceBookingModeTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('services', ['idtenant' => $this->tenant->id, 'booking_mode' => 'private', 'kapasitas' => 1, 'max_people' => 12]);
-        $this->get(route('owner.services'))->assertOk()->assertSee('Maksimal 12 orang');
-        $this->get('/'.$this->tenant->slug)->assertOk()->assertSee('Maksimal 12 orang');
+        $this->get(route('owner.services'))->assertOk()->assertSee('maksimal 12 orang');
+        $this->get('/'.$this->tenant->slug)->assertOk()->assertSee('maksimal 12 orang');
     }
 
     public function test_a_shared_service_keeps_its_quota_and_has_no_people_limit(): void

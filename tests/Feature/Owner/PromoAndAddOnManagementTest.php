@@ -46,7 +46,7 @@ class PromoAndAddOnManagementTest extends TestCase
     {
         $this->post(route('owner.promos.store'), $this->promoForm(['code' => 'hemat', 'valid_days' => ['5', '1', '5'], 'valid_from_time' => '10:00', 'valid_until_time' => '12:00']))
             ->assertRedirect(route('owner.promos'))
-            ->assertSessionHas('sukses', 'Voucher "HEMAT" berhasil dibuat!');
+            ->assertSessionHas('sukses', 'Promo HEMAT dibuat.');
 
         $promo = Voucher::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->firstOrFail();
         $this->assertSame(['HEMAT', true, 'all', 0, null, '1,5'], [$promo->code, $promo->is_active, $promo->applicable_services, $promo->used_count, $promo->usage_limit, $promo->valid_days]);
@@ -73,7 +73,7 @@ class PromoAndAddOnManagementTest extends TestCase
         $this->put(route('owner.promos.update', $own->id), $this->promoForm(['is_active' => 1]))
             ->assertRedirect(route('owner.promos'))
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('sukses', 'Voucher "HEMAT" berhasil diperbarui!');
+            ->assertSessionHas('sukses', 'Promo HEMAT disimpan.');
     }
 
     public function test_a_promo_update_without_quiet_hour_fields_keeps_them_and_an_empty_one_clears_them(): void
@@ -141,7 +141,7 @@ class PromoAndAddOnManagementTest extends TestCase
 
         $this->put(route('owner.services.add-ons.update', $item->id), ['name' => 'Handuk Besar', 'price' => 7000, 'is_active' => 0])
             ->assertRedirect(route('owner.services', ['tab' => 'add-ons']))
-            ->assertSessionHas('sukses', 'Tambahan "Handuk Besar" berhasil diperbarui!');
+            ->assertSessionHas('sukses', 'Tambahan "Handuk Besar" diperbarui.');
 
         $item->refresh();
         $this->assertSame([null, true, false], [$item->stock, $item->is_unlimited, $item->is_active]);
@@ -154,7 +154,7 @@ class PromoAndAddOnManagementTest extends TestCase
 
         $this->patch(route('owner.services.add-ons.toggle', $item->id))
             ->assertRedirect(route('owner.services', ['tab' => 'add-ons']))
-            ->assertSessionHas('sukses', 'Tambahan "Handuk" berhasil dinonaktifkan!');
+            ->assertSessionHas('sukses', 'Tambahan "Handuk" dinonaktifkan.');
         $this->assertFalse($item->refresh()->is_active);
     }
 

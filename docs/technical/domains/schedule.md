@@ -13,9 +13,11 @@ Owns bookable time slots, blocked dates, slot pricing, and the definition of "av
 
 ## Operations
 
-`Actions/Schedule/BulkCreateSchedules` (`execute`, `preview`), `OpenAutomaticSlots`, `SaveOpeningHours`, `SavePriceRules`, `SimulateSlotPrices`, `ApplyBasePriceToOpenSlots`, `GetSlotRunway`, `PriceSlots`, `DeleteSchedule`, `UpdateScheduleAvailability`, `DeleteBlockedDate`, `GetAvailableSchedules` (`getDateAvailability`, `countAvailableSlotsOnDate`, `getTimeSlots`, `getSlotsForReschedule`, `getCustomerRescheduleSlots`).
+`Actions/Schedule/BulkCreateSchedules` (`execute`, `preview`, `openDays`), `OpenAutomaticSlots`, `SaveOpeningHours`, `SavePriceRules`, `SimulateSlotPrices`, `ApplyBasePriceToOpenSlots`, `GetSlotRunway`, `PriceSlots`, `DeleteSchedule`, `UpdateScheduleAvailability`, `DeleteBlockedDate`, `GetAvailableSchedules` (`getDateAvailability`, `countAvailableSlotsOnDate`, `getTimeSlots`, `getSlotsForReschedule`, `getCustomerRescheduleSlots`).
 
-Automatic slots (FR-SCHEDULE-015, BQ-162): the nightly `slots:open-automatic` command (01:00) runs `OpenAutomaticSlots` for every tenant with an effective plan (`EntitlementRules::hasEffectivePlan`), under that tenant's context. For each active service with `services.auto_open_slots` it calls `BulkCreateSchedules` per day and per opening-hour interval, with the service duration as interval, up to min(30, `slot_open_days_ahead`, the maximum days ahead). Closed dates are compared by day, existing slots are kept, and closed slots are not reopened.
+Automatic slots (FR-SCHEDULE-015, BQ-162, BQ-191): `OpenAutomaticSlots` runs every night for every tenant (`slots:open-automatic`, 01:00) and right after `SaveOpeningHours` and after a service is created, switched on or reactivated with automatic opening (`afterSaving`, outside the transaction of the save; a failure is reported and left to the nightly run). Every plan includes it, also Basic after a paid plan ends. For each active service with `services.auto_open_slots` it calls `BulkCreateSchedules::openDays` once: one tenant lock, one read of the existing slots and batched inserts for all days, with the service duration as interval, from tomorrow up to min(30, `slot_open_days_ahead`, the maximum days ahead). Closed dates are compared by day, existing slots are kept, and closed slots are not reopened.
+
+`SimulateSlotPrices` answers `status` (`open`, `closed`, `closed_date`, `no_hours`), `message` and `hours` (FR-SCHEDULE-012); a closed weekday lists only open slots that really exist.
 
 ## Rules (authoritative)
 
@@ -70,6 +72,6 @@ BQ-163: owner reschedule and walk-in listings preload occupancy counts, the curr
 
 BQ-133 backend (AC-JBH-01, 02, 04, 05): `SlotPricing` is the one price rule; the simulator, storefront slot lists, owner calendar and schedule page, the export, the checkout quote and walk-ins read it. Bulk interval is 5–480 minutes in steps of 5 and may differ from the service duration (FR-SCHEDULE-014; the page defaults it to the duration). `BulkCreateSchedules::preview` counts new and existing slots without saving; writes re-read the day's slots inside the tenant lock. Price-rule writes take the tenant lock. `GetSlotRunway` reads `GetAvailableSchedules::getDateAvailability`. Tests: `SlotPricingTest`, `PriceRulesAndOpeningHoursTest`.
 
-BQ-134: Kalender renders day, week and month from the same booking and slot queries. Slot occupancy and unit conflicts use BookingRules. The calendar reuses the BQ-129 booking panel and walk-in form, and the BQ-133 slot update route. KalenderPageTest covers month boundaries, capacity, and the shared panel targets.
+BQ-134: Kalender renders day, week and month from the same booking and slot queries. Slot occupancy and unit conflicts use BookingRules. The calendar reuses the BQ-129 booking panel and walk-in form, and the BQ-133 slot update route. CalendarPageTest covers month boundaries, capacity, and the shared panel targets.
 
 BQ-182: `PeakHourRulePolicy` and `SpecialDatePricePolicy` (`schedule.manage`) let a Pemilik or Manajer change and delete saved price rules. Every model bound to an `owner.*` route needs a policy. Evidence: `Team/PriceRulePermissionTest`.

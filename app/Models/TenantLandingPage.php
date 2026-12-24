@@ -29,15 +29,15 @@ class TenantLandingPage extends Model
     use BelongsToTenant, HasFactory;
 
     public const TEMPLATES = [
-        'modern' => 'Modern Business',
-        'creative' => 'Creative Studio',
-        'clinic' => 'Minimalist Clinic',
+        'modern' => 'Bisnis',
+        'creative' => 'Studio',
+        'clinic' => 'Klinik',
     ];
 
     public const SECTIONS = [
         'tentang' => 'Tentang kami',
         'layanan' => 'Layanan unggulan',
-        'kontak' => 'Lokasi & kontak',
+        'kontak' => 'Lokasi dan kontak',
     ];
 
     protected $fillable = [

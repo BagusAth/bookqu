@@ -193,7 +193,7 @@ Protect data integrity first, then restore service. Never "fix" an incident by c
 | Queue not processing | `QUEUE_CONNECTION` → `jobs` / `failed_jobs` tables → worker cron → logs |
 | Stale availability | cache keys `tenant:{id}:service:{id}:…` → missing invalidation → source query; clearing cache is diagnosis, not the fix |
 | Suspected unauthorized access | endpoint and tenant → preserve logs → contain the path → rotate exposed tokens/credentials → fix → regression test → review related endpoints |
-| Admin lost the authenticator and the recovery codes | confirm the request with the admin outside email (call or in person) → `php artisan admin:two-factor-reset <email>` → the admin sets up a new authenticator at the next sign-in (BQ-177) |
+| Admin lost the authenticator and the recovery codes | confirm the request with the admin outside email (call or in person) → `php artisan admin:two-factor-reset <email>` → the password alone signs in until the admin turns two-step verification on again under Keamanan (BQ-177, BQ-193) |
 
 ## 8. Launch checklist
 
@@ -207,7 +207,7 @@ All must be checked before the first real customer (gate G5 in `docs/work/ROADMA
 - [ ] Production mail and error alerting working (BQ-021)
 - [ ] Production payment credentials set, webhooks registered and tested end-to-end (BQ-022)
 - [ ] `APP_DEBUG=false`, HTTPS enforced, `storage:link` present
-- [ ] Every platform admin finished the two-step setup right after the BQ-177 deploy (until then the password alone reaches the setup page) and stored the recovery codes
+- [ ] Every platform admin has a strong, unique password. Two-step verification is optional (D-031, BQ-193) and recommended: turn it on under Keamanan and store the recovery codes
 - [ ] Security headers present (BQ-176): `curl -sI https://bookqu.my.id/` shows `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`, and the server does not add a second copy of them
 - [ ] Sessions are encrypted (SEC-8): `php artisan config:show session.encrypt` prints `true`
 - [ ] The server answers only its own hosts: `curl -sk -o /dev/null -w '%{http_code}' --resolve evil.example:443:<SERVER_IP> https://evil.example/forgot-password` must not return 200. Mailed auth links are built from `APP_URL` (BQ-173), but other pages would still render on a foreign host

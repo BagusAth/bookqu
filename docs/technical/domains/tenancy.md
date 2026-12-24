@@ -41,7 +41,7 @@ The four Midtrans sandbox/production client/server key columns use encrypted cas
 
 ## Evidence
 
-`tests/Feature/Security/P0SecurityTest.php`, `Security/RF09StabilityAndHardeningTest.php`, `Customer/CustomDomainBookingTest.php`, `Owner/SettingsTest.php`, `Actions/OwnerApplicationActionsTest.php`.
+`tests/Feature/Security/TenantIsolationAndWebhookSecurityTest.php`, `Security/BookingAndPaymentHardeningTest.php`, `Customer/CustomDomainBookingTest.php`, `Owner/SettingsTest.php`, `Actions/OwnerApplicationActionsTest.php`.
 
 BQ-004: `Tenancy/TenantGatewayCredentialsTest.php` (storage, serialization, gateway reads, key rotation, public cache), `Tenancy/TenantCredentialMigrationTest.php` (MySQL backfill/down/cache purge), and `Operations/TenantCredentialRollbackTest.php` (automatic rollback ordering and fail-closed behavior).
 

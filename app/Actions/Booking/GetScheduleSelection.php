@@ -27,10 +27,12 @@ final class GetScheduleSelection
             $sessionCount = $entry['available_slots'] ?? 0;
             $dates[] = [
                 'date' => $iso,
-                'label' => $day->locale('id')->translatedFormat('D, d M'),
+                'label' => $day->locale('id')->translatedFormat('D, j M'),
                 'is_available' => $sessionCount > 0,
                 'is_blocked' => $entry['is_blocked'] ?? false,
                 'session_count' => $sessionCount,
+                // Share of the day's sessions that can no longer be booked, for the thin line under the date.
+                'filled_percent' => ($entry['total_slots'] ?? 0) > 0 ? (int) round(100 - $sessionCount / $entry['total_slots'] * 100) : null,
             ];
         }
         $selected = collect($dates)->firstWhere('date', $date);
@@ -40,7 +42,7 @@ final class GetScheduleSelection
         $date = $selected['date'];
         $slots = $selected['is_blocked'] ? [] : $this->availability->getTimeSlots($tenant, $service, $date, $staffId);
         $groups = collect($slots)->groupBy('session');
-        $label = Carbon::parse($date, 'Asia/Jakarta')->locale('id')->translatedFormat('l, d M Y');
+        $label = Carbon::parse($date, 'Asia/Jakarta')->locale('id')->translatedFormat('l, j M Y');
         $priceLabel = Rupiah::format($service->harga);
         $weekendPrice = SlotPricing::weekendPrice(
             (float) $service->harga,
@@ -65,7 +67,7 @@ final class GetScheduleSelection
                 'price_label' => $priceLabel,
                 'duration' => (int) $service->durasi,
                 'duration_unit' => $service->satuan_durasi ?: 'menit',
-                'image_url' => $service->cover_image_url,
+                'image_url' => $service->picture_url,
                 ...($weekendPriceLabel !== $priceLabel ? ['weekend_price_label' => $weekendPriceLabel] : []),
             ],
         ];

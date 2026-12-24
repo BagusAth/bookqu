@@ -22,11 +22,12 @@ final class GetReportRevenue
     /**
      * Gross, refunds and net revenue with the series, the channel split and the per-service rows.
      *
+     * @param  array<int, string>|null  $names  service names by id, when the caller has them already
      * @return array{gross: float, refunds: float, net: float, online: float, walkIn: float, daily: bool, series: list<array{label: string, gross: float, refunds: float, net: float}>, perService: list<array{name: string, gross: float, refunds: float, net: float}>}
      */
-    public function execute(int $tenantId, ReportPeriod $period): array
+    public function execute(int $tenantId, ReportPeriod $period, ?array $names = null): array
     {
-        $names = $this->serviceNames->execute($tenantId);
+        $names ??= $this->serviceNames->execute($tenantId);
         $bucket = $this->bucketExpression($period);
 
         [$payments, $refunds] = $this->revenueRows($tenantId, $period);
@@ -80,6 +81,39 @@ final class GetReportRevenue
             'series' => $series,
             'perService' => $perService,
         ];
+    }
+
+    /**
+     * The series as at most a handful of bars: per week when it is daily and longer than ten days. `now` is the bar
+     * that is still running; days that have not come yet are left out.
+     *
+     * @param  list<array{label: string, gross: float, refunds: float, net: float}>  $series
+     * @return list<array{label: string, net: float, now: bool}>
+     */
+    public function bars(ReportPeriod $period, array $series): array
+    {
+        $today = CarbonImmutable::now();
+        $daily = $period->isDaily();
+        $perBar = $daily && count($series) > 10 ? 7 : 1;
+        $bars = [];
+        foreach (array_chunk($series, $perBar) as $index => $points) {
+            $from = $daily ? $period->start->startOfDay()->addDays($index * $perBar) : $period->start->startOfMonth()->addMonthsNoOverflow($index);
+            if ($from->gt($today)) {
+                break;
+            }
+            $to = $daily ? $from->addDays(count($points) - 1)->endOfDay() : $from->endOfMonth();
+            $bars[] = [
+                'label' => match (true) {
+                    count($points) === 1 => $points[0]['label'],
+                    $from->isSameMonth($to) => $from->day.'–'.$to->locale('id')->translatedFormat('j M'),
+                    default => $points[0]['label'].'–'.$points[count($points) - 1]['label'],
+                },
+                'net' => array_sum(array_column($points, 'net')),
+                'now' => $to->gte($today),
+            ];
+        }
+
+        return $bars;
     }
 
     /** @return array<int, float> net revenue per staff id (the slots of one checkout share a person); 0 is the money without one */

@@ -6,6 +6,7 @@ use App\Actions\Schedule\GetAvailableSchedules;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\SlotRun;
 use App\Domain\Booking\StaffRoster;
+use App\Domain\Schedule\SlotRefusal;
 use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -51,11 +52,28 @@ final class ListOwnerRescheduleSlots
                     'price' => $price,
                     'formatted_price' => $price === null ? '—' : Rupiah::format($price),
                     'price_difference' => $prices[(int) $slot->id]['price_difference'] ?? null,
-                    'is_available' => array_all($run, fn (Schedule $part): bool => $slots[$part->id]['is_available'])
-                        && (count($run) === 1 || ! $staff->required || $staff->pick($run) !== null),
+                    'is_available' => ($reason = $this->refusal($run, $slots, $staff)) === null,
+                    'reason' => $reason,
                     'is_current' => (int) $slot->id === $currentStart,
                 ];
             })->values(),
         ];
+    }
+
+    /**
+     * Why the booking cannot move to these adjacent slots; null when it can.
+     *
+     * @param  non-empty-list<Schedule>  $run
+     * @param  Collection<array-key, covariant array<string, mixed>>  $slots
+     */
+    private function refusal(array $run, Collection $slots, StaffRoster $staff): ?string
+    {
+        foreach ($run as $part) {
+            if (! $slots[$part->id]['is_available']) {
+                return $slots[$part->id]['reason'] ?? SlotRefusal::Occupied->ownerLabel();
+            }
+        }
+
+        return count($run) > 1 && $staff->required && $staff->pick($run) === null ? SlotRefusal::StaffBusy->ownerLabel() : null;
     }
 }

@@ -14,6 +14,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
+use App\Support\Rupiah;
 use App\Support\StorefrontBranding;
 use App\Support\TenantContext;
 
@@ -75,11 +76,12 @@ class GetBookingPageData
                 'usage' => $this->deleteMediaAsset->usage($tenant, $asset),
             ])->values()->all(),
             'branding' => [
-                'colors' => ['#4F46E5', '#382186', '#0F766E', '#B45309', '#BE123C', '#0369A1', '#111827'],
+                'colors' => ['#5746D9', '#4D7C0F', '#0F766E', '#B45309', '#BE123C', '#0369A1', '#111827'],
                 'buttons' => StorefrontBranding::BUTTON_STYLES,
                 'cards' => StorefrontBranding::CARD_STYLES,
                 'fonts' => StorefrontBranding::FONTS,
             ],
+            'colors' => ['style' => StorefrontBranding::colorStyle($branding), 'note' => StorefrontBranding::colorNote($branding['color'])],
             'categories' => StoreMediaAsset::CATEGORIES,
             'isPro' => $isPro,
             'landing' => $this->landing($tenant),
@@ -87,7 +89,7 @@ class GetBookingPageData
         ];
     }
 
-    /** @return list<array{name: string, price: string, priceUnit: string, duration: int}> */
+    /** @return list<array{name: string, price: string, picture: string, priceUnit: string, duration: int}> */
     private function previewServices(Tenant $tenant): array
     {
         return Service::query()
@@ -100,7 +102,8 @@ class GetBookingPageData
             ->get()
             ->map(fn (Service $service): array => [
                 'name' => (string) $service->namalayanan,
-                'price' => 'Rp '.number_format((float) $service->harga, 0, ',', '.'),
+                'price' => Rupiah::format($service->harga),
+                'picture' => (string) $service->picture_url,
                 'priceUnit' => (string) ($service->satuan_harga ?: 'sesi'),
                 'duration' => (int) $service->durasi,
             ])->all();
@@ -144,7 +147,7 @@ class GetBookingPageData
                 CustomDomain::STATUS_PENDING => 'Menunggu pengecekan',
                 default => null,
             },
-            'checkedAt' => $tenant->custom_domain_checked_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y, H:i'),
+            'checkedAt' => $tenant->custom_domain_checked_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y, H.i'),
             'cnameTarget' => $this->checkCustomDomain->target(),
             'addresses' => $this->checkCustomDomain->addresses(),
             'configured' => $this->checkCustomDomain->configured(),

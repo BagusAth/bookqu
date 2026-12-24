@@ -34,7 +34,7 @@ class ResetAdminTwoFactorCommand extends Command
 
         $reset->execute($user);
         Log::warning('Admin two-factor reset from the console', ['user_id' => $user->id]);
-        $this->info('Reset. The admin connects an authenticator again at the next sign-in.');
+        $this->info('Reset. The password alone signs in until the admin turns it on again under Keamanan.');
 
         return self::SUCCESS;
     }

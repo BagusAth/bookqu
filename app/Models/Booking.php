@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Domain\Booking\BookingPricing;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingSeats;
+use App\Support\Rupiah;
 use App\Support\TenantContext;
 use App\Traits\BelongsToTenant;
 use Carbon\Carbon;
@@ -216,7 +217,7 @@ class Booking extends Model
             $this->payment instanceof Payment ? $this->payment : null, (int) $this->idschedule,
         ) ?? (float) ($this->schedule?->harga_override ?? $this->layanan?->harga ?? 0));
 
-        return 'Rp '.number_format($amount, 0, ',', '.');
+        return Rupiah::format($amount);
     }
 
     /**

@@ -5,27 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Reservasi') — {{ $tenant->namabisnis ?? 'BookQu' }}</title>
     @unless (View::hasSection('minimal'))
-        <link rel="icon" href="{{ asset('logo_icon.png') }}">
+        <link rel="icon" href="{{ asset('images/logo-icon.png') }}">
     @endunless
-    @vite('resources/css/app.css')
+    @vite('resources/css/customer/app.css')
     @yield('head')
     @isset ($branding)
-        <meta name="theme-color" content="{{ $branding['color'] }}">
+        <meta name="theme-color" content="{{ View::hasSection('immersive') && ! View::hasSection('cover') ? $branding['tintStrong'] : $branding['color'] }}">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family={{ str_replace(' ', '+', $branding['font']) }}:wght@400;500;600;700&display=swap" rel="stylesheet">
         {{-- Every value comes from StorefrontBranding, which normalises what the owner saved (design A §2–§3). --}}
         <style>
             .customer-shell {
-                --sf-primary: {{ $branding['color'] }};
-                --sf-primary-hover: {{ $branding['hover'] }};
-                --sf-on-primary: {{ $branding['onPrimary'] }};
-                --sf-on-primary-soft: {{ $branding['onPrimarySoft'] }};
-                --sf-on-primary-faint: {{ $branding['onPrimaryFaint'] }};
-                --sf-on-primary-line: {{ $branding['onPrimaryLine'] }};
-                --sf-primary-text: {{ $branding['primaryText'] }};
-                --sf-tint: {{ $branding['tint'] }};
-                --sf-tint-strong: {{ $branding['tintStrong'] }};
+                {!! \App\Support\StorefrontBranding::colorStyle($branding) !!}
                 --sf-radius-control: {{ $branding['shape']['control'] }};
                 --sf-radius-tile: {{ $branding['shape']['tile'] }};
                 --sf-radius-area: {{ $branding['shape']['area'] }};
@@ -35,19 +27,13 @@
                 --sf-shadow-card: {{ $branding['surface']['card'] }};
                 --sf-shadow-raised: {{ $branding['surface']['raised'] }};
                 --sf-font: '{{ $branding['font'] }}';
-                {{-- The Pro landing section (BQ-154, out of BQ-165 scope) still uses bq-* classes in the business colour. --}}
-                --bq-primary: {{ $branding['color'] }};
-                --bq-primary-hover: {{ $branding['hover'] }};
-                --bq-primary-light: {{ $branding['light'] }};
-                --bq-primary-border: {{ $branding['border'] }};
-                --bq-on-primary: {{ $branding['onPrimary'] }};
             }
         </style>
     @endisset
 </head>
 <body class="customer-shell booking-page flex min-h-screen flex-col bg-sf-page text-sf-text antialiased" @isset($branding) data-branded data-button-style="{{ $branding['buttonStyle'] }}" data-card-style="{{ $branding['cardStyle'] }}" @endisset @yield('body_attributes')>
     @php
-        // Design A pages (BQ-165) draw their own hero or step header and use the full width.
+        // Design A pages (BQ-165) draw their own header and use the full width; `cover` marks the storefront, the one page with a brand-coloured hero.
         $immersive = View::hasSection('immersive');
     @endphp
 
@@ -57,8 +43,11 @@
             <a href="{{ $storefrontUrl ?? url('/') }}" class="flex min-w-0 items-center gap-3 rounded-sf-card-small">
                 @if ($businessLogo ?? null)
                     <img src="{{ $businessLogo }}" alt="" class="size-10 shrink-0 rounded-sf-card-small object-cover">
+                @elseif ($businessInitials ?? null)
+                    <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-card-small bg-sf-primary font-semibold text-sf-on-primary">{{ $businessInitials }}</span>
                 @else
-                    <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-card-small bg-sf-primary font-semibold text-sf-on-primary">{{ $businessInitials ?? 'BQ' }}</span>
+                    {{-- Written into the page: the access page loads no resources while it holds the credential. --}}
+                    <span aria-hidden="true" class="size-9 shrink-0 bg-contain bg-center bg-no-repeat" style="background-image: url(data:image/png;base64,{{ base64_encode((string) file_get_contents(public_path('images/logo-icon.png'))) }})"></span>
                 @endif
                 <span class="truncate font-semibold" title="{{ $tenant->namabisnis ?? 'BookQu' }}">{{ $tenant->namabisnis ?? 'BookQu' }}</span>
             </a>
@@ -84,7 +73,8 @@
     ])>
         @unless (View::hasSection('minimal'))
             @if (session('info') || session('success') || session('error'))
-                <div @class(['space-y-2', 'mx-auto max-w-[1240px] px-4 pt-4 md:px-8 lg:px-14' => $immersive]) role="status">
+                <div @class(['sf-cover' => View::hasSection('cover'), 'sf-head-cover' => $immersive && ! View::hasSection('cover')])>
+                <div @class(['space-y-2', 'mx-auto max-w-[1240px] px-4 pt-3 md:px-8 lg:px-14' => $immersive]) role="status">
                     @if (session('info'))
                         <x-customer.status-note>{{ session('info') }}</x-customer.status-note>
                     @endif
@@ -95,21 +85,22 @@
                         <x-customer.status-note tone="danger">{{ session('error') }}</x-customer.status-note>
                     @endif
                 </div>
+                </div>
             @endif
         @endunless
         @yield('content')
     </main>
 
-    <footer @class(['no-print mt-auto border-t border-sf-divider text-[13px] text-sf-muted', 'px-4 py-5 text-center' => ! $immersive, 'mx-auto mt-9 w-full max-w-[1240px] px-4 pb-7 pt-5 md:px-8 lg:px-14' => $immersive, 'sf-footer-bar' => $immersive && View::hasSection('bottom_bar'), 'sf-footer-bar-always' => $immersive && trim(View::yieldContent('bottom_bar')) === 'always'])>
+    <footer @class(['no-print border-t border-sf-divider text-[13px] text-sf-muted', 'mt-auto px-4 py-5 text-center' => ! $immersive, 'mt-10 pb-7 pt-5' => $immersive, 'sf-footer-bar' => $immersive && View::hasSection('bottom_bar'), 'sf-footer-bar-always' => $immersive && trim(View::yieldContent('bottom_bar')) === 'always'])>
         @if ($immersive)
-            <div class="flex flex-wrap justify-between gap-x-6 gap-y-2">
+            <div class="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 md:px-8 lg:px-14">
                 <span><a href="{{ $storefrontUrl ?? url('/') }}" class="font-semibold text-sf-text hover:underline">{{ $tenant->namabisnis ?? 'BookQu' }}</a>@if (filled($tenant->alamat ?? null)) · {{ $tenant->alamat }}@endif</span>
-                @if ($showBadge)
-                    <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>
+                @if ($showBadge && isset($tenant))
+                    <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>
                 @endif
             </div>
         @else
-            © {{ date('Y') }} {{ $tenant->namabisnis ?? 'BookQu' }}@if ($showBadge) · <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>@endif
+            © {{ date('Y') }} {{ $tenant->namabisnis ?? 'BookQu' }}@if ($showBadge && isset($tenant)) · <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>@endif
         @endif
     </footer>
 
@@ -127,7 +118,7 @@
     {{-- Page entries register their Alpine components, so they must come before customer.js starts Alpine --}}
     @yield('scripts')
     @unless (View::hasSection('minimal'))
-        @vite('resources/js/customer.js')
+        @vite('resources/js/customer/app.js')
     @endunless
 </body>
 </html>

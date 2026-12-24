@@ -6,7 +6,7 @@ namespace App\Actions\Payment\Lifecycle;
 
 use App\Actions\Booking\BookingPricingReservations;
 use App\Actions\CustomerAccess\RequestManagementDelivery;
-use App\Actions\Owner\TenantBalanceLedger;
+use App\Actions\Payout\TenantBalanceLedger;
 use App\Actions\Subscription\NotifyBookingQuota;
 use App\Domain\Booking\BookingState;
 use App\Domain\Payment\PaymentRules;

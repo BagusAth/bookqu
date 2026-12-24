@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Team\ManageTeam;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -43,7 +44,7 @@ final class TeamInvitationController extends Controller
         $user = $request->user();
         $data = $user instanceof User ? [] : $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'nomorhp' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9]{8,20}$/'],
+            'nomorhp' => ['bail', 'required', 'string', new PhoneNumber],
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 

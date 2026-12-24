@@ -280,7 +280,7 @@ class BookingCompletionTest extends TestCase
         foreach ([$refunding, $cancelling] as $waiting) {
             $this->assertSame([], array_intersect(['Tandai selesai', 'Tidak datang'], $labels($waiting)));
         }
-        $this->assertContains('Terima 100%', $labels($refunding));
+        $this->assertContains('Tolak refund', $labels($refunding));
         $this->assertCount(2, array_intersect(['Tandai selesai', 'Tidak datang'], $labels($free)));
     }
 

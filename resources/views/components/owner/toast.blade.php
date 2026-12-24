@@ -2,12 +2,14 @@
     Toast (BQ-129, owner-portal.md §9): the one place flash messages appear. Session flashes
     (`sukses`, `pesan`, `error`, the first validation error) show once here; scripts add toasts with
     window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } })).
+    A success leaves after 6 seconds; a warning or failure stays until it is closed.
+    At most two show at once, above the phone navigation; an older one returns when a newer one leaves.
 --}}
 @php
     $initialToasts = array_values(array_filter([
-        session('sukses') ? ['type' => 'success', 'message' => (string) session('sukses')] : null,
+        session('sukses') && ! session('walkin_booking') ? ['type' => 'success', 'message' => (string) session('sukses')] : null,
         session('pesan') ? ['type' => 'warning', 'message' => (string) session('pesan')] : null,
-        session('error') ? ['type' => 'error', 'message' => (string) session('error')] : null,
+        session('error') && ! session('locked_feature') ? ['type' => 'error', 'message' => (string) session('error')] : null,
         isset($errors) && $errors->any() ? ['type' => 'error', 'message' => (string) $errors->first()] : null,
     ]));
 @endphp
@@ -17,19 +19,20 @@
     x-on:toast.window="add($event.detail.type, $event.detail.message, $event.detail.action)"
     aria-live="polite"
     aria-atomic="false"
-    class="pointer-events-none fixed right-4 top-4 z-[120] flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2"
+    class="pointer-events-none fixed inset-x-3 bottom-[calc(var(--spacing-bq-bottom-nav)+1.25rem+env(safe-area-inset-bottom))] z-[120] flex flex-col gap-2 sm:left-auto sm:w-96 md:top-[calc(var(--spacing-bq-topbar)+0.5rem)] md:bottom-auto"
 >
-    <template x-for="toast in toasts" x-bind:key="toast.id">
-        <div
-            role="status"
-            class="pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-bq"
-            x-bind:class="{ 'border-bq-success/30 bg-bq-success-bg text-bq-success': toast.type === 'success', 'border-bq-danger/30 bg-bq-danger-bg text-bq-danger': toast.type === 'error', 'border-bq-warning/30 bg-bq-warning-bg text-bq-warning': toast.type === 'warning', }"
-        >
-            <p class="flex-1 text-sm font-medium leading-snug" x-text="toast.message"></p>
-            <button type="button" x-show="toast.action" x-on:click="toast.action(); remove(toast.id)" class="shrink-0 font-semibold underline">Coba lagi</button>
-            <button type="button" x-on:click="remove(toast.id)" aria-label="Tutup notifikasi" class="rounded p-0.5 opacity-70 hover:opacity-100">
-                <x-owner.icon name="x" class="h-4 w-4" />
-            </button>
+    <template x-for="toast in toasts.slice(-2)" x-bind:key="toast.id">
+        <div role="status" class="pointer-events-auto flex items-start gap-3 rounded-bq-panel bg-bq-surface p-3 shadow-bq">
+            <span class="grid size-10 shrink-0 place-items-center rounded-bq-control" aria-hidden="true"
+                x-bind:class="{ 'bg-bq-success-bg text-bq-success': toast.type === 'success', 'bg-bq-danger-bg text-bq-danger': toast.type === 'error', 'bg-bq-warning-bg text-bq-warning': toast.type === 'warning' }">
+                <x-owner.icon name="check" class="size-5" x-show="toast.type === 'success'" /><x-owner.icon name="alert" class="size-5" x-show="toast.type !== 'success'" />
+            </span>
+            <div class="min-w-0 flex-1 self-center">
+                <p class="font-bold break-words text-bq-ink" x-text="toast.title"></p>
+                <p class="break-words text-bq-text-muted" x-show="toast.detail" x-text="toast.detail"></p>
+            </div>
+            <button type="button" x-show="toast.action" x-on:click="toast.action(); remove(toast.id)" class="bq-btn bq-btn-secondary bq-btn-sm self-center">Coba lagi</button>
+            <button type="button" x-on:click="remove(toast.id)" aria-label="Tutup pesan" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-bq-control text-bq-text-muted hover:bg-bq-background"><x-owner.icon name="x" class="size-4.5" /></button>
         </div>
     </template>
 </div>

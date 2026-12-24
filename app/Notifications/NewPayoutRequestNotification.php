@@ -6,6 +6,7 @@ namespace App\Notifications;
 
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Models\OwnerPayout;
+use App\Support\Rupiah;
 use Illuminate\Notifications\Notification;
 
 class NewPayoutRequestNotification extends Notification
@@ -28,13 +29,13 @@ class NewPayoutRequestNotification extends Notification
      */
     public function toArray(object $notifiable): array
     {
-        $amountFormatted = 'Rp '.number_format((float) $this->payout->jumlah, 0, ',', '.');
+        $amountFormatted = Rupiah::format($this->payout->jumlah);
         $tenantDisplay = $this->tenantName ?? ('Tenant #'.$this->payout->idtenant);
 
         return [
             'event_type' => 'new_payout_request',
-            'title' => 'Pengajuan Withdraw Baru',
-            'message' => "Tenant {$tenantDisplay} mengajukan withdraw sebesar {$amountFormatted}.",
+            'title' => 'Pengajuan pencairan baru',
+            'message' => "{$tenantDisplay} mengajukan pencairan {$amountFormatted}.",
             'payout_id' => $this->payout->id,
             'tenant_id' => $this->payout->idtenant,
             'jumlah' => (float) $this->payout->jumlah,

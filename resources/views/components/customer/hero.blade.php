@@ -1,7 +1,7 @@
 {{--
-    Storefront hero (design A §5, §6, §7.1). Brand colour with the ring ornament, or the business banner under a
-    dark scrim. Phone: compact, h1 is the business name. Tablet: two columns with a location card. Desktop: 50 px
-    title "Reservasi di {bisnis}" with a raised location card. Every value is prepared by the controller.
+    Storefront hero: brand colour with the ring ornament, or the business banner under a dark scrim. Logo, name,
+    WhatsApp, one large title and the address. `overlap` leaves room for the search bar that sits half on it.
+    Every value is prepared by the controller.
 --}}
 @props([
     'name',
@@ -10,15 +10,11 @@
     'logo' => null,
     'initials' => null,
     'banner' => null,
-    'eyebrow' => 'Reservasi online',
-    'badges' => [],
-    'area' => null,
     'address' => null,
     'mapsUrl' => null,
-    'phoneLabel' => null,
-    'phoneUrl' => null,
     'waUrl' => null,
     'homeUrl' => null,
+    'overlap' => false,
 ])
 
 @php
@@ -31,70 +27,41 @@
         <img src="{{ $banner }}" alt="" class="sf-hero-banner">
         <span class="sf-hero-scrim" aria-hidden="true"></span>
     @endif
-    <x-customer.hero-ornament class="-right-[110px] -top-[110px] size-[260px] md:-right-[150px] md:-top-[160px] md:size-[420px] lg:-right-[120px] lg:-top-[250px] lg:size-[620px]" />
+    <x-customer.hero-ornament class="-right-[126px] -top-[134px] size-[328px] md:-right-[150px] md:-top-[200px] md:size-[480px] lg:-right-[60px] lg:-top-[230px] lg:size-[620px]" />
 
-    <div class="mx-auto max-w-[1240px] px-4 pb-[22px] pt-3 md:px-8 md:pb-7 md:pt-[18px] lg:px-14 lg:pb-11 lg:pt-5">
+    <div @class(['mx-auto max-w-[1240px] px-4 pt-3.5 md:px-8 md:pt-6 lg:px-14', $overlap ? 'pb-[46px] md:pb-[58px]' : 'pb-6 md:pb-9'])>
         <div class="flex items-center gap-3">
-            <a href="{{ $homeUrl ?? '#' }}" class="shrink-0 rounded-sf-card-small" aria-label="Beranda {{ $name }}">
+            <a href="{{ $homeUrl ?? '#' }}" class="flex min-w-0 grow items-center gap-3 rounded-sf-card-small" aria-label="Beranda {{ $name }}">
                 @if ($logo)
-                    <img src="{{ $logo }}" alt="" class="size-10 shrink-0 rounded-sf-card-small bg-sf-surface object-cover md:size-11">
+                    <img src="{{ $logo }}" alt="" class="size-11 shrink-0 rounded-sf-card-small bg-sf-surface object-cover">
                 @else
-                    <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-card-small bg-sf-surface text-[15px] font-bold text-sf-primary-text md:size-11 md:text-base">{{ $initials }}</span>
+                    <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-sf-card-small bg-sf-surface text-base font-bold text-sf-primary-text">{{ $initials }}</span>
                 @endif
+                <span class="hidden truncate text-base font-bold md:block" title="{{ $name }}">{{ $name }}</span>
+                <span class="text-[13px] font-semibold text-sf-hero-soft md:hidden">Reservasi online</span>
             </a>
-            <span class="grow text-xs font-semibold text-sf-hero-soft md:hidden">{{ $eyebrow }}</span>
-            <span class="hidden grow truncate text-base font-bold md:block" title="{{ $name }}">{{ $name }}</span>
             @if ($waUrl)
-                <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" aria-label="Bantuan via WhatsApp" class="sf-btn-on-primary sf-btn-icon md:w-auto md:px-4 md:text-sm">
-                    <x-customer.icon name="whatsapp" :size="18" />
-                    <span class="hidden md:inline lg:hidden">Bantuan</span>
-                    <span class="hidden lg:inline">Bantuan via WhatsApp</span>
+                <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" aria-label="Tanya lewat WhatsApp" class="sf-btn-on-primary sf-btn-icon shrink-0 md:w-auto md:bg-sf-surface md:px-4 md:text-sm md:text-sf-primary-text">
+                    <x-customer.icon name="whatsapp" :size="20" />
+                    <span class="hidden md:inline">Tanya lewat WhatsApp</span>
                 </a>
             @endif
         </div>
 
-        <div class="mt-4 md:mt-7 md:grid md:grid-cols-[minmax(0,1fr)_280px] md:items-end md:gap-6 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
-            <div>
-                <h1 class="text-[26px] font-bold leading-8 tracking-[-0.4px] md:text-4xl md:leading-[42px] md:tracking-[-0.6px] lg:max-w-[680px] lg:text-[50px] lg:leading-[56px] lg:tracking-[-1px]">
-                    <span class="md:hidden">{{ $name }}</span><span class="hidden md:inline">{{ $title }}</span>
-                </h1>
-                @if (filled($description))
-                    <p class="mt-2 line-clamp-2 text-sm leading-[21px] text-sf-hero-soft md:mt-2.5 md:line-clamp-none md:text-[15px] md:leading-[23px] lg:mt-3.5 lg:max-w-[600px] lg:text-[17px] lg:leading-[27px]">{{ $description }}</p>
+        <h1 class="mt-4 text-[26px] font-bold leading-8 tracking-[-0.4px] md:mt-7 md:max-w-[820px] md:text-[38px] md:leading-[46px] md:tracking-[-0.8px]">
+            <span class="md:hidden">{{ $name }}</span><span class="hidden md:inline">{{ $title }}</span>
+        </h1>
+        @if (filled($description))
+            <p class="mt-1.5 line-clamp-2 max-w-[640px] text-sm leading-[21px] text-sf-hero-soft md:text-base md:leading-6">{{ $description }}</p>
+        @endif
+        @if (filled($address))
+            <p class="mt-2.5 flex flex-wrap items-center gap-x-3 text-sm">
+                <span class="flex min-w-0 items-start gap-2"><x-customer.icon name="map-pin" :size="18" :stroke="2" class="mt-px" /><span class="min-w-0">{{ $address }}</span></span>
+                @if ($mapsUrl)
+                    <a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center font-bold underline">Petunjuk arah</a>
                 @endif
-                @if ($badges !== [] || $area)
-                    <ul class="mt-3 flex flex-wrap gap-2 md:hidden" aria-label="Keterangan">
-                        @foreach ($badges as $badge)
-                            <li class="rounded-sf-chip bg-sf-hero-faint px-2.5 py-1.5 text-xs font-semibold">{{ $badge }}</li>
-                        @endforeach
-                        @if ($area)
-                            <li class="rounded-sf-chip bg-sf-hero-faint px-2.5 py-1.5 text-xs font-semibold">{{ $area }}</li>
-                        @endif
-                    </ul>
-                @endif
-                @if ($badges !== [])
-                    <ul class="mt-[22px] hidden gap-6 text-sm font-semibold lg:flex" aria-label="Keterangan">
-                        @foreach ($badges as $badge)
-                            <li>{{ $badge }}</li>
-                        @endforeach
-                    </ul>
-                @endif
-                {{ $slot }}
-            </div>
-
-            @if ($address)
-                <div class="mt-6 hidden rounded-sf-card-small bg-sf-hero-faint px-4 py-3.5 text-[13px] leading-[19px] md:mt-0 md:block lg:rounded-sf-card lg:bg-sf-surface lg:p-5 lg:text-sf-text lg:shadow-sf-raised">
-                    <p class="hidden text-[13px] text-sf-muted lg:block">Lokasi</p>
-                    <p class="font-bold lg:mt-0.5 lg:text-[15px] lg:leading-[22px]">{{ $address }}</p>
-                    <div class="mt-2.5 grid gap-2 lg:mt-3.5 lg:grid-cols-2">
-                        @if ($mapsUrl)
-                            <a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer" class="sf-btn-secondary w-full text-sm">Petunjuk arah</a>
-                        @endif
-                        @if ($phoneLabel && $phoneUrl)
-                            <a href="{{ $phoneUrl }}" target="_blank" rel="noopener noreferrer" class="sf-btn-secondary sf-num hidden w-full text-sm lg:inline-flex">{{ $phoneLabel }}</a>
-                        @endif
-                    </div>
-                </div>
-            @endif
-        </div>
+            </p>
+        @endif
+        {{ $slot }}
     </div>
 </header>

@@ -32,7 +32,7 @@ final class ReplaceCustomerLink
 
             // The delivery below records the new version, so its link is the only valid one.
             $subject->increment('customer_access_version');
-            BookingLog::record($booking->id, 'link_replaced', 'Tautan pelanggan diganti. Tautan lama tidak berlaku lagi.');
+            BookingLog::record($booking->id, 'link_replaced', 'Link pelanggan diganti. Link lama tidak berlaku lagi.');
 
             return $this->delivery->execute($subject, 'owner_replace');
         }));

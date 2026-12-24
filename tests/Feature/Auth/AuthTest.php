@@ -122,7 +122,7 @@ class AuthTest extends TestCase
         $response = $this->get($verificationUrl);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHas('status', 'Akun berhasil diaktivasi. Silakan login.');
+        $response->assertSessionHas('status', 'Akun sudah aktif. Silakan masuk.');
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
 

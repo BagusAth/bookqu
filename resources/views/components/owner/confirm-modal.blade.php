@@ -1,7 +1,8 @@
 {{--
     Confirm dialog (BQ-129, owner-portal.md §9): replaces native confirm(). Open with
-    $dispatch('open-confirm', { title, message, formId | actionUrl + method, confirmText, cancelText, tone })
-    `tone` is 'danger' (default, for destructive actions) or 'primary'. Accessible like x-owner.dialog.
+    $dispatch('open-confirm', { title, message, formId | actionUrl + method | action (a function), confirmText, cancelText, tone })
+    `tone` is 'danger' (default, for destructive actions) or 'primary'. `detail` names the record the action touches;
+    `rows` ([[label, value], …]) lists what to compare, and `warning` stands right above the buttons. Accessible like x-owner.dialog.
 --}}
 <div
     id="owner-confirm-dialog"
@@ -9,13 +10,23 @@
         ...ownerDialogBehaviour('owner-confirm-dialog'),
         title: '',
         message: '',
+        detail: '',
+        rows: [],
+        warning: '',
         formId: null,
         actionUrl: null,
         method: 'POST',
-        confirmText: 'Ya, Hapus',
+        action: null,
+        confirmText: 'Ya, hapus',
         cancelText: 'Batal',
         tone: 'danger',
         accept() {
+            if (this.action) {
+                this.returnTo = null;
+                this.hide();
+                this.action();
+                return;
+            }
             if (this.formId) {
                 const form = document.getElementById(this.formId);
                 if (form && form.reportValidity()) {
@@ -34,16 +45,20 @@
     x-on:open-confirm.window="
         title = $event.detail.title || 'Konfirmasi tindakan';
         message = $event.detail.message || 'Apakah Anda yakin ingin melanjutkan?';
+        detail = $event.detail.detail || '';
+        rows = $event.detail.rows || [];
+        warning = $event.detail.warning || '';
         formId = $event.detail.formId || null;
         actionUrl = $event.detail.actionUrl || null;
         method = $event.detail.method || 'POST';
+        action = $event.detail.action || null;
         tone = $event.detail.tone === 'primary' ? 'primary' : 'danger';
-        confirmText = $event.detail.confirmText || (tone === 'danger' ? 'Ya, Hapus' : 'Lanjutkan');
+        confirmText = $event.detail.confirmText || (tone === 'danger' ? 'Ya, hapus' : 'Lanjutkan');
         cancelText = $event.detail.cancelText || 'Batal';
         show($event.detail.trigger);
     "
 >
-    <div x-show="open" x-cloak class="fixed inset-0 z-[100] bg-bq-ink/50 backdrop-blur-[2px]" x-on:click="hide()" aria-hidden="true"></div>
+    <div x-show="open" x-cloak class="fixed inset-0 z-[100] bg-bq-ink/45" x-on:click="hide()" aria-hidden="true"></div>
 
     <div x-show="open" x-cloak class="fixed inset-0 z-[110] flex items-center justify-center p-4 pointer-events-none">
         <div
@@ -55,22 +70,32 @@
             tabindex="-1"
             x-on:keydown="trap($event)"
             x-on:keydown.escape.stop="hide()"
-            class="pointer-events-auto w-full max-w-sm bq-panel p-6 shadow-bq focus:outline-none"
+            class="pointer-events-auto grid w-full max-w-110 justify-items-center rounded-bq-overlay bg-bq-surface p-6 text-center shadow-bq focus:outline-none"
         >
-            <h2 id="owner-confirm-dialog-title" class="text-lg font-bold text-bq-ink" x-text="title"></h2>
-            <p id="owner-confirm-dialog-message" class="mt-2 text-sm text-bq-text-muted" x-text="message"></p>
+            <span x-show="tone === 'danger'"><x-ui.rings icon="alert" tone="danger" /></span>
+            <span x-show="tone !== 'danger'"><x-ui.rings icon="info" /></span>
+            <h2 id="owner-confirm-dialog-title" class="mt-4 text-xl leading-7 font-bold tracking-tight text-balance text-bq-ink" x-text="title"></h2>
+            <p id="owner-confirm-dialog-message" class="mt-1.5 text-bq-form text-pretty text-bq-text-muted" x-text="message"></p>
+            <p x-show="detail" class="mt-3 w-full rounded-bq-control bg-bq-background px-4 py-3 text-bq-body font-semibold break-words text-bq-ink" x-text="detail"></p>
+
+            <dl x-show="rows.length" class="mt-3 grid w-full gap-2 rounded-bq-control bg-bq-background px-4 py-3 text-left text-bq-body">
+                <template x-for="[label, value] in rows" x-bind:key="label">
+                    <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3"><dt class="text-bq-text-muted" x-text="label"></dt><dd class="bq-num font-semibold break-words text-bq-ink" x-text="value"></dd></div>
+                </template>
+            </dl>
+            <p x-show="warning" class="mt-3 flex w-full gap-2.5 rounded-bq-control bg-bq-warning-bg px-4 py-3 text-left text-bq-body text-bq-warning-copy"><x-owner.icon name="alert" class="mt-0.5 size-5 shrink-0 text-bq-warning" /><span x-text="warning"></span></p>
 
             <form x-ref="actionForm" method="POST" x-bind:action="actionUrl" class="hidden">
                 @csrf
                 <input type="hidden" name="_method" x-bind:value="method">
             </form>
 
-            <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div class="mt-6 grid w-full gap-2 sm:grid-cols-2">
                 <button type="button" x-on:click="hide()" class="bq-btn bq-btn-secondary" x-text="cancelText"></button>
                 <button
                     type="button"
                     x-on:click="accept()"
-                    class="bq-btn"
+                    class="bq-btn max-sm:order-first"
                     x-bind:class="tone === 'danger' ? 'bq-btn-danger-solid' : 'bq-btn-primary'"
                     x-text="confirmText"
                 ></button>

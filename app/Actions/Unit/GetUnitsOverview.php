@@ -6,11 +6,13 @@ namespace App\Actions\Unit;
 
 use App\Actions\Booking\GetBookingTimeRanges;
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\BookingState;
 use App\Domain\Booking\UnitUtilisation;
 use App\Domain\Modules\ModuleRelease;
 use App\Models\Asset;
 use App\Models\Booking;
 use App\Models\Schedule;
+use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\Unit;
 use Carbon\Carbon;
@@ -36,6 +38,8 @@ class GetUnitsOverview
             ->get()->groupBy('idlayanan');
 
         $assets = Asset::where('idtenant', $tenant->id)->latest('id')->get()->keyBy('file_path');
+        $daySlots = $slotsByService->flatten(1);
+        $axis = $daySlots->isEmpty() ? null : [$this->minutes((string) $daySlots->min('jam_mulai')), max(array_map(fn (Schedule $slot): int => $this->minutes((string) $slot->jam_selesai), $daySlots->all()))];
         $list = [];
         $conflicts = [];
         foreach ($units as $unit) {
@@ -55,6 +59,11 @@ class GetUnitsOverview
                 'usage_today' => $unit->is_active
                     ? UnitUtilisation::forSlots($unit->services->flatMap(fn ($service) => $slotsByService->get($service->getKey(), [])))
                     : null,
+                'today' => $axis === null || ! $unit->is_active ? null : [
+                    'from' => $this->clock($axis[0]),
+                    'to' => $this->clock($axis[1]),
+                    'blocks' => $this->blocks($unit->services->flatMap(fn ($service) => $slotsByService->get($service->getKey(), []))->all(), $axis),
+                ],
             ];
             if ($unit->is_active) {
                 foreach (BookingRules::unitOverlaps((int) $tenant->id, $serviceIds) as $pair) {
@@ -71,9 +80,13 @@ class GetUnitsOverview
                 'url' => route('owner.bookings.panel', $booking->id),
                 'code' => $booking->booking_code ?: 'BKQ-'.$booking->id,
                 'customer' => $booking->namapelanggan,
-                'session' => Carbon::parse($booking->tanggalbooking)->format('d/m/Y').' · '.$timeRanges[$booking->id]->label().' WIB',
+                'session' => Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('j M Y').' · '.$timeRanges[$booking->id]->displayLabel().' WIB',
                 'date_label' => Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('j M'),
-                'time' => str_replace(':', '.', $timeRanges[$booking->id]->label()),
+                'time' => $timeRanges[$booking->id]->displayLabel(),
+                'day_label' => Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('l, j F'),
+                'start' => $timeRanges[$booking->id]->start->getTimestamp(),
+                'pending' => $booking->status === BookingState::STATUS_PENDING,
+                'end' => $timeRanges[$booking->id]->end?->getTimestamp() ?? $timeRanges[$booking->id]->start->getTimestamp() + 3600,
             ];
         }
 
@@ -85,14 +98,16 @@ class GetUnitsOverview
             $firstEnd = $timeRanges[$first]->end ?? null;
             $secondEnd = $timeRanges[$second]->end ?? null;
             if (($firstEnd && $firstEnd->lte($now)) || ($secondEnd && $secondEnd->lte($now))) {
-                $pastConflicts[] = $conflict;
+                $pastConflicts[] = $conflict + $this->clash($bookingDetails[$first], $bookingDetails[$second], $now);
             } else {
-                $upcomingConflicts[] = $conflict;
+                $upcomingConflicts[] = $conflict + $this->clash($bookingDetails[$first], $bookingDetails[$second], $now);
             }
         }
 
         return [
             'units' => $list,
+            'services' => Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->get(['id', 'namalayanan', 'image_url'])
+                ->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => (string) $service->namalayanan, 'picture' => $service->picture_url])->all(),
             'conflicts' => array_map(fn (array $conflict): array => [
                 'unit_id' => $conflict['unit_id'],
                 'booking_ids' => $conflict['booking_ids'],
@@ -106,5 +121,86 @@ class GetUnitsOverview
             'galleryUrl' => ModuleRelease::state('booking-page') === 'released'
                 ? route('owner.booking-page', ['section' => 'galeri']) : null,
         ];
+    }
+
+    /**
+     * Two bookings on one scale from the first start to the last end, with the part they share.
+     *
+     * @param  array<string, mixed>  $first
+     * @param  array<string, mixed>  $second
+     * @return array{day: string, is_today: bool, overlap: string, bars: list<array<string, mixed>>}
+     */
+    private function clash(array $first, array $second, Carbon $now): array
+    {
+        $pair = [$first, $second];
+        usort($pair, fn (array $a, array $b): int => $a['start'] <=> $b['start']);
+        $from = $pair[0]['start'];
+        $length = max(1, max($pair[0]['end'], $pair[1]['end']) - $from);
+        [$start, $end] = [$pair[1]['start'], max($pair[1]['start'], min($pair[0]['end'], $pair[1]['end']))];
+        $percent = fn (int $seconds): float => round($seconds / $length * 100, 2);
+        $clock = fn (int $time): string => Carbon::createFromTimestamp($time, 'Asia/Jakarta')->format('H.i');
+        $today = Carbon::createFromTimestamp($from, 'Asia/Jakarta')->isSameDay($now);
+
+        return [
+            'day' => $today ? 'hari ini' : $pair[0]['day_label'],
+            'is_today' => $today,
+            'overlap' => $clock($start).'–'.$clock($end),
+            'bars' => array_map(fn (array $booking): array => [
+                'url' => $booking['url'],
+                'customer' => $booking['customer'],
+                'time' => $booking['time'],
+                'pending' => $booking['pending'],
+                'left' => $percent($booking['start'] - $from),
+                'width' => $percent($booking['end'] - $booking['start']),
+                'clash_left' => $percent($start - $from),
+                'clash_width' => $percent($end - $start),
+            ], $pair),
+        ];
+    }
+
+    /**
+     * The booked slots of one unit today as positions on the day's line.
+     *
+     * @param  array<int, Schedule>  $slots
+     * @param  array{int, int}  $axis
+     * @return list<array{left: float, width: float, state: string, label: string}>
+     */
+    private function blocks(array $slots, array $axis): array
+    {
+        $now = $this->minutes(Carbon::now('Asia/Jakarta')->format('H:i'));
+        $length = max(1, $axis[1] - $axis[0]);
+        $blocks = [];
+        foreach ($slots as $slot) {
+            if ((int) $slot->getAttribute('seats_taken') === 0) {
+                continue;
+            }
+            [$start, $end] = [$this->minutes((string) $slot->jam_mulai), $this->minutes((string) $slot->jam_selesai)];
+            $end = $end <= $start ? $axis[1] : $end;
+            $blocks[] = [
+                'left' => round(($start - $axis[0]) / $length * 100, 2),
+                'width' => round(max(1, $end - $start) / $length * 100, 2),
+                'state' => match (true) {
+                    $end <= $now => 'done',
+                    $start <= $now => 'now',
+                    default => 'later',
+                },
+                'label' => $this->clock($start).'–'.$this->clock($end),
+            ];
+        }
+
+        return $blocks;
+    }
+
+    /** Minutes since midnight; a slot stored as ending at 10:59:59 ends at 11:00, and midnight ends the day. */
+    private function minutes(string $time): int
+    {
+        [$hour, $minute, $second] = array_map(intval(...), explode(':', $time.':0'));
+
+        return $hour * 60 + $minute + ($second === 59 || $minute % 5 === 4 ? 1 : 0);
+    }
+
+    private function clock(int $minutes): string
+    {
+        return sprintf('%02d.%02d', intdiv($minutes, 60) % 24, $minutes % 60);
     }
 }

@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
+use App\Support\Rupiah;
 
 /**
  * The landing page as the storefront shows it (BQ-154, FR-PUBLIC-007): template, headline, banner
@@ -84,7 +85,7 @@ class GetLandingPage
     }
 
     /**
-     * @return list<array{name: string, price: string}>
+     * @return list<array{name: string, price: string, picture: string}>
      */
     private function services(Tenant $tenant): array
     {
@@ -94,10 +95,11 @@ class GetLandingPage
             ->orderByDesc('is_popular')
             ->orderBy('namalayanan')
             ->limit(self::HIGHLIGHTED_SERVICES)
-            ->get(['namalayanan', 'harga'])
+            ->get(['namalayanan', 'harga', 'image_url'])
             ->map(fn (Service $service): array => [
                 'name' => (string) $service->namalayanan,
-                'price' => 'Rp '.number_format((float) $service->harga, 0, ',', '.'),
+                'price' => Rupiah::format($service->harga),
+                'picture' => $service->picture_url,
             ])
             ->values()
             ->all();

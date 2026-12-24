@@ -1,4 +1,4 @@
-@extends('layouts.admin-layout')
+@extends('admin.layouts.app')
 
 @section('title', 'Early access')
 
@@ -16,83 +16,78 @@
                 <x-ui.input id="early-access-closes-at" type="datetime-local" name="closes_at" required
                     :value="old('closes_at', $closesAt->format('Y-m-d\\TH:i'))" />
             </label>
-            <x-ui.button type="submit" variant="primary">Simpan</x-ui.button>
+            <x-ui.button type="submit">Simpan</x-ui.button>
+            @if ($isOpen)
+                <x-ui.button variant="ghost" class="text-bq-danger hover:bg-bq-danger-bg" x-data x-on:click="$dispatch('open-confirm', { title: 'Tutup pendaftaran sekarang?', message: 'Halaman early access langsung berhenti menerima pendaftar. Anda bisa membukanya lagi dengan mengisi waktu tutup yang baru.', formId: 'early-access-close-now', confirmText: 'Tutup sekarang', tone: 'danger', trigger: $el })">Tutup sekarang</x-ui.button>
+            @endif
         </form>
+        @if ($isOpen)
+            <form method="POST" action="{{ route('admin.early-access.closing') }}" id="early-access-close-now" class="hidden">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="closes_at" value="{{ now('Asia/Jakarta')->format('Y-m-d\\TH:i') }}">
+            </form>
+        @endif
         @error('closes_at')<p role="alert" class="mt-2 text-bq-small text-bq-danger">{{ $message }}</p>@enderror
-        <p class="mt-2 text-bq-small text-bq-text-muted">Isi waktu yang sudah lewat untuk menutup sekarang juga.</p>
     </x-ui.panel>
 
-    <x-ui.panel flush>
-        <x-slot:actions>
+    <section class="bq-panel min-w-0" aria-labelledby="signups-title">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-bq-border px-4 py-4 sm:px-5">
+            <div class="min-w-0">
+                <h2 id="signups-title" class="text-bq-section text-bq-ink">{{ number_format($search !== '' ? $signups->total() : $total, 0, ',', '.') }} {{ $search !== '' ? 'hasil' : 'pendaftar' }}</h2>
+                <p class="text-bq-text-muted">
+                    @if ($search !== '')
+                        Untuk "{{ $search }}" dari {{ number_format($total, 0, ',', '.') }} pendaftar. <a href="{{ route('admin.early-access') }}" class="bq-link">Tampilkan semua</a>
+                    @else
+                        Terbaru di atas.
+                    @endif
+                </p>
+            </div>
             <form method="GET" role="search" class="flex w-full items-center gap-2 sm:w-auto">
                 <label for="early-access-search" class="sr-only">Cari pendaftar</label>
                 <x-ui.input id="early-access-search" type="search" name="q" :value="$search" maxlength="100"
-                    placeholder="Cari nama, bisnis, atau email" class="sm:w-72" />
+                    placeholder="Nama, bisnis, atau email" class="min-w-0 flex-1 sm:w-72" />
                 <x-ui.button type="submit" icon="search">Cari</x-ui.button>
             </form>
-        </x-slot:actions>
-
-        <p class="border-b border-bq-border px-4 py-2.5 text-bq-small text-bq-text-muted">
-            @if ($search !== '')
-                {{ number_format($signups->total(), 0, ',', '.') }} hasil untuk "{{ $search }}" dari {{ number_format($total, 0, ',', '.') }} pendaftar.
-                <a href="{{ route('admin.early-access') }}" class="font-medium text-bq-primary underline">Tampilkan semua</a>
-            @else
-                {{ number_format($total, 0, ',', '.') }} pendaftar, terbaru di atas.
-            @endif
-        </p>
+        </div>
 
         @if ($signups->isEmpty())
             <x-ui.empty icon="user"
                 :title="$search !== '' ? 'Tidak ada pendaftar yang cocok' : 'Belum ada pendaftar early access'"
                 :description="$search !== '' ? 'Coba kata kunci lain atau tampilkan semua pendaftar.' : 'Pendaftar dari halaman early access akan muncul di sini.'" />
         @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-bq-body">
-                    <thead>
-                        <tr class="border-b border-bq-border text-left text-bq-small text-bq-text-muted">
-                            <th scope="col" class="px-4 py-2.5 font-semibold">Nama</th>
-                            <th scope="col" class="px-4 py-2.5 font-semibold">Bisnis</th>
-                            <th scope="col" class="px-4 py-2.5 font-semibold">Kontak</th>
-                            <th scope="col" class="px-4 py-2.5 font-semibold">Mendaftar</th>
-                            <th scope="col" class="px-4 py-2.5 font-semibold">Undangan</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-bq-border">
-                        @foreach ($signups as $signup)
-                            <tr>
-                                <td class="px-4 py-3 font-medium text-bq-ink">{{ $signup->full_name }}</td>
-                                <td class="px-4 py-3">
-                                    <p>{{ $signup->business_name }}</p>
-                                    <p class="text-bq-small text-bq-text-muted">{{ $signup->business_type }}</p>
-                                </td>
-                                <td class="px-4 py-3">
-                                    <a href="{{ $signup->whatsappUrl() }}" target="_blank" rel="noopener noreferrer"
-                                        class="bq-num inline-flex items-center gap-1.5 font-medium text-bq-primary hover:underline"
-                                        aria-label="Chat WhatsApp {{ $signup->full_name }} di {{ $signup->whatsapp_number }}">
-                                        <x-owner.icon name="whatsapp" class="size-4" />{{ $signup->whatsapp_number }}
-                                    </a>
-                                    <p class="text-bq-small text-bq-text-muted">
-                                        <a href="mailto:{{ $signup->email }}" class="hover:text-bq-ink">{{ $signup->email }}</a>
-                                    </p>
-                                </td>
-                                <td class="bq-num whitespace-nowrap px-4 py-3 text-bq-text-muted">{{ $signup->created_at?->format('d M Y, H:i') }}</td>
-                                <td class="whitespace-nowrap px-4 py-3">
-                                    @if ($signup->invited_at)
-                                        <span class="bq-num text-bq-text-muted">{{ $signup->invited_at->format('d M Y') }}</span>
-                                    @else
-                                        <form method="POST" action="{{ route('admin.early-access.invited', $signup) }}">
-                                            @csrf @method('PATCH')
-                                            <x-ui.button type="submit" size="sm">Tandai diundang</x-ui.button>
-                                        </form>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            <ul class="divide-y divide-bq-border">
+                @foreach ($signups as $signup)
+                    <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3.5 text-bq-body sm:px-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_minmax(0,3fr)_9rem_9.5rem]">
+                        <p class="truncate text-bq-form font-bold" title="{{ $signup->full_name }}">{{ $signup->full_name }}</p>
+                        <p class="bq-num text-right text-bq-text-muted lg:order-3 lg:text-left">{{ $signup->created_at?->translatedFormat('j M Y, H.i') }}</p>
+                        <div class="min-w-0 max-lg:col-span-2">
+                            <p class="truncate" title="{{ $signup->business_name }}">{{ $signup->business_name }}</p>
+                            <p class="truncate text-bq-text-muted">{{ $signup->business_type }}</p>
+                        </div>
+                        <div class="min-w-0 max-lg:col-span-2 lg:order-2">
+                            <a href="{{ $signup->whatsappUrl() }}" target="_blank" rel="noopener noreferrer"
+                                class="bq-num inline-flex min-h-11 items-center gap-1.5 font-bold text-bq-primary hover:underline lg:min-h-8"
+                                aria-label="Chat WhatsApp {{ $signup->full_name }} di {{ $signup->whatsapp_number }}">
+                                <x-owner.icon name="whatsapp" class="size-4" />{{ $signup->whatsapp_number }}
+                            </a>
+                            <p><a href="mailto:{{ $signup->email }}" class="block truncate text-bq-text-muted hover:text-bq-ink" title="{{ $signup->email }}">{{ $signup->email }}</a></p>
+                        </div>
+                        <div class="max-lg:col-span-2 lg:order-4">
+                            @if ($signup->invited_at)
+                                <span class="bq-num text-bq-text-muted">Diundang {{ $signup->invited_at->translatedFormat('j M Y') }}</span>
+                            @else
+                                <form method="POST" action="{{ route('admin.early-access.invited', $signup) }}">
+                                    @csrf @method('PATCH')
+                                    <x-ui.button type="submit" size="sm">Tandai diundang</x-ui.button>
+                                </form>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
         @endif
-    </x-ui.panel>
+    </section>
 
     {{ $signups->links() }}
 @endsection

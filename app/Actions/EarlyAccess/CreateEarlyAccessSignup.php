@@ -36,7 +36,7 @@ class CreateEarlyAccessSignup
             ]);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([
-                'email' => 'Email ini sudah terdaftar early access. Kami akan menghubungi kamu segera.',
+                'email' => 'Email ini sudah terdaftar early access. Kami akan menghubungi Anda segera.',
             ]);
         }
     }

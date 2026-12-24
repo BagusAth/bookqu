@@ -184,8 +184,8 @@ class OwnerDashboardPollingTest extends TestCase
             ->assertSee('Pendapatan hari ini')
             ->assertSee('Slot terisi hari ini')
             ->assertSee('Perlu Anda')
-            ->assertSee('Jadwal hari ini')
+            ->assertSee('Papan hari ini')
             ->assertSee('Link booking')
-            ->assertSee('Aksi cepat');
+            ->assertSee('Tambah cepat');
     }
 }

@@ -6,9 +6,11 @@ namespace App\Actions\Customer;
 
 use App\Domain\Booking\BookingState;
 use App\Domain\Customer\CustomerIdentity;
+use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\CustomerBookingRoutes;
 use App\Support\Rupiah;
+use App\Support\ServiceArtwork;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -29,7 +31,7 @@ class ListCustomers
     /** A customer is dormant after this many days without a visit and with nothing booked ahead. */
     public const DORMANT_AFTER_DAYS = 60;
 
-    public function __construct(private SumCustomerPayments $sumCustomerPayments) {}
+    public function __construct(private SumCustomerPayments $sumCustomerPayments, private PrepareGreetings $prepareGreetings) {}
 
     /**
      * @return array{
@@ -51,7 +53,7 @@ class ListCustomers
         $monthStart = Carbon::now()->startOfMonth()->toDateTimeString();
         $dormantBefore = Carbon::today()->subDays(self::DORMANT_AFTER_DAYS)->toDateString();
 
-        $sortOptions = ['recent' => 'Booking terakhir', 'bookings' => 'Booking terbanyak'];
+        $sortOptions = ['recent' => 'Terakhir datang', 'bookings' => 'Booking terbanyak'];
         if ($canViewRevenue) {
             $sortOptions['spent'] = 'Pembayaran tertinggi';
         }
@@ -67,6 +69,8 @@ class ListCustomers
             ->when($sort === 'spent', fn (Builder $query) => $query
                 ->leftJoinSub($this->sumCustomerPayments->query((int) $tenant->id), 'spending', 'spending.identifier', '=', 'customers.identifier')
                 ->orderByRaw('COALESCE(spending.total_spent, 0) DESC'))
+            // The date in the column "Terakhir"; customers who never came yet follow, newest booking first.
+            ->orderByDesc('last_visit_date')
             ->orderByDesc('last_booking_date')
             ->orderBy('customers.identifier')
             ->paginate(20)
@@ -75,15 +79,20 @@ class ListCustomers
         $identifiers = collect($customers->items())->map(fn (object $customer): string => (string) $customer->identifier)->values()->all();
         $spent = $canViewRevenue ? $this->sumCustomerPayments->execute((int) $tenant->id, $identifiers) : [];
         $upcoming = $this->upcoming((int) $tenant->id, $identifiers);
+        $usual = $filter === 'dormant' ? $this->usualServices((int) $tenant->id, $identifiers) : [];
 
         $storefront = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
-        $customers->getCollection()->transform(function (object $customer) use ($spent, $upcoming, $canViewRevenue, $monthStart, $dormantBefore, $tenant, $storefront): object {
+        $greetings = $filter === 'dormant' ? $this->prepareGreetings->execute($tenant, $usual, $storefront) : null;
+        $customers->getCollection()->transform(function (object $customer) use ($spent, $upcoming, $usual, $canViewRevenue, $monthStart, $dormantBefore, $tenant, $greetings): object {
             $identifier = (string) $customer->identifier;
             $customer->total_bookings = (int) $customer->total_bookings;
             $customer->total_spent = $canViewRevenue ? ($spent[$identifier] ?? 0.0) : null;
             $customer->formatted_spent = $canViewRevenue ? Rupiah::format($spent[$identifier] ?? 0) : null;
             $customer->last_booking = $customer->last_visit_date ? self::shortDate((string) $customer->last_visit_date) : '—';
             $customer->upcoming_booking = $upcoming[$identifier] ?? null;
+            $customer->days_away = $customer->last_visit_date ? (int) Carbon::parse((string) $customer->last_visit_date)->startOfDay()->diffInDays(Carbon::today()) : null;
+            $customer->usual_service = $usual[$identifier]->namalayanan ?? null;
+            $customer->picture = $usual[$identifier]->picture_url ?? ServiceArtwork::urlFor(null, $tenant->jenisbisnis);
             $customer->panel_url = route('owner.customers.panel', ['identifier' => $identifier]);
             $customer->whatsapp_url = GetCustomerPanel::whatsAppUrl((string) $customer->phone);
             $customer->segment = match (true) {
@@ -91,10 +100,7 @@ class ListCustomers
                 $customer->first_seen >= $monthStart => 'Baru',
                 default => null,
             };
-            $firstName = explode(' ', trim((string) $customer->name), 2)[0];
-            $customer->greeting = $customer->whatsapp_url === null ? null
-                : 'Halo Kak '.$firstName.', sudah lama tidak mampir ke '.$tenant->namabisnis.'. Mau kami bantu pilih jadwal?'
-                    .($storefront ? ' Booking di '.$storefront : '');
+            $customer->greetings = $customer->whatsapp_url === null || $greetings === null ? [] : $greetings($identifier, (string) $customer->name);
 
             return $customer;
         });
@@ -132,8 +138,8 @@ class ListCustomers
      * One row per customer identity. The identity is computed in a derived table because MariaDB's
      * ONLY_FULL_GROUP_BY rejects selecting an expression that is only repeated in GROUP BY.
      *
-     * `last_booking_date` is the latest booking of any status (sort "Booking terakhir");
-     * `last_visit_date` is the latest session that took place: completed, or paid with a past date
+     * `last_booking_date` is the latest booking of any status (second sort key);
+     * `last_visit_date` is the latest session that took place: completed up to today, or paid with a past date
      * ("Terakhir datang" and the dormant segment). `has_upcoming` flags a pending or paid booking
      * from today on, so a customer who already booked again is not dormant.
      */
@@ -166,14 +172,37 @@ class ListCustomers
                 DB::raw('MIN(created_at) AS first_seen'),
             ])
             ->selectRaw(
-                'MAX(CASE WHEN status = ? OR (status = ? AND tanggalbooking < ?) THEN tanggalbooking END) AS last_visit_date',
-                [BookingState::STATUS_COMPLETED, BookingState::STATUS_PAID, $today],
+                'MAX(CASE WHEN (status = ? AND tanggalbooking < ?) OR (status = ? AND tanggalbooking < ?) THEN tanggalbooking END) AS last_visit_date',
+                [BookingState::STATUS_COMPLETED, Carbon::tomorrow()->toDateString(), BookingState::STATUS_PAID, $today],
             )
             ->selectRaw(
                 'MAX(CASE WHEN status IN (?, ?) AND tanggalbooking >= ? THEN 1 ELSE 0 END) AS has_upcoming',
                 [BookingState::STATUS_PENDING, BookingState::STATUS_PAID, $today],
             )
             ->groupBy('identifier');
+    }
+
+    /**
+     * The service each customer booked most often.
+     *
+     * @param  list<string>  $identifiers
+     * @return array<string, Service>
+     */
+    private function usualServices(int $tenantId, array $identifiers): array
+    {
+        if ($identifiers === []) {
+            return [];
+        }
+
+        $bookings = DB::table('bookings')->select('idlayanan')->selectRaw(CustomerIdentity::sql().' AS identifier')->where('idtenant', $tenantId);
+        $counts = DB::query()->fromSub($bookings, 'customer_bookings')
+            ->select(['identifier', 'idlayanan'])->selectRaw('COUNT(*) AS total')
+            ->whereIn('identifier', $identifiers)->groupBy('identifier', 'idlayanan')
+            ->orderByDesc('total')->orderBy('idlayanan')->get()->unique('identifier');
+        $services = Service::where('idtenant', $tenantId)->whereKey($counts->pluck('idlayanan')->all())->get()->keyBy('id');
+
+        return $counts->filter(fn (object $row): bool => $services->has($row->idlayanan))
+            ->mapWithKeys(fn (object $row): array => [(string) $row->identifier => $services->get($row->idlayanan)])->all();
     }
 
     /**
@@ -208,7 +237,7 @@ class ListCustomers
     }
 
     /** "16 Nov" this year, "16 Nov 2025" otherwise (BQ-162, prototype dates). */
-    private static function shortDate(string $date): string
+    public static function shortDate(string $date): string
     {
         $day = Carbon::parse($date)->locale('id');
 
