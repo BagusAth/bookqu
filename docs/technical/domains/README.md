@@ -44,6 +44,7 @@ Invariants are the rules that must hold at all times. Each one has a home domain
 | INV-TEN-01 | A tenant never reads or changes another tenant's data. Tenant-owned models apply `TenantScope`; an empty tenant context returns no rows. | tenancy |
 | INV-TEN-02 | Tenant context comes from `TenantMiddleware` (route slug, custom domain, or the authenticated owner), never from client input. | tenancy |
 | INV-TEN-03 | A business's own domain serves its storefront only; sign-in, owner and admin pages answer 404 there. | tenancy |
+| INV-TEN-04 | On an own domain the business comes only from the host; a storefront slug there answers 404. | tenancy |
 | INV-SCH-01 | A schedule is bookable only if it is `tersedia`, in the future, not on a blocked date, its service is active with active fulfillment, and it is not occupied. | schedule |
 | INV-SCH-02 | Deleting a slot never erases payment, refund or refund-request history. | schedule |
 | INV-BOOK-01 | Booking status is one of `pending`, `paid`, `cancelled`, `completed`. | booking |

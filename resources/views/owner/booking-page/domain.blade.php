@@ -35,7 +35,7 @@
                 <form id="remove-domain" method="POST" action="{{ route('owner.booking-page.domain') }}">
                     @csrf
                     <input type="hidden" name="custom_domain" value="">
-                    <x-ui.button variant="ghost" x-data x-on:click="$dispatch('open-confirm', { title: 'Lepas domain?', message: {{ \Illuminate\Support\Js::from($domain['name'].' tidak lagi membuka halaman booking Anda. Link BookQu tetap berfungsi.') }}, formId: 'remove-domain', confirmText: 'Lepas domain', trigger: $el })">Lepas domain</x-ui.button>
+                    <x-ui.button variant="ghost" x-data x-on:click="$dispatch('open-confirm', { title: 'Lepas domain?', message: {{ \Illuminate\Support\Js::from($domain['name'].' tidak lagi membuka halaman bisnis Anda. Link BookQu tetap berfungsi.') }}, formId: 'remove-domain', confirmText: 'Lepas domain', trigger: $el })">Lepas domain</x-ui.button>
                 </form>
             </div>
             @if (session()->has('domain_dns'))<p class="mt-3 break-words">DNS {{ $domain['name'] }} saat ini: {{ session('domain_dns') !== [] ? implode(', ', session('domain_dns')) : 'tidak ada catatan CNAME atau A' }}.</p>@endif

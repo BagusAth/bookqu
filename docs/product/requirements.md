@@ -209,6 +209,8 @@ The custom domain must resolve to the correct tenant.
 
 Amended 2026-11-04 (D-005): the custom domain is a Pro feature, set on the Halaman Booking page with DNS instructions and an automatic check that reports whether the domain is connected. A domain can belong to only one tenant. Until it is connected, every public link uses the BookQu address.
 
+Amended 2026-12-24 (D-035): on a connected custom domain `/` is the business's landing page (FR-PUBLIC-007) and `/booking` is its booking page. While there is no landing page to show, `/` redirects temporarily to `/booking`. The BookQu address `/{slug}` is always the booking page, for every plan. A custom domain never opens a page by business slug, nor BookQu's early access page.
+
 ### FR-TENANT-008 — Booking Policy (Accepted 2026-11-04, D-001, D-020)
 
 The tenant has one booking policy: refunds on or off (FR-REFUND-001), the cancellation and refund-request deadline, the reschedule deadline (both in hours before the session), and the booking window rules (FR-BOOKING-022). Customers see a summary of the policy before paying. The deadlines set here are the ones the booking rules enforce.
@@ -259,6 +261,10 @@ Every tenant can copy, open and share its booking link (including a WhatsApp sha
 ### FR-PUBLIC-007 — Landing Page (Accepted 2026-11-04, D-009, D-017)
 
 A tenant whose plan includes the landing page (`product.md` §7) can publish one built from a template (Modern Business, Creative Studio, Minimalist Clinic), with selected sections, a headline and a banner from the media gallery, after a preview. Without that plan the feature is refused on the server.
+
+Amended 2026-12-24 (D-035): the landing page is separate from the booking page. Customers see it only on the home of the business's connected custom domain (FR-TENANT-007), while it is published and the plan includes it. Without a connected domain it stays saved and only the owner's preview shows it. It links to the booking page, and its footer reads "© {year} {business} · Didukung oleh BookQu". The badge rule of booking pages (FR-PUBLIC-008) does not change.
+
+Amended 2026-12-24 (D-036): the templates are Arena, Etalase, Teduh and Bingkai. The page starts filled with the business's own data; the owner changes the template, colours, font, corners, buttons and background, and the order, visibility, layout, texts and pictures of its sections, and can add up to three free sections. Changes are kept as a draft; customers keep seeing the published version until the owner publishes again. The page shows only real data of the business: a section without data is left out, reviews are the three newest visible ones with a shortened name while the average counts all, and a promo appears only when chosen and still valid. Text stays readable (4.5:1) on any colour the owner picks. Changing the template keeps the content and the choices of the owner.
 
 ### FR-PUBLIC-008 — Ended Subscription Storefront (Accepted 2026-11-04, D-002)
 

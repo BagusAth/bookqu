@@ -6,10 +6,10 @@ Owns tenant isolation, tenant resolution (slug and custom domain), and the busin
 
 | Kind | Where |
 |---|---|
-| Middleware `tenant` | `app/Http/Middleware/TenantMiddleware.php` — owner routes: tenant of the logged-in owner; public routes: `{slug_usaha}` or the request host as custom domain, only while its DNS check is `connected` (BQ-154) |
+| Middleware `tenant` | `app/Http/Middleware/TenantMiddleware.php` — owner routes: tenant of the logged-in owner; public routes: `{slug_usaha}` or the request host as custom domain, only while its DNS check is `connected` (BQ-154); a slug on an own domain answers 404 (D-035) |
 | Middleware `owner.profile` | `app/Http/Middleware/EnsureOwnerProfileComplete.php` — requires `namabisnis`, `slug`, `jenisbisnis`, `nomorhp`; also checks direct-gateway keys when `payment_mode = owner` |
-| Routes | `owner.settings*`, `owner.profile.complete`, `owner.settings.profile` (`routes/web.php`); public `{slug_usaha}` and `Route::domain('{custom_domain}')` groups |
-| Controllers | `Owner/OwnerSettingController` |
+| Routes | `owner.settings*`, `owner.profile.complete`, `owner.settings.profile` (`routes/web.php`); public `{slug_usaha}` group (`/` = booking page) and `Route::domain('{custom_domain}')` group (`/` = `customer.booking.landing`, `/booking` = `customer.booking.program`) |
+| Controllers | `Owner/OwnerSettingController`, `Customer/LandingPageController` |
 
 ## Operations
 
@@ -23,8 +23,8 @@ Registration derives the slug from the business name and appends a numeric suffi
 - `App\Support\TenantContext` holds the current tenant ID. Request middleware establishes and clears it. Jobs, webhook processing, commands and streamed exports use `run()` with a trusted tenant ID and restore the previous context on return or exception.
 - `App\Traits\BelongsToTenant` applies `TenantScope` to tenant-owned models. An empty context admits no rows. Creation fills a missing `idtenant` from the context.
 - `App\Traits\ResolvesOwnerTenant::resolveTenant()` — controllers get the owner's tenant and re-check `iduser`.
-- `App\Support\CustomerBookingRoutes` — builds storefront URLs for slug vs custom domain.
-- `App\Domain\Tenant\CustomDomain` — shares the host rule across route matching, tenant lookup, storefront URLs and domain registration. Platform hosts come from `custom-domains.platform_hosts` and the host in `app.url`. Their subdomains stay on platform routing.
+- `App\Support\CustomerBookingRoutes` — builds storefront URLs for slug vs custom domain. `customer.booking.program` is the booking page on both; `storefront()` returns the public address of the business, the home of its connected domain or its BookQu address.
+- `App\Domain\Tenant\CustomDomain` — shares the host rule across route matching, tenant lookup, storefront URLs and domain registration. Platform hosts come from `custom-domains.platform_hosts` and the host in `app.url`. Their subdomains stay on platform routing. `isTenantHost()` is any other host except an IP address.
 - Models without the scope: `Tenant`, `User`, `Plan`, `Refund`, `BookingLog`, `UsageLog` (reach them through an owned parent).
 
 ## Data
@@ -37,11 +37,12 @@ The four Midtrans sandbox/production client/server key columns use encrypted cas
 
 - **INV-TEN-01** — no cross-tenant read or write; `TenantScope` fails closed.
 - **INV-TEN-02** — request tenant context comes from verified middleware resolution. Background work establishes context from a trusted stored subject or queued tenant ID.
-- **INV-TEN-03** — `KeepPlatformPagesOffTenantDomains` answers 404 for sign-in, owner and admin paths on every host outside `CustomDomain::isPlatformHost`, so no account cookie is set on a domain BookQu does not control.
+- **INV-TEN-03** — `KeepPlatformPagesOffTenantDomains` answers 404 for sign-in, owner, admin and early access paths on every `CustomDomain::isTenantHost`, so no account cookie is set on a domain BookQu does not control.
+- **INV-TEN-04** — on an own domain the business comes only from the host. `TenantMiddleware` refuses a storefront slug there before any lookup, and the 404 page names no business (D-035).
 
 ## Evidence
 
-`tests/Feature/Security/TenantIsolationAndWebhookSecurityTest.php`, `Security/BookingAndPaymentHardeningTest.php`, `Customer/CustomDomainBookingTest.php`, `Owner/SettingsTest.php`, `Actions/OwnerApplicationActionsTest.php`.
+`tests/Feature/Security/TenantIsolationAndWebhookSecurityTest.php`, `Security/BookingAndPaymentHardeningTest.php`, `Customer/CustomDomainBookingTest.php`, `Customer/OwnDomainLandingPageTest.php`, `Owner/SettingsTest.php`, `Actions/OwnerApplicationActionsTest.php`.
 
 BQ-004: `Tenancy/TenantGatewayCredentialsTest.php` (storage, serialization, gateway reads, key rotation, public cache), `Tenancy/TenantCredentialMigrationTest.php` (MySQL backfill/down/cache purge), and `Operations/TenantCredentialRollbackTest.php` (automatic rollback ordering and fail-closed behavior).
 

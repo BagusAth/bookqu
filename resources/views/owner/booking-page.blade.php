@@ -12,8 +12,6 @@
     @if ($activeSection === 'tampilan')
         {{-- Every typeface on offer, so the examples and the preview show the real letters. --}}
         <link href="https://fonts.googleapis.com/css2?{{ implode('&', array_map(fn (string $font): string => 'family='.str_replace(' ', '+', $font).':wght@400;600;700', $branding['fonts'])) }}&display=swap" rel="stylesheet">
-    @elseif ($activeSection === 'landing' && $isPro)
-        @vite('resources/js/owner/booking-page.js')
     @endif
 @endpush
 
@@ -21,7 +19,7 @@
     $purpose = match ($activeSection) {
         'tampilan' => 'Yang Anda ubah langsung terlihat di pratinjau.',
         'galeri' => 'Semua gambar bisnis Anda. Hapus yang sudah tidak dipakai kapan saja.',
-        'landing' => 'Pembuka sebelum pelanggan memilih layanan. '.($isPro ? ($landing['published'] ? 'Sudah diterbitkan.' : 'Belum diterbitkan.') : ''),
+        'landing' => 'Halaman pertama yang dilihat pelanggan di domain Anda. '.($isPro ? ($landing['published'] ? 'Sudah diterbitkan.' : 'Belum diterbitkan.') : ''),
         'domain' => 'Pelanggan membuka alamat Anda, bukan alamat BookQu.',
         default => 'Bagikan link ini, pelanggan memesan sendiri.',
     };

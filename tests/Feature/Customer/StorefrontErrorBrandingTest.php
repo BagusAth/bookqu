@@ -83,7 +83,7 @@ class StorefrontErrorBrandingTest extends TestCase
         $this->assertSame([
             'branding' => StorefrontBranding::for($tenant),
             'businessName' => $tenant->namabisnis,
-            'storefrontUrl' => 'https://studio-angkasa.example',
+            'storefrontUrl' => 'https://studio-angkasa.example/booking',
         ], $this->brandData);
 
         $tenant->forceFill(['custom_domain_status' => CustomDomain::STATUS_PENDING])->save();
@@ -92,7 +92,7 @@ class StorefrontErrorBrandingTest extends TestCase
         $this->assertBookQuBrand();
     }
 
-    public function test_slug_error_storefront_url_stays_on_the_platform_even_on_another_tenants_domain(): void
+    public function test_a_slug_on_another_tenants_domain_names_neither_business(): void
     {
         $tenant = Tenant::factory()->create(['namabisnis' => 'Studio Angkasa', 'theme_color' => '#104060']);
         $foreign = Tenant::factory()->create(['custom_domain' => 'studio-bintang.example', 'theme_color' => '#AB1234']);
@@ -102,8 +102,8 @@ class StorefrontErrorBrandingTest extends TestCase
         $this->get("https://studio-bintang.example/{$tenant->slug}/error-preview/404")->assertNotFound()
             ->assertDontSee($foreign->namabisnis)->assertDontSee($foreign->theme_color);
 
-        $this->assertSame($tenant->namabisnis, $this->brandData['businessName']);
-        $this->assertSame('http://localhost/'.$tenant->slug, $this->brandData['storefrontUrl']);
+        // D-035: a slug on another business's domain is an unknown page, so neither business is named.
+        $this->assertBookQuBrand();
     }
 
     public function test_error_pages_keep_the_business_branding_on_basic_and_after_a_trial(): void

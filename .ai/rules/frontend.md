@@ -52,6 +52,7 @@ One way to write each thing; `tests/Guardrails/ConsistencyRulesTest.php` checks 
 
 The look is design A "Sampul Imersif" ([spec](../../docs/technical/design/desain-a-sampul-imersif.md), BQ-165); the components and tokens are listed in `resources/views/components/customer/README.md`.
 
+- The landing page (`customer/landing`, D-036) is the exception to this section: its own document, stylesheet (`resources/css/customer/landing.css`) and four templates. Its colours come only from the variables of `App\Support\LandingPalette`.
 - Inherit the customer booking shell. Design A pages set `@section('immersive')` and draw their own `x-customer.hero` or `x-customer.step-header`; use the `x-customer.*` components and the customer Vite entry for Alpine.
 - Colours only from the `sf-*` tokens: the business colour derived by `StorefrontBranding` plus fixed neutrals and status colours. No `bq-*` owner tokens, BookQu ink or marigold, raw hex values, Tailwind palette colours or `!important` in customer views.
 - Show the service picture (`x-customer.service-picture`) wherever a service is mentioned. A thin line under a date always means how full it is.

@@ -6,6 +6,7 @@ namespace App\Actions\Media;
 
 use App\Actions\Schedule\ClaimSlots;
 use App\Actions\Tenant\GetStorefrontTenant;
+use App\Domain\Landing\LandingDesign;
 use App\Models\Asset;
 use App\Models\Service;
 use App\Models\Staff;
@@ -20,10 +21,13 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Deletes an image from the business's gallery (FR-ASSET-005). An image in use (logo, cover or a
- * service image or the landing page banner) is deleted only after the owner confirms; its references are then cleared.
+ * service image or the landing page) is deleted only after the owner confirms; its references are then cleared.
  */
 class DeleteMediaAsset
 {
+    /** @var array<int, ?TenantLandingPage> */
+    private array $landingPages = [];
+
     /**
      * @throws ValidationException when the image is in use and the deletion is not confirmed
      */
@@ -45,7 +49,7 @@ class DeleteMediaAsset
                 'banner_path' => $tenant->banner_path === $asset->file_path ? null : $tenant->banner_path,
             ])->save();
             Service::where('idtenant', $tenant->id)->where('image_url', $asset->file_path)->update(['image_url' => null]);
-            TenantLandingPage::where('idtenant', $tenant->id)->where('banner_asset_id', $asset->id)->update(['banner_asset_id' => null]);
+            $this->clearFromLandingPage($tenant, $asset);
             Unit::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->update(['image_path' => null]);
             Staff::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->update(['image_path' => null]);
             $asset->delete();
@@ -78,8 +82,8 @@ class DeleteMediaAsset
         if ($services > 0) {
             $usage[] = $services.' gambar layanan';
         }
-        if (TenantLandingPage::where('idtenant', $tenant->id)->where('banner_asset_id', $asset->id)->exists()) {
-            $usage[] = 'banner halaman depan';
+        if ($this->onLandingPage($tenant, $asset)) {
+            $usage[] = 'gambar halaman depan';
         }
 
         if (Unit::where('idtenant', $tenant->id)->where('image_path', $asset->file_path)->exists()) {
@@ -91,5 +95,41 @@ class DeleteMediaAsset
         }
 
         return $usage;
+    }
+
+    private function onLandingPage(Tenant $tenant, Asset $asset): bool
+    {
+        $landing = $this->landingPage($tenant);
+
+        return in_array((int) $asset->id, [
+            ...LandingDesign::references($landing->draft ?? [])['images'],
+            ...LandingDesign::references($landing->published ?? [])['images'],
+        ], true);
+    }
+
+    /** The draft and the published page both lose the image; an open editor has to load the page again. */
+    private function clearFromLandingPage(Tenant $tenant, Asset $asset): void
+    {
+        $landing = $this->landingPage($tenant);
+        if ($landing === null || ! $this->onLandingPage($tenant, $asset)) {
+            return;
+        }
+
+        foreach (['draft', 'published'] as $version) {
+            $design = $landing->{$version};
+            if (is_array($design)) {
+                $allowed = LandingDesign::references($design);
+                $allowed['images'] = array_values(array_diff($allowed['images'], [(int) $asset->id]));
+                $landing->{$version} = LandingDesign::keepReferences($design, $allowed);
+            }
+        }
+        $landing->revision++;
+        $landing->save();
+    }
+
+    /** Read once per tenant: the gallery asks for the usage of every image. */
+    private function landingPage(Tenant $tenant): ?TenantLandingPage
+    {
+        return $this->landingPages[(int) $tenant->id] ??= TenantLandingPage::where('idtenant', $tenant->id)->first();
     }
 }

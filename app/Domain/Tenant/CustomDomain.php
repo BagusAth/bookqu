@@ -59,6 +59,12 @@ final class CustomDomain
         return preg_match('~^'.self::platformHostPattern().'$~iD', $host) === 1;
     }
 
+    /** Whether the host can only be a business's own domain: an IP address is a developer's own network. */
+    public static function isTenantHost(string $host): bool
+    {
+        return filter_var(trim($host, '[]'), FILTER_VALIDATE_IP) === false && ! self::isPlatformHost($host);
+    }
+
     public static function tenantHostPattern(): string
     {
         return '(?!'.self::platformHostPattern().'$).+';

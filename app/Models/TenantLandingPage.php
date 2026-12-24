@@ -12,15 +12,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * The landing page of a Pro business (BQ-154, FR-PUBLIC-007): shown on the storefront home once
- * published, while the business stays on Pro.
+ * The landing page of a Premium business (D-035, D-036, FR-PUBLIC-007). `draft` is what the owner works on and
+ * `published` what customers see on the home of the own domain while `published_at` is set; both hold the settings of
+ * App\Domain\Landing\LandingDesign. `revision` grows with every saved draft, so a stale editor never overwrites it.
+ * The columns `template`, `headline`, `sections` and `banner_asset_id` belong to the former page and are not read.
  *
  * @property int $id
  * @property int $idtenant
- * @property string $template
- * @property string|null $headline
- * @property list<string>|null $sections
- * @property int|null $banner_asset_id
+ * @property array<string, mixed>|null $draft
+ * @property array<string, mixed>|null $published
+ * @property int $revision
  * @property Carbon|null $published_at
  */
 class TenantLandingPage extends Model
@@ -28,31 +29,22 @@ class TenantLandingPage extends Model
     /** @use HasFactory<TenantLandingPageFactory> */
     use BelongsToTenant, HasFactory;
 
-    public const TEMPLATES = [
-        'modern' => 'Bisnis',
-        'creative' => 'Studio',
-        'clinic' => 'Klinik',
-    ];
-
-    public const SECTIONS = [
-        'tentang' => 'Tentang kami',
-        'layanan' => 'Layanan unggulan',
-        'kontak' => 'Lokasi dan kontak',
-    ];
+    protected $attributes = ['revision' => 0];
 
     protected $fillable = [
         'idtenant',
-        'template',
-        'headline',
-        'sections',
-        'banner_asset_id',
+        'draft',
+        'published',
+        'revision',
         'published_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'sections' => 'array',
+            'draft' => 'array',
+            'published' => 'array',
+            'revision' => 'integer',
             'published_at' => 'datetime',
         ];
     }
@@ -63,13 +55,5 @@ class TenantLandingPage extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'idtenant');
-    }
-
-    /**
-     * @return BelongsTo<Asset, $this>
-     */
-    public function banner(): BelongsTo
-    {
-        return $this->belongsTo(Asset::class, 'banner_asset_id');
     }
 }

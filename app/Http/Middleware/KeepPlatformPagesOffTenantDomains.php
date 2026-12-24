@@ -11,24 +11,20 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A business's own domain serves its storefront only (INV-TEN-03). Sign-in, owner and admin pages
- * there would set session and remember-me cookies on a host that BookQu does not control.
+ * there would set session and remember-me cookies on a host that BookQu does not control. BookQu's own
+ * early access page does not belong there either (D-035).
  */
 class KeepPlatformPagesOffTenantDomains
 {
     /** Requests that only mail a link are not listed: they sign nobody in and their links use the platform host. */
     private const array PLATFORM_PATHS = [
         'owner', 'owner/*', 'admin', 'admin/*', 'auth/*', 'login', 'logout', 'register',
-        'reset-password', 'reset-password/*', 'reset-password-update',
+        'reset-password', 'reset-password/*', 'reset-password-update', 'early-access',
     ];
 
     public function handle(Request $request, Closure $next): Response
     {
-        $host = $request->getHost();
-
-        // An IP address can never be a business's domain; it is a developer's own network.
-        abort_if($request->is(self::PLATFORM_PATHS)
-            && filter_var(trim($host, '[]'), FILTER_VALIDATE_IP) === false
-            && ! CustomDomain::isPlatformHost($host), 404);
+        abort_if($request->is(self::PLATFORM_PATHS) && CustomDomain::isTenantHost($request->getHost()), 404);
 
         return $next($request);
     }

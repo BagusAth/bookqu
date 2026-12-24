@@ -535,14 +535,15 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - the same gallery opens as the image picker in Layanan, Unit and the landing page;
   - deleting an image that is in use asks for confirmation and clears the reference.
 - **Section Landing page (Pro):**
-  - template (Modern Business, Creative Studio, Minimalist Clinic);
-  - page sections and headline;
-  - banner from the gallery;
-  - preview and publish.
+  - a status: live at the domain, or what is still needed (publish, connect a domain), with a preview of the page and "Atur halaman depan";
+  - "Atur halaman depan" opens an own page with the controls beside a live preview (on phone below it): Template (Arena, Etalase, Teduh, Bingkai, drawn with the business's own data), Warna & gaya, Bagian & isi. Clicking a part of the preview opens its settings (D-036);
+  - changes are saved as a draft by themselves, with undo and redo; "Terbitkan" shows them to customers. The other menu takes the page offline, returns to the published version or starts over;
+  - the page appears only on the home of the connected own domain; the link and QR code keep opening the booking page (D-035).
 - **Section Domain sendiri (Pro, D-005):**
   - domain field (unique);
   - DNS instructions;
-  - an automatic check that shows connected or not connected.
+  - an automatic check that shows connected or not connected;
+  - a connected domain opens the landing page on `/` and the booking page on `/booking` (D-035).
 - **Not here:** business profile data (Pengaturan → Profil Bisnis); asset URLs. "Salin URL" is not offered, because images are used through the picker.
 - **Empty states:** a new business shows the BookQu default look, with a prompt to add a logo.
 - **Source:** inventory §2.15 (appearance), §2.16 (assets), §2.17 (landing page). The logo upload accepted by the profile request moves here (inventory §7 point 3).
@@ -553,6 +554,8 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **AC-HBK-03:** Landing page and domain are refused below Pro.
   - **AC-HBK-04:** A domain is accepted only once across all businesses, and the check reports its real DNS state.
   - **AC-HBK-05:** Images are stored per business; no business can pick another business's image.
+  - **AC-HBK-06:** The landing page never appears on a booking page, and its status names the domain where customers see it (D-035).
+  - **AC-HBK-07:** Customers never see a landing page draft before it is published, and an older open editor never overwrites a newer draft (D-036).
 
 ### 8.10 Promo
 

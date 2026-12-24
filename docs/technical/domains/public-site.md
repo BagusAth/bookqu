@@ -41,14 +41,18 @@ Every image lives in the tenant's media gallery under `tenants/{id}/assets` (FR-
 
 Evidence: `Owner/BookingPageSettingsTest`.
 
-## Landing page and own domain for Pro (BQ-154)
+## Landing page and own domain for Premium (BQ-154, D-035)
 
-Two Halaman Booking sections for Pro (owner-portal.md §8.9, FR-PUBLIC-007, D-005). Below Pro they show the upgrade prompt, and their routes refuse writes through `subscription:landing-page` (AC-HBK-03).
+Two Halaman Booking sections for Premium and the retired Pro plan (owner-portal.md §8.9, FR-PUBLIC-007, D-005). Without the capability they show the upgrade prompt, and their routes refuse writes through `subscription:landing-page` (AC-HBK-03).
 
-- **Landing page:** one row per business in `tenant_landing_pages` (template Modern Business, Creative Studio or Minimalist Clinic; headline; sections Tentang kami, Layanan unggulan, Lokasi & kontak; banner from the media gallery; `published_at`). `Actions/Tenant/SaveLandingPage` saves, publishes or hides it; `owner.booking-page.landing.preview` shows the saved draft. Once published and while the business stays on Pro, `GetLandingPage` puts it at the top of the storefront home (`customer/booking/partials/landing`), above the booking flow. Section content comes from the business profile and its active services, escaped.
+- **Landing page (D-036):** one row per business in `tenant_landing_pages` with a `draft` and a `published` design (JSON), a `revision` and `published_at`. The former columns (`template`, `headline`, `sections`, `banner_asset_id`) are unread and stay for one release (ADR-0015). It is separate from the booking page (D-035): `Customer/LandingPageController` shows it on `/` of the connected own domain while it is published and the plan includes it, and otherwise redirects (302) to `/booking`. The BookQu address never shows it.
+  - **Design:** `App\Domain\Landing\LandingDesign` holds the templates, sections, layouts, tones, fonts and text limits. `normalize()` runs on every save and every read, so an unknown value never reaches the page.
+  - **Writing:** `Actions/Tenant/SaveLandingPage` (`save`, `publish`, `unpublish`, `discard`, `reset`) locks the row, drops ids of other businesses or removed records, and refuses an older `revision` (`LandingDraftOutdated`, HTTP 409). Deleting a gallery image clears it from both designs and raises the revision.
+  - **Reading:** `GetLandingPage` prepares the view data from the design and the live records (services, reviews, bookable staff, opening hours through `GetLandingHours`, voucher, gallery) and lists the sections left out for lack of data. Default texts come from `LandingCopy`, drawings from `LandingArtwork` (`resources/art/landing`), colours from `LandingPalette`, which keeps every text pair at 4.5:1.
+  - **Views:** `customer/landing` with one partial per section and `resources/css/customer/landing.css`. The editor (`owner/landing-editor`, `resources/js/owner/landing-editor.js`) shows the same view through `owner.booking-page.landing.preview`; its response is never cached.
 - **Own domain:** stored normalised (`App\Domain\Tenant\CustomDomain`: lower case, no scheme, path or trailing dot, never a platform domain) and unique across businesses (AC-HBK-04). Saving sets `custom_domain_status = pending` and queues `CheckCustomDomainJob`. `Actions/Tenant/CheckCustomDomain` asks DNS through `App\Infrastructure\Dns\DnsLookup`: connected only when (1) the CNAME is `CUSTOM_DOMAIN_CNAME_TARGET` or an A record is in `CUSTOM_DOMAIN_A_RECORDS` (`config/custom-domains.php`, set per environment), (2) the TXT record at `_bookqu.<domain>` is `bookqu-verify=<custom_domain_token>`, which proves the business owns the domain (a new domain gets a new token), and (3) the business still has the Pro capability; a business below Pro keeps its domain saved but it stops resolving. "Cek sekarang" runs it at once and shows the records found; `domains:check` re-checks every domain hourly.
 
-Evidence: `Owner/LandingPageAndDomainTest`, `Customer/CustomDomainBookingTest`.
+Evidence: `Owner/LandingPageAndDomainTest`, `Customer/LandingPageContentTest`, `Customer/OwnDomainLandingPageTest`, `Unit/Domain/LandingDesignTest`, `Unit/Support/LandingPaletteTest`, `Customer/CustomDomainBookingTest`.
 
 ## Customer pages design (BQ-165)
 

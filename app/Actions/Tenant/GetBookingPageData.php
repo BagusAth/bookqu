@@ -114,23 +114,15 @@ class GetBookingPageData
     }
 
     /**
-     * The saved landing page form values (BQ-154).
+     * Whether the landing page exists and is published (BQ-154, D-036); its settings live in the editor.
      *
-     * @return array{template: string, headline: string, sections: list<string>, banner_asset_id: ?int, published: bool, templates: array<string, string>, sectionLabels: array<string, string>}
+     * @return array{started: bool, published: bool}
      */
     private function landing(Tenant $tenant): array
     {
         $landing = TenantLandingPage::query()->where('idtenant', $tenant->id)->first();
 
-        return [
-            'template' => $landing->template ?? 'modern',
-            'headline' => (string) ($landing->headline ?? ''),
-            'sections' => $landing->sections ?? array_keys(TenantLandingPage::SECTIONS),
-            'banner_asset_id' => $landing?->banner_asset_id,
-            'published' => $landing?->published_at !== null,
-            'templates' => TenantLandingPage::TEMPLATES,
-            'sectionLabels' => TenantLandingPage::SECTIONS,
-        ];
+        return ['started' => $landing !== null, 'published' => $landing?->published_at !== null];
     }
 
     /**

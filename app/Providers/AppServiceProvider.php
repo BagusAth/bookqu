@@ -13,6 +13,7 @@ use App\Contracts\Payments\PaymentGatewayInterface;
 use App\Domain\Integrations\BookingIntegrationEvent;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Notifications\NotificationPreferences;
+use App\Domain\Tenant\CustomDomain;
 use App\Http\Middleware\LimitPayoutAccountChanges;
 use App\Infrastructure\Payments\PaymentGatewayManager;
 use App\Jobs\DeliverGoogleCalendarEvent;
@@ -152,7 +153,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer(['components.public.landing.pricing', 'components.public.landing.faq'], fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
 
         // Design A pages (BQ-165) draw the business hero themselves, so they get the same display data as the shell.
-        View::composer(['customer.layouts.booking-shell', 'customer.booking.service-selection', 'customer.booking.schedule-selection', 'customer.booking.checkout', 'customer.booking.payment', 'customer.booking.invoice', 'customer.manage.details', 'customer.manage.reschedule', 'owner.booking-page-landing-preview'], function (\Illuminate\View\View $view): void {
+        View::composer(['customer.layouts.booking-shell', 'customer.booking.service-selection', 'customer.booking.schedule-selection', 'customer.booking.checkout', 'customer.booking.payment', 'customer.booking.invoice', 'customer.manage.details', 'customer.manage.reschedule', 'customer.landing'], function (\Illuminate\View\View $view): void {
             $data = $view->getData();
             $tenant = $data['tenant'] ?? null;
             if ($tenant instanceof Tenant) {
@@ -182,6 +183,7 @@ class AppServiceProvider extends ServiceProvider
             $tenant = ($data['private'] ?? false) ? null : request()->attributes->get('storefront_tenant');
             $candidate = request()->segment(1);
             $slug = ($data['publicNotFound'] ?? false) && ! $tenant instanceof Tenant && is_string($candidate)
+                && ! CustomDomain::isTenantHost(request()->getHost())
                 && ! request()->is('manage', 'manage/*', 'access', 'access/*')
                 ? $storefrontTenants->knownSlug($candidate)
                 : null;

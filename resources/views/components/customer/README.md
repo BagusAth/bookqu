@@ -18,7 +18,7 @@ Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the her
 
 | Component | Props | Notes |
 |---|---|---|
-| `x-customer.hero` | `name`, `title` (default "Reservasi di {name}"), `description`, `logo`, `initials`, `banner`, `address`, `mapsUrl`, `waUrl`, `homeUrl`, `overlap`, `pattern` | Storefront hero. Phone `h1` is the name; tablet/desktop show `title`. `overlap` leaves room for the search bar or landing card that sits half over it. A banner replaces the brand colour under a scrim |
+| `x-customer.hero` | `name`, `title` (default "Reservasi di {name}"), `description`, `logo`, `initials`, `banner`, `address`, `mapsUrl`, `waUrl`, `homeUrl`, `overlap`, `pattern` | Storefront hero. Phone `h1` is the name; tablet/desktop show `title`. `overlap` leaves room for the search bar that sits half over it. A banner replaces the brand colour under a scrim |
 | `x-customer.hero-ornament` | `pattern` (a key of `HeaderPattern::PATTERNS`, default `rings`), `rings` (classes for size and position of the rings) | The line pattern of a header; hidden with a banner. Pages pass `$branding['pattern']` |
 | `x-customer.step-header` | `title`, `step` (1–3) or `business`, `backUrl`, `backLabel`, `service`, `serviceMeta`, `serviceImage`, `changeUrl`, `logo`, `initials`, `homeUrl`, `waUrl`, `meta`, `width`, `pattern`; slot `actions` | Header of every page after the storefront (`sf-head`): mid brand tint with a hard edge. Put `sf-lift` on the content wrapper so its first cards lie half on the header |
 | `x-customer.bottom-bar` | `label`, `total`, `always`, `ariaLabel`; slots default (action), `summary`, `note` | Phone and tablet; hidden from 1024 px unless `always` |
@@ -39,5 +39,7 @@ Classes: `sf-btn` (primary), `sf-btn-secondary`, `sf-btn-on-primary` (on the her
 | `x-customer.icon` | `name`, `size`, `stroke` | Line icons, `aria-hidden` |
 
 Other customer components: `x-customer.stepper` (−/+ quantity, 44 px; with `addLabel` it is one button while the quantity is zero), `x-customer.help-link` (WhatsApp help in the plain header). `x-customer.booking-policy` is shared with the owner policy settings and keeps the owner tokens.
+
+`x-customer.landing.*` (`picture`, `price`, `stars`) belong to the landing page (D-036), which has its own document and `resources/css/customer/landing.css` and uses no `sf-*` class.
 
 The shell's `@section('immersive')` is for design A pages that draw their own hero or step header; `@section('bottom_bar')` keeps room for a bottom bar (`'always'` when it also shows on desktop). `@section('cover')` marks the storefront, the only page with the full brand colour on top. The payment countdown is `sf-timebar` (`[data-countdown-bar]`), and the reservation history is `sf-steps` with `data-state` `done`, `ended`, `due` or `next`.

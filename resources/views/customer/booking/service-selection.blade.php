@@ -24,13 +24,7 @@
 @section('content')
     <x-customer.hero :pattern="$branding['pattern']" :name="$tenant->namabisnis" :description="$tenant->deskripsi" :logo="$businessLogo ?? null" :initials="$businessInitials ?? null"
         :banner="$businessBanner ?? null" :address="$tenant->alamat" :maps-url="$tenant->map_url"
-        :wa-url="$merchantWaUrl ?? null" :home-url="$storefrontUrl ?? null" :overlap="$canChoose || $landing" />
-
-    @if ($landing)
-        <div class="relative mx-auto -mt-7 max-w-[1240px] px-4 pb-2 md:px-8 lg:px-14">
-            @include('customer.booking.partials.landing')
-        </div>
-    @endif
+        :wa-url="$merchantWaUrl ?? null" :home-url="$storefrontUrl ?? null" :overlap="$canChoose" />
 
     <div id="booking-services-root" data-tenant-slug="{{ $tenant->slug }}" x-data="bookingServices()" @booking-reset-submitting.window="isSubmitting = false"
         class="mx-auto max-w-[1240px] md:px-8 lg:px-14">
@@ -63,7 +57,7 @@
                 @csrf
                 <input type="hidden" name="service_id" :value="selectedServiceId">
 
-                <div @class(['relative px-4 md:px-0', '-mt-7' => ! $landing && ! $errors->any(), 'mt-4' => $landing || $errors->any()])>
+                <div @class(['relative px-4 md:px-0', '-mt-7' => ! $errors->any(), 'mt-4' => $errors->any()])>
                     <label class="sf-card sf-search flex min-h-14 cursor-text items-center gap-3 px-4 text-sf-muted focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-sf-primary-text">
                         <x-customer.icon name="search" :size="22" />
                         <span class="sr-only">Cari layanan</span>

@@ -92,7 +92,9 @@
     </main>
 
     <footer @class(['no-print border-t border-sf-divider text-[13px] text-sf-muted', 'mt-auto px-4 py-5 text-center' => ! $immersive, 'mt-10 pb-7 pt-5' => $immersive, 'sf-footer-bar' => $immersive && View::hasSection('bottom_bar'), 'sf-footer-bar-always' => $immersive && trim(View::yieldContent('bottom_bar')) === 'always'])>
-        @if ($immersive)
+        @hasSection('footer')
+            @yield('footer')
+        @elseif ($immersive)
             <div class="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 md:px-8 lg:px-14">
                 <span><a href="{{ $storefrontUrl ?? url('/') }}" class="font-semibold text-sf-text hover:underline">{{ $tenant->namabisnis ?? 'BookQu' }}</a>@if (filled($tenant->alamat ?? null)) · {{ $tenant->alamat }}@endif</span>
                 @if ($showBadge && isset($tenant))

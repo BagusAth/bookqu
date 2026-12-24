@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Customer;
 use App\Actions\Booking\GetNextOpenDays;
 use App\Actions\Booking\StorefrontCheckoutState;
 use App\Actions\Integrations\GetOwnerIntegrations;
-use App\Actions\Tenant\GetLandingPage;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Service;
@@ -71,12 +70,9 @@ final class BookingController extends StorefrontBookingController
         $nextOpenDays = $acceptsOnlineBookings
             ? app(GetNextOpenDays::class)->execute($tenant, array_values(array_map('intval', $services->modelKeys())))
             : [];
-        // BQ-154: a published landing page of a Pro business opens the storefront home.
-        $landing = app(GetLandingPage::class)->published($tenant, $subscription);
-
         $tracking = app(GetOwnerIntegrations::class)->storefront($tenant);
 
-        return view('customer.booking.service-selection', compact('tenant', 'services', 'servicesPayload', 'serviceImages', 'servicePrices', 'categories', 'pendingCheckout', 'acceptsOnlineBookings', 'nextOpenDays', 'landing', 'tracking'));
+        return view('customer.booking.service-selection', compact('tenant', 'services', 'servicesPayload', 'serviceImages', 'servicePrices', 'categories', 'pendingCheckout', 'acceptsOnlineBookings', 'nextOpenDays', 'tracking'));
     }
 
     public function selectService(Request $request, string $slug_usaha)

@@ -50,6 +50,14 @@ final class BrandTone
         return self::of(self::toHex($lightness, $share * self::maxChroma($lightness, $this->hue), $this->hue));
     }
 
+    /** A colour from its parts; the chroma is lowered to the strongest the screen can show. */
+    public static function hexFor(float $lightness, float $chroma, float $hue): string
+    {
+        $lightness = max(0.0, min(1.0, $lightness));
+
+        return self::toHex($lightness, min(max(0.0, $chroma), self::maxChroma($lightness, $hue)), $hue);
+    }
+
     /** The same lightness and strength in a neighbouring hue. */
     public function turnedTo(float $hue): self
     {
