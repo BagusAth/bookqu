@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Actions\Owner\GetBalanceLedger;
+use App\Actions\Payout\GetBalanceLedger;
 use App\Actions\Team\CreateOwnerMembership;
 use App\Domain\Payment\RefundRequestState;
 use App\Domain\Payout\PayoutState;

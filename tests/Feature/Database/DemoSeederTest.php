@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Database;
 
-use App\Actions\Owner\GetBalanceLedger;
+use App\Actions\Payout\GetBalanceLedger;
 use App\Models\Booking;
 use App\Models\Tenant;
 use App\Models\User;
