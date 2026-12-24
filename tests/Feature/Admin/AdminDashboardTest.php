@@ -64,6 +64,20 @@ class AdminDashboardTest extends TestCase
         $response->assertSee($tenant->namabisnis);
     }
 
+    public function test_each_business_counts_once_by_its_latest_subscription(): void
+    {
+        $plan = Plan::firstOrCreate(['namapaket' => 'pro'], ['hargabulanan' => 100000, 'maxlayanan' => 10, 'maxbooking' => 500, 'isunlimited' => false]);
+        $renewed = Tenant::factory()->create();
+        $ended = Tenant::factory()->create();
+        Tenant::factory()->create();
+        Subscription::create(['idtenant' => $renewed->id, 'idplan' => $plan->id, 'status' => 'expired']);
+        Subscription::create(['idtenant' => $renewed->id, 'idplan' => $plan->id, 'status' => 'active', 'langganan_berakhir' => now()->addMonth()]);
+        Subscription::create(['idtenant' => $ended->id, 'idplan' => $plan->id, 'status' => 'active', 'langganan_berakhir' => now()->subDay()]);
+
+        $this->actingAsAdmin($this->admin)->get('/admin/dashboard')->assertOk()
+            ->assertViewHas('subscriptionCounts', ['active' => 1, 'trial' => 0, 'expired' => 1, 'none' => 1]);
+    }
+
     public function test_admin_dashboard_shows_refunds_waiting_for_transfer(): void
     {
         $payment = Payment::factory()->create(['status' => 'sukses']);

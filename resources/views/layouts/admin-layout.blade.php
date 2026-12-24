@@ -27,19 +27,21 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+    {{-- The shared confirm dialog registers its behaviour before Alpine starts --}}
+    @vite('resources/js/owner/ui.js')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bq-owner bg-bq-background font-owner text-bq-text antialiased">
-    <header class="bg-bq-primary text-white">
+    <header class="border-b border-bq-border bg-bq-surface">
         <div class="mx-auto flex max-w-[1200px] items-center gap-x-6 px-4 pt-3 md:px-6 xl:h-[76px] xl:pt-0">
-            <a href="{{ route('admin.dashboard') }}" class="flex min-h-11 shrink-0 items-center gap-2.5 rounded-bq-control font-bold focus-visible:outline-white">
-                <span class="grid size-10 place-items-center rounded-bq-control bg-white"><img src="{{ asset('logo_icon.png') }}" alt="" class="size-7"></span>
-                <span>BookQu <span class="block text-bq-small font-medium text-white/85">Admin platform</span></span>
+            <a href="{{ route('admin.dashboard') }}" class="flex min-h-11 shrink-0 items-center gap-2.5 rounded-bq-control font-bold text-bq-ink">
+                <img src="{{ asset('logo_icon.png') }}" alt="" class="size-9 object-contain">
+                <span>BookQu <span class="block text-bq-small font-medium text-bq-text-muted">Admin platform</span></span>
             </a>
             <div class="hidden min-w-0 flex-1 xl:block">@include('layouts.partials.admin-navigation')</div>
             <form method="POST" action="{{ route('logout') }}" class="ml-auto">
                 @csrf
-                <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-bq-control px-3 text-bq-body font-semibold text-white hover:bg-white/10 focus-visible:outline-white"><x-owner.icon name="logout" class="size-5" />Keluar</button>
+                <button type="submit" class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-bq-control px-3 text-bq-body font-semibold text-bq-text-muted hover:bg-bq-background hover:text-bq-ink"><x-owner.icon name="logout" class="size-5" />Keluar</button>
             </form>
         </div>
         <div class="px-4 pb-3 pt-2 md:px-6 xl:hidden">@include('layouts.partials.admin-navigation')</div>
@@ -55,5 +57,7 @@
 
         @yield('content')
     </main>
+
+    @include('components.owner.confirm-modal')
 </body>
 </html>

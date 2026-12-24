@@ -14,7 +14,7 @@
                     @error($name)<span role="alert" class="text-bq-danger">{{ $message }}</span>@enderror
                 </label>
             @endforeach
-            <x-ui.button type="submit" variant="primary" class="lg:mt-[1.65rem]">Buat kode</x-ui.button>
+            <x-ui.button type="submit" variant="primary" class="lg:mt-[1.5rem]">Buat kode</x-ui.button>
         </form>
     </x-ui.panel>
 
@@ -35,7 +35,7 @@
                                 <x-ui.button type="submit">Matikan</x-ui.button>
                             </form>
                         @else
-                            <x-ui.status-dot tone="info">Tidak berlaku</x-ui.status-dot>
+                            <x-ui.badge>{{ match (true) { $code->disabled_at !== null => 'Dimatikan', $code->used_count >= $code->max_uses => 'Habis dipakai', default => 'Kedaluwarsa' } }}</x-ui.badge>
                         @endif
                     </li>
                 @endforeach

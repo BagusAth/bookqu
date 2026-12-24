@@ -6,8 +6,8 @@
     @php
         $waiting = $pendingPayoutCount + $pendingRefundCount;
         $peak = max([1, ...$revenuePerBulan]);
-        $subscriptions = [['Aktif', $tenantAktif, 'bg-bq-primary'], ['Uji coba', $tenantTrial, 'bg-bq-accent'], ['Berakhir', $tenantExpired, 'bg-bq-disabled']];
-        $subscriptionTotal = max(1, $tenantAktif + $tenantTrial + $tenantExpired);
+        $subscriptions = [['Aktif', $subscriptionCounts['active'], 'bg-bq-data'], ['Uji coba', $subscriptionCounts['trial'], 'bg-bq-selected-border'], ['Berakhir', $subscriptionCounts['expired'], 'bg-bq-danger-border'], ['Tanpa langganan', $subscriptionCounts['none'], 'bg-bq-border-strong']];
+        $subscriptionTotal = max(1, array_sum($subscriptionCounts));
     @endphp
 
     <x-owner.page-header :title="$waiting > 0 ? $waiting.' transfer menunggu Anda' : 'Tidak ada transfer yang menunggu'"
@@ -46,7 +46,7 @@
                     <li class="flex min-w-0 grow basis-0 flex-col gap-1.5 text-center">
                         <span class="flex min-h-0 grow flex-col justify-end">
                             <span class="bq-num mb-1 truncate text-bq-small text-bq-text-muted">{{ $revenue > 0 ? number_format($revenue / 1000, 0, ',', '.').' rb' : '–' }}</span>
-                            <span @class(['min-h-1 rounded-t-lg', 'bg-bq-accent' => $loop->last, 'bg-bq-primary-border' => ! $loop->last]) style="height: {{ round($revenue / $peak * 80) }}%"></span>
+                            <span @class(['min-h-1 rounded-t-lg', 'bg-bq-data' => $loop->last, 'bg-bq-heat-2' => ! $loop->last]) style="height: {{ round($revenue / $peak * 80) }}%"></span>
                         </span>
                         <span @class(['text-bq-small', 'font-bold' => $loop->last, 'text-bq-text-muted' => ! $loop->last])>{{ $labelBulan[$loop->index] }}</span>
                     </li>
@@ -82,13 +82,12 @@
             <ul class="divide-y divide-bq-border border-t border-bq-border">
                 @foreach ($tenantTerbaru as $tenant)
                     @php
-                        $subscriptionStatus = $tenant->subscriptions->first()?->status;
+                        $subscriptionStatus = $tenantStates[$tenant->id] ?? 'none';
                         [$subscriptionLabel, $subscriptionTone] = match ($subscriptionStatus) {
-                            'trial' => ['Uji coba', 'warning'],
+                            'trial' => ['Uji coba', 'brand'],
                             'active' => ['Aktif', 'success'],
                             'expired' => ['Berakhir', 'danger'],
-                            null => ['Tanpa langganan', 'neutral'],
-                            default => [ucfirst($subscriptionStatus), 'neutral'],
+                            default => ['Tanpa langganan', 'neutral'],
                         };
                     @endphp
                     <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3.5 text-bq-body sm:px-5 md:grid-cols-[minmax(0,3fr)_minmax(0,3fr)_9rem_7rem]">
