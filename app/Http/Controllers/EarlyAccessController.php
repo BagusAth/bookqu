@@ -36,6 +36,6 @@ class EarlyAccessController extends Controller
         }
 
         return redirect()->to($formUrl)
-            ->with('early_access_registered', 'Terima kasih! Pendaftaran early access kamu sudah kami terima. Tim BookQu akan menghubungi lewat WhatsApp dalam 1–2 hari kerja.');
+            ->with('early_access_registered', 'Terima kasih! Pendaftaran early access Anda sudah kami terima. Tim BookQu akan menghubungi lewat WhatsApp dalam 1–2 hari kerja.');
     }
 }

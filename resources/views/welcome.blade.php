@@ -4,7 +4,10 @@
     <main id="konten">
         <x-landing.hero />
         <x-landing.features />
+        <x-landing.storefront />
+        <x-landing.how />
         <x-landing.pricing />
+        <x-landing.faq />
         <x-landing.cta />
     </main>
 

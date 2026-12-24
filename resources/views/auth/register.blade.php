@@ -109,11 +109,11 @@
                     @endforeach
                 </datalist>
                 <x-auth.text-field name="alamat" label="Alamat bisnis" autocomplete="street-address" placeholder="Jl. Contoh No. 1, Kota" />
-                <x-auth.text-field name="nomorhp" label="Nomor WhatsApp" type="tel" autocomplete="tel" inputmode="tel" placeholder="0812 3456 7890" pattern="[0-9+ \-]{9,20}" title="Isi dengan angka, misalnya 0812 3456 7890" />
+                <x-auth.text-field name="nomorhp" label="Nomor WhatsApp" type="tel" autocomplete="tel" inputmode="tel" placeholder="0812 3456 7890" maxlength="20" pattern="\+?([0-9][ \-]?){9,14}[0-9]" title="Isi 10 sampai 15 angka, misalnya 0812 3456 7890" />
                 <div>
                     <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-bq-form">
                         <input type="checkbox" name="terms" class="size-5 shrink-0 rounded" @checked(old('terms')) required @error('terms') aria-invalid="true" @enderror>
-                        <span>Saya setuju dengan <a href="{{ route('terms-conditions') }}" target="_blank" rel="noopener noreferrer" class="bq-link underline">Syarat &amp; Ketentuan</a></span>
+                        <span>Saya setuju dengan <a href="{{ route('terms-conditions') }}" target="_blank" rel="noopener noreferrer" class="bq-link underline">Syarat &amp; Ketentuan</a> dan <a href="{{ route('privacy-policy') }}" target="_blank" rel="noopener noreferrer" class="bq-link underline">Kebijakan Privasi</a></span>
                     </label>
                     @error('terms')
                         <p class="text-bq-small font-semibold text-bq-danger">{{ $message }}</p>

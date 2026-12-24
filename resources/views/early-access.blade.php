@@ -5,15 +5,15 @@
 --}}
 @php
     $pageTitle = 'Early Access BookQu — Sistem Booking Online Gratis 1 Bulan';
-    $pageDescription = 'Daftar early access BookQu: customer booking sendiri lewat satu link, jadwal tercatat otomatis, dan pengingat terkirim sebelum datang. Gratis 1 bulan, tanpa kartu kredit, setup dibantu.';
+    $pageDescription = 'Daftar early access BookQu: pelanggan memesan sendiri lewat satu link, jadwal tercatat otomatis, dan pengingat siap dikirim lewat WhatsApp Anda. Gratis 1 bulan, tanpa kartu kredit, setup dibantu.';
     $pageUrl = route('early-access');
 
     $faqs = [
-        ['question' => 'Benar-benar gratis?', 'answer' => 'Iya, gratis 1 bulan penuh. Setelah itu kamu bebas memilih lanjut berlangganan atau berhenti.'],
-        ['question' => 'Customer saya harus download aplikasi?', 'answer' => 'Nggak. Customer cukup buka link dari HP, pilih layanan dan jam, selesai.'],
-        ['question' => 'Saya nggak terlalu ngerti teknologi. Bisa pakai?', 'answer' => 'Bisa. BookQu dibuat untuk owner yang sibuk, bukan untuk orang IT. Kami juga bantu setup dari awal.'],
-        ['question' => 'Customer tetap bisa chat WhatsApp?', 'answer' => 'Tetap bisa. WhatsApp tetap untuk ngobrol, BookQu yang urus jadwalnya.'],
-        ['question' => 'Bisa untuk bisnis selain barbershop?', 'answer' => 'Bisa, untuk salon, klinik kecantikan, studio foto, kursus privat, dan bisnis jasa lain yang pakai sistem janji temu.'],
+        ['question' => 'Apakah benar-benar gratis?', 'answer' => 'Ya, gratis 1 bulan penuh. Setelah itu Anda bebas memilih lanjut berlangganan atau berhenti.'],
+        ['question' => 'Apakah pelanggan saya harus mengunduh aplikasi?', 'answer' => 'Tidak. Pelanggan cukup membuka link di HP, lalu memilih layanan dan jam.'],
+        ['question' => 'Saya tidak terlalu paham teknologi. Apakah tetap bisa memakainya?', 'answer' => 'Bisa. BookQu dibuat untuk pemilik usaha yang sibuk, bukan untuk orang IT. Kami juga membantu setup dari awal.'],
+        ['question' => 'Apakah pelanggan tetap bisa chat lewat WhatsApp?', 'answer' => 'Tetap bisa. WhatsApp tetap untuk mengobrol, BookQu yang mengurus jadwalnya.'],
+        ['question' => 'Apakah bisa untuk bisnis selain barbershop?', 'answer' => 'Bisa, untuk salon, klinik kecantikan, studio foto, kursus privat, dan bisnis jasa lain yang memakai janji temu.'],
     ];
 
     $structuredData = [
@@ -47,7 +47,7 @@
     ];
 
     $whatsappUrl = $supportWhatsapp
-        ? 'https://wa.me/'.preg_replace('/\D/', '', (string) $supportWhatsapp).'?text='.rawurlencode('Halo BookQu, saya mau tanya soal early access.')
+        ? 'https://wa.me/'.preg_replace('/\D/', '', (string) $supportWhatsapp).'?text='.rawurlencode('Halo BookQu, saya ingin bertanya tentang early access.')
         : null;
 @endphp
 
@@ -70,20 +70,20 @@
                         {{ $isOpen ? 'Daftar sekarang, coba BookQu gratis 1 bulan' : 'Pendaftaran early access sudah ditutup' }}
                     </p>
                     <h1 id="hero-title" data-aos="fade-up" data-aos-delay="50" class="mt-5 text-[34px] font-bold leading-[1.12] tracking-[-.03em] text-balance md:text-[56px]">
-                        Sistem booking yang kerjanya kayak punya Admin Sendiri
+                        Sistem booking yang bekerja seperti admin Anda sendiri
                     </h1>
                     <p data-aos="fade-up" data-aos-delay="100" class="mx-auto mt-5 max-w-xl text-base text-bq-text-muted md:text-lg">
-                        Customer bisa booking sendiri lewat satu link, jadwal tercatat otomatis, dan pengingat terkirim
-                        sebelum mereka datang. Nggak perlu lagi bales "Kak, kosong?" satu-satu.
+                        Pelanggan memesan sendiri lewat satu link, jadwal tercatat otomatis, dan pengingat siap dikirim
+                        lewat WhatsApp Anda. Tidak perlu lagi membalas "Kak, kosong?" satu per satu.
                     </p>
                     <div data-aos="fade-up" data-aos-delay="150" class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                         @if ($isOpen)
-                            <a href="#daftar" class="bq-btn bq-btn-primary min-h-14 px-7 text-base">Coba Gratis 1 Bulan</a>
+                            <a href="#daftar" class="bq-btn bq-btn-primary min-h-14 px-7 text-base">Coba gratis 1 bulan</a>
                         @endif
                         @if ($whatsappUrl)
                             <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="bq-btn bq-btn-secondary min-h-14 px-7 text-base">
                                 <x-owner.icon name="whatsapp" class="size-5" />
-                                Tanya via WhatsApp
+                                Tanya lewat WhatsApp
                             </a>
                         @endif
                     </div>
@@ -96,7 +96,7 @@
 
             <h2 class="sr-only">Kenapa BookQu</h2>
             <ul class="relative mx-auto -mt-28 grid max-w-[1120px] gap-4 px-4 md:-mt-36 md:grid-cols-3 md:gap-6 md:px-8">
-                <x-early-access.feature-card eyebrow="Kami bikin gampang" data-aos="fade-up" data-aos-delay="0">
+                <x-early-access.feature-card eyebrow="Mudah untuk pelanggan" data-aos="fade-up" data-aos-delay="0">
                     <x-slot:illustration>
                         <p class="text-bq-small text-bq-text-muted">Pilih jam</p>
                         <div class="mt-2 flex gap-2 text-bq-small font-semibold md:max-lg:gap-1 md:max-lg:[&>span]:px-1.5">
@@ -104,26 +104,26 @@
                             <span class="bq-selected rounded-full px-3 py-1">19.00</span>
                             <span class="rounded-full bg-white px-3 py-1 text-bq-ink">20.00</span>
                         </div>
-                        <div class="mt-3 rounded-full bg-bq-data py-1.5 text-center text-bq-small font-semibold text-white">Booking Sekarang</div>
+                        <div class="mt-3 rounded-full bg-bq-data py-1.5 text-center text-bq-small font-semibold text-white">Booking sekarang</div>
                     </x-slot:illustration>
-                    <strong>Bagikan link.</strong> Customer pilih jam. <strong>Booking langsung masuk.</strong>
+                    <strong>Bagikan link.</strong> Pelanggan memilih jam. <strong>Booking langsung masuk.</strong>
                 </x-early-access.feature-card>
 
-                <x-early-access.feature-card eyebrow="Kami dengerin kamu" data-aos="fade-up" data-aos-delay="150">
+                <x-early-access.feature-card eyebrow="Kami mendengarkan Anda" data-aos="fade-up" data-aos-delay="150">
                     <x-slot:illustration>
                         <div class="ml-auto w-4/5 rounded-xl bg-white p-2.5 text-bq-small">
                             <p class="text-bq-text-muted">Booking baru</p>
                             <p class="font-semibold text-bq-ink">Fade + Cuci · 19.00</p>
                         </div>
                         <div class="mt-2 w-4/5 rounded-xl bg-white p-2.5 text-bq-small">
-                            <p class="text-bq-text-muted">Otomatis</p>
-                            <p class="font-semibold text-bq-ink">Pengingat terkirim ke customer</p>
+                            <p class="text-bq-text-muted">Pengingat pelanggan</p>
+                            <p class="font-semibold text-bq-ink">Siap dikirim lewat WhatsApp</p>
                         </div>
                     </x-slot:illustration>
-                    Dibangun dari obrolan langsung dengan <strong>owner bisnis di Semarang</strong>
+                    Dibangun dari obrolan langsung dengan <strong>pemilik bisnis di Semarang</strong>
                 </x-early-access.feature-card>
 
-                <x-early-access.feature-card eyebrow="Kami kasih datanya" data-aos="fade-up" data-aos-delay="200">
+                <x-early-access.feature-card eyebrow="Datanya tersedia" data-aos="fade-up" data-aos-delay="200">
                     <x-slot:illustration>
                         <p class="text-bq-small text-bq-text-muted">Jam paling ramai</p>
                         <div class="mt-2 flex h-16 items-end gap-1.5">
@@ -132,7 +132,7 @@
                             @endforeach
                         </div>
                     </x-slot:illustration>
-                    Biar kamu tahu <strong>pelanggan setia &amp; jam paling ramai</strong>
+                    Anda tahu <strong>pelanggan setia &amp; jam paling ramai</strong>
                 </x-early-access.feature-card>
             </ul>
         </section>
@@ -141,11 +141,11 @@
         <section id="langkah" aria-labelledby="langkah-title" class="px-4 py-12 md:px-8 lg:py-20">
             <div class="mx-auto grid max-w-[1120px] items-center gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14">
                 <x-early-access.section-heading id="langkah-title" align="left" data-aos="fade-right" title="Mulai dalam tiga langkah"
-                    lead="Gabung bersama BookQu dengan 3 langkah mudah, cepat, dan simpel." />
+                    lead="Dari mendaftar sampai menerima booking pertama." />
                 <ol class="grid gap-5">
-                    <x-early-access.step-card :number="1" title="Daftar early access" data-aos="fade-left" data-aos-delay="0">Isi form di bawah, cuma 1 menit.</x-early-access.step-card>
-                    <x-early-access.step-card :number="2" title="Kami bantu setup" data-aos="fade-left" data-aos-delay="150">Layanan, jam buka, dan staff kamu kami masukkan bareng-bareng.</x-early-access.step-card>
-                    <x-early-access.step-card :number="3" title="Bagikan link-nya" accent data-aos="fade-left" data-aos-delay="200">Pasang di bio Instagram atau status WhatsApp, booking langsung masuk.</x-early-access.step-card>
+                    <x-early-access.step-card :number="1" title="Daftar early access" data-aos="fade-left" data-aos-delay="0">Isi formulir di bawah, sekitar 1 menit.</x-early-access.step-card>
+                    <x-early-access.step-card :number="2" title="Kami bantu setup" data-aos="fade-left" data-aos-delay="150">Layanan, jam buka, dan staf Anda kita masukkan bersama.</x-early-access.step-card>
+                    <x-early-access.step-card :number="3" title="Bagikan link Anda" accent data-aos="fade-left" data-aos-delay="200">Pasang di bio Instagram atau status WhatsApp, lalu booking langsung masuk.</x-early-access.step-card>
                 </ol>
             </div>
         </section>
@@ -153,11 +153,11 @@
         {{-- Benefits --}}
         <section id="benefit" aria-labelledby="benefit-title" class="px-4 py-12 md:px-8 lg:py-20">
             <div class="mx-auto grid max-w-[1120px] items-center gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14">
-                <x-early-access.section-heading id="benefit-title" align="left" data-aos="fade-right" title="Yang kamu dapatkan sebagai Early Access" />
+                <x-early-access.section-heading id="benefit-title" align="left" data-aos="fade-right" title="Yang Anda dapatkan di early access" />
                 <ul class="grid gap-4 sm:grid-cols-2">
                     <x-early-access.benefit-card icon="calendar" data-aos="fade-left" data-aos-delay="0" title="Gratis 1 bulan penuh">Coba semua fitur tanpa bayar.</x-early-access.benefit-card>
-                    <x-early-access.benefit-card icon="settings" data-aos="fade-left" data-aos-delay="100" title="Setup dibantu langsung">Kami bantu bikin halaman booking kamu sampai siap pakai.</x-early-access.benefit-card>
-                    <x-early-access.benefit-card icon="whatsapp" data-aos="fade-left" data-aos-delay="200" title="Suaramu didengar">Masukan kamu langsung jadi bahan perbaikan fitur.</x-early-access.benefit-card>
+                    <x-early-access.benefit-card icon="settings" data-aos="fade-left" data-aos-delay="100" title="Setup dibantu langsung">Kami membantu membuat halaman booking Anda sampai siap dipakai.</x-early-access.benefit-card>
+                    <x-early-access.benefit-card icon="whatsapp" data-aos="fade-left" data-aos-delay="200" title="Masukan Anda didengar">Masukan Anda langsung jadi bahan perbaikan fitur.</x-early-access.benefit-card>
                     <x-early-access.benefit-card icon="tag" data-aos="fade-left" data-aos-delay="200" title="Harga spesial setelah uji coba">Khusus untuk pendaftar early access.</x-early-access.benefit-card>
                 </ul>
             </div>
@@ -165,8 +165,8 @@
 
         {{-- Sign-up form --}}
         <section id="daftar" aria-labelledby="daftar-title" class="scroll-mt-24 px-4 py-12 md:px-8 lg:py-20">
-            <x-early-access.section-heading id="daftar-title" data-aos="fade-up" title="Jadi yang Pertama Coba BookQu"
-                :lead="$isOpen ? 'Isi data di bawah. Tim BookQu akan menghubungi kamu lewat WhatsApp untuk mulai setup.' : null" />
+            <x-early-access.section-heading id="daftar-title" data-aos="fade-up" title="Jadi yang pertama mencoba BookQu"
+                :lead="$isOpen ? 'Isi data di bawah. Tim BookQu akan menghubungi Anda lewat WhatsApp untuk mulai setup.' : null" />
 
             <div class="mx-auto mt-8 max-w-2xl rounded-[22px] bg-bq-surface p-5 shadow-bq-card sm:p-8">
                     @if ($errors->any())
@@ -176,17 +176,17 @@
                     @if (! $isOpen)
                         <div class="py-4 text-center">
                             <p class="text-lg font-semibold text-bq-ink">Pendaftaran early access sudah ditutup</p>
-                            <p class="mt-2 text-sm text-bq-text-muted">Ditutup {{ $closesAtLabel }}. Kamu tetap bisa membuat akun dan mencoba BookQu.</p>
+                            <p class="mt-2 text-sm text-bq-text-muted">Ditutup {{ $closesAtLabel }}. Anda tetap bisa membuat akun dan mencoba BookQu.</p>
                             <a href="{{ route('register') }}" class="bq-btn bq-btn-primary mt-5">Buat akun</a>
                         </div>
                     @else
                     <form method="POST" action="{{ route('early-access.store') }}" class="relative grid gap-5">
                         @csrf
-                        <x-early-access.form-field name="full_name" animation="fade-up" :animation-delay="0" label="Nama Lengkap" placeholder="Contoh: Bowo"
+                        <x-early-access.form-field name="full_name" animation="fade-up" :animation-delay="0" label="Nama lengkap" placeholder="Contoh: Bowo"
                             autocomplete="name" minlength="3" maxlength="100" />
-                        <x-early-access.form-field name="business_name" animation="fade-up" :animation-delay="100" label="Nama Bisnis" placeholder="Contoh: Bowo Barbershop"
+                        <x-early-access.form-field name="business_name" animation="fade-up" :animation-delay="100" label="Nama bisnis" placeholder="Contoh: Bowo Barbershop"
                             autocomplete="organization" minlength="2" maxlength="150" />
-                        <x-early-access.form-field name="business_type" animation="fade-up" :animation-delay="200" label="Jenis Bisnis" placeholder="Contoh: Barbershop"
+                        <x-early-access.form-field name="business_type" animation="fade-up" :animation-delay="200" label="Jenis bisnis" placeholder="Contoh: Barbershop"
                             minlength="2" maxlength="100" />
                         <x-early-access.form-field name="email" animation="fade-up" :animation-delay="300" type="email" label="Email" placeholder="nama@email.com"
                             autocomplete="email" maxlength="150" />
@@ -201,11 +201,11 @@
 
                         <div data-aos="fade-up" data-aos-delay="200" class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <p class="text-sm text-bq-text-muted">
-                                Data kamu hanya dipakai untuk menghubungi soal early access.
+                                Data Anda hanya dipakai untuk menghubungi Anda tentang early access.
                                 <a href="{{ route('privacy-policy') }}" class="font-medium text-bq-primary underline">Kebijakan Privasi</a>
                             </p>
                             <button type="submit" class="bq-btn bq-btn-primary min-h-13 px-6 text-base max-sm:w-full">
-                                Daftar &amp; Klaim Gratis 1 Bulan
+                                Daftar dan coba gratis 1 bulan
                             </button>
                         </div>
                     </form>
@@ -215,7 +215,7 @@
 
         {{-- FAQ --}}
         <section id="faq" aria-labelledby="faq-title" class="px-4 py-12 md:px-8 lg:py-20">
-            <x-early-access.section-heading id="faq-title" title="Yang Sering Ditanyakan" data-aos="fade-up" />
+            <x-early-access.section-heading id="faq-title" title="Yang sering ditanyakan" data-aos="fade-up" />
             <div class="mx-auto mt-10 grid max-w-2xl gap-4">
                 @foreach ($faqs as $faq)
                     <x-early-access.faq-item :question="$faq['question']" data-aos="fade-up" :data-aos-delay="$loop->index * 100">{{ $faq['answer'] }}</x-early-access.faq-item>
@@ -229,10 +229,10 @@
             <div data-aos="fade-up" class="relative mx-auto max-w-[1120px] overflow-hidden rounded-[28px] bg-bq-primary-light px-6 py-12 text-center md:py-16">
                 <x-landing.orbit class="-bottom-56 -right-40 size-[480px]" />
                 <div class="relative">
-                <h2 id="cta-title" class="text-[28px] font-bold leading-tight tracking-[-.02em] md:text-[40px]">Udah saatnya Bookingmu Rapi</h2>
-                <p class="mx-auto mt-3 max-w-xl text-bq-text-muted">Gabung bersama BookQu dengan 3 langkah mudah, cepat, dan simpel.</p>
+                <h2 id="cta-title" class="text-[28px] font-bold leading-tight tracking-[-.02em] md:text-[40px]">Saatnya booking Anda rapi</h2>
+                <p class="mx-auto mt-3 max-w-xl text-bq-text-muted">Isi satu formulir, lalu kami bantu sampai halaman booking Anda siap dipakai.</p>
                 <a href="#daftar" class="bq-btn bq-btn-primary mt-7 min-h-14 px-7 text-base">
-                    Daftar Early Access
+                    Daftar early access
                 </a>
                 </div>
             </div>

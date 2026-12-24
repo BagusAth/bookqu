@@ -3,7 +3,9 @@
     $visitor = auth()->user();
     $links = [
         ['url' => url('/#features'), 'label' => 'Fitur'],
+        ['url' => url('/#cara-kerja'), 'label' => 'Cara kerja', 'wide' => true],
         ['url' => url('/#pricing'), 'label' => 'Harga'],
+        ['url' => url('/#tanya-jawab'), 'label' => 'Tanya jawab', 'wide' => true],
         ['url' => url('/#about'), 'label' => 'Kontak'],
     ];
 @endphp
@@ -14,7 +16,7 @@
 
         <nav aria-label="Menu utama" class="hidden items-center gap-1 md:flex">
             @foreach ($links as $link)
-                <a href="{{ $link['url'] }}" class="inline-flex min-h-11 items-center rounded-bq-control px-4 text-bq-form font-semibold transition-colors hover:bg-bq-primary-light hover:text-bq-primary">{{ $link['label'] }}</a>
+                <a href="{{ $link['url'] }}" @class(['min-h-11 items-center rounded-bq-control px-4 text-bq-form font-semibold transition-colors hover:bg-bq-primary-light hover:text-bq-primary', 'inline-flex' => ! isset($link['wide']), 'hidden lg:inline-flex' => isset($link['wide'])])>{{ $link['label'] }}</a>
             @endforeach
         </nav>
 
