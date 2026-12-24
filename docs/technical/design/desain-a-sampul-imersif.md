@@ -8,7 +8,7 @@ Spesifikasi tampilan untuk semua halaman yang dilihat pelanggan: toko (`/{slug}`
 
 ## 1. Prinsip
 
-1. **Toko milik bisnis, bukan milik BookQu.** Semua warna diturunkan dari warna merek bisnis. Warna identitas BookQu (tinta `#1D1638`, marigold `#FFB84D`) tidak dipakai sebagai permukaan atau aksen di halaman pelanggan.
+1. **Toko milik bisnis, bukan milik BookQu.** Semua warna diturunkan dari warna merek bisnis. Warna identitas BookQu (tinta `#1B1740`, marigold `#FFB433`) tidak dipakai sebagai permukaan atau aksen di halaman pelanggan.
 2. **Satu tampilan, mengikuti pengaturan owner.** Warna merek, huruf, bentuk tombol, dan gaya kartu dari menu Tampilan (owner-portal.md §8.9) berlaku di setiap layar.
 3. **Tiap ukuran layar punya susunan sendiri.** Ponsel, tablet, dan desktop tidak sekadar direntangkan (§5).
 4. **Satu aksi utama per layar.** Di ponsel dan tablet aksi utama ada di bilah bawah yang menempel.
@@ -18,20 +18,22 @@ Spesifikasi tampilan untuk semua halaman yang dilihat pelanggan: toko (`/{slug}`
 
 ### 2.1 Turunan warna merek
 
-Dihitung di server oleh `StorefrontBranding` dari `theme_color` bisnis.
+Dihitung di server oleh `StorefrontBranding::colorStyle()` dari `theme_color` bisnis. Pratinjau di Halaman Booking › Tampilan memakai hasil yang sama, bukan hitungan sendiri di JavaScript.
 
 | Token | Isi | Dipakai untuk |
 |---|---|---|
-| `--bq-primary` | warna merek | sampul, tombol utama, pilihan aktif |
-| `--bq-on-primary` | `#17151F` bila luminans merek > 0,18, selain itu `#FFFFFF` | teks dan ikon di atas warna merek |
-| `--bq-on-primary-soft` | teks di atas merek, 80–86% | deskripsi di sampul |
-| `--bq-on-primary-faint` | lapisan 10–14% dari warna teks | chip dan tombol di atas sampul |
-| `--bq-on-primary-line` | garis 18–24% | ornamen cincin di sampul |
-| `--bq-primary-text` | merek; bila merek terang, merek dicampur 42% dengan hitam | harga, tautan "Ganti", angka hitung mundur, teks merek di atas putih |
-| `--bq-primary-tint` | merek 9% di atas putih | kepala ringkasan, kotak bantuan |
-| `--bq-primary-tint-strong` | merek 16% di atas putih | ikon layanan, tanggal hari ini |
+| `--sf-cover` | warna merek, persis seperti yang dipilih | sampul dan pita atas |
+| `--sf-primary` | warna aksi: rona merek yang sama, dituakan seperlunya sampai 3,3:1 di atas putih dan tulisannya 4,5:1 | tombol utama, tepi pilihan aktif |
+| `--sf-on-cover` | `#17151F` bila luminans merek > 0,18, selain itu `#FFFFFF` | teks dan ikon di atas sampul |
+| `--sf-on-primary` | gelap atau putih menurut warna aksi | teks tombol |
+| `--sf-on-primary-soft` | teks di atas merek, 80–86% | deskripsi di sampul |
+| `--sf-on-primary-faint` | lapisan 10–14% dari warna teks | chip dan tombol di atas sampul |
+| `--sf-on-primary-line` | garis 18–24% | ornamen cincin di sampul |
+| `--sf-primary-text` | warna aksi, dituakan dengan rona tetap (`BrandTone`, OKLCH) sampai 4,5:1 di atas tint kuat | harga, tautan "Ganti", angka hitung mundur, teks merek di atas putih |
+| `--sf-tint` | versi muda dari rona merek | kepala ringkasan, kotak bantuan |
+| `--sf-tint-strong` | versi muda yang lebih kuat | ikon layanan, tanggal hari ini |
 
-Aturan: **teks putih tidak boleh ditulis langsung di atas warna merek**; selalu pakai `--bq-on-primary`. Contoh: kuning `#F59E0B` dengan teks putih hanya 2,15:1, sehingga harus memakai teks gelap.
+Aturan: **teks putih tidak boleh ditulis langsung di atas warna merek**; selalu pakai `--sf-on-cover` di sampul dan `--sf-on-primary` di tombol. Contoh: kuning `#F59E0B` dengan teks putih hanya 2,15:1, sehingga harus memakai teks gelap.
 
 ### 2.2 Netral
 

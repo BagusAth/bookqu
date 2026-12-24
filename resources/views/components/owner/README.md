@@ -19,7 +19,9 @@ Built in BQ-129 for `docs/product/owner-portal.md` §9. Every owner page uses th
 | Dialog | `<x-owner.dialog id title>` | Only for irreversible or rare changes; forms use the in-place form. `role="dialog"`, focus trap, Escape, focus returns to the trigger (`resources/js/owner/ui.js`) |
 | Confirm dialog | `$dispatch('open-confirm', { title, message, formId, tone })` | Never native `confirm()`/`alert()` (guardrail `native-dialogs`) |
 | Toast | session flashes, or `window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } }))` | The only place a flash message appears |
-| Permission denied | `resources/views/errors/403.blade.php` | Never repeats the exception message |
+| Permission denied, not found | `resources/views/errors/403.blade.php`, `errors/owner.blade.php` | Inside the owner shell; never repeats the exception message |
+| Calendar legend | `<x-owner.block-legend>` | The states of a booking block; the same fills as `bq-block-*` |
+| Services in a form | `@include('owner.partials.service-choices')` | Even grid of services with their pictures |
 
 ## Visual system (BQ-162, Variation 4)
 
