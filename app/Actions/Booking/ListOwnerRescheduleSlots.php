@@ -45,6 +45,7 @@ final class ListOwnerRescheduleSlots
                     'formatted_price' => $price === null ? '—' : Rupiah::format($price),
                     'price_difference' => $prices[(int) $slot->id]['price_difference'] ?? null,
                     'is_available' => $item['is_available'],
+                    'reason' => $item['reason'],
                     'is_current' => $item['is_current'],
                 ];
             }),

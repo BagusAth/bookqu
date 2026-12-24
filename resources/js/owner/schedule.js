@@ -36,6 +36,8 @@ document.addEventListener('alpine:init', () => {
         busy: false,
         dragged: false,
         held: null,
+        // The fields under the days (automatic slots, days ahead) were touched.
+        other: false,
         init() {
             for (let day = 1; day <= 7; day++) {
                 this.days[day] = (openingHours[day] ?? []).map(interval => ({ opens_at: shownTime(interval.opens_at), closes_at: shownTime(interval.closes_at), key: ++this.nextKey }));
@@ -69,7 +71,7 @@ document.addEventListener('alpine:init', () => {
             const { from, span } = this.scale;
             return this.days[day].map((interval) => ({ key: interval.key, from: interval.opens_at, to: interval.closes_at, start: toMinutes(interval.opens_at), end: toMinutes(interval.closes_at) }))
                 .filter(({ start, end }) => start !== null && end !== null && end > start)
-                .map((segment) => ({ ...segment, left: ((segment.start / 60 - from) * 100) / span, width: ((segment.end - segment.start) / 60 * 100) / span }));
+                .map((segment) => ({ ...segment, short: (segment.from + '–' + segment.to).replaceAll('.00', '').replace(/(^|–)0(\d)/g, '$1$2'), left: ((segment.start / 60 - from) * 100) / span, width: ((segment.end - segment.start) / 60 * 100) / span }));
         },
         // Moves one end of a bar in half hours. The scale stands still while dragging; ranges never cross or meet.
         drag(event, day, key, side) {
@@ -182,6 +184,7 @@ document.addEventListener('alpine:init', () => {
         busy: false,
         openingChoices: [],
         openingWarning: '',
+        chosen: '',
         timer: null,
         shownTime,
         // The dates are filled in already; the hours of that day follow.
@@ -210,6 +213,7 @@ document.addEventListener('alpine:init', () => {
             if (this.openingChoices.length) this.applyOpeningHours(form, this.openingChoices[0]);
         },
         applyOpeningHours(form, interval) {
+            this.chosen = interval.opens_at;
             form.elements.jammulai.value = interval.opens_at;
             form.elements.jamselesai.value = interval.closes_at;
             this.openingWarning = '';
@@ -269,6 +273,20 @@ document.addEventListener('alpine:init', () => {
                 time: shownTime(hour.time), price: hour.price, raised: hour.price > low,
                 height: high === low ? 70 : 55 + ((hour.price - low) * 45) / (high - low),
             }));
+        },
+        // One price all day needs a sentence, not a chart.
+        get flat() {
+            return this.hours.length > 0 && this.hours.every((hour) => hour.price === this.hours[0].price && hour.rule_label === this.hours[0].rule_label);
+        },
+        // Hours in a row with the same price and rule, as one line.
+        get ranges() {
+            const ranges = [];
+            for (const hour of this.hours) {
+                const last = ranges.at(-1);
+                if (last && last.price === hour.price && last.label === hour.rule_label) last.to = shownTime(hour.time);
+                else ranges.push({ from: shownTime(hour.time), to: shownTime(hour.time), price: hour.price, label: hour.rule_label, raised: hour.peak.length > 0 || ['override', 'special_date'].includes(hour.source) });
+            }
+            return ranges;
         },
         get groups() {
             const low = Math.min(...this.hours.map((hour) => hour.price));

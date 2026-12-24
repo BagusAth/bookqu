@@ -120,7 +120,7 @@ class GetReport
         $slots = in_array($tab, ['ringkasan', 'okupansi', 'staf'], true) || $showUnits ? $this->occupancy->slots($tenantId, $period) : new Collection;
         $units = $showUnits ? $this->occupancy->unitUtilisation($tenantId, $slots) : null;
         $report['summary'] = $this->bookings->summary($tenantId, $period, $bookingsPerService, $revenue, $customers)
-            + ['showUnits' => $showUnits, 'topUnit' => ($units[0]['usedMinutes'] ?? 0) > 0 ? $units[0]['name'] : null];
+            + ['showUnits' => $showUnits, 'topUnit' => ($units[0]['usedMinutes'] ?? 0) > 0 ? $units[0]['name'] : null, 'topUnitMinutes' => $units[0]['usedMinutes'] ?? 0];
         if ($tab === 'pelanggan') {
             $customers['promos'] = ModuleRelease::state('promos') === 'released'
                 && EntitlementRules::canAccessFeature($subscription, 'promos')['allowed']

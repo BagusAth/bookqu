@@ -70,7 +70,7 @@
                         @if (! $card['isActive'])
                             <span class="text-bq-text-muted">Nonaktif</span>
                         @elseif ($card['needsSlots'])
-                            <a href="{{ route('owner.schedule', ['tab' => 'slots', 'layanan' => $card['id']]) }}" class="bq-count" title="Buka slot">{{ $card['openUntil'] ?? 'Belum ada' }}</a>
+                            <a href="{{ route('owner.schedule', ['tab' => 'slots', 'layanan' => $card['id']]) }}" class="bq-count" title="{{ $card['slotProblem'] }}">{{ $card['nextOpen'] ? 'Tidak ada minggu ini' : ($card['openUntil'] ?? 'Belum ada') }}</a>
                         @else
                             {{ $card['openUntil'] }}
                         @endif
@@ -92,12 +92,12 @@
                         @if ($card['isPopular'])<span class="bq-picture-badge max-sm:hidden">Favorit</span>@endif
                     </div>
                     <div class="flex min-w-0 flex-1 flex-col sm:p-4 sm:px-4.5 sm:pt-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <h2 class="line-clamp-2 min-w-0 text-bq-section break-words" title="{{ $card['name'] }}">{{ $card['name'] }}</h2>
+                        <div class="flex items-start justify-between gap-2">
+                            <h2 class="line-clamp-2 min-w-0 text-bq-section break-words sm:min-h-12" title="{{ $card['name'] }}">{{ $card['name'] }}</h2>
                             @include('owner.services.toggle')
                         </div>
                         <p class="text-bq-body text-bq-text-muted">
-                            {{ $card['duration'] }} menit, <strong class="bq-num text-bq-ink">{{ $card['priceLabel'] }}</strong>{{ $card['priceUnit'] === 'sesi' ? '' : ' / '.$card['priceUnit'] }}
+                            {{ $card['duration'] }} menit, <strong class="bq-num text-bq-ink">{{ $card['priceLabel'] }}</strong>{{ $card['priceUnit'] === 'sesi' ? '' : ' / '.$card['priceUnit'] }}@if ($card['isPopular'])<span class="font-semibold text-bq-primary sm:hidden">, favorit</span>@endif
                         </p>
                         @if (! $card['isActive'])
                             <p class="mt-3 text-bq-small text-bq-text-muted">Tidak tampil di halaman booking. {{ $card['futureBookingCount'] > 0 ? $card['futureBookingCount'].' booking mendatang tetap berlaku.' : '' }}</p>
@@ -106,23 +106,21 @@
                                 <p class="mt-3 mb-1.5 flex justify-between gap-3 text-bq-small text-bq-text-muted max-sm:mt-1.5">Terisi 7 hari ke depan <strong class="tabular-nums text-bq-ink">{{ $card['fill'] }}%</strong></p>
                                 <x-ui.fill-line :value="$card['fill']" :label="$card['fill'].' persen slot terisi 7 hari ke depan'" />
                             @endif
-                            <p @class(['mt-3 text-bq-small', 'text-bq-warning' => $card['needsSlots'], 'text-bq-text-muted max-sm:hidden' => ! $card['needsSlots']])>
+                            <p @class(['mt-3 text-bq-small', 'text-bq-warning' => $card['needsSlots'], 'text-bq-text-muted max-sm:mt-1' => ! $card['needsSlots']])>
                                 @if (! $card['needsSlots'])
                                     Slot terbuka sampai {{ $card['openUntil'] }}
-                                @elseif ($card['openUntil'])
-                                    <strong>Slot habis {{ $card['openUntil'] }}.</strong> Buka lagi supaya tetap bisa dipesan.
                                 @else
-                                    <strong>Belum ada slot terbuka.</strong> Pelanggan belum bisa memesan.
+                                    <strong>{{ $card['slotProblem'] }}.</strong> {{ $card['nextOpen'] ? 'Jam kosong berikutnya '.$card['nextOpen'].'.' : ($card['slotsUnopened'] ? 'Pelanggan belum bisa memesan.' : 'Buka lagi supaya tetap bisa dipesan.') }}
                                 @endif
                             </p>
                         @endif
                         <div class="mt-auto flex items-center gap-2 pt-3.5">
                             @if ($card['isActive'] && $card['needsSlots'])
-                                <x-ui.button class="flex-1" variant="primary" :href="route('owner.schedule', ['tab' => 'slots', 'buat' => 1, 'layanan' => $card['id']])">Buka slot</x-ui.button>
+                                <x-ui.button class="flex-1" variant="soft" :href="route('owner.schedule', ['tab' => 'slots', 'buat' => 1, 'layanan' => $card['id']])">Buka slot</x-ui.button>
                             @endif
                             <x-ui.button class="flex-1" :href="route('owner.services.edit', $card['id'])" :aria-label="'Ubah '.$card['name']">Ubah</x-ui.button>
                             @unless ($card['isActive'] && $card['needsSlots'])
-                                <x-ui.button class="flex-1 max-sm:hidden" :href="route('owner.schedule', ['tab' => 'prices'])">Atur harga</x-ui.button>
+                                <x-ui.button class="flex-1" :href="route('owner.schedule', ['tab' => 'slots', 'layanan' => $card['id']])" :aria-label="'Lihat slot '.$card['name']">Lihat slot</x-ui.button>
                             @endunless
                             <x-ui.menu framed :id="'service-actions-'.$card['id']" :label="'Tindakan '.$card['name']">
                                 @include('owner.services.service-actions', ['withToggle' => false])
@@ -131,7 +129,7 @@
                     </div>
                 </li>
             @endforeach
-            @if ($usage['canCreate'] && ! $filtered && ! $services->hasMorePages())
+            @if ($usage['canCreate'] && ! $filtered && count($serviceCards) <= 3)
                 <li class="flex min-h-40">
                     <a href="{{ route('owner.services.create') }}" class="flex w-full flex-col items-center justify-center gap-2 rounded-bq-panel border-2 border-dashed border-bq-selected-border font-semibold text-bq-primary hover:bg-bq-primary-light">
                         <x-owner.icon name="plus" class="size-6" />Tambah layanan

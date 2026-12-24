@@ -24,7 +24,6 @@
             $dispatch('open-dialog', { id: 'hapus-rekening', trigger });
         },
     }"
-    x-on:edit-payout-account.window="edit(null, $event.detail.trigger)"
     @if ($deleting) x-init="$nextTick(() => remove(deleteId, null))" @endif
 >
     <x-owner.inline-form id="rekening-form" title="Tambah rekening" title-expr="account.id ? 'Ubah rekening' : 'Tambah rekening'" description="Uang dari BookQu ditransfer ke sini." :initially-open="$refused">
@@ -68,9 +67,9 @@
         <div class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:grid-cols-2">
             @foreach ($accounts as $account)
                 @php $edit = ['id' => $account->id, 'bank_kode' => $account->bank_kode, 'nomor_rekening' => $account->nomor_rekening, 'nama_pemilik_rekening' => $account->nama_pemilik_rekening]; @endphp
-                <article @class(['bq-rows flex flex-col p-5', 'ring-2 ring-bq-primary ring-inset' => $account->is_default]) aria-label="{{ $account->bank_nama }} {{ $account->masked_number }}">
+                <article @class(['bq-rows flex flex-col p-5', 'ring-1 ring-bq-selected-border ring-inset' => $account->is_default]) aria-label="{{ $account->bank_nama }} {{ $account->masked_number }}">
                     <div class="flex items-center justify-between gap-3">
-                        <span @class(['grid h-9 min-w-14 place-items-center rounded-lg px-2.5 font-bold', 'bg-bq-primary text-white' => $account->is_default, 'bg-bq-primary-light text-bq-primary' => ! $account->is_default])>{{ $account->bank_kode }}</span>
+                        <span class="grid h-9 min-w-14 place-items-center rounded-lg bg-bq-surface-2 px-2.5 font-bold text-bq-ink">{{ $account->bank_kode }}</span>
                         @if ($account->is_default)<x-ui.status-dot tone="success">Utama</x-ui.status-dot>@endif
                     </div>
                     <p class="bq-num mt-4 text-2xl font-bold text-bq-ink">{{ $account->masked_number }}</p>
@@ -85,7 +84,7 @@
                 </article>
             @endforeach
             @if ($canAdd)
-                <button type="button" x-on:click="edit(null, $el)" class="grid min-h-40 cursor-pointer place-items-center content-center gap-2 rounded-bq-panel border border-dashed border-bq-selected-border font-semibold text-bq-primary hover:bg-bq-primary-light"><x-owner.icon name="plus" />Tambah rekening</button>
+                <button type="button" id="payout-account-create" x-on:click="edit(null, $el)" class="grid min-h-40 cursor-pointer place-items-center content-center gap-2 rounded-bq-panel border border-dashed border-bq-selected-border font-semibold text-bq-primary hover:bg-bq-primary-light"><x-owner.icon name="plus" />Tambah rekening</button>
             @endif
         </div>
 

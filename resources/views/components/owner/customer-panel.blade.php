@@ -64,7 +64,7 @@
                 <h3 id="customer-panel-visits" class="font-bold text-bq-ink">Riwayat kedatangan</h3>
                 <ol class="mt-2 grid grid-cols-6 gap-1.5 text-center text-bq-small">
                     <template x-for="visit in data.visits || []" x-bind:key="visit.month">
-                        <li><span class="bq-num grid h-9 place-items-center rounded-[10px] font-bold" x-bind:class="visit.count ? 'bg-bq-primary text-white' : 'bg-bq-primary-light text-transparent'" x-bind:title="visit.count + ' kali datang'" x-text="visit.count"></span><span class="mt-1 block text-bq-text-muted" x-text="visit.month"></span></li>
+                        <li><span class="bq-num grid h-9 place-items-center rounded-[10px] font-bold" x-bind:class="visit.count ? 'bg-bq-data-bg text-bq-data-text' : 'bg-bq-surface-2 text-transparent'" x-bind:title="visit.count + ' kali datang'" x-text="visit.count"></span><span class="mt-1 block text-bq-text-muted" x-text="visit.month"></span></li>
                     </template>
                 </ol>
             </section>
@@ -78,7 +78,7 @@
                     <textarea id="customer-panel-note-text" x-model="text" rows="3" maxlength="2000" placeholder="Misalnya: suka sesi pagi, alergi parfum." class="bq-input w-full"></textarea>
                     <div x-show="text !== (data.note || '') || saving" class="flex items-center justify-between gap-2">
                         <span class="bq-num text-bq-small text-bq-text-muted" x-text="text.length + '/2000'"></span>
-                        <button type="submit" x-bind:disabled="saving" class="bq-btn bq-btn-primary bq-btn-sm" x-text="saving ? 'Menyimpan…' : 'Simpan catatan'">Simpan catatan</button>
+                        <button type="submit" x-bind:disabled="saving" class="bq-btn bq-btn-soft bq-btn-sm" x-text="saving ? 'Menyimpan…' : 'Simpan catatan'">Simpan catatan</button>
                     </div>
                 </form>
             </section>
@@ -97,7 +97,7 @@
                                 <img x-bind:src="item.picture" alt="" class="size-11 shrink-0 rounded-bq-control bg-bq-primary-light object-cover">
                                 <span class="min-w-0 flex-1">
                                     <span class="block truncate font-semibold text-bq-ink" x-text="item.service" x-bind:title="item.service"></span>
-                                    <span class="bq-num block text-bq-small text-bq-text-muted"><span x-text="item.date"></span>, <span x-text="item.time"></span></span>
+                                    <span class="bq-num block text-bq-small text-bq-text-muted"><span x-text="item.date + ' · ' + item.time"></span></span>
                                 </span>
                                 <span class="shrink-0 text-bq-small font-semibold" x-bind:class="item.status.tone === 'warning' ? 'text-bq-warning' : (item.status.tone === 'success' ? 'text-bq-success' : 'text-bq-text-muted')" x-text="item.status.label"></span>
                             </a>
@@ -128,7 +128,7 @@
 
     @if ($canWalkIn)
         <x-slot:footer>
-            <template x-if="data"><a x-bind:href="@js(route('owner.bookings.create')) + '?' + new URLSearchParams(data.walkin)" class="bq-btn bq-btn-primary w-full"><x-owner.icon name="plus" class="size-4.5" />Catat booking</a></template>
+            <template x-if="data"><a x-bind:href="@js(route('owner.bookings.create')) + '?' + new URLSearchParams(data.walkin)" class="bq-btn bq-btn-soft w-full"><x-owner.icon name="plus" class="size-4.5" />Catat booking</a></template>
         </x-slot:footer>
     @endif
 </x-owner.dock>

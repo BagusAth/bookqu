@@ -1,7 +1,7 @@
 {{--
     A bar chart for one series (Variation 4): soft bars, the highest in full colour, the running one with a dashed edge.
-    `items` is [['label', 'value', 'text', 'now'], …]. With `labels` every bar shows its amount and name; without, only the
-    first and last name are shown and the rest is on hover. More than seven bars drop the amounts and the year on a phone. Screen readers get the values as a list.
+    `items` is [['label', 'value', 'text', 'now'], …]. With `labels` every bar shows its amount and name; without, every
+    seventh name is shown and a line below names the highest bar and the running one. More than seven bars drop the amounts and the year on a phone. Screen readers get the values as a list.
 --}}
 @props(['items', 'label', 'labels' => true, 'tall' => false])
 
@@ -33,8 +33,15 @@
         @if ($labels)
             @foreach ($items as $item)<span class="min-w-0 flex-1 text-center max-sm:text-xs">@if ($dense)<span class="sm:hidden">{{ strtok($item['label'], ' ') }}</span><span class="max-sm:hidden">{{ $item['label'] }}</span>@else{{ $item['label'] }}@endif @if ($item['now'])<span @class(['block text-xs sm:inline', 'max-sm:hidden' => $dense])>berjalan</span>@endif</span>@endforeach
         @else
-            <span>{{ $items[0]['label'] ?? '' }}</span><span>{{ $items[array_key_last($items)]['label'] ?? '' }}</span>
+            @foreach ($items as $item)<span class="relative h-5 min-w-0 flex-1">@if ($loop->index % 7 === 0)<span class="absolute left-0 whitespace-nowrap">{{ $item['label'] }}</span>@endif</span>@endforeach
         @endif
     </div>
+    @if (! $labels && $best !== false && $items[$best]['value'] > 0)
+        @php $running = array_search(true, array_column($items, 'now'), true); @endphp
+        <p class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-bq-small text-bq-text-muted" aria-hidden="true">
+            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-bq-data"></span>Tertinggi {{ $items[$best]['label'] }}, <b class="bq-num text-bq-ink">{{ $items[$best]['text'] }}</b></span>
+            @if ($running !== false)<span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-bq-accent"></span>Hari ini, <b class="bq-num text-bq-ink">{{ $items[$running]['text'] }}</b></span>@endif
+        </p>
+    @endif
     <ul class="sr-only">@foreach ($items as $item)<li>{{ $item['label'] }}: {{ $item['text'] }}</li>@endforeach</ul>
 </figure>

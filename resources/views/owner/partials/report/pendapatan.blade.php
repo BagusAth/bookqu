@@ -7,7 +7,7 @@
     if ($seen !== false && $period['to'] >= now()->format('Y-m-d') && $period['from'] <= now()->format('Y-m-d')) {
         $points = array_slice($points, 0, $seen + 1);
     }
-    $sources = [['Dibayar online', $revenue['online'], 'bg-bq-primary'], ['Dicatat kasir', $revenue['walkIn'], 'bg-bq-heat-2']];
+    $sources = [['Dibayar online', $revenue['online'], 'bg-bq-data'], ['Dicatat kasir', $revenue['walkIn'], 'bg-bq-heat-2']];
 @endphp
 
 <section class="bq-rows p-4 sm:p-5" aria-labelledby="series-title">
@@ -30,7 +30,7 @@
     </section>
     <section class="bq-rows" aria-labelledby="service-title">
         <h2 id="service-title" class="px-4 pt-4 pb-3 text-bq-section text-bq-ink sm:px-5">Per layanan</h2>
-        @forelse ($revenue['perService'] as $row)
+        @forelse (array_slice($revenue['perService'], 0, 6) as $row)
             <div class="flex items-center gap-3 border-t border-bq-border px-4 py-2.5 sm:px-5" title="Kotor {{ $rupiah($row['gross']) }}, refund {{ $rupiah($row['refunds']) }}">
                 <x-ui.service-image :src="$report['pictures'][$row['name']] ?? null" :name="$row['name']" />
                 <span class="line-clamp-2 min-w-0 flex-1 font-semibold text-bq-ink">{{ $row['name'] }}</span>
@@ -39,5 +39,6 @@
         @empty
             <p class="border-t border-bq-border px-4 py-4 text-bq-text-muted sm:px-5">Belum ada pembayaran di periode ini.</p>
         @endforelse
+        @if (count($revenue['perService']) > 6)<a href="{{ route('owner.analytics', ['tab' => 'layanan'] + $period['query']) }}" class="bq-link flex min-h-11 items-center border-t border-bq-border px-4 font-semibold sm:px-5">Lihat semua {{ count($revenue['perService']) }} layanan</a>@endif
     </section>
 </div>

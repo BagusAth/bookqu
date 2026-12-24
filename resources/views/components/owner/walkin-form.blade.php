@@ -65,21 +65,23 @@
                     <div class="mt-2 flex flex-wrap gap-2">
                         @foreach ($days as $day)
                             <button type="button" x-on:click="chooseDate(@js($day['value']))" x-bind:aria-pressed="(date === @js($day['value'])).toString()" x-bind:disabled="saving"
-                                class="bq-btn" x-bind:class="date === @js($day['value']) ? 'bq-btn-primary' : 'bq-btn-secondary'">{{ $day['label'] }}</button>
+                                class="bq-btn bq-btn-secondary" x-bind:class="date === @js($day['value']) && 'bq-date-on'">{{ $day['label'] }}</button>
                         @endforeach
                         <span class="w-42"><x-ui.input type="date" id="{{ $idPrefix }}-date" name="walkin_date" x-model="date" x-on:change="chooseDate(date)" min="{{ $config['today'] }}" x-bind:disabled="saving" required aria-label="Tanggal lain" class="w-full" /></span>
                     </div>
                 </div>
                 <fieldset>
                     <legend class="bq-label">Jam mulai</legend>
-                    <p class="text-bq-small text-bq-text-muted">Yang dicoret sudah terisi atau sudah lewat.</p>
+                    <p x-show="!loading && refusals && hasFree" x-cloak class="text-bq-small text-bq-text-muted" x-text="'Yang dicoret tidak bisa dipilih: ' + refusals + '.'"></p>
                     <p x-show="loading" role="status" class="mt-2 text-bq-text-muted">Memuat jam…</p>
                     <p x-show="failed" x-cloak role="alert" class="mt-2 text-bq-danger">Jam tidak dapat dimuat. <button type="button" x-on:click="load()" class="bq-link">Coba lagi</button></p>
                     <p x-show="!loading && !failed && services.length && !serviceSlots.length" x-cloak class="mt-2 rounded-bq-control bg-bq-background px-4 py-3 text-bq-text-muted">Tidak ada jam buka untuk layanan ini di tanggal tersebut. Pilih tanggal lain, atau buka jamnya di Jam Buka & Harga.</p>
+                    <p x-show="!loading && !failed && serviceSlots.length && !hasFree" x-cloak role="status" class="mt-2 rounded-bq-control bg-bq-background px-4 py-3 text-bq-ink"><b>Tidak ada jam yang bisa dipesan di tanggal ini.</b> <span class="text-bq-text-muted" x-text="'Alasannya: ' + refusals + '.'"></span></p>
+                    <button type="button" x-show="!loading && !failed && services.length && !hasFree && nextDay" x-cloak x-on:click="chooseDate(nextDay.date)" class="bq-btn bq-btn-soft mt-2"><x-owner.icon name="calendar" class="size-4.5" /><span x-text="'Pilih ' + nextDay?.label"></span></button>
                     <div class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2" x-show="!loading">
                         <template x-for="slot in serviceSlots" :key="slot.id">
-                            <label class="relative">
-                                <input type="radio" name="idschedule" :value="slot.id" :checked="String(slot.id) === selectedSlot"
+                            <label class="relative" x-bind:title="slot.reason">
+                                <input type="radio" name="idschedule" :value="slot.id" x-bind:aria-label="dotted(slot.start) + (slot.reason ? ', ' + slot.reason : '')" :checked="String(slot.id) === selectedSlot"
                                     :disabled="!slot.available || saving" required x-on:change="pick(slot.id)" class="peer sr-only">
                                 <span class="bq-num grid min-h-11 cursor-pointer place-items-center rounded-bq-control bg-bq-background font-bq-display text-bq-section font-bold text-bq-ink peer-checked:bq-selected peer-disabled:cursor-not-allowed peer-disabled:font-medium peer-disabled:text-bq-text-muted peer-disabled:line-through peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"
                                     x-text="dotted(slot.start)"></span>

@@ -5,8 +5,8 @@
     $currentTemplate = $brand::templateKey($look['button_style'], $look['card_style'], $look['font_family']);
     $initials = mb_strtoupper(mb_substr($tenant->namabisnis ?: 'BQ', 0, 2));
 @endphp
-<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @2xl/page:grid-cols-[minmax(0,1fr)_15rem] @4xl/page:grid-cols-[minmax(0,1fr)_19rem]"
-    x-data="ownerAppearance({{ \Illuminate\Support\Js::from(['look' => $look, 'images' => $pickerImages, 'templates' => $brand::TEMPLATES, 'shapes' => $brand::SHAPES, 'surfaces' => $brand::SURFACES]) }})" x-effect="dirtyAppearance = dirty">
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @xl/page:grid-cols-[minmax(0,1fr)_15rem] @4xl/page:grid-cols-[minmax(0,1fr)_19rem]"
+    x-data="ownerAppearance({{ \Illuminate\Support\Js::from(['look' => $look, 'images' => $pickerImages, 'templates' => $brand::TEMPLATES, 'shapes' => $brand::SHAPES, 'surfaces' => $brand::SURFACES, 'colors' => $colors, 'colorsUrl' => route('owner.booking-page.appearance.colors', [], false)]) }})" x-effect="dirtyAppearance = dirty">
     <form method="POST" action="{{ route('owner.booking-page.appearance') }}" class="grid grid-cols-[minmax(0,1fr)] gap-4">
         @csrf
         <section class="bq-rows p-4 sm:p-5" x-data="{ detail: @js($currentTemplate === 'custom' || $errors->hasAny(['button_style', 'card_style', 'font_family'])) }">
@@ -17,9 +17,12 @@
             <div class="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
                 @foreach ($brand::TEMPLATES as $key => $template)
                     <button type="button" data-template="{{ $key }}" aria-pressed="{{ $currentTemplate === $key ? 'true' : 'false' }}" x-on:click="applyTemplate(@js($key))" x-bind:aria-pressed="(template === @js($key)).toString()" class="bq-look">
-                        <span class="bq-look-art grid content-between" aria-hidden="true">
-                            <span class="block h-8 border bg-bq-surface {{ $template['card_style'] === 'outline' ? 'border-bq-border-strong' : 'border-transparent' }}" style="border-radius: {{ $brand::SHAPES[$template['button_style']]['cardSmall'] }}"></span>
-                            <span class="block h-3.5 w-3/5 bg-bq-primary" style="border-radius: {{ $brand::SHAPES[$template['button_style']]['control'] }}"></span>
+                        {{-- A small piece of the real page: one service card and its button, in the brand colour chosen below. --}}
+                        <span class="grid h-32 content-center overflow-clip rounded-bq-control bg-sf-page p-2 sm:p-3" x-bind:style="previewStyle" style="{{ $colors['style'] }}" aria-hidden="true">
+                            <span class="grid gap-2 bg-sf-surface p-2.5 sm:p-3" style="font-family: '{{ $template['font_family'] }}', sans-serif; border-radius: {{ $brand::SHAPES[$template['button_style']]['card'] }}; box-shadow: {{ $brand::SURFACES[$template['card_style']]['card'] }}">
+                                <span class="block truncate text-bq-form font-bold text-sf-text">Foto</span>
+                                <span class="grid min-h-8 place-items-center bg-sf-primary text-bq-small font-bold text-sf-on-primary sm:justify-self-start sm:px-4" style="border-radius: {{ $brand::SHAPES[$template['button_style']]['control'] }}">Pesan</span>
+                            </span>
                         </span>
                         <span class="px-0.5"><b class="block text-bq-ink">{{ $template['label'] }}</b><span class="block text-bq-small text-bq-text-muted max-sm:sr-only">{{ $brand::BUTTON_STYLES[$template['button_style']]['label'] }} · {{ $brand::CARD_STYLES[$template['card_style']]['label'] }} · {{ $template['font_family'] }}</span></span>
                     </button>
@@ -50,7 +53,7 @@
             <div x-show="custom" @unless ($errors->has('theme_color')) x-cloak @endunless class="mt-4 grid max-w-xs gap-1.5">
                 <label for="theme-color" class="bq-label">Kode warna</label>
                 <div class="flex gap-2">
-                    <input type="color" aria-label="Pilih warna" class="h-11 w-14 shrink-0 cursor-pointer rounded-bq-control border border-bq-control bg-bq-surface p-1" x-bind:value="hex ?? '#4F46E5'" x-on:input="look.theme_color = $event.target.value.toUpperCase()">
+                    <input type="color" aria-label="Pilih warna" class="h-11 w-14 shrink-0 cursor-pointer rounded-bq-control border border-bq-control bg-bq-surface p-1" x-bind:value="hex ?? '#5746D9'" x-on:input="look.theme_color = $event.target.value.toUpperCase()">
                     <x-ui.input id="theme-color" x-ref="hex" name="theme_color" x-model="look.theme_color" :value="$look['theme_color']" maxlength="7" spellcheck="false" autocomplete="off" class="uppercase tabular-nums" />
                 </div>
             </div>
@@ -63,7 +66,12 @@
                 <section class="bq-rows p-4 sm:p-5" x-data="{ open: @js($errors->has($name)) }">
                     <div class="flex items-center gap-4">
                         <template x-if="image(look.{{ $name }})"><img x-bind:src="image(look.{{ $name }})" alt="" class="size-16 shrink-0 rounded-bq-panel object-cover"></template>
-                        <span x-show="!image(look.{{ $name }})" class="grid size-16 shrink-0 place-items-center rounded-bq-panel bg-bq-primary-light text-lg font-bold text-bq-primary" aria-hidden="true">@if ($name === 'logo_asset_id'){{ $initials }}@else<x-owner.icon name="globe" class="size-6" />@endif</span>
+                        @if ($name === 'logo_asset_id')
+                            <span x-show="!image(look.logo_asset_id)" x-bind:style="previewStyle" class="grid size-16 shrink-0 place-items-center rounded-bq-panel bg-sf-tint-strong text-lg font-bold text-sf-primary-text" aria-hidden="true">{{ $initials }}</span>
+                        @else
+                            {{-- Without a cover the storefront shows the brand colour with rings; so does this example. --}}
+                            <span x-show="!image(look.cover_asset_id)" x-bind:style="previewStyle" class="block w-24 shrink-0 overflow-clip rounded-bq-control bg-sf-page shadow-bq-card" aria-hidden="true"><span class="sf-hero block h-9"><x-customer.hero-ornament class="-top-8 -right-6 size-20" /></span><span class="mx-2 my-1.5 grid gap-1"><span class="h-1.5 w-3/5 rounded-full bg-bq-border-strong"></span><span class="h-1.5 rounded-full bg-bq-border"></span></span></span>
+                        @endif
                         <div class="min-w-0"><h2 class="text-bq-section text-bq-ink">{{ $title }}</h2><p class="text-bq-small text-bq-text-muted">{{ $hint }}</p></div>
                     </div>
                     <x-ui.button class="mt-3" x-on:click="open = !open" x-bind:aria-expanded="open.toString()"><span x-text="open ? 'Tutup' : (look.{{ $name }} ? 'Ganti' : @js($pickLabel))">{{ $pickLabel }}</span></x-ui.button>
@@ -79,9 +87,9 @@
 
         <div class="bq-dirtybar" x-show="dirty" x-cloak role="status">
             <span class="mr-auto font-semibold text-bq-ink max-sm:sr-only">Belum disimpan</span>
-            <x-ui.button class="@2xl/page:hidden" x-on:click="document.getElementById('phone-preview').scrollIntoView({ block: 'center' })">Lihat</x-ui.button>
-            <x-ui.button x-on:click="undo()">Batalkan</x-ui.button>
-            <x-ui.button type="submit" variant="primary">Simpan tampilan</x-ui.button>
+            <x-ui.button class="@xl/page:hidden max-sm:px-3.5" x-on:click="document.getElementById('phone-preview').scrollIntoView({ block: 'center' })">Lihat</x-ui.button>
+            <x-ui.button variant="ghost" class="max-sm:px-2.5" x-on:click="undo()">Batalkan</x-ui.button>
+            <x-ui.button type="submit" variant="primary" class="max-sm:flex-1">Simpan<span class="max-sm:sr-only"> tampilan</span></x-ui.button>
         </div>
     </form>
 

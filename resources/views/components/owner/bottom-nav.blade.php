@@ -20,7 +20,7 @@
 
     @if ($shell['canWalkIn'])
         <a href="{{ route('owner.bookings.create') }}" aria-label="Catat booking" @if (request()->routeIs('owner.bookings.create')) aria-current="page" @endif class="{{ $navItem }} text-bq-primary">
-            <span class="-mt-5.5 flex h-12 w-12 items-center justify-center rounded-bq-control bg-bq-primary text-white ring-4 ring-bq-surface"><x-owner.icon name="plus" class="h-5 w-5" /></span>
+            <span class="-mt-5.5 flex h-12 w-12 items-center justify-center rounded-bq-control {{ ($topbarPrimary ?? false) ? 'bg-bq-primary text-white' : 'bg-bq-primary-light text-bq-primary' }} ring-4 ring-bq-surface"><x-owner.icon name="plus" class="h-5 w-5" /></span>
             Catat
         </a>
     @endif
@@ -51,7 +51,7 @@
             @if ($shell['storefrontUrl'])
                 <div class="flex items-center gap-3 rounded-bq-control border border-bq-border p-3">
                     <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="min-w-0 flex-1"><b class="block text-bq-ink">Link booking</b><span class="block truncate text-bq-small text-bq-text-muted" title="{{ $shell['storefrontUrl'] }}">{{ preg_replace('#^https?://#', '', $shell['storefrontUrl']) }}</span></a>
-                    <x-ui.button variant="primary" icon="whatsapp" :href="'https://wa.me/?text='.rawurlencode('Booking '.$shell['business'].' secara online: '.$shell['storefrontUrl'])" target="_blank" rel="noopener">Bagikan</x-ui.button>
+                    <x-ui.button variant="soft" icon="whatsapp" :href="'https://wa.me/?text='.rawurlencode('Booking '.$shell['business'].' secara online: '.$shell['storefrontUrl'])" target="_blank" rel="noopener">Bagikan</x-ui.button>
                 </div>
             @endif
             @foreach (collect($shell['phoneMore'])->groupBy(fn (array $item): string => $item['group'] ?? 'Harian') as $group => $items)

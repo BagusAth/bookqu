@@ -34,7 +34,7 @@
         </div>
 
         <aside data-checkout-summary class="order-1 grid gap-4 @4xl/page:order-2">
-            <section class="bq-ringed rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Ringkasan pesanan">
+            <section class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Ringkasan pesanan">
                 @include('owner.partials.checkout-summary', [
                     'periodLabel' => $periodStart->locale('id')->translatedFormat('j M Y').' sampai '.$periodEnd->locale('id')->translatedFormat('j M Y'),
                     'lines' => ['Harga 1 bulan' => $price, 'Biaya pembayaran' => $biayaPlatform ?? 0],

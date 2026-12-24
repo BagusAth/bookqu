@@ -13,7 +13,7 @@
     };
 @endphp
 
-<section data-locked-feature="{{ $feature }}" aria-labelledby="locked-title" class="bq-ringed grid items-center gap-5 rounded-bq-panel bg-bq-primary-light p-5 sm:p-6 @2xl/page:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] @2xl/page:gap-8">
+<section data-locked-feature="{{ $feature }}" aria-labelledby="locked-title" class="grid items-center gap-5 rounded-bq-panel bg-bq-primary-light p-5 sm:p-6 @2xl/page:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] @2xl/page:gap-8">
     <img src="{{ asset('images/layanan/'.$scene.'.svg') }}" alt="" class="aspect-6/5 w-full max-w-48 rounded-bq-panel object-cover max-sm:hidden">
     <div class="grid justify-items-start gap-2">
         <h2 id="locked-title" class="font-bq-heading text-xl font-bold text-balance text-bq-ink">{{ $title }}</h2>

@@ -5,7 +5,7 @@
     @php
         $connected = $domain['status'] === 'connected';
         $records = array_filter([
-            $domain['cnameTarget'] !== '' ? ['CNAME', 'Mengarahkan alamat ke BookQu', $domain['name'] ?: 'booking.namabisnis.com', $domain['cnameTarget'], 'tujuan CNAME'] : null,
+            $domain['cnameTarget'] !== '' ? ['CNAME', 'Mengarahkan alamat ke BookQu', $domain['name'], $domain['cnameTarget'], 'tujuan CNAME'] : null,
             $domain['txtValue'] !== '' ? ['TXT', 'Membuktikan domain ini milik Anda', $domain['txtHost'], $domain['txtValue'], 'nilai TXT'] : null,
         ]);
     @endphp
@@ -44,10 +44,20 @@
 
     @if (! $domain['configured'])
         <x-ui.banner tone="warning" title="Domain belum bisa dihubungkan" description="Tujuan DNS BookQu belum diatur. Hubungi tim BookQu sebelum menghubungkan domain." />
+    @elseif ($domain['name'] === '')
+        {{-- Nothing to copy yet: an example address in the DNS settings would do harm (audit PASAR-9). --}}
+        <section class="bq-rows p-4 sm:p-6">
+            <h2 class="text-bq-section text-bq-ink">Tiga langkah</h2>
+            <ol class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:grid-cols-3 @2xl/page:gap-6">
+                @foreach ([['Simpan alamatnya', 'Tulis domain yang sudah Anda beli, misalnya dengan awalan booking.'], ['Tambahkan dua catatan DNS', 'Di tempat Anda membeli domain. Isinya muncul di sini setelah alamat disimpan, mengarah ke '.($domain['cnameTarget'] ?: 'BookQu').'.'], ['Tunggu tersambung', 'BookQu mengecek setiap jam. Link BookQu Anda tetap berfungsi.']] as [$step, $text])
+                    <li class="flex items-start gap-3 @2xl/page:grid @2xl/page:content-start"><span class="grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light font-bold text-bq-primary" aria-hidden="true">{{ $loop->iteration }}</span><span class="min-w-0"><b class="block text-bq-ink">{{ $step }}</b><span class="block wrap-anywhere text-bq-text-muted">{{ $text }}</span></span></li>
+                @endforeach
+            </ol>
+        </section>
     @elseif (! $connected)
         <section class="bq-rows p-4 sm:p-6">
-            <h2 class="text-bq-section text-bq-ink">{{ count($records) > 1 ? 'Tambahkan dua catatan ini' : 'Catatan yang nanti ditambahkan' }}</h2>
-            <p class="text-bq-text-muted">Buka pengaturan DNS di tempat Anda membeli domain.{{ $domain['name'] === '' ? ' Simpan domain dulu untuk melihat catatan lengkapnya.' : '' }}</p>
+            <h2 class="text-bq-section text-bq-ink">{{ count($records) > 1 ? 'Tambahkan dua catatan ini' : 'Tambahkan catatan ini' }}</h2>
+            <p class="text-bq-text-muted">Buka pengaturan DNS di tempat Anda membeli domain.</p>
             <ol class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-5">
                 @foreach ($records as [$type, $why, $host, $target, $label])
                     <li class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-3">

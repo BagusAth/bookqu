@@ -1,5 +1,5 @@
 {{-- Live phone-sized preview (D-009), built from the customer components so it matches the storefront (BQ-165). --}}
-<section id="phone-preview" aria-label="Pratinjau di HP" class="@2xl/page:sticky @2xl/page:top-24">
+<section id="phone-preview" aria-label="Pratinjau di HP" class="@xl/page:sticky @xl/page:top-24">
     <p class="mb-2 text-center text-bq-small text-bq-text-muted">Pratinjau, dengan layanan Anda</p>
     <div class="mx-auto w-full max-w-72 overflow-hidden rounded-[2rem] border-8 border-bq-ink bg-sf-page text-sf-text" x-bind:style="previewStyle" inert>
         <div class="sf-hero px-3 pb-4 pt-3" x-bind:data-banner="image(look.cover_asset_id) ? '' : null">

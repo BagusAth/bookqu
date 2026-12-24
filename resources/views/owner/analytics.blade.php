@@ -31,7 +31,11 @@
         $heading = match (true) {
             $moneyDelta !== null && $tab === 'ringkasan' => 'Pendapatan '.($moneyDelta === 0 ? 'sama dengan' : ($moneyDelta > 0 ? 'naik ' : 'turun ').abs($moneyDelta).'% dari').' periode sebelumnya',
             $moneyDelta !== null => $rupiah($summary['revenue']).' bersih, '.($moneyDelta === 0 ? 'tetap' : ($moneyDelta > 0 ? 'naik ' : 'turun ').abs($moneyDelta).'%'),
-            $tab === 'okupansi' && $report['occupancy']['busiestDay'] !== null => $dayNames[$report['occupancy']['busiestDay']].' paling ramai, jam tersibuk '.$report['occupancy']['busiestHour'],
+            // Nothing to compare with: the figure alone, never "naik" from zero.
+            in_array($tab, ['ringkasan', 'pendapatan'], true) && $summary['revenue'] > 0 => $rupiah($summary['revenue']).' bersih di periode ini',
+            in_array($tab, ['ringkasan', 'pendapatan'], true) && (float) $summary['revenue'] === 0.0 => 'Belum ada pemasukan di periode ini',
+            // One cell of the map below: the day and hour with the highest share of seats taken.
+            $tab === 'okupansi' && $report['occupancy']['busiestDay'] !== null => 'Paling ramai '.$dayNames[$report['occupancy']['busiestDay']].' pukul '.$report['occupancy']['busiestHour'].', '.$report['occupancy']['busiestRate'].'% terisi',
             $tab === 'layanan' && $summary['topService'] !== null => $summary['topService'].' paling banyak dipesan',
             $tab === 'pelanggan' => $number($report['customers']['new']).' pelanggan baru, '.$number($report['customers']['returning']).' datang lagi',
             default => rtrim($report['conclusion'], '.'),
@@ -40,7 +44,12 @@
     $date = fn (string $day, string $format): string => \Carbon\Carbon::parse($day)->locale('id')->translatedFormat($format);
     $sameYear = substr($period['from'], 0, 4) === substr($period['to'], 0, 4);
     $purpose = $report['locked'] || $report['neverBooked'] || $offer ? ($report['neverBooked'] ? 'Terisi setelah booking pertama masuk.' : 'Contoh tampilan, bukan data Anda.')
-        : $date($period['from'], $sameYear ? 'j M' : 'j M Y').' sampai '.$date($period['to'], 'j M Y').', dibanding '.$comparison['label'].'.';
+        : $date($period['from'], $sameYear ? 'j M' : 'j M Y').' sampai '.$date($period['to'], 'j M Y').(match (true) {
+            array_key_exists('net', $comparison) && (float) $comparison['net'] === 0.0 => '. Belum ada pemasukan di '.$comparison['label'].' untuk dibandingkan.',
+            // A running period is compared only up to today, so the two stretches are equally long.
+            $comparison['until'] !== null => '. Perbandingan memakai '.$date($period['from'], 'j M Y').' – '.$date($comparison['until'], 'j M Y').' dengan '.$comparison['label'].'.',
+            default => ', dibanding '.$comparison['label'].'.',
+        });
 @endphp
 
 @section('content')
@@ -59,7 +68,13 @@
     @if ($tab === 'staf' && $offer)
         <x-owner.upgrade-prompt stage feature="Laporan per staf" plan="Premium" title="Lihat siapa yang paling sibuk" :points="['Booking selesai per orang', 'Pendapatan per orang', 'Jam kerja yang sudah terisi']" />
     @elseif ($offer)
-        <x-owner.upgrade-prompt stage feature="Laporan" plan="Basic+" title="Lihat jam mana yang menghasilkan" description="Data booking Anda sudah tersimpan, jadi langsung terisi begitu dibuka." :points="['Jam ramai dan jam sepi', 'Layanan dan pelanggan yang paling menghasilkan', 'Ekspor ke CSV']" />
+        <x-owner.upgrade-prompt stage feature="Laporan" plan="Basic+" title="Lihat jam mana yang menghasilkan" description="Data booking Anda sudah tersimpan, jadi langsung terisi begitu dibuka." :points="['Jam ramai dan jam sepi', 'Layanan dan pelanggan yang paling menghasilkan', 'Ekspor ke CSV']">
+            {{-- An invented business: shapes only, so nobody reads a figure as theirs. --}}
+            <x-slot:art>
+                <div class="rounded-bq-panel bg-bq-surface p-5"><x-ui.bars label="Contoh grafik" :items="collect([42, 58, 51, 77, 66, 90, 72])->map(fn (int $value): array => ['label' => '', 'value' => $value, 'text' => '', 'now' => false])->all()" /></div>
+                <div class="rounded-bq-panel bg-bq-surface p-5"><div class="grid grid-cols-7 gap-1.5">@foreach ([0, 1, 1, 2, 3, 4, 3, 1, 1, 2, 2, 4, 4, 2, 0, 1, 2, 1, 3, 4, 3, 1, 0, 1, 2, 2, 3, 1, 0, 1, 1, 1, 2, 3, 2] as $level)<span @class(['h-7 rounded-lg', ['bg-bq-surface-2', 'bg-bq-heat-1', 'bg-bq-heat-2', 'bg-bq-heat-3', 'bg-bq-heat-4'][$level]])></span>@endforeach</div></div>
+            </x-slot:art>
+        </x-owner.upgrade-prompt>
     @elseif ($report['neverBooked'])
         <x-owner.first-time scene="video" title="Butuh sekitar satu minggu data" description="Setelah itu Anda bisa melihat jam yang ramai, layanan yang paling menghasilkan, dan pelanggan yang datang lagi."
             :hints="[['chart', 'Pendapatan', 'Naik atau turun dari bulan lalu'], ['clock', 'Jam ramai', 'Dan jam yang bisa diisi promo'], ['customers', 'Pelanggan', 'Yang baru dan yang kembali']]">

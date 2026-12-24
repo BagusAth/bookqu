@@ -8,6 +8,7 @@
 --}}
 
 @php
+    $topbarPrimary = $hasEntries;
     $activeCalendarFilters = count(array_diff_key($filters, ['kolom' => true]));
     $viewOptions = collect($views)->mapWithKeys(fn ($label, $key) => [$key => ['label' => $label, 'key' => ['day' => 'h', 'week' => 'm', 'month' => 'b'][$key], 'href' => route('owner.calendar', ['view' => $key, 'date' => $date->toDateString()] + $filters)]])->all();
     // One fill per state, the same in the grid, the week and on a phone.
@@ -15,6 +16,7 @@
         $booking['status'] === 'pending' => 'bq-block-pending',
         in_array($booking['status'], ['cancelled', 'no_show'], true) => 'bq-block-off',
         $running => 'bq-block-now',
+        $booking['toClose'] => 'bq-block-due',
         $booking['status'] === 'completed' => 'bq-block-done',
         default => '',
     };
@@ -51,13 +53,13 @@
                     @php $isShown = $dayKey === $date->toDateString(); @endphp
                     <a href="{{ route('owner.calendar', ['view' => 'day', 'date' => $dayKey] + $filters) }}" @if ($isShown) aria-current="date" @endif
                         aria-label="{{ $day['label'] }}, {{ $day['closed'] ? 'tutup' : $day['occupancy'].' persen terisi' }}" title="{{ $day['closed'] ?? $day['occupancy'].'% terisi' }}"
-                        @class(['grid min-w-0 content-start justify-items-center gap-0.5 rounded-bq-control px-1 py-2 text-bq-small md:rounded-bq-panel md:py-3 md:shadow-bq-card', 'bg-bq-primary text-white' => $isShown, 'bg-bq-surface text-bq-text-muted hover:bg-bq-primary-light' => ! $isShown])>
-                        <span @class(['font-bold text-bq-warning' => $dayKey === $today && ! $isShown])>{{ $day['weekday'] }}</span>
-                        <span @class(['bq-num font-bq-display text-bq-figure-medium font-bold', 'text-bq-ink' => ! $isShown])>{{ $day['number'] }}</span>
+                        @class(['grid min-w-0 content-start justify-items-center gap-0.5 rounded-bq-control px-1 py-2 text-bq-small md:rounded-bq-panel md:py-3 md:shadow-bq-card', 'bq-date-on' => $isShown, 'bg-bq-surface text-bq-text-muted hover:bg-bq-primary-light' => ! $isShown])>
+                        <span @class(['inline-flex items-center gap-1', 'font-bold' => $isShown || $dayKey === $today])>@if ($dayKey === $today)<span aria-hidden="true" class="bq-today-dot"></span><span class="sr-only">Hari ini,</span>@endif{{ $day['weekday'] }}</span>
+                        <span class="bq-num font-bq-display text-bq-figure-medium font-bold {{ $isShown ? 'text-bq-primary' : 'text-bq-ink' }}">{{ $day['number'] }}</span>
                         @if ($day['closed'])
                             <span class="max-w-full truncate">Tutup</span>
                         @else
-                            <x-ui.fill-line :value="$day['occupancy']" soft :on-dark="$isShown" :now="$isShown && $dayKey === $today" class="my-1 max-w-14" />
+                            <x-ui.fill-line :value="$day['occupancy']" :soft="! $isShown" class="my-1 max-w-14" />
                             <span class="bq-num max-md:hidden">{{ $day['total'] ? $day['occupancy'].'%' : 'Belum ada jam' }}</span>
                         @endif
                     </a>
@@ -77,11 +79,9 @@
             @include('owner.partials.calendar.range-view')
         @endif
         @if ($hasEntries && $view !== 'month')
-            <p class="flex flex-wrap items-center gap-x-4 gap-y-2 text-bq-small">
-                @foreach (['Berlangsung' => 'bg-bq-accent', 'Terkonfirmasi' => 'bg-bq-primary', 'Selesai' => 'bg-bq-success', 'Menunggu bayar' => 'bg-bq-warning-dot'] as $label => $dot)
-                    <span class="inline-flex items-center gap-2"><span aria-hidden="true" class="size-2 rounded-full {{ $dot }}"></span>{{ $label }}</span>
-                @endforeach
-            </p>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-bq-small text-bq-ink">
+                <x-owner.block-legend :states="['now' => 'Berlangsung', 'paid' => 'Terkonfirmasi', 'due' => 'Belum ditutup', 'pending' => 'Menunggu bayar', 'done' => 'Selesai', 'off' => 'Dibatalkan atau tidak datang'] + ($view === 'day' ? ['blocked' => 'Tidak bisa dipesan'] : [])" />
+            </div>
         @endif
     </div>
 </div>

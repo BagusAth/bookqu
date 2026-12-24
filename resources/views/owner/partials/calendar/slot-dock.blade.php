@@ -8,7 +8,7 @@
                 <div class="p-4">
                     <h3 class="text-bq-section text-bq-ink" x-text="selected.service"></h3>
                     <p><span class="bq-num font-bq-display text-bq-figure-small font-bold text-bq-ink" x-text="selected.time.replaceAll(':', '.')"></span> <span class="text-bq-text-muted" x-text="selected.dateLabel"></span></p>
-                    <p class="text-bq-text-muted"><span x-text="{ Tersedia: 'Kosong', Terisi: 'Terisi', Ditutup: 'Ditutup', Terlewat: 'Sudah lewat' }[selected.state] || selected.state"></span><span x-show="selected.price" x-text="', ' + selected.price"></span><span x-show="selected.capacity" x-text="', ' + selected.capacity + ' peserta'"></span></p>
+                    <p class="text-bq-text-muted"><span x-text="{ Tersedia: 'Kosong', Terisi: 'Terisi', Ditutup: 'Ditutup', Terlewat: 'Sudah lewat' }[selected.state] || selected.state + (selected.reason ? ': ' + selected.reason.toLowerCase() : '')"></span><span x-show="selected.price" x-text="', ' + selected.price"></span><span x-show="selected.capacity" x-text="', ' + selected.capacity + ' peserta'"></span></p>
                 </div>
             </div>
             <ul x-show="selected.bookings.length" class="grid gap-2">

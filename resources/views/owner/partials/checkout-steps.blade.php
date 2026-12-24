@@ -3,7 +3,7 @@
         @foreach (['Pesanan', 'Pembayaran', 'Invoice'] as $label)
             <li class="flex items-center gap-2 sm:gap-3" @if ($loop->iteration === $step) aria-current="step" @endif>
                 <span aria-hidden="true" @class(['bq-num grid size-8 shrink-0 place-items-center rounded-bq-control font-bold',
-                    'bg-bq-primary text-white' => $loop->iteration === $step,
+                    'bq-selected' => $loop->iteration === $step,
                     'bg-bq-surface text-bq-text-muted' => $loop->iteration > $step,
                     'bg-bq-success-bg text-bq-success' => $loop->iteration < $step])>
                     @if ($loop->iteration < $step)<x-owner.icon name="check" class="size-4" />@else{{ $loop->iteration }}@endif

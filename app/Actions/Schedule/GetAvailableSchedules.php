@@ -292,8 +292,9 @@ class GetAvailableSchedules
 
         return $slots->map(function ($slot) use ($excludeBookingId, $participants, $unitBusy, $dateBlocked, $staff) {
             $service = $slot->layanan;
-            $isAvailable = AvailabilityRules::refusal($slot, excludeBookingId: $excludeBookingId, participants: $participants,
-                seatsTaken: (int) $slot->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: $dateBlocked, staff: $staff) === null;
+            $refusal = AvailabilityRules::refusal($slot, excludeBookingId: $excludeBookingId, participants: $participants,
+                seatsTaken: (int) $slot->getAttribute('seats_taken'), unitBusy: $unitBusy, dateBlocked: $dateBlocked, staff: $staff);
+            $isAvailable = $refusal === null;
             $isCurrentSlot = (bool) $slot->getAttribute('current_booking');
 
             return [
@@ -302,6 +303,7 @@ class GetAvailableSchedules
                 'jam_mulai' => substr($slot->jam_mulai, 0, 5),
                 'jam_selesai' => substr($slot->jam_selesai, 0, 5),
                 'is_available' => $isAvailable,
+                'reason' => $refusal?->ownerLabel(),
                 'is_current' => $isCurrentSlot,
                 'staff_ids' => $isAvailable ? $staff->freeFor(Carbon::parse($slot->tanggal)->toDateString(), (string) $slot->jam_mulai, (string) $slot->jam_selesai) : [],
                 'seats_left' => max(0, BookingRules::capacityFrom($service instanceof Service ? $service->kapasitas : null) - (int) $slot->getAttribute('seats_taken')),

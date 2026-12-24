@@ -19,8 +19,8 @@
     $current = in_array((string) $requested, $keys, true) ? (string) $requested : ($keys[0] ?? null);
 @endphp
 
-{{-- BQ-161: on phones the row fades at its right edge to show it scrolls, and the active tab scrolls into view. --}}
-<nav role="tablist" aria-label="{{ $label }}" x-data x-init="$el.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' })" {{ $attributes->merge(['class' => 'flex gap-1.5 overflow-x-auto no-scrollbar max-md:-mx-3 max-md:px-3 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]']) }}>
+{{-- BQ-161: on phones the row fades at its right edge to show it scrolls, until its end is reached, and the active tab scrolls into view. --}}
+<nav role="tablist" aria-label="{{ $label }}" x-data="{ end: false, show() { this.$root.querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); this.check() }, check() { this.end = this.$root.scrollLeft + this.$root.clientWidth >= this.$root.scrollWidth - 4 } }" x-init="show(); document.fonts?.ready.then(() => show())" x-on:scroll.passive="check()" x-on:resize.window="check()" x-bind:class="end && 'max-md:mask-none'" {{ $attributes->merge(['class' => 'flex gap-1.5 overflow-x-auto no-scrollbar max-md:-mx-3 max-md:px-3 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]']) }}>
     @foreach ($tabs as $key => $tabLabel)
         @php $isActive = (string) $key === $current; @endphp
         <a

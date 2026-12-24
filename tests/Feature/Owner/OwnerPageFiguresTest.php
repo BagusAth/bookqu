@@ -6,11 +6,16 @@ namespace Tests\Feature\Owner;
 
 use App\Actions\Booking\GetAddOnSales;
 use App\Actions\Booking\GetNextOpenDays;
+use App\Actions\Booking\ListOwnerBookings;
 use App\Actions\Customer\PrepareGreetings;
 use App\Actions\Dashboard\GetBerandaAgenda;
+use App\Actions\Owner\GetHelpPage;
 use App\Actions\Schedule\GetDayOccupancy;
+use App\Actions\Schedule\GetScheduleOverview;
+use App\Actions\Schedule\GetSlotRunway;
 use App\Actions\Staff\GetStaffLoad;
 use App\Actions\Subscription\CreateTrialSubscription;
+use App\Domain\Notifications\NotificationPreferences;
 use App\Models\Booking;
 use App\Models\OpeningHour;
 use App\Models\OwnerBlockedDate;
@@ -193,12 +198,12 @@ final class OwnerPageFiguresTest extends TestCase
     public function test_notification_groups_join_several_categories_and_follow_the_role(): void
     {
         $owner = $this->tenant->user;
-        foreach ([[NewBookingOwnerNotification::class, 'Booking baru'], [RefundTeamNotification::class, 'Refund masuk'], [OwnerPayoutStatusChangedNotification::class, 'Pencairan berhasil']] as [$type, $title]) {
-            $owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'data' => ['title' => $title]]);
+        foreach ([[NewBookingOwnerNotification::class, 'Booking baru', 'new_booking'], [RefundTeamNotification::class, 'Refund masuk', 'refund_request'], [RefundTeamNotification::class, 'Refund terkirim', 'refund_processed'], [OwnerPayoutStatusChangedNotification::class, 'Pencairan berhasil', 'payout_status']] as [$type, $title, $event]) {
+            $owner->notifications()->create(['id' => (string) Str::uuid(), 'type' => $type, 'data' => ['title' => $title, 'event_type' => $event]]);
         }
 
         $this->actingAs($owner)->get(route('owner.notifications', ['type' => 'perlu']))->assertOk()
-            ->assertViewHas('needsYouCount', 1)->assertSee('Refund masuk')->assertDontSee('Pencairan berhasil');
+            ->assertViewHas('needsYouCount', 1)->assertSee('Refund masuk')->assertDontSee('Refund terkirim')->assertDontSee('Pencairan berhasil');
         $this->get(route('owner.notifications', ['type' => 'uang']))->assertOk()
             ->assertSee('Refund masuk')->assertSee('Pencairan berhasil')->assertDontSee('Booking baru');
 
@@ -206,5 +211,46 @@ final class OwnerPageFiguresTest extends TestCase
         TenantMember::create(['idtenant' => $this->tenant->id, 'iduser' => $kasir->id, 'role' => 'kasir', 'accepted_at' => now()]);
         $this->actingAs($kasir)->get(route('owner.notifications'))->assertOk()
             ->assertViewHas('groups', fn (array $groups): bool => ! isset($groups['uang'], $groups['perlu']));
+    }
+
+    public function test_a_cashier_only_gets_the_switches_and_help_topics_of_their_own_pages(): void
+    {
+        $kasir = User::factory()->create(['role' => 'owner']);
+        TenantMember::create(['idtenant' => $this->tenant->id, 'iduser' => $kasir->id, 'role' => 'kasir', 'accepted_at' => now()]);
+
+        $this->assertSame([], array_intersect(['refund_request', 'payout_status', 'plan_status'], NotificationPreferences::eventsFor('kasir')));
+        $this->assertSame(['refund_request'], NotificationPreferences::eventsFor('manajer'));
+        $this->assertSame(NotificationPreferences::EVENTS, NotificationPreferences::eventsFor('pemilik'));
+
+        $topics = fn (string $role): array => array_column(app(GetHelpPage::class)->execute($this->tenant, $role)['topics'], 'name');
+        $this->assertNotContains('Pembayaran', $topics('kasir'));
+        $this->assertNotContains('Paket & Tagihan', $topics('kasir'));
+        $this->assertContains('Booking', $topics('kasir'));
+        $this->actingAs($kasir)->get(route('owner.help'))->assertOk()->assertDontSee('Paket &amp; Tagihan', false);
+    }
+
+    public function test_the_menu_badge_counts_the_same_bookings_as_the_action_tab(): void
+    {
+        // Two sessions are over and still open, one is ahead.
+        $this->book($this->slot('2026-11-18', '09:00', '10:00'));
+        $this->book($this->slot('2026-11-19', '09:00', '10:00'));
+        $this->book($this->slot('2026-11-25', '09:00', '10:00'));
+
+        $this->actingAs($this->tenant->user);
+        $list = app(ListOwnerBookings::class);
+        $this->assertSame(2, $list->tab($list->query($this->tenant, []), 'action', true)->count());
+        $this->get(route('owner.bookings'))->assertOk()->assertSee('2 booking perlu tindakan');
+    }
+
+    public function test_slot_warnings_name_the_real_reason(): void
+    {
+        $problem = fn (): string => GetScheduleOverview::problem(collect(app(GetSlotRunway::class)->execute($this->tenant))->firstWhere('service_id', $this->service->id));
+
+        $this->assertSame('belum ada slot terbuka', $problem());
+
+        // Every slot of this week is booked; the next free one is weeks away.
+        $this->book($this->slot('2026-11-21', '09:00', '10:00'));
+        $this->slot('2026-12-15', '09:00', '10:00');
+        $this->assertSame('tidak ada jam kosong 7 hari ke depan', $problem());
     }
 }

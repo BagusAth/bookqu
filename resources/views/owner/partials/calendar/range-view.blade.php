@@ -14,15 +14,15 @@
                     @if ($isToday) aria-current="date" @endif
                     @class([
                         'grid min-h-13 min-w-0 content-between gap-1 rounded-bq-control p-2 hover:ring-2 hover:ring-bq-primary md:min-h-22 md:p-3',
-                        'bg-bq-primary text-white' => $isToday,
-                        'text-bq-ink' => ! $isToday,
-                        'bg-bq-surface-2' => ! $isToday && ($day['closed'] || $day['total'] === 0),
-                        'bg-bq-primary-light/60' => ! $isToday && ! $day['closed'] && $day['total'] > 0 && $day['occupancy'] < 25,
-                        'bg-bq-primary-light' => ! $isToday && ! $day['closed'] && $day['occupancy'] >= 25 && $day['occupancy'] < 50,
-                        'bg-bq-primary-border' => ! $isToday && ! $day['closed'] && $day['occupancy'] >= 50 && $day['occupancy'] < 80,
-                        'bg-bq-selected-border' => ! $isToday && ! $day['closed'] && $day['occupancy'] >= 80,
+                        'text-bq-ink',
+                        'ring-2 ring-bq-primary' => $isToday,
+                        'bg-bq-surface-2' => $day['closed'] || $day['total'] === 0,
+                        'bg-bq-data-soft' => ! $day['closed'] && $day['total'] > 0 && $day['occupancy'] < 25,
+                        'bg-bq-heat-1' => ! $day['closed'] && $day['occupancy'] >= 25 && $day['occupancy'] < 50,
+                        'bg-bq-heat-2' => ! $day['closed'] && $day['occupancy'] >= 50 && $day['occupancy'] < 80,
+                        'bg-bq-heat-3' => ! $day['closed'] && $day['occupancy'] >= 80,
                     ])>
-                    <span class="bq-num font-bq-display text-bq-section font-bold">{{ $day['number'] }}</span>
+                    <span class="flex items-center gap-1.5"><span class="bq-num font-bq-display text-bq-section font-bold">{{ $day['number'] }}</span>@if ($isToday)<span aria-hidden="true" class="bq-today-dot"></span>@endif</span>
                     <span class="sr-only">{{ $day['label'] }}, {{ $day['closed'] ? 'tutup' : $day['occupied'].' dari '.count($day['slots']).' slot terisi' }}</span>
                     <span aria-hidden="true" class="truncate text-bq-small max-md:hidden">{{ $day['closed'] ? ($day['closed'] === 'Tutup' ? 'Tutup' : $day['closed']) : ($day['total'] ? $day['occupancy'].'% terisi' : 'Belum ada jam') }}</span>
                     <span aria-hidden="true" class="bq-num text-xs md:hidden">{{ $day['closed'] ? 'Tutup' : ($day['total'] ? $day['occupancy'].'%' : '') }}</span>
@@ -35,17 +35,17 @@
     <div class="grid items-stretch gap-2.5 max-md:gap-3 @2xl/page:grid-cols-7">
         @foreach ($days as $dayKey => $day)
             @php $isToday = $dayKey === $today; @endphp
-            <section @class(['min-w-0 rounded-bq-panel p-2.5 shadow-bq-card', 'bg-bq-surface' => ! $isToday, 'bg-bq-primary-light ring-2 ring-bq-primary' => $isToday])>
+            <section @class(['min-w-0 rounded-bq-panel bg-bq-surface p-2.5 shadow-bq-card', 'ring-2 ring-bq-primary' => $isToday])>
                 <h3>
                     <a class="block rounded-bq-control px-1 pb-2.5 hover:text-bq-primary" href="{{ route('owner.calendar', ['view' => 'day', 'date' => $dayKey] + $filters) }}" aria-label="{{ $day['label'] }}, lihat harinya">
-                        <span class="flex items-baseline justify-between gap-1"><b class="text-bq-ink">{{ \Illuminate\Support\Str::of($day['label'])->substr(0, 3) }} {{ $day['number'] }}</b><span class="bq-num text-bq-small text-bq-text-muted">{{ $day['closed'] ? 'Tutup' : ($day['total'] ? $day['occupancy'].'%' : '') }}</span></span>
-                        <x-ui.fill-line :value="$day['occupancy']" soft :now="$isToday" class="mt-1.5 !h-1" />
+                        <span class="flex items-baseline justify-between gap-1"><b class="inline-flex items-center gap-1.5 text-bq-ink">@if ($isToday)<span aria-hidden="true" class="bq-today-dot"></span>@endif{{ \Illuminate\Support\Str::of($day['label'])->substr(0, 3) }} {{ $day['number'] }}</b><span class="bq-num text-bq-small text-bq-text-muted">{{ $day['closed'] ? 'Tutup' : ($day['total'] ? $day['occupancy'].'%' : '') }}</span></span>
+                        <x-ui.fill-line :value="$day['occupancy']" :soft="! $isToday" class="mt-1.5 !h-1" />
                     </a>
                 </h3>
                 <ul class="grid gap-1.5">
                     @foreach ($day['weekBookings'] as $booking)
                         <li>
-                            <button type="button" class="bq-block bq-week-block {{ $blockTone($booking, $booking['running']) ?: ($isToday ? '' : 'bq-block-later') }}" title="{{ $booking['customer'] }}, {{ $booking['service'] }}{{ $booking['staff'] ? ', '.$booking['staff'] : '' }}, {{ $booking['statusLabel'] }}"
+                            <button type="button" class="bq-block bq-week-block {{ $blockTone($booking, $booking['running']) }}" title="{{ $booking['customer'] }}, {{ $booking['service'] }}{{ $booking['staff'] ? ', '.$booking['staff'] : '' }}, {{ $booking['statusLabel'] }}"
                                 data-booking-panel-url="{{ $booking['url'] }}"
                                 x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">
                                 <b class="bq-num">{{ str_replace(':', '.', $booking['time']) }}<span class="sr-only">, {{ $booking['statusLabel'] }}</span></b>

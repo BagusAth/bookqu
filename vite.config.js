@@ -13,6 +13,7 @@ export default defineConfig({
                 'resources/js/customer.js',
                 'resources/js/owner/ui.js',
                 'resources/js/owner/schedule.js',
+                'resources/js/owner/booking-page.js',
                 'resources/js/customer/program.js',
                 'resources/js/customer/schedule.js',
                 'resources/js/customer/checkout.js',

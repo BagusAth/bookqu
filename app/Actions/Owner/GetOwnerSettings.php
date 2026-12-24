@@ -8,8 +8,10 @@ use App\Actions\Integrations\GetOwnerIntegrations;
 use App\Actions\Integrations\ManageOwnerApiCredentials;
 use App\Actions\Team\GetOwnerTeam;
 use App\Actions\Team\ManageTeam;
+use App\Actions\Team\ResolveTenantMembership;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Modules\ModuleRelease;
+use App\Domain\Notifications\NotificationPreferences;
 use App\Domain\Subscription\EntitlementRules;
 use App\Infrastructure\Integrations\GoogleCalendar;
 use App\Models\Service;
@@ -58,7 +60,7 @@ final class GetOwnerSettings
         if (in_array($requestedTab, ['integrasi', 'api'], true)) {
             abort_unless(isset($tabs[$requestedTab]), 403);
         }
-        $tab = isset($tabs[$requestedTab]) ? $requestedTab : array_key_first($tabs);
+        $tab = isset($tabs[$requestedTab]) ? $requestedTab : ($canManageBusiness ? 'profile' : 'account');
         $storefrontUrl = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
 
         $bookingPolicy = [
@@ -73,10 +75,12 @@ final class GetOwnerSettings
         $notificationEvents = [
             'new_booking' => ['Booking baru', null], 'payment_success' => ['Pembayaran berhasil', null],
             'cancellation' => ['Pembatalan', null], 'reschedule' => ['Pindah jadwal', null],
-            'refund_request' => ['Pengajuan refund', 'Menunggu keputusan Anda'], 'new_review' => ['Ulasan baru', null],
+            'refund_request' => ['Pengajuan refund', 'Menunggu keputusan Anda'],
             'payout_status' => ['Status pencairan', 'Disetujui, ditransfer, atau ditolak'], 'plan_status' => ['Status paket', 'Sebelum paket berakhir'],
             'weekly_summary' => ['Ringkasan mingguan', null],
         ];
+        $role = $user === null ? '' : (string) app(ResolveTenantMembership::class)->execute($user)?->role;
+        $notificationEvents = array_intersect_key($notificationEvents, array_flip(NotificationPreferences::eventsFor($role)));
         $hasAutomation = EntitlementRules::canAccessFeature($subscription, 'automation-basic')['allowed'];
         // Only the business owner account receives the weekly summary (FR-NOTIFICATION-008).
         if ($user === null || (int) $tenant->iduser !== (int) $user->id || ! $hasAutomation) {

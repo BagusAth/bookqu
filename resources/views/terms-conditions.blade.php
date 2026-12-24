@@ -1,5 +1,5 @@
 <x-landing.layout title="Syarat & Ketentuan - BookQu">
-    <x-landing.legal title="Syarat & Ketentuan" updated="24 September 2026" picture="rapat" :sections="[
+    <x-landing.legal title="Syarat & Ketentuan" updated="24 September 2026" picture="dokumen" :sections="[
         'Tentang BookQu',
         'Akun Pengguna',
         'Penggunaan Layanan',

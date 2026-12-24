@@ -74,11 +74,7 @@
                         </div>
                         <fieldset class="grid content-start gap-2">
                             <legend class="bq-label mb-2">Layanan</legend>
-                            <div class="flex flex-wrap gap-2">
-                                @foreach ($daftarlayanan as $service)
-                                    <x-ui.choice-chip name="service_ids[]" :value="$service->id" :label="$service->namalayanan" :checked="$isOld && in_array((string) $service->id, array_map('strval', (array) old('service_ids', [])), true)" />
-                                @endforeach
-                            </div>
+                            @include('owner.partials.service-choices', ['services' => $daftarlayanan, 'chosen' => $isOld ? array_map('intval', array_filter((array) old('service_ids', []), is_scalar(...))) : []])
                             <x-owner.field-error name="service_ids" form="special-date" />
                             <x-owner.field-error name="service_ids.*" form="special-date" />
                         </fieldset>
@@ -124,12 +120,11 @@
                     <x-ui.input id="simulator-date" type="date" name="tanggal" required :value="$exampleDate->toDateString()" />
                 </x-ui.field>
                 <p x-show="error" x-cloak x-text="error" role="alert" class="text-bq-danger"></p>
-                <ul class="grid max-h-96 divide-y divide-bq-border overflow-y-auto" tabindex="0" aria-label="Harga tiap jam" aria-live="polite" x-bind:class="busy && 'opacity-60'">
-                    <template x-for="hour in hours" :key="hour.time">
-                        <li class="flex items-center gap-3 py-2">
-                            <b class="w-11 shrink-0 text-bq-ink tabular-nums" x-text="hour.time.replace(':', '.')"></b>
-                            <span class="min-w-0 flex-1 text-bq-small text-bq-text-muted" x-text="hour.rule_label"></span>
-                            <span class="shrink-0 rounded-lg px-2.5 py-1 font-bold tabular-nums" x-bind:class="hour.peak.length || hour.source === 'override' || hour.source === 'special_date' ? 'bg-bq-primary text-white' : 'bg-bq-primary-light text-bq-primary'" x-text="rupiah(hour.price)"></span>
+                <ul class="grid divide-y divide-bq-border" aria-label="Harga tiap jam" aria-live="polite" x-bind:class="busy && 'opacity-60'">
+                    <template x-for="range in ranges" :key="range.from">
+                        <li class="flex items-center gap-3 py-2.5">
+                            <span class="min-w-0 flex-1"><b class="block text-bq-ink tabular-nums" x-text="range.from === range.to ? 'Mulai ' + range.from : 'Mulai ' + range.from + ' sampai ' + range.to"></b><span class="block text-bq-small text-bq-text-muted" x-text="range.label"></span></span>
+                            <span class="shrink-0 rounded-lg px-2.5 py-1 font-bold tabular-nums" x-bind:class="range.raised ? 'bg-bq-primary-light text-bq-primary' : 'text-bq-ink'" x-text="rupiah(range.price)"></span>
                         </li>
                     </template>
                 </ul>

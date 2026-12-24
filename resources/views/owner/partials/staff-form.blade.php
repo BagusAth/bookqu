@@ -19,13 +19,7 @@
             </x-ui.field>
             <fieldset class="grid gap-2">
                 <legend class="bq-label mb-2">Layanan yang dikerjakan</legend>
-                <div class="flex flex-wrap gap-2">
-                    @forelse ($services as $service)
-                        <x-ui.choice-chip name="service_ids[]" :value="$service['id']" :label="$service['name']" :checked="in_array($service['id'], $chosenServices, true)" />
-                    @empty
-                        <p class="text-bq-text-muted">Belum ada layanan. <a class="bq-link" href="{{ route('owner.services.create') }}">Tambah layanan</a></p>
-                    @endforelse
-                </div>
+                @include('owner.partials.service-choices', ['chosen' => $chosenServices])
                 <p class="bq-hint">Layanan yang punya staf hanya bisa dipesan saat salah satu stafnya kosong. Untuk kelas dengan banyak peserta, jangan pilih staf.</p>
                 <x-owner.field-error name="service_ids" :form="$formKey" />
             </fieldset>

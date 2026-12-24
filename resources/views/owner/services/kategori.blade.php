@@ -44,10 +44,14 @@
                 <x-owner.field-error name="sort_order" :form="$oldForm" x-show="categoryError()" />
             </div>
             <div class="grid gap-1.5">
-                <label for="category-image" class="bq-label">Gambar (opsional)</label>
-                <div class="flex items-center gap-3">
-                    <template x-if="category.imageUrl && !category.remove_image"><img x-bind:src="category.imageUrl" alt="" class="size-14 rounded-bq-control object-cover"></template>
-                    <input id="category-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="bq-file min-w-0">
+                <p class="bq-label">Gambar (opsional)</p>
+                <div class="flex items-center gap-3" x-data="{ file: '' }">
+                    <template x-if="category.imageUrl && !category.remove_image && !file"><img x-bind:src="category.imageUrl" alt="" class="size-20 rounded-bq-control object-cover"></template>
+                    <label class="bq-thumb-upload">
+                        <x-owner.icon name="upload" class="size-5" />Unggah<span class="sr-only"> gambar kategori</span>
+                        <input id="category-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" x-on:change="file = $event.target.files[0]?.name ?? ''">
+                    </label>
+                    <span x-show="file" x-cloak class="min-w-0 truncate text-bq-small text-bq-ink" x-text="file" x-bind:title="file" role="status"></span>
                 </div>
                 <p class="bq-hint">JPG, PNG, atau WEBP, paling besar 5 MB.</p>
                 <x-owner.field-error name="image" :form="$oldForm" x-show="categoryError()" />
@@ -73,13 +77,9 @@
     </x-owner.first-time>
 @else
     @if (! $isSearching && $shown->isNotEmpty())
-        <section class="rounded-bq-panel bg-bq-primary-light p-4 sm:px-5" aria-label="Di halaman booking">
-            <p class="mb-2 text-bq-text-muted">Di halaman booking</p>
-            <ul class="flex flex-wrap gap-2">
-                <li class="bq-chip bq-chip-on pointer-events-none">Semua</li>
-                @foreach ($shown as $row)<li class="bq-chip pointer-events-none">{{ $row['name'] }} <span class="text-bq-small text-bq-text-muted">{{ $row['serviceCount'] }}</span></li>@endforeach
-            </ul>
-        </section>
+        <p class="flex min-w-0 items-center gap-2.5 text-bq-small text-bq-text-muted" title="{{ $shown->pluck('name')->join(', ') }}">
+            <x-owner.icon name="globe" class="size-4.5 shrink-0" /><span class="truncate">Saringan di halaman booking: Semua, {{ $shown->pluck('name')->join(', ') }}</span>
+        </p>
     @endif
 
     @if (count($categories) > 5 || $isSearching)
@@ -108,7 +108,7 @@
         <ul class="bq-rows" aria-label="Daftar kategori">
             @foreach ($categories as $row)
                 <li class="bq-row">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-bq-control font-bq-heading text-lg font-bold tabular-nums" style="background-color: color-mix(in oklab, {{ $row['colorHex'] }} 14%, white); color: {{ $row['colorHex'] }}">{{ $loop->iteration }}</span>
+                    <span class="relative grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-surface-2 font-bq-heading text-lg font-bold text-bq-ink tabular-nums">{{ $loop->iteration }}<span aria-hidden="true" class="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full ring-2 ring-bq-surface" style="background-color: {{ $row['colorHex'] }}"></span></span>
                     <span class="min-w-0 flex-1">
                         <b class="block truncate text-bq-ink" title="{{ $row['name'] }}">{{ $row['name'] }}</b>
                         @if ($row['description'])<span class="block truncate text-bq-small text-bq-text-muted" title="{{ $row['description'] }}">{{ $row['description'] }}</span>@endif

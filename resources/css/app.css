@@ -157,6 +157,18 @@
         --bq-row: 48px;
         --bq-row-double: 60px;
     }
+    /* Focus and invalid fields stop below the top bar and above the phone navigation. */
+    html:has(> .bq-owner) {
+        scroll-padding-top: calc(var(--spacing-bq-topbar) + 16px);
+        scroll-padding-bottom: calc(var(--spacing-bq-bottom-nav) + 16px);
+    }
+    .bq-owner input[type='search']::-webkit-search-cancel-button {
+        appearance: none;
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235D5A78' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
     .bq-owner :focus-visible {
         outline: 2px solid var(--color-bq-primary);
         outline-offset: 2px;
@@ -209,7 +221,7 @@
     }
 
     .bq-btn {
-        @apply inline-flex min-h-bq-control items-center justify-center gap-2 rounded-bq-control px-4.5 text-bq-body font-bold whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 max-md:min-h-11;
+        @apply inline-flex min-h-bq-control items-center justify-center gap-2 rounded-bq-control px-4.5 text-bq-body font-bold whitespace-nowrap transition-colors duration-150 max-md:min-h-11;
     }
     .bq-btn-sm {
         @apply min-h-10 px-3.5 text-bq-body max-md:min-h-11;
@@ -237,7 +249,7 @@
         @apply bg-bq-danger text-white hover:bg-bq-danger/90;
     }
     .bq-btn-accent {
-        @apply bg-bq-accent text-bq-ink hover:bg-[#F5A93A];
+        @apply bg-bq-accent text-bq-ink hover:bg-bq-accent/85;
     }
 
 
@@ -245,6 +257,11 @@
     .bg-bq-warning-bg .bq-btn-primary,
     .bg-bq-accent-bg .bq-btn-primary {
         @apply border border-bq-warning-border bg-bq-surface text-bq-ink hover:border-bq-warning-dot hover:bg-bq-surface;
+    }
+
+    /* A button that cannot be pressed looks switched off, whatever its variant. */
+    .bq-owner .bq-btn:disabled {
+        @apply cursor-not-allowed border-transparent bg-bq-surface-2 text-bq-text-muted;
     }
 
     /* Chips: tabs, segmented choices and filters. The chosen one is tinted, never filled. */
@@ -319,12 +336,16 @@
     .bq-dock-footer {
         @apply sticky bottom-0 z-10 border-t border-bq-border bg-bq-surface px-4 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5;
     }
+    /* While one action asks for a reason, only that action is left. */
+    .bq-actions:has([data-asking]) > :not([data-asking], :has([data-asking])) {
+        display: none !important;
+    }
     .bq-dock-footer:not(:has(> :not(template))) {
         display: none;
     }
     @media (width >= 75rem) {
         .bq-dock-column {
-            @apply sticky top-bq-topbar w-100 shrink-0 self-start pt-3 pr-bq-edge pb-6;
+            @apply sticky top-bq-topbar w-90 shrink-0 self-start pt-3 pr-5 pb-6 2xl:w-100 2xl:pr-bq-edge;
         }
         .bq-dock {
             @apply max-h-[calc(100dvh-var(--spacing-bq-topbar)-2.25rem)] overflow-y-auto;
@@ -337,6 +358,10 @@
         }
         body[data-dock='open'] .bq-page-area {
             @apply pr-5;
+        }
+        body[data-dock='open'] .bq-day-grid {
+            grid-template-columns: 60px repeat(var(--bq-calendar-columns), minmax(112px, 1fr));
+            min-width: calc(60px + var(--bq-calendar-columns) * 112px);
         }
     }
     @media (width < 75rem) {
@@ -384,6 +409,11 @@
     .bq-picture-badge {
         @apply absolute top-3 left-3 rounded-lg bg-bq-surface px-2.5 py-1 text-bq-small font-bold text-bq-ink;
     }
+    /* The part two bookings share on one unit: striped, so it is not told by colour alone. */
+    .bq-clash {
+        @apply rounded-sm border-x-2 border-bq-danger;
+        background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-bq-danger) 45%, white) 0 3px, var(--color-bq-danger-bg) 3px 7px);
+    }
     .bq-inline-footer {
         @apply flex flex-wrap items-center justify-end gap-2 border-t border-bq-border bg-bq-background px-4 py-3.5 sm:px-6;
     }
@@ -417,6 +447,21 @@
         @apply absolute inset-y-0 hidden w-4 cursor-ew-resize touch-none after:absolute after:inset-y-2.5 after:left-1.5 after:w-0.5 after:rounded-full after:bg-bq-primary after:opacity-0 hover:after:opacity-100 @2xl/page:block;
     }
     [data-hours-bar]:hover .bq-hours-grip::after { opacity: 0.6; }
+    /* The times on a bar follow the width of the bar itself: both ends, "9–12" on a short one, nothing when even that does not fit. */
+    .bq-hours-segment {
+        container: hours / inline-size;
+    }
+    .bq-hours-long, .bq-hours-short {
+        @apply hidden;
+    }
+    @container page (width >= 42rem) {
+        @container hours (width >= 7rem) {
+            .bq-hours-long { display: inline; }
+        }
+        @container hours (3.75rem <= width < 7rem) {
+            .bq-hours-short { @apply inline w-full text-center; }
+        }
+    }
     .bq-swatch {
         @apply relative size-11 cursor-pointer rounded-bq-control outline-offset-2 has-checked:outline-3 has-checked:outline-bq-primary has-focus-visible:outline-3 has-focus-visible:outline-bq-accent;
     }
@@ -445,33 +490,80 @@
         @apply h-28 rounded-bq-panel bg-bq-surface sm:h-36;
     }
     /* A promo as a ticket: the code on the stub, the rules beside the dashed line. */
-    .bq-ticket {
-        @apply grid rounded-bq-panel bg-bq-primary-light sm:grid-cols-2 sm:divide-x-2 sm:divide-dashed sm:divide-bq-surface;
-    }
     .bq-promo {
+        --notch: var(--color-bq-background);
         @apply grid grid-cols-[minmax(0,1fr)] gap-3 overflow-clip rounded-bq-panel bg-bq-surface shadow-bq-card @3xl/page:grid-cols-[15rem_minmax(0,1fr)_13rem_auto] @3xl/page:gap-0;
     }
     .bq-promo-stub {
-        @apply grid min-w-0 content-center px-5 py-4 @3xl/page:min-h-27;
+        @apply relative isolate grid min-w-0 content-center gap-1 border-b-2 border-dashed border-bq-primary-border bg-bq-primary-light px-6 py-4 @3xl/page:min-h-30 @3xl/page:border-r-2 @3xl/page:border-b-0;
     }
-    .bq-promo-stub:not(.bg-bq-background) {
-        @apply bg-bq-primary-light;
+    .bq-promo-stub[data-off] {
+        @apply border-bq-border-strong bg-bq-surface-2;
     }
-    /* Slot tab: seven day columns; on a phone the days stack. */
+    /* The two notches at the ends of the tear line, in the colour behind the ticket. */
+    .bq-promo-stub::before,
+    .bq-promo-stub::after {
+        content: '';
+        @apply absolute -bottom-2.75 -left-2.5 z-1 size-5 rounded-full @3xl/page:-right-2.75 @3xl/page:-bottom-2.5 @3xl/page:left-auto;
+        background: var(--notch);
+    }
+    .bq-promo-stub::after {
+        @apply -right-2.5 left-auto @3xl/page:-top-2.5 @3xl/page:-right-2.75 @3xl/page:bottom-auto;
+    }
+    /* A large, faint sign on the stub marks a percentage; an amount is too long to share the stub with one. */
+    .bq-promo-mark {
+        @apply absolute right-4 bottom-0 -z-1 font-bq-display text-8xl leading-none font-bold text-bq-primary-border select-none;
+    }
+    /* The clock on the quiet-hour suggestion. */
+    .bq-promo-coin {
+        @apply -right-3 -bottom-4 size-24!;
+    }
+    .bq-promo-stub[data-off] .bq-promo-mark {
+        @apply text-bq-border;
+    }
+    /* The ticket in the promo form lies on a white panel and has two parts only. */
+    .bq-ticket {
+        --notch: var(--color-bq-surface);
+        @apply border border-bq-primary-border shadow-none @3xl/page:grid-cols-[17rem_minmax(0,1fr)];
+    }
+    /* A suggested promo: a ticket not filled in yet. */
+    .bq-promo-empty {
+        @apply border-2 border-dashed border-bq-selected-border bg-transparent shadow-none;
+    }
+    .bq-promo-empty .bq-promo-stub {
+        @apply border-bq-selected-border bg-transparent before:hidden after:hidden;
+    }
+    /* Slot tab: seven day columns where they fit; otherwise a strip of days and one day under it. */
     .bq-slot-board {
-        @apply grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[repeat(7,minmax(7.75rem,1fr))] md:gap-2 md:overflow-x-auto md:pb-2;
+        @apply grid grid-cols-[minmax(0,1fr)] gap-2 @min-[44rem]/page:grid-cols-[repeat(7,minmax(0,1fr))];
+    }
+    .bq-day-strip {
+        @apply sticky top-bq-topbar z-10 -mx-3 grid grid-cols-7 gap-1 bg-bq-background px-3 py-2 md:mx-0 md:px-0 @min-[44rem]/page:hidden;
+    }
+    .bq-day-strip-day {
+        @apply grid min-h-16 cursor-pointer content-center justify-items-center gap-0.5 rounded-bq-control bg-bq-surface text-bq-ink aria-pressed:bq-selected;
+    }
+    /* The name and the usual price of a day stay in view while its slots scroll. */
+    .bq-slot-day {
+        @apply mb-1 flex min-h-12 items-center justify-between gap-1 @min-[44rem]/page:sticky @min-[44rem]/page:top-bq-topbar @min-[44rem]/page:z-10 @min-[44rem]/page:min-h-13 @min-[44rem]/page:bg-bq-background @min-[44rem]/page:py-1;
     }
     .bq-slot {
         @apply relative min-w-0 rounded-bq-control border border-transparent bg-bq-surface shadow-bq-card has-checked:border-bq-primary has-checked:bg-bq-primary-light;
     }
     .bq-slot-open {
-        @apply block w-full cursor-pointer rounded-bq-control px-3 py-2.5 text-left text-bq-text-muted hover:bg-bq-primary-light;
+        @apply flex min-h-11 w-full cursor-pointer flex-wrap items-baseline content-center gap-x-2 rounded-bq-control px-3 py-1.5 text-left text-bq-text-muted hover:bg-bq-primary-light;
     }
     .bq-slot[data-state='booked'] {
         @apply bg-bq-data-bg shadow-none;
     }
     .bq-slot[data-state='booked'] .bq-slot-open {
         @apply text-bq-ink;
+    }
+    .bq-slot[data-state='booked'] .bq-slot-label {
+        @apply basis-full font-semibold;
+    }
+    .bq-slot:has(.bq-slot-pick) .bq-slot-open {
+        @apply pr-11;
     }
     .bq-slot[data-state='closed'], .bq-slot[data-state='past'] {
         @apply bg-transparent shadow-none border-bq-border;
@@ -562,6 +654,16 @@
         @apply hidden gap-x-4 border-b border-bq-border px-5 py-3 text-bq-small font-semibold text-bq-text-muted md:@3xl/page:grid;
     }
 
+    /* The new booking on the example board of the public home arrives once, after the page opens. */
+    @media (prefers-reduced-motion: no-preference) {
+        .bq-board-new {
+            animation: bq-board-new 600ms var(--ease-out-craft) 500ms both;
+        }
+    }
+    @keyframes bq-board-new {
+        from { clip-path: inset(0 100% 0 0 round 10px); }
+        to { clip-path: inset(0 0 0 0 round 10px); }
+    }
     /* The two rings in the corner of a lilac or green area (Variation 4). */
     .bq-ringed {
         @apply relative isolate overflow-clip;
@@ -636,7 +738,8 @@
         .bq-page-header-lift + [role='tablist'] {
             @apply -my-0.5 py-0.5;
         }
-        .bq-page-header-lift + [role='tablist'] .bq-chip-on {
+        .bq-page-header-lift + [role='tablist'] .bq-chip-on,
+        .bq-page-header-lift + div > [role='group'] .bq-chip-on {
             background-color: var(--color-bq-surface);
         }
         .bq-page-purpose {
@@ -698,12 +801,44 @@
     .bq-block b {
         @apply font-bold;
     }
+    /* Shape says the state too: a tick for done, a cross for cancelled or not come. */
+    .bq-block-done b::before, .bq-mark-done::before {
+        content: '✓ ';
+        content: '✓ ' / '';
+    }
+    .bq-block-off b::before, .bq-mark-off::before {
+        content: '✕ ';
+        content: '✕ ' / '';
+    }
+    .bq-block-key {
+        @apply inline-grid h-4 w-6 place-items-center rounded-[5px] text-[10px] leading-none font-bold outline outline-bq-border;
+    }
+    /* The same fill and edge on the board of Beranda and in a legend. */
+    .bq-bar, .bq-block-key {
+        --bq-edge: var(--color-bq-data);
+        --bq-fill: var(--color-bq-data-bg);
+        background: linear-gradient(to right, var(--bq-edge) 4px, var(--bq-fill) 4px);
+    }
+    .bq-block-key.bq-block-pending {
+        @apply pl-0;
+    }
+    .bq-block-key.bq-block-done::before {
+        content: '✓';
+    }
+    .bq-block-key.bq-block-off::before {
+        content: '✕';
+    }
     .bq-week-block {
         @apply flex h-auto min-h-11 items-center gap-3 @2xl/page:grid @2xl/page:gap-0.5;
     }
     .bq-block-now {
         --bq-edge: var(--color-bq-warning-dot);
         --bq-fill: var(--color-bq-accent);
+    }
+    /* Over, but nobody marked it yet: it waits for the owner. */
+    .bq-block-due {
+        --bq-edge: var(--color-bq-warning-dot);
+        --bq-fill: var(--color-bq-accent-bg);
     }
     .bq-block-pending {
         @apply border-2 border-dashed border-bq-warning-dot pl-2.5;
@@ -726,6 +861,18 @@
     .bq-block-past {
         @apply cursor-default border border-bq-border text-bq-text-muted hover:brightness-100;
         background: var(--color-bq-background);
+    }
+    /* Open, but nobody can book it (unit in use, no staff free): grey and quiet, with the reason. */
+    .bq-block-blocked {
+        @apply text-bq-text-muted;
+        background: var(--color-bq-surface-2);
+    }
+    /* The chosen date: white with a violet edge. A marigold dot is today. */
+    .bq-date-on {
+        @apply border-transparent bg-bq-surface text-bq-primary ring-2 ring-bq-primary ring-inset hover:bg-bq-primary-light;
+    }
+    .bq-today-dot {
+        @apply inline-block size-2 shrink-0 rounded-full bg-bq-accent ring-1 ring-bq-warning;
     }
     .bq-block-closed {
         @apply text-bq-text-muted;
@@ -989,6 +1136,14 @@
     outline: 2px solid var(--sf-text);
     outline-offset: 2px;
 }
+/* On the cover the ring follows the cover text; ink would disappear on a dark brand. */
+.customer-shell .sf-hero :focus-visible {
+    outline-color: currentColor;
+}
+/* These fields show focus on their own frame; a second ring inside it reads as stray lines. */
+.customer-shell :is(.sf-field, .sf-area, .sf-field-group input, .sf-search input):focus-visible {
+    outline: none;
+}
 
 @layer components {
     /* Controls follow the button style (§3.1); the 44 px touch size never changes (§3.3). */
@@ -1100,17 +1255,17 @@
         font-weight: 600;
         color: var(--sf-muted);
     }
+    /* Chosen, not pressed: tint, brand text and a ring. The full brand colour is kept for the next step. */
     .sf-chip[aria-pressed='true'],
     .sf-chip[aria-current='true'] {
-        background: var(--sf-primary);
-        color: var(--sf-on-primary);
-        box-shadow: none;
+        background: var(--sf-tint-strong);
+        color: var(--sf-primary-text);
+        box-shadow: inset 0 0 0 1.5px var(--sf-primary-text);
         font-weight: 700;
     }
     .sf-chip[aria-pressed='true'] .sf-chip-count,
     .sf-chip[aria-current='true'] .sf-chip-count {
         color: inherit;
-        opacity: 0.8;
     }
     /* Desktop side navigation item for categories. */
     .sf-nav-item {
@@ -1137,8 +1292,8 @@
     }
     .sf-nav-item[aria-pressed='true'],
     .sf-nav-item[aria-current='true'] {
-        background: var(--sf-primary);
-        color: var(--sf-on-primary);
+        background: var(--sf-tint-strong);
+        color: var(--sf-primary-text);
         font-weight: 700;
     }
     .sf-nav-item > :last-child {
@@ -1231,9 +1386,9 @@
     }
     .sf-tile[aria-pressed='true'],
     .sf-tile[aria-selected='true'] {
-        background: var(--sf-primary);
-        color: var(--sf-on-primary);
-        box-shadow: none;
+        background: var(--sf-tint-strong);
+        color: var(--sf-primary-text);
+        box-shadow: inset 0 0 0 2px var(--sf-primary);
     }
     .sf-tile:disabled,
     .sf-tile[aria-disabled='true'] {
@@ -1265,15 +1420,22 @@
         background: var(--sf-primary-text);
     }
     .sf-tile[aria-pressed='true'] .sf-fill {
-        background: var(--sf-on-primary-line);
-    }
-    .sf-tile[aria-pressed='true'] .sf-fill > span {
-        background: var(--sf-on-primary);
+        background: var(--sf-surface);
     }
 
-    /* Calendar cell for today: a ring in the brand text colour. */
+    /* Calendar cells carry no box of their own, so the month reads as a page and the chosen day stands out. */
+    .sf-day:not([aria-pressed='true']) {
+        background: transparent;
+        box-shadow: none;
+    }
+    .sf-day:disabled {
+        color: var(--sf-disabled-text);
+        font-weight: 500;
+    }
+    /* Today: brand text and a thin ring, lighter than the chosen day. */
     .sf-tile[data-today]:not([aria-pressed='true']):not([aria-selected='true']) {
-        box-shadow: inset 0 0 0 2px var(--sf-primary-text);
+        color: var(--sf-primary-text);
+        box-shadow: inset 0 0 0 1px var(--sf-primary-text);
     }
     .sf-tile-note {
         font-size: 12px;
@@ -1322,10 +1484,15 @@
         position: relative;
         overflow: hidden;
         isolation: isolate;
-        background: var(--sf-primary);
-        color: var(--sf-on-primary);
+        background: var(--sf-cover, var(--sf-primary));
+        color: var(--sf-on-cover, var(--sf-on-primary));
+        box-shadow: inset 0 -1px 0 var(--sf-cover-edge, transparent);
         --sf-hero-soft: var(--sf-on-primary-soft);
         --sf-hero-faint: var(--sf-on-primary-faint);
+    }
+    /* The cover colour without the hero, for a message band above it. */
+    .sf-cover {
+        background: var(--sf-cover, var(--sf-primary));
     }
     .sf-hero-ornament {
         position: absolute;
@@ -1365,6 +1532,30 @@
     }
     .sf-hero-faint {
         background: var(--sf-hero-faint);
+    }
+
+    /* Service picture. A drawing takes on the brand hue (`--sf-picture-wash`); an uploaded photo never does. */
+    .sf-picture {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        isolation: isolate;
+        background: var(--sf-tint-strong);
+    }
+    .sf-picture > img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .sf-picture[data-drawing]::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--sf-primary);
+        mix-blend-mode: color;
+        opacity: var(--sf-picture-wash, 0);
+        pointer-events: none;
     }
 
     /* Step header progress in three parts (§6). */
@@ -1534,6 +1725,12 @@
     }
     [data-urgent] .sf-countdown-value {
         color: var(--sf-error);
+    }
+    .sf-countdown-urgent {
+        display: none;
+    }
+    [data-urgent] .sf-countdown-urgent {
+        display: block;
     }
 
     /* Steps of a reservation: done, the next deadline, and what is still to come. */

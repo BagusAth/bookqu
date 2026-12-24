@@ -34,11 +34,7 @@
         </div>
         <fieldset class="grid content-start gap-2">
             <legend class="bq-label mb-2">Berlaku untuk</legend>
-            <div class="flex flex-wrap gap-2">
-                @foreach ($daftarlayanan as $service)
-                    <x-ui.choice-chip name="service_ids[]" :value="$service->id" :label="$service->namalayanan" :checked="in_array($service->id, $chosenServices, true)" />
-                @endforeach
-            </div>
+            @include('owner.partials.service-choices', ['services' => $daftarlayanan, 'chosen' => $chosenServices])
             <p class="bq-hint">Tidak memilih apa pun berarti semua layanan.</p>
             <x-owner.field-error name="service_ids" :form="$formKey" />
         </fieldset>

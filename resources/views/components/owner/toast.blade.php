@@ -3,6 +3,7 @@
     (`sukses`, `pesan`, `error`, the first validation error) show once here; scripts add toasts with
     window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } })).
     A success leaves after 6 seconds; a warning or failure stays until it is closed.
+    At most two show at once, above the phone navigation; an older one returns when a newer one leaves.
 --}}
 @php
     $initialToasts = array_values(array_filter([
@@ -18,9 +19,9 @@
     x-on:toast.window="add($event.detail.type, $event.detail.message, $event.detail.action)"
     aria-live="polite"
     aria-atomic="false"
-    class="pointer-events-none fixed inset-x-3 top-[calc(var(--spacing-bq-topbar)+0.5rem)] z-[120] flex flex-col gap-2 sm:left-auto sm:w-96"
+    class="pointer-events-none fixed inset-x-3 bottom-[calc(var(--spacing-bq-bottom-nav)+1.25rem+env(safe-area-inset-bottom))] z-[120] flex flex-col gap-2 sm:left-auto sm:w-96 md:top-[calc(var(--spacing-bq-topbar)+0.5rem)] md:bottom-auto"
 >
-    <template x-for="toast in toasts" x-bind:key="toast.id">
+    <template x-for="toast in toasts.slice(-2)" x-bind:key="toast.id">
         <div role="status" class="pointer-events-auto flex items-start gap-3 rounded-bq-panel bg-bq-surface p-3 shadow-bq">
             <span class="grid size-10 shrink-0 place-items-center rounded-bq-control" aria-hidden="true"
                 x-bind:class="{ 'bg-bq-success-bg text-bq-success': toast.type === 'success', 'bg-bq-danger-bg text-bq-danger': toast.type === 'error', 'bg-bq-warning-bg text-bq-warning': toast.type === 'warning' }">

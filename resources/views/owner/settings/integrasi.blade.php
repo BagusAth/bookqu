@@ -5,7 +5,7 @@
         <span @class(['grid size-12 shrink-0 place-items-center rounded-bq-control', 'bg-bq-success-bg text-bq-success' => $connected, 'bg-bq-primary-light text-bq-primary' => ! $connected]) aria-hidden="true"><x-owner.icon name="calendar" class="size-6" /></span>
         <div class="min-w-0 flex-1 basis-60">
             <h2 id="calendar-title" class="font-bold text-bq-ink">Google Calendar</h2>
-            <p class="text-bq-text-muted">{{ $connected ? 'Terhubung. Booking terkonfirmasi masuk ke kalender utama Anda.' : ($configured ? 'Booking terkonfirmasi dan perubahannya masuk ke kalender utama Anda.' : 'Google Calendar belum dikonfigurasi.') }}</p>
+            <p class="text-bq-text-muted">{{ $connected ? 'Terhubung. Booking terkonfirmasi masuk ke kalender utama Anda.' : ($configured ? 'Booking terkonfirmasi dan perubahannya masuk ke kalender utama Anda.' : 'Belum bisa dihubungkan saat ini. Booking Anda tetap lengkap di Kalender BookQu.') }}</p>
             @error('calendar')<p class="font-medium text-bq-danger" role="alert">{{ $message }}</p>@enderror
         </div>
         @if ($connected)
@@ -16,7 +16,9 @@
                     <x-ui.button variant="danger" x-on:click="$dispatch('open-confirm', { title: 'Putuskan Google Calendar?', message: 'Booking baru tidak masuk lagi ke kalender Anda. Yang sudah ada tetap di sana.', formId: 'disconnect-calendar', confirmText: 'Putuskan', tone: 'danger', trigger: $el })">Putuskan</x-ui.button>
                 </form>
             </div>
-        @elseif ($configured)
+        @elseif (! $configured)
+            <x-ui.badge>Belum tersedia</x-ui.badge>
+        @else
             <form method="POST" action="{{ route('owner.settings.integrations.calendar.connect') }}">@csrf<x-ui.button type="submit" variant="primary">Hubungkan Google Calendar</x-ui.button></form>
         @endif
     </section>

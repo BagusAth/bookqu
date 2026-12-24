@@ -423,6 +423,87 @@ class LaporanPageTest extends TestCase
         $this->assertSame('12.00', $occupancy['quietestHour']);
     }
 
+    public function test_the_busiest_hour_is_one_cell_of_the_map_by_share_of_seats_not_by_number_of_slots(): void
+    {
+        $this->photo->update(['kapasitas' => 4]);
+        $slot = fn (string $date, string $start, string $status = 'tersedia') => Schedule::factory()->create([
+            'idtenant' => $this->tenant->id, 'idlayanan' => $this->photo->id, 'tanggal' => $date,
+            'jam_mulai' => $start, 'jam_selesai' => substr($start, 0, 2).':59:00', 'status' => $status,
+        ]);
+        // Monday 09.00 has the most booked slots (two of eight seats); Wednesday 09.00 has the highest share (one of one).
+        $this->booking($this->photo, '2026-11-09');
+        $this->booking($this->photo, '2026-11-16');
+        $this->makeup->update(['kapasitas' => 1]);
+        $this->booking($this->makeup, '2026-11-18');
+        // Tuesday 15.00 was closed and never on offer; Saturday 11.00 is still to come.
+        $slot('2026-11-17', '15:00:00', 'tidak_tersedia');
+        $slot('2026-11-21', '11:00:00');
+        $slot('2026-11-19', '13:00:00');
+        $slot('2026-11-19', '14:00:00');
+
+        $response = $this->actingAs($this->owner)->get(route('owner.analytics', ['tab' => 'okupansi']))->assertOk()
+            ->assertSee('Paling ramai Rabu pukul 09.00, 100% terisi')
+            ->assertSee('Kamis pukul 13.00 termasuk yang paling sepi')
+            ->assertSee('sama dengan 1 jam lain');
+        $occupancy = $response->viewData('report')['occupancy'];
+        $map = $occupancy['heatmap'];
+
+        $this->assertSame(['Rab', '09.00', 100], [$occupancy['busiestDay'], $occupancy['busiestHour'], $occupancy['busiestRate']]);
+        $this->assertSame(100, $map['rates'][3][9]);
+        $this->assertSame(100, $map['top']);
+        $this->assertSame(25, $map['rates'][1][9]);
+        $this->assertSame([2, 8], $map['seats'][1][9]);
+        $this->assertSame([4, 13], $map['quietest']);
+        $this->assertSame(0, $map['rates'][4][13]);
+        $this->assertArrayNotHasKey(2, $map['rates']);
+        $this->assertArrayNotHasKey(6, $map['rates']);
+        $this->assertSame([6 => [11 => true]], array_filter($map['upcoming']));
+    }
+
+    public function test_equally_full_hours_name_the_one_with_more_seats_and_then_the_earlier_one(): void
+    {
+        $this->photo->update(['kapasitas' => 1]);
+        foreach (['2026-11-12', '2026-11-13', '2026-11-19'] as $date) {
+            $this->booking($this->photo, $date);
+        }
+        $this->booking($this->photo, '2026-11-10');
+
+        $occupancy = $this->report('okupansi')['occupancy'];
+        $this->assertSame(['Kam', '09.00', 100], [$occupancy['busiestDay'], $occupancy['busiestHour'], $occupancy['busiestRate']]);
+
+        $this->booking($this->photo, '2026-11-17');
+        $this->assertSame('Sel', $this->report('okupansi')['occupancy']['busiestDay']);
+    }
+
+    public function test_a_period_still_to_come_shows_its_bookings_but_suggests_no_quiet_hour(): void
+    {
+        $this->photo->update(['kapasitas' => 2]);
+        $this->booking($this->photo, '2026-11-24');
+        Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->photo->id, 'tanggal' => '2026-11-25', 'jam_mulai' => '15:00:00', 'jam_selesai' => '16:00:00']);
+
+        $occupancy = $this->report('okupansi', ['periode' => 'kustom', 'dari' => '2026-11-23', 'sampai' => '2026-11-29'])['occupancy'];
+
+        $this->assertFalse($occupancy['heatmap']['untilNow']);
+        $this->assertSame(['Sel', '09.00', 50], [$occupancy['busiestDay'], $occupancy['busiestHour'], $occupancy['busiestRate']]);
+        $this->assertNull($occupancy['quietestDay']);
+        $this->assertNull($occupancy['heatmap']['quietest']);
+    }
+
+    public function test_the_heading_states_the_compared_stretch_and_never_a_rise_from_nothing(): void
+    {
+        $this->booking($this->photo, '2026-11-10', payment: ['jumlah' => 50000]);
+
+        $this->actingAs($this->owner)->get(route('owner.analytics'))->assertOk()
+            ->assertSee('Rp50.000 bersih di periode ini')
+            ->assertSee('Belum ada pemasukan di 1 Okt 2026 – 20 Okt 2026 untuk dibandingkan.')
+            ->assertDontSee('Pendapatan naik');
+
+        $this->booking($this->photo, '2026-10-12', payment: ['jumlah' => 100000]);
+        $this->get(route('owner.analytics'))
+            ->assertSee('Pendapatan turun 50% dari periode sebelumnya')
+            ->assertSee('Perbandingan memakai 1 Nov 2026 – 20 Nov 2026 dengan 1 Okt 2026 – 20 Okt 2026.');
+    }
+
     public function test_this_month_trends_compare_up_to_today_with_the_same_days_last_month(): void
     {
         $this->booking($this->photo, '2026-11-10', payment: ['jumlah' => 50000]);
@@ -491,7 +572,7 @@ class LaporanPageTest extends TestCase
 
         $this->assertSame('Pendapatan naik dan jumlah booking naik dibanding periode sebelumnya.', $this->report('ringkasan')['conclusion']);
         $this->assertSame('Pendapatan bersih naik dibanding periode sebelumnya.', $this->report('pendapatan')['conclusion']);
-        $this->assertSame('Slot paling sering terisi pada hari Kam, dan jam tersibuk adalah 09.00.', $this->report('okupansi')['conclusion']);
+        $this->assertSame('Jam paling ramai adalah Kam 09.00, 100% kursi terisi.', $this->report('okupansi')['conclusion']);
         $this->assertSame('Foto Studio menerima booking terbanyak pada periode ini.', $this->report('layanan')['conclusion']);
         $this->assertSame('3 pelanggan baru dan 1 pelanggan kembali lagi.', $this->report('pelanggan')['conclusion']);
 

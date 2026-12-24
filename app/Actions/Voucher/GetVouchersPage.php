@@ -61,10 +61,10 @@ class GetVouchersPage
 
         $promoRoute = 'owner.promos';
         $serviceNames = $services->pluck('namalayanan', 'id');
-        $cards = $vouchers->mapWithKeys(function (Voucher $promo) use ($today, $serviceNames): array {
+        $shareUrl = $tenant->slug ? url('/'.$tenant->slug) : null;
+        $cards = $vouchers->mapWithKeys(function (Voucher $promo) use ($today, $serviceNames, $shareUrl): array {
             $services = $promo->applicable_services;
-
-            return [$promo->id => [
+            $card = [
                 'state' => match (true) {
                     $promo->end_date !== null && Carbon::parse($promo->end_date)->toDateString() < $today => 'Berakhir',
                     ! $promo->is_active => 'Nonaktif',
@@ -83,14 +83,45 @@ class GetVouchersPage
                 },
                 'almostOut' => $promo->usage_limit > 0 && $promo->used_count >= $promo->usage_limit * 0.9,
                 'limits' => $promo->quietHoursLabel(),
-            ]];
+                'terms' => self::terms($promo),
+            ];
+
+            return [$promo->id => $card + ['share' => self::shareText($promo, $card, $shareUrl)]];
         });
 
         // Quiet-hour suggestion (D-026, prototype "Promo untuk jam sepi"): the quietest day and hour of the last 30 days.
         $quiet = $tab === 'active' ? $this->quietest($tenant) : null;
-        $shareUrl = $tenant->slug ? url('/'.$tenant->slug) : null;
 
-        return compact('vouchers', 'services', 'search', 'promoRoute', 'promoTabs', 'tab', 'tabCounts', 'promoFigures', 'cards', 'quiet', 'shareUrl');
+        return compact('vouchers', 'services', 'search', 'promoRoute', 'promoTabs', 'tab', 'tabCounts', 'promoFigures', 'cards', 'quiet');
+    }
+
+    /** The minimum spending and the largest cut in words, or null when the promo has neither. */
+    private static function terms(Voucher $promo): ?string
+    {
+        $capped = $promo->max_discount > 0 && ($promo->discount_type === 'percentage' || $promo->max_discount < $promo->discount_value);
+        $terms = implode(', ', array_filter([
+            $promo->min_spending > 0 ? 'minimal belanja '.Rupiah::format($promo->min_spending) : null,
+            $capped ? 'potongan maksimal '.Rupiah::format($promo->max_discount) : null,
+        ]));
+
+        return $terms === '' ? null : ucfirst($terms);
+    }
+
+    /**
+     * What the owner sends to customers: the code with every condition, so nobody is promised more than they get.
+     *
+     * @param  array{value: string, services: string, limits: ?string, terms: ?string}  $card
+     */
+    private static function shareText(Voucher $promo, array $card, ?string $shareUrl): string
+    {
+        return implode('. ', array_filter([
+            'Pakai kode '.$promo->code.' untuk '.($promo->discount_type === 'percentage' ? 'diskon ' : 'potongan ').$card['value'],
+            $card['terms'],
+            $card['services'] === 'Semua layanan' ? null : 'Untuk '.$card['services'],
+            $card['limits'] ? 'Hanya '.$card['limits'] : null,
+            $promo->end_date ? 'Berlaku sampai '.Carbon::parse($promo->end_date)->locale('id')->translatedFormat('j M Y') : null,
+            $shareUrl ? 'Pesan di '.$shareUrl : null,
+        ]));
     }
 
     /** @return array{day: string, dayName: string, hour: string}|null the quietest day and hour of the last 30 days */

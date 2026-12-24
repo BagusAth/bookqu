@@ -105,7 +105,8 @@ class OwnerPayoutFlowTest extends TestCase
 
         $this->assertDatabaseHas('owner_payouts', ['idtenant' => $this->tenant->id, 'status' => 'pending', 'nomor_rekening' => '1234567890']);
         $this->assertEquals(200000, (float) $this->tenant->fresh()->saldo_platform);
-        $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']))->assertOk()->assertSee('id="withdraw-form"', false);
+        $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']))->assertOk()
+            ->assertSee('Pencairan berjalan')->assertSee('Rp100.000')->assertDontSee('id="withdraw-form"', false);
     }
 
     public function test_owner_request_requires_a_valid_bank_account(): void
@@ -122,7 +123,7 @@ class OwnerPayoutFlowTest extends TestCase
 
     public function test_payout_history_is_paginated_to_15_records_per_page(): void
     {
-        for ($i = 1; $i <= 16; $i++) {
+        for ($i = 1; $i <= 17; $i++) {
             OwnerPayout::create([
                 'idtenant' => $this->tenant->id,
                 'request_key' => (string) Str::uuid(),
@@ -135,6 +136,7 @@ class OwnerPayoutFlowTest extends TestCase
             ]);
         }
 
+        // The newest one runs in its own block, so sixteen are left for the list.
         $responsePage1 = $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']));
         $responsePage1->assertOk();
         $this->assertCount(15, $responsePage1->viewData('payouts'));
@@ -189,6 +191,7 @@ class OwnerPayoutFlowTest extends TestCase
 
     public function test_balance_view_renders_request_key_and_alpine_double_submit_protection(): void
     {
+        $this->tenant->update(['saldo_platform' => 300000]);
         $response = $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']));
         $response->assertOk();
         $response->assertSee('name="request_key"', false);

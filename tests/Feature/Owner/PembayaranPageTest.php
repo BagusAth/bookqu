@@ -248,22 +248,29 @@ class PembayaranPageTest extends TestCase
 
         $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']))
             ->assertSee('Belum dapat mengajukan pencairan')
-            ->assertSee('Saldo belum tersedia untuk ditarik.');
+            ->assertSee('Saldo belum tersedia untuk ditarik.')
+            ->assertSee('Saldo Anda')
+            ->assertDontSee('Bisa dicairkan sekarang')
+            ->assertDontSee('id="withdraw-form"', false);
 
         $this->tenant->update(['saldo_platform' => 300000]);
+        $this->get(route('owner.payments', ['tab' => 'saldo']))
+            ->assertSee('id="withdraw-form"', false)
+            ->assertSee('name="request_key"', false)
+            ->assertSee('Langkah 1 dari 3')
+            ->assertSee('Langkah 3 dari 3');
+
         OwnerPayout::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id, 'jumlah' => 40000, 'status' => 'approved', 'requested_at' => now()->subDay(), 'approved_at' => now(),
             'bank_nama' => 'BCA', 'nomor_rekening' => '1234567890', 'nama_pemilik_rekening' => 'Pemilik',
         ]);
 
         $this->get(route('owner.payments', ['tab' => 'saldo']))
-            ->assertSee('id="withdraw-form"', false)
-            ->assertSee('name="request_key"', false)
-            ->assertSee('Langkah 1 dari 3')
-            ->assertSee('Langkah 3 dari 3')
+            ->assertDontSee('id="withdraw-form"', false)
             ->assertSee('Diajukan')
             ->assertSee('Disetujui')
-            ->assertSee('Ditransfer');
+            ->assertSee('Ditransfer')
+            ->assertDontSee('Diproses');
     }
 
     public function test_pengaturan_explains_how_payments_work_without_settings(): void

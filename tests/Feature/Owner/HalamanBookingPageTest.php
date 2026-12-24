@@ -13,6 +13,7 @@ use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Models\User;
 use App\Support\CustomerBookingRoutes;
+use App\Support\StorefrontBranding;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -133,6 +134,19 @@ class HalamanBookingPageTest extends TestCase
             ->assertSee('data-template="tegas" aria-pressed="false"', false);
     }
 
+    public function test_the_colour_preview_matches_the_storefront_and_rejects_anything_but_a_colour(): void
+    {
+        $this->tenant->forceFill(['theme_color' => '#F59E0B'])->save();
+        $style = StorefrontBranding::colorStyle(StorefrontBranding::for($this->tenant));
+
+        $this->actingAs($this->owner)->getJson(route('owner.booking-page.appearance.colors', ['color' => '#f59e0b']))
+            ->assertOk()->assertJsonPath('style', $style)
+            ->assertJsonPath('note', fn (string $note): bool => str_contains($note, 'lebih tua'));
+        $this->get('/'.$this->tenant->slug)->assertOk()->assertSee($style, false);
+
+        $this->getJson(route('owner.booking-page.appearance.colors', ['color' => 'red;}body{']))->assertJsonValidationErrors('color');
+    }
+
     public function test_the_page_stays_hidden_until_the_module_is_released(): void
     {
         config(['modules.booking-page' => 'hidden']);
@@ -201,9 +215,11 @@ class HalamanBookingPageTest extends TestCase
 
         $this->get('/studio-cahaya')
             ->assertOk()
-            ->assertSee('--sf-primary: #F59E0B;', false)
+            ->assertSee('--sf-cover: #F59E0B;', false)
+            ->assertSee('--sf-on-cover: #17151F;', false)
+            ->assertSee('--sf-primary: #C47D06;', false)
             ->assertSee('--sf-on-primary: #17151F;', false)
-            ->assertSee('--sf-primary-text: #674205;', false)
+            ->assertSee('--sf-primary-text: #955E02;', false)
             ->assertSee('--sf-radius-control: 9999px;', false)
             ->assertSee('--sf-radius-card: 24px;', false)
             ->assertSee('--sf-radius-card-small: 18px;', false)

@@ -24,9 +24,9 @@
                             <span class="block text-bq-text-muted" :class="closed[{{ $day }}] || '@2xl/page:sr-only'" x-text="summary({{ $day }})"></span>
                             <span x-show="!closed[{{ $day }}]" aria-hidden="true" data-hours-bar class="relative mt-1 block h-3 overflow-clip rounded-md bg-bq-background @2xl/page:mt-0 @2xl/page:h-9 @2xl/page:rounded-lg">
                                 <template x-for="segment in segments({{ $day }})" :key="segment.key">
-                                    <span class="absolute inset-y-0 flex items-center justify-between overflow-clip rounded-md bg-bq-selected-border px-2.5 text-bq-small font-bold text-bq-ink tabular-nums @2xl/page:rounded-lg" x-bind:style="'left:' + segment.left + '%;width:' + segment.width + '%'">
+                                    <span class="absolute inset-y-0 flex items-center justify-between overflow-clip rounded-md bq-hours-segment bg-bq-primary-border px-2.5 text-bq-small font-bold text-bq-ink tabular-nums @2xl/page:rounded-lg" x-bind:style="'left:' + segment.left + '%;width:' + segment.width + '%'">
                                         <span class="bq-hours-grip left-0" x-on:pointerdown="drag($event, {{ $day }}, segment.key, 'opens_at')"></span><span class="bq-hours-grip right-0" x-on:pointerdown="drag($event, {{ $day }}, segment.key, 'closes_at')"></span>
-                                        <span class="hidden @2xl/page:inline" x-text="segment.from"></span><span class="hidden @2xl/page:inline" x-show="segment.width > 14" x-text="segment.to"></span>
+                                        <span class="bq-hours-long" x-text="segment.from"></span><span class="bq-hours-long" x-text="segment.to"></span><span class="bq-hours-short" x-text="segment.short"></span>
                                     </span>
                                 </template>
                             </span>
@@ -56,7 +56,7 @@
             </div>
         @endforeach
 
-        <div class="grid gap-5 border-t border-bq-border px-4 py-5 sm:px-5 @2xl/page:grid-cols-2">
+        <div class="grid gap-5 border-t border-bq-border px-4 py-5 sm:px-5 @2xl/page:grid-cols-2" x-on:input="other = true" x-on:change="other = true">
             <fieldset class="grid content-start gap-2">
                 <legend class="bq-label mb-2">Slot otomatis</legend>
                 <div class="flex flex-wrap gap-2">
@@ -80,8 +80,8 @@
             <template x-for="(error, index) in errors" :key="index"><li x-text="error"></li></template>
         </ul>
         <x-ui.savebar>
-            <span x-show="changed" x-cloak class="mr-auto text-bq-text-muted" role="status">Belum disimpan</span>
-            <a href="{{ route('owner.schedule', ['tab' => 'hours']) }}" x-show="changed" x-cloak class="bq-btn bq-btn-ghost">Batal</a>
+            <span x-show="changed || other" x-cloak class="mr-auto text-bq-text-muted" role="status">Belum disimpan</span>
+            <a href="{{ route('owner.schedule', ['tab' => 'hours']) }}" x-show="changed || other" x-cloak class="bq-btn bq-btn-ghost">Batal</a>
             <button :disabled="busy" class="bq-btn bq-btn-primary" x-text="busy ? 'Menyimpan…' : 'Simpan jam'">Simpan jam</button>
         </x-ui.savebar>
     </form>
@@ -96,15 +96,16 @@
                 <form action="{{ route('owner.schedule.price-simulator') }}" x-data="schedulePriceSimulator(@js((string) $priceExample->id))" x-init="simulate($el)" class="grid gap-3" x-on:submit.prevent>
                     <input type="hidden" name="idlayanan" value="{{ $priceExample->id }}">
                     <input type="hidden" name="tanggal" value="{{ $exampleDate->toDateString() }}">
-                    <div class="flex h-24 items-end gap-1" aria-hidden="true">
+                    <p x-show="flat" x-cloak class="flex items-center gap-3 rounded-bq-control bg-bq-data-soft px-3.5 py-3"><x-owner.icon name="clock" class="size-5 shrink-0 text-bq-data" /><span>Semua jam <b class="text-bq-ink tabular-nums" x-text="rupiah(hours[0]?.price)"></b>, <span x-text="(hours[0]?.rule_label ?? '').toLowerCase()"></span>.</span></p>
+                    <div x-show="!flat" class="flex h-24 items-end gap-1" aria-hidden="true">
                         <template x-for="bar in bars" :key="bar.time">
-                            <span class="flex-1 rounded-sm" :class="bar.raised ? 'bg-bq-primary' : 'bg-bq-selected-border'" x-bind:style="'height:' + bar.height + '%'" x-bind:title="bar.time + ', ' + rupiah(bar.price)"></span>
+                            <span class="flex-1 rounded-sm" :class="bar.raised ? 'bg-bq-data' : 'bg-bq-heat-1'" x-bind:style="'height:' + bar.height + '%'" x-bind:title="bar.time + ', ' + rupiah(bar.price)"></span>
                         </template>
                     </div>
-                    <p class="flex justify-between text-bq-small text-bq-text-muted tabular-nums" aria-hidden="true"><span x-text="bars[0]?.time"></span><span x-text="bars.at(-1)?.time"></span></p>
-                    <ul class="grid gap-1.5">
+                    <p x-show="!flat" class="flex justify-between text-bq-small text-bq-text-muted tabular-nums" aria-hidden="true"><span x-text="bars[0]?.time"></span><span x-text="bars.at(-1)?.time"></span></p>
+                    <ul x-show="!flat" class="grid gap-1.5">
                         <template x-for="group in groups" :key="group.label">
-                            <li class="flex items-baseline gap-2"><span aria-hidden="true" class="size-2.5 shrink-0 rounded-sm" :class="group.raised ? 'bg-bq-primary' : 'bg-bq-selected-border'"></span><span class="min-w-0 flex-1 text-bq-small" x-text="group.label"></span><b class="text-bq-ink tabular-nums" x-text="rupiah(group.price)"></b></li>
+                            <li class="flex items-baseline gap-2"><span aria-hidden="true" class="size-2.5 shrink-0 rounded-sm" :class="group.raised ? 'bg-bq-data' : 'bg-bq-heat-1'"></span><span class="min-w-0 flex-1 text-bq-small" x-text="group.label"></span><b class="text-bq-ink tabular-nums" x-text="rupiah(group.price)"></b></li>
                         </template>
                     </ul>
                     <p x-show="error" x-cloak x-text="error" class="text-bq-danger" role="alert"></p>

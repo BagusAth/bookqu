@@ -49,7 +49,7 @@ class GetBookingPageData
 
         return [
             'activeSection' => $activeSection,
-            'previewServices' => in_array($activeSection, ['tampilan', 'landing'], true) ? $this->previewServices($tenant) : [],
+            'previewServices' => $activeSection === 'tampilan' ? $this->previewServices($tenant) : [],
             'link' => $link,
             'whatsappShareUrl' => 'https://wa.me/?text='.rawurlencode('Booking '.$name.' online di sini: '.$link),
             'qrSvg' => $this->buildBookingQr->svg($tenant),
@@ -76,11 +76,12 @@ class GetBookingPageData
                 'usage' => $this->deleteMediaAsset->usage($tenant, $asset),
             ])->values()->all(),
             'branding' => [
-                'colors' => ['#4F46E5', '#382186', '#0F766E', '#B45309', '#BE123C', '#0369A1', '#111827'],
+                'colors' => ['#5746D9', '#4D7C0F', '#0F766E', '#B45309', '#BE123C', '#0369A1', '#111827'],
                 'buttons' => StorefrontBranding::BUTTON_STYLES,
                 'cards' => StorefrontBranding::CARD_STYLES,
                 'fonts' => StorefrontBranding::FONTS,
             ],
+            'colors' => ['style' => StorefrontBranding::colorStyle($branding), 'note' => StorefrontBranding::colorNote($branding['color'])],
             'categories' => StoreMediaAsset::CATEGORIES,
             'isPro' => $isPro,
             'landing' => $this->landing($tenant),

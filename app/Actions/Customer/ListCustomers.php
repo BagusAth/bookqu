@@ -53,7 +53,7 @@ class ListCustomers
         $monthStart = Carbon::now()->startOfMonth()->toDateTimeString();
         $dormantBefore = Carbon::today()->subDays(self::DORMANT_AFTER_DAYS)->toDateString();
 
-        $sortOptions = ['recent' => 'Booking terakhir', 'bookings' => 'Booking terbanyak'];
+        $sortOptions = ['recent' => 'Terakhir datang', 'bookings' => 'Booking terbanyak'];
         if ($canViewRevenue) {
             $sortOptions['spent'] = 'Pembayaran tertinggi';
         }
@@ -69,6 +69,8 @@ class ListCustomers
             ->when($sort === 'spent', fn (Builder $query) => $query
                 ->leftJoinSub($this->sumCustomerPayments->query((int) $tenant->id), 'spending', 'spending.identifier', '=', 'customers.identifier')
                 ->orderByRaw('COALESCE(spending.total_spent, 0) DESC'))
+            // The date in the column "Terakhir"; customers who never came yet follow, newest booking first.
+            ->orderByDesc('last_visit_date')
             ->orderByDesc('last_booking_date')
             ->orderBy('customers.identifier')
             ->paginate(20)
@@ -136,8 +138,8 @@ class ListCustomers
      * One row per customer identity. The identity is computed in a derived table because MariaDB's
      * ONLY_FULL_GROUP_BY rejects selecting an expression that is only repeated in GROUP BY.
      *
-     * `last_booking_date` is the latest booking of any status (sort "Booking terakhir");
-     * `last_visit_date` is the latest session that took place: completed, or paid with a past date
+     * `last_booking_date` is the latest booking of any status (second sort key);
+     * `last_visit_date` is the latest session that took place: completed up to today, or paid with a past date
      * ("Terakhir datang" and the dormant segment). `has_upcoming` flags a pending or paid booking
      * from today on, so a customer who already booked again is not dormant.
      */
@@ -170,8 +172,8 @@ class ListCustomers
                 DB::raw('MIN(created_at) AS first_seen'),
             ])
             ->selectRaw(
-                'MAX(CASE WHEN status = ? OR (status = ? AND tanggalbooking < ?) THEN tanggalbooking END) AS last_visit_date',
-                [BookingState::STATUS_COMPLETED, BookingState::STATUS_PAID, $today],
+                'MAX(CASE WHEN (status = ? AND tanggalbooking < ?) OR (status = ? AND tanggalbooking < ?) THEN tanggalbooking END) AS last_visit_date',
+                [BookingState::STATUS_COMPLETED, Carbon::tomorrow()->toDateString(), BookingState::STATUS_PAID, $today],
             )
             ->selectRaw(
                 'MAX(CASE WHEN status IN (?, ?) AND tanggalbooking >= ? THEN 1 ELSE 0 END) AS has_upcoming',
@@ -235,7 +237,7 @@ class ListCustomers
     }
 
     /** "16 Nov" this year, "16 Nov 2025" otherwise (BQ-162, prototype dates). */
-    private static function shortDate(string $date): string
+    public static function shortDate(string $date): string
     {
         $day = Carbon::parse($date)->locale('id');
 

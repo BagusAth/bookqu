@@ -1,7 +1,8 @@
 {{--
     Owner top bar (BQ-128, owner-portal.md §4.2): search, Catat booking, the public booking page link,
     the notification bell and the account menu. Data comes from GetOwnerShell; behaviour from
-    resources/js/owner/ui.js (ownerSearch, ownerBell).
+    resources/js/owner/ui.js (ownerSearch, ownerBell). "Catat booking" is the solid button only where the page says so
+    with `$topbarPrimary`; elsewhere the page has its own main action and this one is tinted.
 --}}
 <header class="bq-topbar sticky top-0 z-40 flex h-bq-topbar items-center gap-2 px-3 md:bg-bq-background md:gap-3 md:px-5 owner-wide:px-bq-edge">
     <a href="{{ route('owner.dashboard') }}" class="flex items-center gap-2 md:hidden" aria-label="Beranda {{ $shell['business'] }}">
@@ -29,6 +30,7 @@
                     autocomplete="off"
                     maxlength="100"
                     placeholder="Cari booking atau pelanggan"
+                    x-bind:placeholder="window.innerWidth < 768 ? 'Cari' : 'Cari booking atau pelanggan'"
                     x-model="query"
                     x-on:input="close()"
                     x-on:input.debounce.300ms="search()"
@@ -61,7 +63,7 @@
                                 x-on:click="choose(booking, 'booking')" class="flex w-full items-center gap-3 rounded-bq-control px-2 py-1.5 text-left hover:bg-bq-background">
                                 <img x-bind:src="booking.picture" alt="" class="size-10 shrink-0 rounded-[10px] bg-bq-primary-light object-cover">
                                 <span class="min-w-0 flex-1">
-                                    <span class="block font-bold text-bq-ink"><template x-for="(part, at) in marked(booking.customer)" x-bind:key="at"><span x-text="part" x-bind:class="at === 1 && 'rounded-[4px] bg-bq-accent'"></span></template></span>
+                                    <span class="block font-bold text-bq-ink"><template x-for="(part, at) in marked(booking.customer)" x-bind:key="at"><span x-text="part" x-bind:class="at === 1 && 'rounded-[4px] bg-bq-primary-border'"></span></template></span>
                                     <span class="block truncate text-bq-small text-bq-text-muted" :title="booking.code"><span x-text="booking.date"></span> <span x-text="booking.time"></span></span>
                                 </span>
                                 <span class="shrink-0 text-bq-small text-bq-text-muted" x-text="booking.status.label"></span>
@@ -78,7 +80,7 @@
                                 :aria-selected="activeIndex === results.bookings.length + index" :class="{ 'bg-bq-primary-light': activeIndex === results.bookings.length + index }"
                                 x-on:click="choose(customer, 'customer')" class="flex w-full items-center gap-3 rounded-bq-control px-2 py-1.5 text-left hover:bg-bq-background">
                                 <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-[10px] bg-bq-primary-light text-bq-small font-bold text-bq-primary" x-text="customer.name.split(' ').map((word) => word[0]).join('').slice(0, 2).toUpperCase()"></span>
-                                <span class="min-w-0"><span class="block font-bold text-bq-ink"><template x-for="(part, at) in marked(customer.name)" x-bind:key="at"><span x-text="part" x-bind:class="at === 1 && 'rounded-[4px] bg-bq-accent'"></span></template></span>
+                                <span class="min-w-0"><span class="block font-bold text-bq-ink"><template x-for="(part, at) in marked(customer.name)" x-bind:key="at"><span x-text="part" x-bind:class="at === 1 && 'rounded-[4px] bg-bq-primary-border'"></span></template></span>
                                 <span class="block text-bq-small text-bq-text-muted" x-text="customer.phone"></span></span>
                             </button>
                         </template>
@@ -92,7 +94,7 @@
 
     <div class="ml-auto flex shrink-0 items-center gap-1">
         @if ($shell['canWalkIn'])
-            <a href="{{ route('owner.bookings.create') }}" id="owner-new-booking" data-shortcut="c" class="bq-btn bq-btn-primary hidden md:inline-flex" aria-label="Catat booking" title="Catat booking (C)">
+            <a href="{{ route('owner.bookings.create') }}" id="owner-new-booking" data-shortcut="c" class="bq-btn {{ ($topbarPrimary ?? false) ? 'bq-btn-primary' : 'bq-btn-soft' }} hidden md:inline-flex" aria-label="Catat booking" title="Catat booking (C)">
                 <x-owner.icon name="plus" class="size-4.5" />
                 <span class="md:max-lg:hidden">Catat booking</span>
             </a>
@@ -129,12 +131,12 @@
                 <ul class="max-h-96 overflow-y-auto">
                     <template x-for="item in items" x-bind:key="item.id">
                         <li>
-                            <button type="button" x-on:click="openItem(item)" class="flex w-full cursor-pointer items-start gap-3 border-t border-bq-border px-4 py-3 text-left hover:bg-bq-background" x-bind:class="item.is_read ? '' : 'bg-bq-primary-light'">
-                                <span class="grid size-10 shrink-0 place-items-center rounded-bq-control" aria-hidden="true" x-bind:class="['refund', 'paket'].includes(item.category) ? 'bg-bq-warning-bg text-bq-warning' : (item.is_read ? 'bg-bq-background text-bq-primary' : 'bg-bq-surface text-bq-primary')">
+                            <button type="button" x-on:click="openItem(item)" class="flex w-full cursor-pointer items-start gap-3 border-t border-bq-border px-4 py-3 text-left hover:bg-bq-background">
+                                <span class="grid size-10 shrink-0 place-items-center rounded-bq-control" aria-hidden="true" x-bind:class="['refund', 'paket'].includes(item.category) ? 'bg-bq-warning-bg text-bq-warning' : 'bg-bq-primary-light text-bq-primary'">
                                     @foreach (['booking' => 'calendar', 'refund' => 'card', 'pencairan' => 'wallet', 'paket' => 'tag', 'lain' => 'bell'] as $category => $icon)<x-owner.icon :name="$icon" class="size-5" x-show="item.category === '{{ $category }}'" />@endforeach
                                 </span>
                                 <span class="min-w-0 flex-1">
-                                    <span class="flex justify-between gap-3"><span class="font-bold text-bq-ink" x-text="item.title"></span><span class="shrink-0 text-bq-small text-bq-text-muted" x-text="item.created_at"></span></span>
+                                    <span class="flex justify-between gap-3"><span class="text-bq-ink" x-bind:class="item.is_read ? 'font-medium' : 'font-bold'" x-text="item.title"></span><span class="flex shrink-0 items-center gap-2 text-bq-small text-bq-text-muted"><span x-text="item.created_at"></span><span x-show="!item.is_read" class="size-2 rounded-full bg-bq-primary"><span class="sr-only">belum dibaca</span></span></span></span>
                                     <span class="line-clamp-2 text-bq-text-muted" x-text="item.message" x-bind:title="item.message"></span>
                                 </span>
                             </button>

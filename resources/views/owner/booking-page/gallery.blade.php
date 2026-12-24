@@ -1,6 +1,6 @@
 {{-- Galeri (FR-ASSET-005, AC-HBK-05): every picture of the business, where it is used, and one place to add more. --}}
 <div class="grid grid-cols-[minmax(0,1fr)] gap-4" x-data="ownerGalleryUpload(10 * 1024 * 1024)">
-    <x-owner.inline-form id="unggah" title="Unggah gambar" reopen-for="gallery-upload">
+    <x-owner.inline-form id="unggah" title="Unggah gambar" reopen-for="gallery-upload" x-effect="uploading = open">
         <form id="gallery-upload-form" method="POST" action="{{ route('owner.booking-page.media.store') }}" enctype="multipart/form-data" x-on:submit="sending = true" class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 @2xl/page:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
             @csrf
             <input type="hidden" name="_form" value="gallery-upload">
@@ -15,7 +15,7 @@
                 <x-owner.field-error name="file" />
                 <div class="grid gap-4 sm:grid-cols-2">
                     <x-ui.field label="Judul (opsional)" for="media-title" name="title"><x-ui.input id="media-title" name="title" maxlength="150" :value="old('title')" /></x-ui.field>
-                    <x-ui.field label="Dipakai untuk" for="media-category" name="category">
+                    <x-ui.field label="Jenis gambar" for="media-category" name="category" hint="Untuk merapikan galeri. Memasangnya di tab Tampilan atau di layanannya.">
                         <x-ui.select id="media-category" name="category">
                             @foreach ($categories as $key => $categoryLabel)<option value="{{ $key }}" @selected(old('category', 'gallery') === $key)>{{ $categoryLabel }}</option>@endforeach
                         </x-ui.select>
@@ -37,9 +37,11 @@
             <x-slot:action><x-ui.button variant="primary" icon="plus" x-on:click="$dispatch('open-dialog', { id: 'unggah', trigger: $el })">Unggah gambar</x-ui.button></x-slot:action>
         </x-owner.first-time>
     @else
-        <button type="button" class="flex min-h-18 cursor-pointer flex-wrap items-center justify-center gap-x-3 rounded-bq-panel border-2 border-dashed border-bq-selected-border bg-bq-primary-light px-4 py-4 text-center max-md:hidden" x-bind:class="over && 'border-bq-primary'"
-            x-on:click="$dispatch('open-dialog', { id: 'unggah', trigger: $el })" x-on:dragover.prevent="over = true" x-on:dragleave="over = false" x-on:drop.prevent="drop($event)"><x-owner.icon name="plus" class="size-5 text-bq-primary" /><span><b class="text-bq-ink">Tarik gambar ke sini</b>, atau klik untuk memilih</span><span class="text-bq-small text-bq-text-muted">Paling besar 10 MB</span></button>
         <ul class="grid grid-cols-2 gap-3 sm:gap-4 @2xl/page:grid-cols-3 @5xl/page:grid-cols-4" aria-label="Galeri media">
+            <li class="grid max-md:hidden" x-show="!uploading">
+                <button type="button" class="grid min-h-48 cursor-pointer place-content-center justify-items-center gap-1 rounded-bq-panel border-2 border-dashed border-bq-selected-border px-4 py-6 text-center hover:border-bq-primary hover:bg-bq-surface" x-bind:class="over && 'border-bq-primary bg-bq-surface'"
+                    x-on:click="$dispatch('open-dialog', { id: 'unggah', trigger: $el })" x-on:dragover.prevent="over = true" x-on:dragleave="over = false" x-on:drop.prevent="drop($event)"><span class="mb-2 grid size-12 place-items-center rounded-full bg-bq-primary-light text-bq-primary"><x-owner.icon name="plus" class="size-6" /></span><b class="text-bq-form text-bq-ink">Unggah gambar</b><span class="text-bq-text-muted">Tarik ke sini, atau klik untuk memilih</span><span class="text-bq-small text-bq-text-muted">Paling besar 10 MB</span></button>
+            </li>
             @foreach ($gallery as $image)
                 <li class="bq-rows relative overflow-clip">
                     <img src="{{ $image['url'] }}" alt="{{ $image['title'] }}" class="aspect-3/2 w-full bg-bq-primary-light object-cover" loading="lazy">

@@ -22,7 +22,7 @@
     <x-owner.inline-form id="cairkan" title="Berapa yang dicairkan?" title-expr="heading" :initially-open="$refused">
         <div class="grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-4">
             <div x-show="!payoutUnconfirmed" class="grid grid-cols-3 gap-1.5" aria-hidden="true">
-                @foreach ([1, 2, 3] as $number)<span class="h-1.5 rounded-full" x-bind:class="step >= {{ $number }} ? 'bg-bq-primary' : 'bg-bq-primary-light'"></span>@endforeach
+                @foreach ([1, 2, 3] as $number)<span class="h-1.5 rounded-full" x-bind:class="step >= {{ $number }} ? 'bg-bq-selected-border' : 'bg-bq-surface-2'"></span>@endforeach
             </div>
 
             <div x-show="step === 1" class="grid gap-3">
@@ -50,7 +50,7 @@
                 <legend class="sr-only">Langkah 2 dari 3: rekening tujuan</legend>
                 @foreach ($accounts as $account)
                     <label class="flex min-h-16 cursor-pointer items-center gap-4 rounded-bq-panel border border-bq-border px-4 py-3 has-checked:border-2 has-checked:border-bq-primary has-checked:bg-bq-primary-light">
-                        <span class="grid h-9 min-w-14 place-items-center rounded-lg bg-bq-primary px-2 text-bq-small font-bold text-white">{{ $account->bank_kode }}</span>
+                        <span class="grid h-9 min-w-14 place-items-center rounded-lg bg-bq-surface-2 px-2 text-bq-small font-bold text-bq-ink">{{ $account->bank_kode }}</span>
                         <span class="min-w-0 flex-1"><b class="block text-bq-ink">Akhiran {{ substr((string) $account->nomor_rekening, -4) }}</b><span class="block truncate text-bq-small text-bq-text-muted" title="{{ $account->nama_pemilik_rekening }}">{{ $account->nama_pemilik_rekening }}{{ $account->is_default ? ', utama' : '' }}</span></span>
                         <input type="radio" value="{{ $account->id }}" x-model="accountId">
                     </label>
@@ -62,7 +62,7 @@
             <div x-show="step === 3" x-cloak class="grid gap-3">
                 <p class="sr-only">Langkah 3 dari 3: periksa</p>
                 <x-ui.banner x-show="payoutUnconfirmed" tone="warning" title="Tekan Coba lagi" description="Koneksi terputus sebelum BookQu menjawab. Permintaan yang sama tidak menjadi dua pencairan, dan saldo hanya ditahan sekali." />
-                <div class="bq-ringed rounded-bq-panel bg-bq-primary-light px-5 py-4">
+                <div class="rounded-bq-panel bg-bq-primary-light px-5 py-4">
                     <p class="bq-num text-4xl font-bold text-bq-ink">Rp<span x-text="formatted(amount)"></span></p>
                     <p class="mt-1 text-bq-form text-bq-text">ke <span x-text="target?.bank"></span> akhiran <span class="bq-num" x-text="target?.end"></span><br>atas nama <span x-text="target?.holder"></span></p>
                 </div>

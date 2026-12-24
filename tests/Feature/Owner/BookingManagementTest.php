@@ -539,9 +539,9 @@ class BookingManagementTest extends TestCase
                 'success' => true, 'tanggal' => '2026-11-05', 'service_name' => $this->service->namalayanan, 'current_slot_id' => $current->id,
                 'slots' => [
                     ['id' => $current->id, 'jam_mulai' => '09:00', 'jam_selesai' => '10:00', 'formatted_time' => '09.00 – 10.00', 'price' => 100000,
-                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'is_current' => true],
+                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'reason' => null, 'is_current' => true],
                     ['id' => $free->id, 'jam_mulai' => '10:00', 'jam_selesai' => '11:00', 'formatted_time' => '10.00 – 11.00', 'price' => 100000,
-                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'is_current' => false],
+                        'formatted_price' => 'Rp100.000', 'price_difference' => null, 'is_available' => true, 'reason' => null, 'is_current' => false],
                 ],
             ]);
 

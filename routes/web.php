@@ -287,6 +287,7 @@ Route::prefix('owner')
             Route::middleware('module:booking-page')->group(function () {
                 Route::get('/booking-page', [OwnerBookingPageController::class, 'index'])->name('owner.booking-page');
                 Route::post('/booking-page/appearance', [OwnerBookingPageController::class, 'updateAppearance'])->name('owner.booking-page.appearance');
+                Route::get('/booking-page/appearance/colors', [OwnerBookingPageController::class, 'previewColors'])->name('owner.booking-page.appearance.colors');
                 Route::get('/booking-page/qr', [OwnerBookingPageController::class, 'qr'])->name('owner.booking-page.qr');
                 Route::get('/booking-page/poster', [OwnerBookingPageController::class, 'poster'])->name('owner.booking-page.poster');
                 Route::post('/booking-page/media', [OwnerBookingPageController::class, 'storeMedia'])->name('owner.booking-page.media.store');

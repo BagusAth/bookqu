@@ -20,7 +20,10 @@ use App\Http\Requests\Tenant\SaveLandingPageRequest;
 use App\Http\Requests\Tenant\StoreMediaAssetRequest;
 use App\Http\Requests\Tenant\UpdateAppearanceRequest;
 use App\Http\Requests\Tenant\UpdateCustomDomainRequest;
+use App\Models\Tenant;
+use App\Support\StorefrontBranding;
 use App\Traits\ResolvesOwnerTenant;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -53,6 +56,17 @@ class OwnerBookingPageController extends Controller
         $updateAppearanceSettings->execute($tenant, $request->validated());
 
         return redirect()->route('owner.booking-page', ['section' => 'tampilan'])->with('sukses', 'Tampilan halaman booking disimpan.');
+    }
+
+    /** The storefront colours for a brand colour that is not saved yet, for the preview in Tampilan. */
+    public function previewColors(Request $request): JsonResponse
+    {
+        $color = (string) $request->validate(['color' => ['required', 'string', 'regex:'.StorefrontBranding::COLOR_PATTERN]])['color'];
+
+        return response()->json([
+            'style' => StorefrontBranding::colorStyle(StorefrontBranding::for(new Tenant(['theme_color' => $color]))),
+            'note' => StorefrontBranding::colorNote($color),
+        ]);
     }
 
     /**

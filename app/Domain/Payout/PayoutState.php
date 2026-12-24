@@ -38,10 +38,10 @@ final class PayoutState
     public static function label(string $status): string
     {
         return match ($status) {
-            self::PENDING => 'Menunggu Review',
-            self::APPROVED => 'Disetujui, Diproses',
-            self::SUCCESS => 'Berhasil Ditransfer',
-            self::FAILED => 'Transfer Gagal',
+            self::PENDING => 'Menunggu diperiksa',
+            self::APPROVED => 'Perlu ditransfer',
+            self::SUCCESS => 'Berhasil ditransfer',
+            self::FAILED => 'Transfer gagal',
             self::REJECTED => 'Ditolak',
             default => ucfirst($status),
         };

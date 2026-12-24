@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\Schedule\GetScheduleOverview;
 use App\Actions\Schedule\GetSlotRunway;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Subscription\SubscriptionState;
@@ -76,8 +77,8 @@ final class GetBerandaBanner
             return [
                 'kind' => 'slot-runway', 'tone' => 'warning',
                 'message' => $withoutSlots->count() === 1
-                    ? 'Layanan "'.$withoutSlots->first()['service'].'" belum punya slot terbuka untuk 7 hari ke depan.'
-                    : $withoutSlots->count().' layanan belum punya slot terbuka untuk 7 hari ke depan.',
+                    ? $withoutSlots->first()['service'].': '.GetScheduleOverview::problem($withoutSlots->first()).'.'
+                    : $withoutSlots->count().' layanan tidak punya jam kosong untuk 7 hari ke depan atau hampir habis.',
                 'action' => ['label' => 'Buka slot', 'url' => route('owner.schedule')],
                 'note' => null,
             ];

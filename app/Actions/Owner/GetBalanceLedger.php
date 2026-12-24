@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  */
 class GetBalanceLedger
 {
-    public const PER_PAGE = 20;
+    public const PER_PAGE = 8;
 
     /**
      * @return array{rows: LengthAwarePaginator<int, object>, total: float}

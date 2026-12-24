@@ -63,8 +63,11 @@ class GetBeranda
         $navigation = collect($this->getOwnerNavigation->execute($user));
         $storefront = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
 
+        $banner = $this->banner->execute($tenant, $subscription, $role);
+
         return [
-            'banner' => $this->banner->execute($tenant, $subscription, $role),
+            // The guide already asks for open slots; the banner would say the same thing twice.
+            'banner' => $guide !== null && ($banner['kind'] ?? null) === 'slot-runway' ? null : $banner,
             'guide' => $guide,
             'live' => $guide === null ? $this->live($tenant, $user) : [],
             'link' => $storefront === null ? null : [

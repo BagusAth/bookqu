@@ -1,9 +1,10 @@
 {{-- Link, QR code and ready texts (FR-PUBLIC-006, AC-HBK-02). --}}
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_19rem]">
     <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <section class="bq-ringed rounded-bq-panel bg-bq-primary-light p-5 sm:p-7" x-data="ownerBookingLink(@js(['url' => $link, 'share_text' => 'Booking '.($tenant->namabisnis ?: 'kami').' online: '.$link]), @js(route('owner.dashboard.link-shared')))">
+        <section class="bq-ringed rounded-bq-panel bg-bq-primary-light p-5 max-sm:before:hidden sm:p-7" x-data="ownerBookingLink(@js(['url' => $link, 'share_text' => 'Booking '.($tenant->namabisnis ?: 'kami').' online: '.$link]), @js(route('owner.dashboard.link-shared')))">
             <h2 class="text-bq-text-muted">Link booking Anda</h2>
-            <p class="mt-1 max-w-[85%] font-bq-heading text-xl font-bold break-all text-bq-ink sm:text-2xl">{{ $link }}</p>
+            {{-- Without the scheme, as people say it; a long address breaks after a slash first. --}}
+            <p class="mt-1 font-bq-heading text-lg font-bold wrap-anywhere text-bq-ink sm:max-w-[85%] sm:text-2xl" title="{{ $link }}">{!! str_replace('/', '/<wbr>', e((string) preg_replace('#^https?://#', '', $link))) !!}</p>
             <div class="mt-5 flex flex-wrap gap-2">
                 <x-ui.button variant="primary" icon="copy" x-on:click="copy()"><span x-text="copied ? 'Tersalin' : 'Salin link'">Salin link</span></x-ui.button>
                 <x-ui.button :href="$whatsappShareUrl" target="_blank" rel="noopener" icon="whatsapp" x-on:click="mark()">Bagikan ke WhatsApp</x-ui.button>

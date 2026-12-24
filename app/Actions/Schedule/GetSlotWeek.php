@@ -25,7 +25,7 @@ class GetSlotWeek
 
     /**
      * @param  Collection<int, Service>  $services  all services of the tenant
-     * @return array{serviceId: int, serviceName: string, label: string, from: string, isNow: bool, previous: string, next: string, total: int, days: list<array<string, mixed>>, slots: array<int, array<string, mixed>>}
+     * @return array{serviceId: int, serviceName: string, label: string, from: string, isNow: bool, previous: string, next: string, total: int, firstDay: int, days: list<array<string, mixed>>, slots: array<int, array<string, mixed>>}
      */
     public function execute(Tenant $tenant, Collection $services, int $serviceId, ?CarbonImmutable $from = null): array
     {
@@ -73,6 +73,7 @@ class GetSlotWeek
                     default => $special ? 'Harga khusus' : 'Kosong',
                 },
                 'price' => $price === null ? null : Rupiah::format($price),
+                'amount' => $price,
                 'note' => $prices[$slot->id]['note'] ?? null,
                 'bookings' => $bookings,
                 // Same shape as the calendar's slot, so both pages use one dock (owner/partials/calendar/slot-dock).
@@ -104,12 +105,21 @@ class GetSlotWeek
             $day = $from->addDays($i);
             $date = $day->toDateString();
             $ids = $byDate[$date] ?? [];
+            // The price most slots of the day have; a slot only names its own price when it is another one.
+            $amounts = array_filter(array_map(fn (int $id): mixed => $view[$id]['amount'], $ids), fn (mixed $amount): bool => $amount !== null);
+            $usual = $amounts === [] ? null : collect($amounts)->countBy(fn (mixed $amount): string => Rupiah::format($amount))->sortDesc()->keys()->first();
+            $states = array_count_values(array_map(fn (int $id): string => $view[$id]['state'], $ids));
             $days[] = [
                 'date' => $date,
                 'label' => $day->locale('id')->translatedFormat('D j'),
                 'full' => $day->locale('id')->translatedFormat('l, j F'),
                 'today' => $day->isSameDay($now),
                 'closed' => $closed[$date] ?? null,
+                'weekday' => $day->locale('id')->translatedFormat('D'),
+                'number' => $day->day,
+                'price' => $usual,
+                'open' => $states['open'] ?? 0,
+                'booked' => $states['booked'] ?? 0,
                 'slots' => $ids,
                 'free' => array_values(array_filter($ids, fn (int $id): bool => in_array($view[$id]['state'], ['open', 'closed'], true))),
             ];
@@ -124,6 +134,8 @@ class GetSlotWeek
             'previous' => $from->subWeek()->toDateString(),
             'next' => $from->addWeek()->toDateString(),
             'total' => count($view),
+            // The day a phone shows first: the first one with a free slot, or the first one.
+            'firstDay' => collect($days)->search(fn (array $day): bool => $day['open'] > 0) ?: 0,
             'days' => $days,
             'slots' => $view,
         ];

@@ -45,7 +45,7 @@
         <div x-show="openingChoices.length > 1" x-cloak class="flex flex-wrap items-center gap-2">
             <span>Hari itu punya istirahat. Isi satu rentang dulu:</span>
             <template x-for="interval in openingChoices" :key="interval.opens_at">
-                <button type="button" class="bq-chip" x-on:click="applyOpeningHours($el.form, interval)" x-text="shownTime(interval.opens_at) + ' sampai ' + shownTime(interval.closes_at)"></button>
+                <button type="button" class="bq-chip border border-bq-border-strong" x-bind:class="{ 'bq-chip-on': chosen === interval.opens_at }" x-bind:aria-pressed="chosen === interval.opens_at" x-on:click="applyOpeningHours($el.form, interval)" x-text="shownTime(interval.opens_at) + ' sampai ' + shownTime(interval.closes_at)"></button>
             </template>
         </div>
         <section class="grid gap-3 rounded-bq-panel bg-bq-primary-light p-4" aria-label="Pratinjau" aria-live="polite">
@@ -55,7 +55,7 @@
             </div>
             <ul x-show="preview?.days?.length" x-cloak class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
                 <template x-for="day in preview?.days?.slice(0, 14) ?? []" :key="day.date">
-                    <li class="rounded-bq-control bg-bq-surface py-2 text-center"><b class="block font-bq-display text-bq-figure-small leading-tight text-bq-ink" x-text="day.new"></b><span class="text-bq-small text-bq-text-muted" x-text="day.label"></span></li>
+                    <li class="rounded-bq-control py-2 text-center" x-bind:class="day.new && 'bg-bq-surface'"><b class="block font-bq-display text-bq-figure-small leading-tight" x-bind:class="day.new ? 'text-bq-ink' : 'font-normal text-bq-text-muted'" x-text="day.new"></b><span class="text-bq-small text-bq-text-muted" x-text="day.label"></span></li>
                 </template>
                 <li x-show="preview?.days?.length > 14" class="grid place-content-center text-bq-small text-bq-text-muted" x-text="'+' + (preview?.days?.length - 14) + ' hari'"></li>
             </ul>

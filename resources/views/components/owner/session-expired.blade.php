@@ -40,13 +40,13 @@
     aria-modal="true"
     aria-labelledby="session-expired-title"
 >
-    <div class="w-full max-w-md rounded-bq-panel bg-bq-surface p-5 shadow-bq sm:p-6">
-        <span class="grid size-12 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary" aria-hidden="true"><x-owner.icon name="lock" class="size-6" /></span>
-        <h2 id="session-expired-title" class="mt-4 text-xl font-bold text-bq-ink">Sesi Anda telah berakhir</h2>
-        <p class="mt-1">Demi keamanan, Anda keluar setelah lama tidak aktif. Perubahan terakhir belum tersimpan.</p>
-        <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <a href="{{ route('login') }}" class="bq-btn bq-btn-secondary" id="btn-session-expired-login">Masuk lagi</a>
-            <button type="button" x-on:click="window.location.reload()" class="bq-btn bq-btn-primary" id="btn-session-expired-reload">Muat ulang halaman</button>
+    <div class="grid w-full max-w-110 justify-items-center rounded-bq-overlay bg-bq-surface p-6 text-center shadow-bq">
+        <x-ui.rings icon="lock" />
+        <h2 id="session-expired-title" class="mt-4 text-xl leading-7 font-bold tracking-tight text-bq-ink">Sesi Anda telah berakhir</h2>
+        <p class="mt-1.5 text-bq-form text-pretty text-bq-text-muted">Demi keamanan, Anda keluar setelah lama tidak aktif. Perubahan terakhir belum tersimpan.</p>
+        <div class="mt-6 grid w-full gap-2 sm:grid-cols-2">
+            <button type="button" x-on:click="window.location.reload()" class="bq-btn bq-btn-secondary" id="btn-session-expired-reload">Muat ulang halaman</button>
+            <a href="{{ route('login') }}" class="bq-btn bq-btn-primary max-sm:order-first" id="btn-session-expired-login">Masuk lagi</a>
         </div>
     </div>
 </div>

@@ -30,7 +30,7 @@
         </section>
 
         <aside class="grid gap-3">
-            <section class="bq-ringed rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Ringkasan pesanan">
+            <section class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Ringkasan pesanan">
                 @include('owner.partials.checkout-summary', ['lines' => [], 'total' => $payment->jumlah])
             </section>
             <p class="px-1 text-bq-text-muted">Nomor pesanan <span class="font-semibold break-all text-bq-text">{{ $payment->order_id }}</span>, atas nama {{ $payment->nama_pembayar }}.</p>

@@ -26,7 +26,7 @@
         ? route('owner.bookings.panel', (int) $bookingFormMatch[1])
         : null;
     $panelConfig = ['hash' => 'booking', 'url' => route('owner.bookings.panel', ['booking' => '__ID__'])];
-    $tone = "{ 'bg-bq-success': %1\$s === 'success', 'bg-bq-danger': %1\$s === 'danger', 'bg-bq-primary': %1\$s === 'info', 'bg-bq-warning-dot': %1\$s === 'warning', 'bg-bq-text-muted': !['success', 'danger', 'info', 'warning'].includes(%1\$s) }";
+    $tone = "{ 'bg-bq-success': %1\$s === 'success', 'bg-bq-danger': %1\$s === 'danger', 'bg-bq-data': %1\$s === 'info', 'bg-bq-warning-dot': %1\$s === 'warning', 'bg-bq-text-muted': !['success', 'danger', 'info', 'warning'].includes(%1\$s) }";
 @endphp
 
 <x-owner.dock
@@ -58,7 +58,7 @@
                         <template x-if="data.payment.deadline"><span class="bq-badge bg-bq-accent text-bq-ink" x-text="data.status.label"></span></template>
                         <template x-if="!data.payment.deadline">
                             <span class="inline-flex min-h-6 items-center gap-2 text-bq-label">
-                                <span aria-hidden="true" class="size-2 rounded-full" :class="{!! sprintf($tone, 'data.status.tone') !!}"></span>
+                                <span aria-hidden="true" class="size-2 rounded-full" :class="{!! sprintf(str_replace('bg-bq-success', 'bg-bq-disabled', $tone), 'data.status.tone') !!}"></span>
                                 <span x-text="data.status.label"></span>
                             </span>
                         </template>
@@ -94,7 +94,7 @@
                 <section aria-labelledby="booking-panel-refund" class="rounded-bq-control bg-bq-accent-bg p-4">
                     <h3 id="booking-panel-refund" class="font-bold text-bq-ink" x-text="of('refund').length ? 'Pelanggan minta uangnya kembali' : 'Alasan refund pelanggan'"></h3>
                     <p class="mt-0.5 break-words" x-text="'“' + data.refund_reason + '”'"></p>
-                    <div x-show="of('refund').length" class="mt-3 grid grid-cols-2 gap-2">
+                    <div x-show="of('refund').length" class="bq-actions mt-3 grid grid-cols-2 gap-2">
                         <template x-for="action in of('refund')" x-bind:key="action.index"><x-owner.booking-action :booking-form="$bookingForm" :reopen="$reopenBooking" /></template>
                     </div>
                     <p x-show="of('refund').length" class="mt-2 text-bq-small text-bq-text-muted">Bila dikembalikan, booking dibatalkan dan BookQu mentransfer uangnya ke pelanggan.</p>
@@ -175,10 +175,10 @@
 
     <x-slot:footer>
         <template x-if="data && (data.action_hint || data.customer.reminder_url || data.actions.some(action => !action.group))">
-            <div class="grid gap-2">
+            <div class="bq-actions grid gap-2">
                 <p x-show="data.action_hint" class="text-bq-text-muted" x-text="data.action_hint"></p>
-                <a x-show="data.customer.reminder_url" x-bind:href="data.customer.reminder_url" target="_blank" rel="noopener" title="Membuka WhatsApp Anda dengan pesan yang sudah siap" class="bq-btn" x-bind:class="data.actions.some(action => action.group === 'refund') ? 'bq-btn-secondary' : 'bq-btn-primary'"><x-owner.icon name="whatsapp" class="size-4.5" />Kirim pengingat</a>
-                <div class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
+                <a x-show="data.customer.reminder_url" x-bind:href="data.customer.reminder_url" target="_blank" rel="noopener" title="Membuka WhatsApp Anda dengan pesan yang sudah siap" class="bq-btn" x-bind:class="data.actions.some(action => action.group === 'refund') ? 'bq-btn-secondary' : 'bq-btn-soft'"><x-owner.icon name="whatsapp" class="size-4.5" />Kirim pengingat</a>
+                <div class="bq-actions grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
                     <template x-for="action in data.actions.map((action, index) => ({ ...action, index })).filter(action => !action.group)" x-bind:key="action.index"><x-owner.booking-action :booking-form="$bookingForm" :reopen="$reopenBooking" /></template>
                 </div>
             </div>

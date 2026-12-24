@@ -241,8 +241,8 @@
         }));
 
         // Halaman Booking, Tampilan: the phone preview follows every choice; `dirty` shows the save bar.
-        window.Alpine.data('ownerAppearance', ({ look, images, templates, shapes, surfaces }) => ({
-            look, images, templates, shapes, surfaces,
+        window.Alpine.data('ownerAppearance', ({ look, images, templates, shapes, surfaces, colors, colorsUrl }) => ({
+            look, images, templates, shapes, surfaces, colors, colorsUrl,
             saved: JSON.stringify(look),
             get dirty() { return JSON.stringify(this.look) !== this.saved; },
             undo() { this.look = JSON.parse(this.saved); },
@@ -256,33 +256,31 @@
                 Object.assign(this.look, { button_style, card_style, font_family });
             },
             get hex() { return /^#[0-9a-f]{6}$/i.test(this.look.theme_color) ? this.look.theme_color : null; },
-            get luminance() {
-                const hex = this.hex ?? '#4F46E5';
-                const channel = (index) => { const value = parseInt(hex.slice(index, index + 2), 16) / 255; return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4); };
-                return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+            get colorNote() { return this.hex ? this.colors.note : 'Tulis kode warna seperti #0F766E.'; },
+            // The server works out the colours, so this preview and the storefront never differ.
+            init() {
+                this.known = { [this.look.theme_color.toUpperCase()]: this.colors };
+                this.$watch('hex', () => {
+                    clearTimeout(this.timer);
+                    this.timer = setTimeout(() => this.loadColors(), 120);
+                });
             },
-            get isLight() { return this.luminance > 0.18; },
-            get colorNote() {
-                if (!this.hex) return 'Tulis kode warna seperti #0F766E.';
-                const ratio = this.isLight ? (this.luminance + 0.05) / 0.0587 : 1.05 / (this.luminance + 0.05);
-                return 'Tulisan ' + (this.isLight ? 'gelap' : 'putih') + ' di atas warna ini ' + (ratio >= 4.5 ? 'mudah dibaca.' : 'agak sulit dibaca. Pilih warna yang lebih tua atau lebih muda.');
+            async loadColors() {
+                const hex = this.hex?.toUpperCase();
+                if (!hex) return;
+                if (!this.known[hex]) {
+                    const response = await fetch(this.colorsUrl + '?color=' + encodeURIComponent(hex), { headers: { Accept: 'application/json' } }).catch(() => null);
+                    if (!response?.ok) return;
+                    this.known[hex] = await response.json();
+                }
+                if (this.hex?.toUpperCase() === hex) this.colors = this.known[hex];
             },
             get previewStyle() {
-                const hex = this.hex ?? '#4F46E5';
-                const light = this.isLight;
                 const shape = this.shapes[this.look.button_style] || this.shapes.rounded;
                 const surface = this.surfaces[this.look.card_style] || this.surfaces.elevated;
                 const font = String(this.look.font_family).replace(/[^A-Za-z ]/g, '');
                 return [
-                    '--sf-primary:' + hex,
-                    '--sf-primary-hover:color-mix(in srgb,' + hex + ' 86%,' + (light ? '#FFFFFF' : '#000000') + ')',
-                    '--sf-on-primary:' + (light ? '#17151F' : '#FFFFFF'),
-                    '--sf-on-primary-soft:' + (light ? 'rgba(23,21,31,0.80)' : 'rgba(255,255,255,0.86)'),
-                    '--sf-on-primary-faint:' + (light ? 'rgba(23,21,31,0.10)' : 'rgba(255,255,255,0.14)'),
-                    '--sf-on-primary-line:' + (light ? 'rgba(23,21,31,0.18)' : 'rgba(255,255,255,0.24)'),
-                    '--sf-primary-text:' + (light ? 'color-mix(in srgb,' + hex + ' 42%,#000000)' : hex),
-                    '--sf-tint:color-mix(in srgb,' + hex + ' 9%,#FFFFFF)',
-                    '--sf-tint-strong:color-mix(in srgb,' + hex + ' 16%,#FFFFFF)',
+                    this.colors.style.replace(/;$/, ''),
                     '--sf-radius-control:' + shape.control, '--sf-radius-tile:' + shape.tile, '--sf-radius-area:' + shape.area,
                     '--sf-radius-chip:' + shape.chip, '--sf-radius-card:' + shape.card, '--sf-radius-card-small:' + shape.cardSmall,
                     '--sf-shadow-card:' + surface.card, '--sf-shadow-raised:' + surface.raised,
@@ -783,6 +781,7 @@
                         const first = rows[0].customer.trim().split(/\s+/)[0];
                         return {
                             ...rows[0], lane, group: rows.length,
+                            to_close: rows.some((row) => row.to_close),
                             in_progress: rows.some((row) => row.in_progress),
                             short: rows.length > 1 ? first + ' +' + (rows.length - 1) : first,
                             names: rows.map((row) => row.customer).join(', '),
@@ -837,19 +836,21 @@
                 return Math.max(0, this.endMinutes(row) - this.nowMinutes);
             },
             stateLabel(row) {
-                return row.in_progress ? 'Sedang berlangsung' : row.status.label;
+                return row.in_progress ? 'Sedang berlangsung' : (row.to_close ? 'Belum ditutup' : row.status.label);
             },
             dotClass(row) {
-                if (row.in_progress) return 'bg-bq-accent';
-                return { success: 'bg-bq-disabled', warning: 'bg-bq-warning-dot', info: 'bg-bq-data' }[row.status.tone] || 'bg-bq-text-muted';
+                if (row.in_progress) return 'bg-bq-accent ring-1 ring-bq-warning';
+                if (row.to_close) return 'bg-bq-warning-dot';
+                return { success: 'bg-bq-disabled', warning: 'border-2 border-bq-warning-dot bg-bq-surface', info: 'bg-bq-data' }[row.status.tone] || 'bg-bq-text-muted';
             },
             barClass(row) {
                 if (row.in_progress) return 'bg-bq-accent text-bq-ink hover:ring-2 hover:ring-bq-ink/30';
+                if (row.to_close) return 'bq-bar bq-block-due text-bq-ink hover:brightness-95';
                 return {
-                    success: 'bg-bq-surface-2 text-bq-text-muted shadow-[inset_4px_0_0_var(--color-bq-disabled)] hover:brightness-95',
+                    success: 'bq-mark-done bq-bar bq-block-done hover:brightness-95',
                     warning: 'border-2 border-dashed border-bq-warning-dot bg-bq-surface text-bq-ink hover:bg-bq-accent-bg',
-                    info: 'bg-bq-data-bg text-bq-ink shadow-[inset_4px_0_0_var(--color-bq-data)] hover:brightness-95',
-                }[row.status.tone] || 'bg-bq-surface-2 text-bq-text-muted line-through';
+                    info: 'bq-bar text-bq-ink hover:brightness-95',
+                }[row.status.tone] || 'bq-mark-off bq-bar bq-block-off hover:brightness-95';
             },
             // A shared session has several bookings: the calendar lists them all.
             open(row, trigger) {
@@ -1135,6 +1136,7 @@
             allServices: false,
             services: [],
             slots: [],
+            next: {},
             customers: [],
             errors: {},
             conflict: null,
@@ -1146,6 +1148,16 @@
 
             get serviceSlots() {
                 return this.slots.filter(slot => String(slot.service) === String(this.service));
+            },
+            get hasFree() {
+                return this.serviceSlots.some(slot => slot.available);
+            },
+            // Why hours are crossed out, in the words of the server.
+            get refusals() {
+                return [...new Set(this.serviceSlots.filter(slot => !slot.available && slot.reason).map(slot => slot.reason.toLowerCase()))].join(', ');
+            },
+            get nextDay() {
+                return this.next[this.service];
             },
             get picked() {
                 return this.serviceSlots.find(slot => String(slot.id) === String(this.selectedSlot));
@@ -1223,8 +1235,9 @@
                     if (sequence !== this.requestNumber) return;
                     this.services = data.services;
                     this.slots = data.slots;
+                    this.next = data.next || {};
                     const preferred = this.slots.find(slot => String(slot.id) === this.selectedSlot);
-                    this.service = String(preferred?.service ?? (this.service || this.services[0]?.id || ''));
+                    this.service = String(preferred?.service ?? (this.service || (this.services.find(item => this.slots.some(slot => slot.available && slot.service === item.id)) || this.services[0])?.id || ''));
                     if (!preferred?.available) this.selectedSlot = '';
                 } catch {
                     if (sequence !== this.requestNumber) return;

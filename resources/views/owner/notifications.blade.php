@@ -32,41 +32,61 @@
 
     <nav role="tablist" aria-label="Saring notifikasi" class="no-scrollbar flex gap-1.5 overflow-x-auto max-md:-mx-3 max-md:px-3">
         @foreach ($chips as [$label, $query, $on, $count])
-            <a role="tab" href="{{ route('owner.notifications', $query) }}" aria-selected="{{ $on ? 'true' : 'false' }}" @if ($on) aria-current="page" @endif @class(['bq-chip', 'bq-chip-on' => $on])>{{ $label }}@if ($count > 0)<span @class(['bq-count' => $query === ['type' => 'perlu'], 'bq-num text-bq-small font-semibold opacity-75' => $query !== ['type' => 'perlu']])>{{ $count }}</span>@endif</a>
+            <a role="tab" href="{{ route('owner.notifications', $query) }}" aria-selected="{{ $on ? 'true' : 'false' }}" @if ($on) aria-current="page" @endif @class(['bq-chip', 'bq-chip-on' => $on])>{{ $label }}@if ($count > 0)<span @class(['bq-count' => $query === ['type' => 'perlu'], 'bq-num text-bq-small font-semibold' => $query !== ['type' => 'perlu']])>{{ $count }}</span>@endif</a>
         @endforeach
     </nav>
 
     @if ($notifications->total() === 0)
         @if ($here === [] || $filter === 'unread' || $type === 'perlu')
-            <x-owner.first-time scene="wisuda" :title="$here === [] ? 'Belum ada kabar' : 'Semua sudah dibaca'" description="Booking baru, refund, pencairan, dan kabar paket muncul di sini dan di lonceng. Untuk hal penting Anda juga menerima email.">
-                <x-slot:action>
-                    @if ($here !== [])<x-ui.button variant="primary" :href="route('owner.notifications')">Lihat semua notifikasi</x-ui.button>@endif
-                    <x-ui.button :href="route('owner.settings', ['tab' => 'notifications'])">Atur notifikasi</x-ui.button>
-                </x-slot:action>
-            </x-owner.first-time>
+            <section class="bq-ringed grid items-center gap-5 rounded-bq-panel bg-bq-primary-light p-5 sm:p-7 @2xl/page:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] @2xl/page:gap-8">
+                <svg viewBox="0 0 220 170" class="w-full max-w-40 @2xl/page:max-w-none" fill="none" aria-hidden="true">
+                    <rect x="22" y="58" width="150" height="92" rx="16" class="fill-bq-surface stroke-bq-primary-border" stroke-width="2" />
+                    <path d="M26 72l62 42a16 16 0 0 0 18 0l62-42" class="stroke-bq-selected-border" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="164" cy="60" r="40" class="fill-bq-surface stroke-bq-primary-border" stroke-width="2" />
+                    <path d="M164 36a16 16 0 0 0-16 16v9c0 3-2 6-5 9h42c-3-3-5-6-5-9v-9a16 16 0 0 0-16-16Z" class="fill-bq-primary-light stroke-bq-primary" stroke-width="3" stroke-linejoin="round" />
+                    <path d="M158 76a6 6 0 0 0 12 0" class="stroke-bq-primary" stroke-width="3" stroke-linecap="round" />
+                    <path d="M44 132h44M44 120h22" class="stroke-bq-heat-2" stroke-width="5" stroke-linecap="round" />
+                </svg>
+                <div class="grid justify-items-start gap-2">
+                    <h2 class="text-xl font-bold text-balance text-bq-ink">{{ match (true) { $here === [] => 'Belum ada kabar', $type === 'perlu' => 'Tidak ada yang menunggu Anda', default => 'Semua sudah dibaca' } }}</h2>
+                    <p class="max-w-prose text-bq-form text-pretty text-bq-text-muted">{{ match (true) {
+                        isset($typeFilters['paket']) => 'Booking baru, refund, pencairan, dan kabar paket muncul di sini dan di lonceng. Untuk hal penting Anda juga menerima email.',
+                        isset($typeFilters['refund']) => 'Permintaan refund dari pelanggan muncul di sini dan di lonceng. Booking terbaru ada di Kalender.',
+                        default => 'Kabar booking dikirim ke pemilik bisnis. Booking dan jadwal terbaru selalu ada di Kalender.',
+                    } }}</p>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        @if ($here !== [])<x-ui.button :href="route('owner.notifications')">Lihat semua notifikasi</x-ui.button>@endif
+                        @if (isset($typeFilters['refund']))<x-ui.button :href="route('owner.settings', ['tab' => 'notifications'])">Atur notifikasi</x-ui.button>@else<x-ui.button :href="route('owner.calendar')">Buka Kalender</x-ui.button>@endif
+                    </div>
+                </div>
+            </section>
         @else
-            <x-ui.empty title="Belum ada notifikasi jenis ini" description="Coba lihat semua notifikasi.">
+            <x-ui.empty title="Belum ada notifikasi jenis ini" icon="bell" description="Coba lihat semua notifikasi.">
                 <x-slot:action><x-ui.button :href="route('owner.notifications')">Lihat semua notifikasi</x-ui.button></x-slot:action>
             </x-ui.empty>
         @endif
     @else
-        <div class="bq-rows overflow-clip" aria-label="Daftar notifikasi">
+        {{-- The whole row opens the item; a button shows only where someone has to act. Unread is a dot and a bold title. --}}
+        <div class="bq-rows" aria-label="Daftar notifikasi">
             @foreach ($notifications->getCollection()->groupBy('day') as $day => $items)
-                <h2 class="px-4 pt-4 pb-3 text-bq-section text-bq-ink sm:px-5">{{ $day }}</h2>
+                <h2 @class(['px-4 pt-5 pb-2 text-bq-section text-bq-ink sm:px-5', 'border-t border-bq-border' => ! $loop->first])>{{ $day }}</h2>
                 <ul>
                     @foreach ($items as $item)
-                        <li @class(['flex items-start gap-3 border-t border-bq-border px-4 py-3 sm:items-center sm:px-5', 'border-white bg-bq-primary-light' => $item['unread']])>
-                            <span @class(['grid size-10 shrink-0 place-items-center rounded-bq-control', 'bg-bq-warning-bg text-bq-warning' => $item['needsYou'], 'bg-bq-surface text-bq-primary' => ! $item['needsYou'] && $item['unread'], 'bg-bq-background text-bq-primary' => ! $item['needsYou'] && ! $item['unread']]) aria-hidden="true"><x-owner.icon :name="$item['icon']" class="size-5" /></span>
-                            <form method="POST" action="{{ $item['readUrl'] }}" class="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-2 sm:flex-row sm:items-center">
+                        <li class="relative flex items-start gap-3 px-4 py-3 not-first:border-t not-first:border-bq-border hover:bg-bq-background sm:items-center sm:px-5">
+                            <span @class(['relative grid size-10 shrink-0 place-items-center rounded-bq-control', 'bg-bq-warning-bg text-bq-warning' => $item['needsYou'] && $item['unread'], 'bg-bq-surface-2 text-bq-text-muted' => ! ($item['needsYou'] && $item['unread'])]) aria-hidden="true">
+                                <x-owner.icon :name="$item['icon']" class="size-5" />
+                                @if ($item['unread'])<span class="absolute -top-1 -right-1 size-3 rounded-full border-2 border-bq-surface bg-bq-primary"></span>@endif
+                            </span>
+                            <form method="POST" action="{{ $item['readUrl'] }}" class="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center">
                                 @csrf
                                 <div class="min-w-0 flex-1">
-                                    <h3 class="font-bold break-words text-bq-ink">{{ $item['title'] }}@if ($item['unread'])<span class="sr-only">, belum dibaca</span>@endif</h3>
+                                    <h3><button type="submit" @class(['cursor-pointer text-left break-words text-bq-ink after:absolute after:inset-0 after:rounded-bq-control focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-bq-primary', 'font-bold' => $item['unread'], 'font-medium' => ! $item['unread']])>{{ $item['title'] }}<span class="sr-only">{{ $item['unread'] ? ', belum dibaca' : '' }}. {{ $item['actionLabel'] }}</span></button></h3>
                                     @if ($item['message'] !== '')<p class="break-words text-bq-text-muted">{{ $item['message'] }}</p>@endif
                                 </div>
                                 @if ($item['time'])<time datetime="{{ $item['dateTime'] }}" title="{{ $item['timeLabel'] }}" class="shrink-0 text-bq-small text-bq-text-muted">{{ $item['time'] }}</time>@endif
-                                <x-ui.button type="submit" :variant="$item['needsYou'] && $item['unread'] ? 'primary' : 'secondary'" class="self-start sm:self-center" aria-label="{{ $item['actionLabel'] }}: {{ $item['title'] }}">{{ $item['actionLabel'] }}</x-ui.button>
+                                @if ($item['needsYou'] && $item['unread'])<span class="bq-btn bq-btn-soft bq-btn-sm mt-1 self-start sm:mt-0 sm:self-center" aria-hidden="true">{{ $item['actionLabel'] }}</span>@endif
                             </form>
-                            <x-ui.menu framed :id="'notification-menu-'.$item['id']" :label="'Opsi '.$item['title']" class="shrink-0">
+                            <x-ui.menu :id="'notification-menu-'.$item['id']" :label="'Opsi '.$item['title']" class="z-1 -mr-2 shrink-0 focus-within:z-20">
                                 @if ($item['unread'])
                                     <form method="POST" action="{{ $item['readUrl'] }}" role="none">
                                         @csrf

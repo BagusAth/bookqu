@@ -36,6 +36,27 @@ final class ListWalkInSlots
             ->values()->all();
     }
 
+    /**
+     * The first day after `$date` on which each service still has a free slot, for a day without any.
+     *
+     * @return array<int, array{date: string, label: string}> keyed by service id; a service without such a day is left out
+     */
+    public function nextOpenDays(Tenant $tenant, string $date): array
+    {
+        $services = app(TenantContext::class)->run((int) $tenant->id, fn () => Service::query()->where('idtenant', $tenant->id)->where('is_active', true)->pluck('id'));
+        $from = max(Carbon::parse($date)->addDay()->toDateString(), Carbon::today('Asia/Jakarta')->toDateString());
+
+        $next = [];
+        foreach ($this->availability->getDateAvailabilityByService($tenant, $services->map(fn (mixed $id): int => (int) $id)->values()->all(), Carbon::parse($from, 'Asia/Jakarta')) as $serviceId => $days) {
+            $open = collect($days)->where('available_slots', '>', 0)->sortBy('date')->first();
+            if ($open !== null) {
+                $next[$serviceId] = ['date' => $open['date'], 'label' => Carbon::parse($open['date'])->locale('id')->translatedFormat('l, j M')];
+            }
+        }
+
+        return $next;
+    }
+
     /** @return list<array{id: int, start: string}> */
     public function alternatives(Tenant $tenant, int $id, int $participants): array
     {
@@ -58,7 +79,7 @@ final class ListWalkInSlots
     /**
      * @return array{
      *     services: list<array{id: int, name: string, capacity: int, picture: string}>,
-     *     slots: list<array{id: int, service: int, label: string, start: string, end: string, available: bool, seats_left: int, price: int, add_ons: list<array{id: int, name: string}>, staff: list<array{id: int, name: string}>}>
+     *     slots: list<array{id: int, service: int, label: string, start: string, end: string, available: bool, reason: ?string, seats_left: int, price: int, add_ons: list<array{id: int, name: string}>, staff: list<array{id: int, name: string}>}>
      * }
      */
     public function picker(Tenant $tenant, string $date, ?int $serviceId = null): array
@@ -84,6 +105,7 @@ final class ListWalkInSlots
                     'start' => $range->startTime(),
                     'end' => $range->endTime(),
                     'available' => $slot['is_available'],
+                    'reason' => $slot['reason'],
                     'seats_left' => $slot['seats_left'],
                     'price' => SlotPricing::price($service, $date, $range->startTime(), $slot['schedule']->harga_override, $prices)['price'],
                     'add_ons' => $addOns[$service->id] ?? [],

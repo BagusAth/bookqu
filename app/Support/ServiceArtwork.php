@@ -7,6 +7,7 @@ namespace App\Support;
 /**
  * The picture of a service that has no uploaded photo. Presentation only: the scene is chosen from
  * the words in the service name (and the business type), so the same service always shows the same picture.
+ * Every scene exists on three backgrounds; the name picks one, so services that share a scene look different.
  */
 final class ServiceArtwork
 {
@@ -25,12 +26,28 @@ final class ServiceArtwork
         'kendaraan' => ['mobil', 'motor', 'cuci', 'bengkel', 'servis', 'detailing', 'kendaraan', 'rental', 'travel'],
     ];
 
+    /** Backgrounds per scene: 1 in public/images/layanan, the others in the folders 2 and 3 beside it. */
+    public const int VARIANTS = 3;
+
     /** Shown when no word matches. */
     private const string DEFAULT_SCENE = 'ruang';
 
     public static function urlFor(?string $serviceName, ?string $businessType = null): string
     {
-        return asset('images/layanan/'.self::sceneFor($serviceName, $businessType).'.svg');
+        $variant = self::variantFor($serviceName);
+
+        return asset('images/layanan/'.($variant === 1 ? '' : $variant.'/').self::sceneFor($serviceName, $businessType).'.svg');
+    }
+
+    /**
+     * The background, 1 to 3: the sum of the characters of the name. The service form repeats this sum in the
+     * browser for its live preview (owner/service-form).
+     */
+    public static function variantFor(?string $serviceName): int
+    {
+        $characters = mb_str_split(mb_strtolower(trim((string) $serviceName)));
+
+        return array_sum(array_map(mb_ord(...), $characters)) % self::VARIANTS + 1;
     }
 
     public static function sceneFor(?string $serviceName, ?string $businessType = null): string

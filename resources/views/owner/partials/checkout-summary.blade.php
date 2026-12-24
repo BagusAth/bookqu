@@ -5,5 +5,5 @@
 </div>
 <dl class="mt-4 grid gap-2">
     @foreach ($lines as $term => $amount)<div class="flex justify-between gap-3"><dt>{{ $term }}</dt><dd class="bq-num font-semibold text-bq-ink">{{ \App\Support\Rupiah::format($amount) }}</dd></div>@endforeach
-    <div class="mt-1 flex items-baseline justify-between gap-3 border-t border-bq-primary/20 pt-3"><dt class="font-bold text-bq-ink">Total</dt><dd class="bq-num text-3xl font-bold text-bq-ink">{{ \App\Support\Rupiah::format($total) }}</dd></div>
+    <div class="mt-1 flex items-baseline justify-between gap-3 border-t-2 border-dashed border-bq-selected-border pt-3"><dt class="font-bold text-bq-ink">Total</dt><dd class="bq-num text-3xl font-bold text-bq-ink">{{ \App\Support\Rupiah::format($total) }}</dd></div>
 </dl>

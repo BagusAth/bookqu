@@ -3,6 +3,7 @@
 @section('title', 'Booking')
 
 @php
+    $topbarPrimary = $daftarbooking->isNotEmpty() || ! $storefrontUrl;
     $purpose = match (true) {
         $tab === 'action' && $tabCounts['action'] > 0 => 'Urus '.$tabCounts['action'].' ini, sisanya berjalan sendiri.',
         $tab === 'pending' && $tabCounts['pending'] > 0 => $tabCounts['pending'].' booking menunggu pembayaran.',
@@ -107,7 +108,7 @@
                         <blockquote class="rounded-bq-control bg-bq-background px-4 py-3 text-bq-form break-words text-bq-ink">{{ $refunds[$booking->id]['reason'] }}</blockquote>
                     @endif
                     <div class="flex flex-wrap gap-2">
-                        <x-ui.button variant="primary" :data-booking-panel-url="route('owner.bookings.panel', $booking)"
+                        <x-ui.button variant="soft" :data-booking-panel-url="route('owner.bookings.panel', $booking)"
                             x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">Putuskan refund</x-ui.button>
                     </div>
                 </article>
@@ -180,7 +181,7 @@
                                                 x-on:click="$dispatch('open-confirm', { title: 'Tandai booking selesai?', message: 'Pastikan sesi pelanggan sudah selesai.', detail: {{ \Illuminate\Support\Js::from($booking->namapelanggan) }}, formId: $el.form.id, confirmText: 'Tandai selesai', tone: 'primary' })">Tandai selesai</x-ui.button>
                                         </form>
                                     @elseif ($row['task'] === 'refund')
-                                        <x-ui.button size="sm" variant="primary" :data-booking-panel-url="$panel"
+                                        <x-ui.button size="sm" variant="soft" :data-booking-panel-url="$panel"
                                             x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">Putuskan refund</x-ui.button>
                                     @endif
                                     @if ($item)

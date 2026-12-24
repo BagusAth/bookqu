@@ -67,7 +67,7 @@ final class GetStaffPage
             'notices' => $this->notices($services->all(), $staff->all(), $bookable),
             'closed' => $load['closed'],
             'days' => self::DAYS,
-            'services' => $services->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan])->all(),
+            'services' => $services->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => $service->namalayanan, 'picture' => $service->picture_url])->all(),
             'images' => $assets->map(fn (Asset $asset): array => ['id' => (int) $asset->id, 'url' => $asset->url, 'alt' => (string) $asset->title])->values()->all(),
             'galleryUrl' => ModuleRelease::state('booking-page') === 'released' ? route('owner.booking-page', ['section' => 'galeri']) : null,
             'tabCounts' => $this->tabCounts->execute($tenant),

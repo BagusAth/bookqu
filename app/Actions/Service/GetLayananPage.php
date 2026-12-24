@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Service;
 
+use App\Actions\Schedule\GetScheduleOverview;
 use App\Actions\Schedule\GetServiceFill;
 use App\Actions\Schedule\GetSlotRunway;
 use App\Domain\Booking\BookingState;
@@ -14,6 +15,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Support\CategoryColor;
+use App\Support\Rupiah;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -106,7 +108,7 @@ class GetLayananPage
     }
 
     /**
-     * @param  array{open_until: ?string, warning: bool}|null  $runway  null for an inactive service
+     * @param  array{open_until: ?string, warning: bool, reason: ?string, next_open: ?string, ...}|null  $runway  null for an inactive service
      * @param  int|null  $fill  percent of the coming slots taken; null without slots
      * @return array<string, mixed>
      */
@@ -118,7 +120,7 @@ class GetLayananPage
         return [
             'id' => (int) $service->id,
             'name' => (string) $service->namalayanan,
-            'priceLabel' => 'Rp '.number_format((float) $service->harga, 0, ',', '.'),
+            'priceLabel' => Rupiah::format($service->harga),
             'priceUnit' => (string) ($service->satuan_harga ?: 'sesi'),
             'duration' => (int) $service->durasi,
             'categoryName' => $service->category?->name,
@@ -126,6 +128,9 @@ class GetLayananPage
             'picture' => $service->picture_url,
             'openUntil' => $openUntil,
             'needsSlots' => (bool) ($runway['warning'] ?? false),
+            'slotProblem' => ($runway['warning'] ?? false) ? ucfirst(GetScheduleOverview::problem($runway)) : null,
+            'slotsUnopened' => ($runway['reason'] ?? null) === GetSlotRunway::REASON_UNOPENED,
+            'nextOpen' => ($runway['warning'] ?? false) && $runway['reason'] !== GetSlotRunway::REASON_ENDING && $runway['next_open'] ? GetScheduleOverview::label($runway['next_open']) : null,
             'fill' => $fill,
             'isActive' => (bool) $service->is_active,
             'isPopular' => (bool) $service->is_popular,

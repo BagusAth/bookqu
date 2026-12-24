@@ -190,7 +190,7 @@ class PelangganPageTest extends TestCase
 
         $this->getJson(route('owner.customers.panel', ['identifier' => 'rani@example.com']))
             ->assertOk()
-            ->assertJsonFragment(['label' => 'Total dibayar', 'value' => 'Rp 85.000'])
+            ->assertJsonFragment(['label' => 'Total dibayar', 'value' => 'Rp85.000'])
             ->assertJsonFragment(['label' => 'Dibatalkan', 'value' => '1']);
     }
 
@@ -239,7 +239,7 @@ class PelangganPageTest extends TestCase
             ->assertJsonFragment(['label' => 'Booking', 'value' => '2'])
             ->assertJsonFragment(['label' => 'Tidak datang', 'value' => '0'])
             ->assertJsonFragment(['code' => 'BKQ-RANI2', 'status' => ['label' => 'Dibatalkan', 'tone' => 'neutral']])
-            ->assertJsonPath('payments.0.amount', 'Rp 85.000')
+            ->assertJsonPath('payments.0.amount', 'Rp85.000')
             // AC-PLG-04
             ->assertJsonPath('walkin', ['namapelanggan' => 'Rani Putri', 'nomorhp' => '081234567890', 'email' => 'rani@example.com']);
     }

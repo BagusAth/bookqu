@@ -22,9 +22,6 @@
 @section('content')
 <div class="bq-page">
     <x-owner.page-header :title="$title" :purpose="$purpose" lift>
-        @if ($activeTab === 'rekening' && $accounts->isNotEmpty() && $accounts->count() < $maxAccounts)
-            <x-slot:action><x-ui.button variant="primary" icon="plus" id="payout-account-create" x-data x-on:click="$dispatch('edit-payout-account', { trigger: $el })">Tambah rekening</x-ui.button></x-slot:action>
-        @endif
     </x-owner.page-header>
 
     <x-owner.tabs :tabs="\App\Actions\Owner\GetPaymentsPage::TABS" :active="$activeTab" :base-url="route('owner.payments')" :counts="$accounts->isNotEmpty() ? ['rekening' => $accounts->count()] : []" label="Bagian halaman Pembayaran" />

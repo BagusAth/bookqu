@@ -50,7 +50,7 @@
                             @if ($member['image_url'])
                                 <img src="{{ $member['image_url'] }}" alt="" loading="lazy" class="size-15 shrink-0 rounded-bq-control object-cover">
                             @else
-                                <x-ui.avatar :name="$member['name']" @class(['size-15 text-bq-section', 'bg-bq-accent-bg! text-bq-warning-copy!' => $loop->even]) />
+                                <x-ui.avatar :name="$member['name']" class="size-15 text-bq-section" />
                             @endif
                             <div class="min-w-0 flex-1">
                                 <h2 class="truncate text-bq-section" title="{{ $member['name'] }}">{{ $member['name'] }}</h2>
@@ -70,7 +70,7 @@
                         <ul class="grid grid-cols-7 gap-1 sm:gap-1.5" aria-label="Hari kerja: {{ $member['hours_label'] }}" title="{{ $member['hours_label'] }}">
                             @foreach ($days as $day => $label)
                                 @php $works = in_array($day, $member['work_days'], true); @endphp
-                                <li @class(['rounded-lg py-1.5 text-center text-bq-small font-semibold', 'bg-bq-primary-light text-bq-primary' => $works, 'bg-bq-background text-bq-text-muted line-through' => ! $works])>{{ mb_substr($label, 0, 3) }}</li>
+                                <li @class(['rounded-lg py-1.5 text-center text-bq-small font-semibold', 'bg-bq-primary-light text-bq-primary' => $works, 'font-normal! text-bq-text-muted' => ! $works])>{{ mb_substr($label, 0, 3) }}</li>
                             @endforeach
                         </ul>
                         @if ($state === null && $member['load'] !== null)

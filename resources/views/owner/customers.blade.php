@@ -26,7 +26,7 @@
     <x-owner.tabs :tabs="$tabs" :counts="$counts" param="filter" :active="$filter ?? ''" label="Segmen pelanggan" />
 
     @if ($counts[''] === 0)
-        <x-owner.first-time scene="podcast" title="Pelanggan tercatat otomatis" description="Pelanggan muncul otomatis setelah booking pertama. Riwayat dan total belanjanya ikut tercatat, Anda tidak perlu mengetik apa pun."
+        <x-owner.first-time scene="pelanggan" title="Pelanggan tercatat otomatis" description="Pelanggan muncul otomatis setelah booking pertama. Riwayat dan total belanjanya ikut tercatat, Anda tidak perlu mengetik apa pun."
             :hints="[['customers', 'Siapa yang sering datang', 'Dan yang sudah lama tidak'], ['whatsapp', 'Sapa dari sini', 'Pesan WhatsApp sudah disiapkan'], ['bookings', 'Catatan Anda', 'Permintaan khusus tiap orang']]">
             <x-slot:action><x-ui.button variant="primary" icon="plus" :href="route('owner.bookings.create')">Catat booking pertama</x-ui.button></x-slot:action>
         </x-owner.first-time>
@@ -70,7 +70,7 @@
                         <div class="flex items-end justify-between gap-2">
                             <p><span class="bq-num block font-bq-display text-bq-figure-medium font-bold text-bq-ink">{{ $customer->days_away }} hari</span><span class="text-bq-small text-bq-text-muted">sejak {{ $customer->last_booking }}</span></p>
                             @if ($customer->whatsapp_url)
-                                <x-ui.button variant="primary" icon="whatsapp" x-on:click="$dispatch('open-dialog', { id: '{{ $formId }}', trigger: $el })">Sapa</x-ui.button>
+                                <x-ui.button icon="whatsapp" class="border-transparent bg-bq-success-bg text-bq-success hover:border-transparent hover:bg-bq-success-border" x-on:click="$dispatch('open-dialog', { id: '{{ $formId }}', trigger: $el })">Sapa</x-ui.button>
                             @endif
                         </div>
                     </li>
@@ -100,7 +100,7 @@
         @else
             <section aria-label="Daftar pelanggan">
                 <div class="bq-booking-table">
-                <div aria-hidden="true" class="bq-customer-head"><span class="col-span-2">Pelanggan</span><span class="text-right">Booking</span><span class="text-right">{{ $canViewRevenue ? 'Total dibayar' : '' }}</span><span>Terakhir</span><span>Berikutnya</span></div>
+                <div aria-hidden="true" class="bq-customer-head"><span class="col-span-2">Pelanggan</span><span class="text-right">Booking{{ $sort === 'bookings' ? ' ↓' : '' }}</span><span class="text-right">{{ $canViewRevenue ? 'Total dibayar'.($sort === 'spent' ? ' ↓' : '') : '' }}</span><span class="pl-6">Terakhir{{ $sort === 'recent' ? ' ↓' : '' }}</span><span>Berikutnya</span></div>
                 <ul class="bq-entries">
                     @foreach ($customers as $customer)
                         @php $name = $customer->name ?: 'Tanpa nama'; @endphp
@@ -116,7 +116,7 @@
                                 </span>
                                 <span class="bq-num hidden text-right text-bq-ink md:@3xl/page:block">{{ $customer->total_bookings }}</span>
                                 <span class="bq-num hidden text-right font-bold text-bq-ink md:@3xl/page:block">{{ $canViewRevenue ? $customer->formatted_spent : '' }}</span>
-                                <span class="bq-num hidden text-bq-ink md:@3xl/page:block">{{ $customer->last_booking === '—' ? 'Belum pernah' : $customer->last_booking }}</span>
+                                <span class="bq-num hidden pl-6 text-bq-ink md:@3xl/page:block">{{ $customer->last_booking === '—' ? 'Belum pernah' : $customer->last_booking }}</span>
                                 <span @class(['bq-num hidden md:@3xl/page:block', 'text-bq-ink' => $customer->upcoming_booking, 'text-bq-text-muted' => ! $customer->upcoming_booking])>{{ $customer->upcoming_booking ?? 'Belum ada' }}</span>
                                 <span class="text-right md:text-left md:@3xl/page:hidden"><span class="bq-num block font-bold text-bq-ink">{{ $canViewRevenue ? $customer->formatted_spent : $customer->total_bookings.' booking' }}</span>@if ($canViewRevenue)<span class="block text-bq-small text-bq-text-muted">{{ $customer->total_bookings }} booking</span>@endif</span>
                                 <span class="text-bq-small max-md:col-span-2 max-md:col-start-2 md:@3xl/page:hidden"><span class="text-bq-text-muted">{{ $customer->upcoming_booking ? 'Berikutnya' : 'Terakhir datang' }}</span> <span class="bq-num font-semibold text-bq-ink md:block">{{ $customer->upcoming_booking ?? ($customer->last_booking === '—' ? 'Belum pernah' : $customer->last_booking) }}</span></span>
@@ -128,9 +128,10 @@
             </section>
             <x-ui.pager :paginator="$customers" noun="pelanggan" />
             @if ($counts['dormant'] > 0 && $filter !== 'new' && $search === '')
-                <section class="flex flex-wrap items-center justify-between gap-3 rounded-bq-panel bg-bq-accent-bg px-5 py-4">
-                    <div><b class="block text-bq-ink">{{ $counts['dormant'] }} pelanggan tidak datang lebih dari 60 hari</b><span>Sapa satu per satu lewat WhatsApp Anda. Pesannya sudah disiapkan.</span></div>
-                    <x-ui.button variant="primary" :href="route('owner.customers', ['filter' => 'dormant'])">Lihat {{ $counts['dormant'] }} orang</x-ui.button>
+                <section class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-bq-panel bg-bq-surface px-4 py-4 shadow-bq-card sm:px-5">
+                    <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-success-bg text-bq-success"><x-owner.icon name="whatsapp" class="size-5" /></span>
+                    <div class="min-w-0 flex-1 basis-56"><b class="block text-bq-ink">{{ $counts['dormant'] }} pelanggan tidak datang lebih dari 60 hari</b><span>Sapa satu per satu lewat WhatsApp Anda. Pesannya sudah disiapkan.</span></div>
+                    <x-ui.button :href="route('owner.customers', ['filter' => 'dormant'])">Lihat {{ $counts['dormant'] }} orang</x-ui.button>
                 </section>
             @endif
         @endif

@@ -29,6 +29,8 @@ final class CompareReportPeriods
 
         return [
             'label' => $previous->start->locale('id')->translatedFormat('j M Y').' – '.$previous->end->locale('id')->translatedFormat('j M Y'),
+            // The last day of this period that is compared, when that is not its own last day.
+            'until' => $compared === $period ? null : $compared->end->format('Y-m-d'),
             'current' => $compared === $period ? [] : $this->figuresToDate($tenantId, $compared, $tab),
         ] + $this->figures($tenantId, $previous, $tab);
     }
@@ -43,8 +45,8 @@ final class CompareReportPeriods
         return match ($report['tab']) {
             'pendapatan' => 'Pendapatan bersih '.$this->trend($current['net'] ?? $report['revenue']['net'], $previous['net']).' dibanding periode sebelumnya.',
             'okupansi' => $report['occupancy']['busiestDay'] === null
-                ? 'Belum ada slot terisi pada periode ini.'
-                : 'Slot paling sering terisi pada hari '.$report['occupancy']['busiestDay'].', dan jam tersibuk adalah '.$report['occupancy']['busiestHour'].'.',
+                ? ($report['occupancy']['booked'] > 0 ? 'Belum ada kursi terisi di slot yang sudah lewat.' : 'Belum ada slot terisi pada periode ini.')
+                : 'Jam paling ramai adalah '.$report['occupancy']['busiestDay'].' '.$report['occupancy']['busiestHour'].', '.$report['occupancy']['busiestRate'].'% kursi terisi.',
             'layanan' => $summary['topService'] === null
                 ? 'Belum ada booking layanan pada periode ini.'
                 : $summary['topService'].' menerima booking terbanyak pada periode ini.',
@@ -87,7 +89,7 @@ final class CompareReportPeriods
         if ($tab === 'okupansi') {
             $occupancy = $this->occupancy->execute($this->occupancy->slots($tenantId, $period));
 
-            return ['rate' => $occupancy['rate'], 'booked' => $occupancy['booked']];
+            return array_intersect_key($occupancy, array_flip(['rate', 'booked', 'free', 'seats', 'capacity']));
         }
         if ($tab === 'pelanggan') {
             $customers = $this->customers->execute($tenantId, $period);

@@ -68,6 +68,8 @@ final class GetBerandaAgenda
                     : ['label' => 'Tanpa pembayaran online', 'tone' => 'neutral'],
                 'in_progress' => $end !== null && $start <= $now->format('H:i') && $now->format('H:i') < $end
                     && in_array($booking->status, [BookingState::STATUS_PAID, BookingState::STATUS_PENDING], true),
+                // The same rule as "Perlu tindakan" on Booking: paid, over and not marked yet.
+                'to_close' => $booking->status === BookingState::STATUS_PAID && $range !== null && BookingRules::sessionHasEnded([$booking], $now),
                 'panel_url' => Route::has('owner.bookings.panel') ? route('owner.bookings.panel', $booking->id) : null,
                 'href' => route('owner.bookings', ['katakunci' => $booking->booking_code ?: $booking->id]),
                 'complete_url' => $hasActions && $canComplete && $range !== null && BookingRules::sessionHasStarted($range, $now)

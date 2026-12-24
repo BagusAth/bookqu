@@ -88,9 +88,11 @@ class GetPaymentsPage
             'saldo' => [
                 'ledger' => $ledger = $this->getBalanceLedger->execute($tenant),
                 'ledgerBookings' => $this->ledgerBookings($ledger['rows']),
-                'runningPayout' => $this->runningPayout($tenant),
+                'runningPayout' => $running = $this->runningPayout($tenant),
                 'explanation' => $this->explanation($tenant),
                 'payouts' => OwnerPayout::where('idtenant', $tenant->id)->with('payoutAccount')
+                    // The one on its way has its own block with the stages.
+                    ->when($running, fn (Builder $query): Builder => $query->whereKeyNot($running['id']))
                     ->latest('requested_at')->latest('id')->paginate(15, ['*'], 'pencairan')->withQueryString()
                     ->through(fn (OwnerPayout $payout): array => $this->payoutRow($payout)),
             ],
@@ -247,12 +249,16 @@ class GetPaymentsPage
 
         return [
             'id' => (int) $payout->id,
-            'requestedAt' => ($payout->requested_at ?? $payout->created_at)?->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H:i'),
+            'requestedAt' => ($payout->requested_at ?? $payout->created_at)?->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H.i'),
             'amount' => Rupiah::format($payout->jumlah),
             'account' => trim(($payout->bank_nama ?? '-').' '.($account instanceof TenantPayoutAccount ? $account->masked_number : '••••'.substr((string) $payout->nomor_rekening, -4))),
-            'label' => PayoutState::ownerLabel($status),
+            // An open payout is named after the stage it reached, the same words as the stages below.
+            'label' => match ($status) {
+                PayoutState::PENDING => 'Diajukan',
+                PayoutState::APPROVED => 'Disetujui',
+                default => PayoutState::ownerLabel($status),
+            },
             'tone' => PayoutState::ownerTone($status),
-            'note' => PayoutState::ownerNote($status),
             // Stages diajukan → disetujui → ditransfer (§8.12).
             'stages' => [
                 ['label' => 'Diajukan', 'done' => true, 'at' => $this->stageTime($payout->requested_at ?? $payout->created_at)],

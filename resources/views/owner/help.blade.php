@@ -17,25 +17,22 @@
         </label>
     </section>
 
-    <div class="grid grid-cols-2 gap-3 @3xl/page:grid-cols-4 sm:gap-4" role="group" aria-label="Topik" x-show="! q.trim()">
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Topik" x-show="! q.trim()">
         @foreach ($topics as $topic)
-            <button type="button" x-on:click="topic = topic === @js($topic['name']) ? '' : @js($topic['name'])" x-bind:aria-pressed="topic === @js($topic['name'])" class="flex min-h-16 cursor-pointer items-center gap-3 rounded-bq-panel bg-bq-surface p-3 text-left shadow-bq-card transition-colors hover:bg-bq-primary-light aria-pressed:bq-selected sm:p-4">
-                <span class="grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary max-sm:hidden" aria-hidden="true"><x-owner.icon :name="$topic['icon']" /></span>
-                <span class="min-w-0"><b class="block">{{ $topic['name'] }}</b><span class="block text-bq-small opacity-75">{{ $topic['count'] }} jawaban</span></span>
-            </button>
+            <button type="button" x-on:click="topic = topic === @js($topic['name']) ? '' : @js($topic['name'])" x-bind:aria-pressed="topic === @js($topic['name'])" class="bq-chip aria-pressed:bq-selected"><x-owner.icon :name="$topic['icon']" class="size-4.5" />{{ $topic['name'] }}</button>
         @endforeach
-        <a href="{{ $guideUrl }}" class="flex min-h-16 items-center gap-3 rounded-bq-panel bg-bq-surface p-3 shadow-bq-card transition-colors hover:bg-bq-primary-light sm:p-4">
-            <span class="grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary max-sm:hidden" aria-hidden="true"><x-owner.icon name="check" /></span>
-            <span class="min-w-0"><b class="block text-bq-ink">Panduan awal</b><span class="block text-bq-small text-bq-text-muted">Di Beranda</span></span>
-        </a>
     </div>
 
-    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    @php
+        $hasContact = $contacts['whatsappUrl'] || $contacts['email'];
+        $offersPlan = ! $hasWhatsappSupport && $canSeePlan;
+    @endphp
+    <div @class(['grid grid-cols-[minmax(0,1fr)] items-start gap-4', '@4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' => $hasContact || $offersPlan || $guideUrl])>
         <section class="bq-rows px-4 py-2 sm:px-5" aria-labelledby="faq-title">
             <h2 id="faq-title" class="sr-only">Pertanyaan umum</h2>
             @foreach ($faq as $page => $questions)
                 @foreach ($questions as $item)
-                    <details class="group border-bq-border not-first-of-type:border-t" data-question="{{ mb_strtolower($page.' '.$item['q'].' '.$item['a']) }}" x-show="shown($el.dataset.question, @js($page))" @if ($loop->parent->first && $loop->first) open @endif>
+                    <details class="group border-b border-bq-border last-of-type:border-b-0" data-question="{{ mb_strtolower($page.' '.$item['q'].' '.$item['a']) }}" x-show="shown($el.dataset.question, @js($page))" @if ($loop->parent->first && $loop->first) open @endif>
                         <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3">
                             <span class="font-bold text-bq-ink">{{ $item['q'] }}</span>
                             <x-owner.icon name="chevron-down" class="size-4.5 shrink-0 text-bq-text-muted transition-transform group-open:rotate-180" />
@@ -44,24 +41,32 @@
                     </details>
                 @endforeach
             @endforeach
-            <p x-show="none" x-cloak class="py-6 text-bq-text-muted">Belum ada jawaban untuk "<span x-text="q"></span>". Coba kata lain, atau tanyakan ke kami.</p>
+            <p x-show="none" x-cloak class="py-6 text-bq-text-muted">Belum ada jawaban untuk "<span x-text="q"></span>". Coba kata lain{{ $hasContact ? ', atau tanyakan ke kami' : ' yang lebih singkat' }}.</p>
         </section>
 
+        @if ($hasContact || $offersPlan || $guideUrl)
         <aside class="grid gap-4">
-            <section class="bq-rows p-4 sm:p-5" aria-labelledby="contact-title">
-                <h2 id="contact-title" class="text-bq-section text-bq-ink">Masih buntu?</h2>
-                @if ($contacts['whatsappUrl'] || $contacts['email'])
-                    <p class="mt-1 text-bq-text-muted">Tim BookQu membalas {{ $contacts['hours'] !== '' ? $contacts['hours'] : 'pada jam kerja' }}.</p>
-                    <div class="mt-4 grid gap-2">
-                        @if ($contacts['whatsappUrl'])<x-ui.button variant="primary" icon="whatsapp" :href="$contacts['whatsappUrl']" target="_blank" rel="noopener">WhatsApp {{ $contacts['whatsapp'] }}</x-ui.button>@endif
-                        @if ($contacts['email'])<x-ui.button :href="'mailto:'.$contacts['email']" class="break-all">{{ $contacts['email'] }}</x-ui.button>@endif
-                    </div>
-                @else
-                    <p class="mt-1 text-bq-text-muted">{{ $hasWhatsappSupport ? 'Tim kami membantu lewat WhatsApp atau email. Kontak bantuan belum diatur.' : 'Jawaban untuk pertanyaan umum ada di halaman ini.' }}</p>
-                @endif
-                @unless ($hasWhatsappSupport)<p class="mt-3 text-bq-text-muted">Bantuan lewat WhatsApp tersedia mulai paket Basic+. <a href="{{ route('owner.subscription') }}" class="bq-link">Lihat paket</a></p>@endunless
-            </section>
+            @if ($hasContact || $offersPlan)
+                <section class="bq-rows p-4 sm:p-5" aria-labelledby="contact-title">
+                    <h2 id="contact-title" class="text-bq-section text-bq-ink">{{ $hasContact ? 'Masih buntu?' : 'Mau dibantu langsung?' }}</h2>
+                    @if ($hasContact)
+                        <p class="mt-1 text-bq-text-muted">Tim BookQu membalas {{ $contacts['hours'] !== '' ? $contacts['hours'] : 'pada jam kerja' }}.</p>
+                        <div class="mt-4 grid gap-2">
+                            @if ($contacts['whatsappUrl'])<x-ui.button variant="primary" icon="whatsapp" :href="$contacts['whatsappUrl']" target="_blank" rel="noopener">WhatsApp {{ $contacts['whatsapp'] }}</x-ui.button>@endif
+                            @if ($contacts['email'])<x-ui.button :href="'mailto:'.$contacts['email']" class="break-all">{{ $contacts['email'] }}</x-ui.button>@endif
+                        </div>
+                    @endif
+                    @if ($offersPlan)<p @class(['text-bq-text-muted', 'mt-3' => $hasContact, 'mt-1' => ! $hasContact])>Bantuan lewat WhatsApp tersedia mulai paket Basic+. <a href="{{ route('owner.subscription') }}" class="bq-link">Lihat paket</a></p>@endif
+                </section>
+            @endif
+            @if ($guideUrl)
+                <a href="{{ $guideUrl }}" class="flex items-center gap-3 rounded-bq-panel bg-bq-surface p-4 shadow-bq-card transition-colors hover:bg-bq-primary-light sm:p-5">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary" aria-hidden="true"><x-owner.icon name="check" /></span>
+                    <span class="min-w-0"><b class="block text-bq-ink">Panduan awal</b><span class="block text-bq-text-muted">Langkah menyiapkan bisnis, di Beranda</span></span>
+                </a>
+            @endif
         </aside>
+        @endif
     </div>
 </div>
 @endsection

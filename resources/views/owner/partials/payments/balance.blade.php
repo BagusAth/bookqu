@@ -5,24 +5,49 @@
     $blocked = count($eligibilityReasons) > 0;
 @endphp
 
-@include('owner.partials.payments.withdraw')
+{{-- A blocked owner gets no form that the server would refuse; one just refused keeps the answer in view. --}}
+@if (! $blocked || $errors->hasAny(['jumlah', 'payout_account_id', 'request_key']))
+    @include('owner.partials.payments.withdraw')
+@endif
 
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
     <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
         <section class="bq-ringed rounded-bq-panel bg-bq-primary-light p-5 sm:p-6 max-md:bg-bq-surface max-md:shadow-bq-card max-md:before:hidden" aria-labelledby="balance-title">
-            <h2 id="balance-title" class="text-bq-body font-semibold text-bq-text">Bisa dicairkan sekarang</h2>
+            <h2 id="balance-title" class="text-bq-body font-semibold text-bq-text">{{ $blocked ? 'Saldo Anda' : 'Bisa dicairkan sekarang' }}</h2>
             <p class="bq-num mt-1 text-4xl font-bold break-words text-bq-ink sm:text-5xl">{{ $rupiah($summary['available']) }}</p>
-            <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <button type="button" class="bq-btn bq-btn-primary max-sm:w-full" @disabled($blocked) x-data x-on:click="$dispatch('open-dialog', { id: 'cairkan', trigger: $el })">Cairkan saldo</button>
-                <p class="min-w-0 text-bq-text-muted">{{ $main && ! $blocked ? 'Ke '.$main->bank_kode.', akhiran '.substr((string) $main->nomor_rekening, -4).', atas nama '.$main->nama_pemilik_rekening : 'Sudah dipotong biaya. Minimal '.$rupiah($payoutRules['min']).'.' }}</p>
-            </div>
+            <p class="text-bq-text-muted">Sudah dipotong biaya</p>
+            @if ($blocked)
+                {{-- No dead button: the reason, and what the owner can do about it. --}}
+                <div class="mt-4 flex max-w-2xl items-start gap-2.5">
+                    <x-owner.icon name="lock" class="mt-0.5 size-4.5 shrink-0 text-bq-text-muted" />
+                    <div class="min-w-0"><b class="text-bq-ink">Belum dapat mengajukan pencairan</b>@foreach ($eligibilityReasons as $reason)<p class="text-bq-text">{{ $reason }}</p>@endforeach</div>
+                </div>
+                @if ($accounts->isEmpty())<x-ui.button class="mt-4 max-sm:w-full" :href="route('owner.payments', ['tab' => 'rekening', 'buka' => 'rekening-form'])">Tambah rekening</x-ui.button>@endif
+            @else
+                <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <button type="button" class="bq-btn bq-btn-primary max-sm:w-full" x-data x-on:click="$dispatch('open-dialog', { id: 'cairkan', trigger: $el })">Cairkan saldo</button>
+                    <p class="min-w-0 text-bq-text-muted">{{ $main ? 'Ke '.$main->bank_kode.', akhiran '.substr((string) $main->nomor_rekening, -4).', atas nama '.$main->nama_pemilik_rekening : 'Minimal '.$rupiah($payoutRules['min']).'.' }}</p>
+                </div>
+            @endif
         </section>
 
-        @if ($blocked)
-            <x-ui.banner tone="warning" title="Belum dapat mengajukan pencairan">
-                <ul class="mt-1 grid gap-0.5 text-bq-warning-copy">@foreach ($eligibilityReasons as $reason)<li>{{ $reason }}</li>@endforeach</ul>
-                @if ($accounts->isEmpty())<x-slot:action><x-ui.button :href="route('owner.payments', ['tab' => 'rekening', 'buka' => 'rekening-form'])">Tambah rekening</x-ui.button></x-slot:action> @endif
-            </x-ui.banner>
+        @if ($runningPayout)
+            <section class="bq-rows grid items-center gap-x-8 gap-y-4 p-4 sm:p-5 @xl/page:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" aria-labelledby="running-title">
+                <div class="min-w-0">
+                    <h2 id="running-title" class="text-bq-section text-bq-ink">Pencairan berjalan</h2>
+                    <p class="bq-num mt-1 text-2xl font-bold text-bq-ink">{{ $runningPayout['amount'] }}</p>
+                    <p class="text-bq-small text-bq-text-muted">Ke {{ $runningPayout['account'] }}.@if ($runningPayout['others'] > 0) {{ $runningPayout['others'] }} pencairan lain juga berjalan.@endif</p>
+                </div>
+                <ol class="grid grid-cols-3 gap-1.5" aria-label="Tahap pencairan">
+                    @foreach ($runningPayout['stages'] as $stage)
+                        <li class="min-w-0">
+                            <span @class(['mb-2 block h-1.5 rounded-full', 'bg-bq-data' => $stage['done'], 'bg-bq-surface-2' => ! $stage['done']]) aria-hidden="true"></span>
+                            <b class="block text-bq-small text-bq-ink">{{ $stage['label'] }}</b>
+                            <span class="block text-bq-small text-bq-text-muted">{{ $stage['done'] ? $stage['at'] : 'Menunggu' }}</span>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
         @endif
 
         @if ($ledger['rows']->total() === 0)
@@ -72,28 +97,11 @@
     </div>
 
     <aside class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:@max-4xl/page:grid-cols-2">
-        @if ($runningPayout)
-            <section class="bq-rows p-4 sm:p-5 @max-4xl/page:order-first" aria-labelledby="running-title">
-                <h2 id="running-title" class="text-bq-section text-bq-ink">Pencairan berjalan</h2>
-                <p class="bq-num mt-1 text-2xl font-bold text-bq-ink">{{ $runningPayout['amount'] }}</p>
-                <ol class="mt-3 grid grid-cols-3 gap-1.5" aria-label="Tahap pencairan">
-                    @foreach ($runningPayout['stages'] as $stage)
-                        <li class="min-w-0">
-                            <span @class(['mb-2 block h-1.5 rounded-full', 'bg-bq-primary' => $stage['done'], 'bg-bq-primary-light' => ! $stage['done']]) aria-hidden="true"></span>
-                            <b class="block text-bq-small text-bq-ink">{{ $stage['label'] }}</b>
-                            <span class="block text-bq-small text-bq-text-muted">{{ $stage['done'] ? $stage['at'] : 'Menunggu' }}</span>
-                        </li>
-                    @endforeach
-                </ol>
-                <p class="mt-3 text-bq-small text-bq-text-muted">Ke {{ $runningPayout['account'] }}.@if ($runningPayout['others'] > 0) {{ $runningPayout['others'] }} pencairan lain juga berjalan.@endif</p>
-            </section>
-        @endif
-
         <section class="bq-rows p-4 sm:p-5" aria-labelledby="split-title">
             <h2 id="split-title" class="text-bq-section text-bq-ink">Dari Rp100.000 yang dibayar</h2>
             <div class="mt-3 flex h-6 gap-1" aria-hidden="true">
-                <span class="rounded-md bg-bq-primary" style="flex: {{ (int) $example['net_amount'] }} 1 0"></span>
-                <span class="min-w-1.5 rounded-md bg-bq-accent" style="flex: {{ $example['provider_fee'] + $example['platform_fee'] }} 1 0"></span>
+                <span class="rounded-md bg-bq-data" style="flex: {{ (int) $example['net_amount'] }} 1 0"></span>
+                <span class="min-w-1.5 rounded-md bg-bq-heat-2" style="flex: {{ $example['provider_fee'] + $example['platform_fee'] }} 1 0"></span>
             </div>
             <dl class="mt-3 grid gap-1.5">
                 @foreach (['Masuk saldo Anda' => $example['net_amount'], 'Biaya SingaPay '.$explanation['providerFeePercent'].'%' => $example['provider_fee'], 'Biaya BookQu' => $example['platform_fee']] as $term => $value)
@@ -120,7 +128,7 @@
         <section class="bq-rows" aria-labelledby="payouts-title">
             <div class="px-4 pt-4 pb-3 sm:px-5">
                 <h2 id="payouts-title" class="text-bq-section text-bq-ink">Riwayat pencairan</h2>
-                <p class="text-bq-text-muted">{{ $payouts->total() === 0 ? 'Belum ada pencairan.' : ($summary['withdrawn'] > 0 ? $rupiah($summary['withdrawn']).' sudah ditransfer.' : 'Belum ada yang ditransfer.') }}</p>
+                <p class="text-bq-text-muted">{{ $payouts->total() === 0 ? ($runningPayout ? 'Yang selesai tampil di sini.' : 'Belum ada pencairan.') : ($summary['withdrawn'] > 0 ? $rupiah($summary['withdrawn']).' sudah ditransfer.' : 'Belum ada yang ditransfer.') }}</p>
             </div>
             @if ($payouts->total() > 0)
                 <ul class="border-t border-bq-border">
@@ -131,7 +139,7 @@
                                 <x-ui.status-dot :tone="$payout['tone']">{{ $payout['label'] }}</x-ui.status-dot>
                             </div>
                             <p class="text-bq-small text-bq-text-muted">{{ $payout['account'] }}, diajukan {{ $payout['requestedAt'] }}</p>
-                            @if ($payout['note'] || $payout['reference'])<p class="text-bq-small break-words text-bq-text-muted">{{ implode('. ', array_filter([$payout['note'], $payout['reference'] ? 'Ref '.$payout['reference'] : null])) }}</p>@endif
+                            @if ($payout['reference'])<p class="text-bq-small break-words text-bq-text-muted">Ref {{ $payout['reference'] }}</p>@endif
                             @if ($payout['rejectionReason'])<p class="text-bq-small break-words text-bq-danger">{{ $payout['rejectionReason'] }}</p>@endif
                             @if ($payout['proofUrl'])<a href="{{ $payout['proofUrl'] }}" class="bq-link inline-flex min-h-11 items-center gap-1.5 font-semibold"><x-owner.icon name="download" class="size-4" />Unduh bukti transfer</a>@endif
                         </li>

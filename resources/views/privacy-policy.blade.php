@@ -1,5 +1,5 @@
 <x-landing.layout title="Kebijakan Privasi - BookQu">
-    <x-landing.legal title="Kebijakan Privasi" updated="24 September 2026" picture="klinik" :sections="[
+    <x-landing.legal title="Kebijakan Privasi" updated="24 September 2026" picture="perisai" :sections="[
         'Informasi yang Kami Kumpulkan',
         'Penggunaan Informasi',
         'Informasi Pembayaran',

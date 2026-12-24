@@ -1,4 +1,4 @@
-{{-- Slot: one service over seven days, one column per day. A tile opens the same dock as the calendar. --}}
+{{-- Slot: one service over seven days, one column per day; one day at a time where they do not fit. A tile opens the same dock as the calendar. --}}
 @if ($daftarlayanan->isEmpty())
     <x-owner.first-time title="Buat layanan dulu" scene="foto" description="Slot adalah jam yang bisa dipesan untuk satu layanan. Setelah layanan pertama dibuat, slotnya dibuka di sini.">
         <x-slot:action><x-ui.button variant="primary" icon="plus" :href="route('owner.services.create')">Tambah layanan</x-ui.button></x-slot:action>
@@ -15,7 +15,7 @@
         </x-owner.first-time>
     @endif
 
-    <div x-data="{ picked: [], operation: 'close' }" class="grid grid-cols-[minmax(0,1fr)] gap-4">
+    <div x-data="{ picked: [], operation: 'close', day: {{ $board['firstDay'] }} }" class="grid grid-cols-[minmax(0,1fr)] gap-4">
         <div class="flex flex-wrap items-center gap-3">
             <x-ui.date-nav :label="$board['label']"
                 :previous="route('owner.schedule', ['tab' => 'slots', 'layanan' => $board['serviceId'], 'mulai' => $board['previous']])"
@@ -37,24 +37,33 @@
             @endif
         </div>
 
-        <form id="selected-slots" method="POST" action="{{ route('owner.schedule.slots.bulk') }}" x-show="picked.length" x-cloak
-            class="sticky top-18 z-20 flex flex-wrap items-center gap-2 rounded-bq-panel bg-bq-selected-border px-4 py-3 sm:px-5" aria-label="Slot yang dipilih">
-            @csrf
-            <input type="hidden" name="operation" :value="operation">
-            <b class="mr-auto text-bq-ink" role="status" x-text="picked.length + ' slot dipilih'"></b>
-            <x-ui.button x-on:click="operation = 'close'; $dispatch('open-confirm', { title: 'Tutup ' + picked.length + ' slot?', message: 'Pelanggan tidak bisa memilih jam ini. Anda bisa membukanya lagi kapan saja.', formId: 'selected-slots', tone: 'primary', confirmText: 'Tutup slot', trigger: $el })">Tutup slot</x-ui.button>
-            <x-ui.button variant="danger" x-on:click="operation = 'delete'; $dispatch('open-confirm', { title: 'Hapus ' + picked.length + ' slot?', message: 'Slot kosong yang dipilih dihapus dan tidak bisa dipesan lagi.', formId: 'selected-slots', tone: 'danger', confirmText: 'Hapus slot', trigger: $el })">Hapus slot</x-ui.button>
-            <x-ui.button variant="ghost" x-on:click="picked = []">Batal</x-ui.button>
-        </form>
         <x-owner.field-error name="slot_ids" />
 
-        <div data-calendar-results class="bq-slot-board">
+        <div data-calendar-results class="grid grid-cols-[minmax(0,1fr)] gap-3">
+            {{-- Where seven columns do not fit: choose a day here, one day shows below. --}}
+            <div class="bq-day-strip" role="group" aria-label="Pilih hari">
+                @foreach ($board['days'] as $day)
+                    @php $count = $day['open'] + $day['booked']; @endphp
+                    <button type="button" x-on:click="day = {{ $loop->index }}" x-bind:aria-pressed="day === {{ $loop->index }}" aria-pressed="{{ $loop->index === $board['firstDay'] ? 'true' : 'false' }}"
+                        aria-label="{{ $day['full'] }}, {{ $day['closed'] !== null ? 'tutup' : ($day['slots'] === [] ? 'belum ada slot' : $day['open'].' kosong, '.$day['booked'].' terisi') }}"
+                        @class(['bq-day-strip-day', 'text-bq-text-muted' => $day['slots'] === []])>
+                        <span class="text-[12px] leading-4 font-semibold">{{ $day['weekday'] }}</span>
+                        <b class="font-bq-display text-xl leading-6">{{ $day['number'] }}</b>
+                        <span aria-hidden="true" @class(['block h-1.5 w-7 overflow-clip rounded-full', 'bg-bq-data-bg' => $count > 0])>@if ($count > 0)<span class="block h-full bg-bq-data" style="width: {{ round($day['booked'] / $count * 100) }}%"></span>@endif</span>
+                    </button>
+                @endforeach
+            </div>
+            <div class="bq-slot-board">
             @foreach ($board['days'] as $day)
-                <section aria-label="{{ $day['full'] }}" @class(['min-w-0', 'max-md:hidden' => $day['slots'] === [] && $day['closed'] === null])>
-                    <div class="mb-2 flex min-h-9 items-center justify-between gap-1">
-                        <h2 class="text-bq-body font-bold text-bq-ink"><span class="md:hidden">{{ $day['full'] }}</span><span class="max-md:hidden">{{ $day['label'] }}</span>@if ($day['today'])<span class="ml-1.5 text-bq-small font-semibold text-bq-text-muted">Hari ini</span>@endif</h2>
+                <section aria-label="{{ $day['full'] }}" x-on:click.capture="day = {{ $loop->index }}"
+                    @class(['min-w-0', '@max-[44rem]/page:hidden' => $loop->index !== $board['firstDay']]) x-bind:class="{ '@max-[44rem]/page:hidden': day !== {{ $loop->index }} }">
+                    <div class="bq-slot-day">
+                        <div class="min-w-0">
+                            <h2 class="text-bq-body font-bold text-bq-ink"><span class="@min-[44rem]/page:hidden">{{ $day['full'] }}</span><span class="@max-[44rem]/page:hidden">{{ $day['label'] }}</span>@if ($day['today'])<span class="ml-1.5 text-bq-small font-semibold text-bq-text-muted @min-[44rem]/page:sr-only">Hari ini</span>@endif</h2>
+                            <p class="truncate text-bq-small text-bq-text-muted tabular-nums">{{ $day['price'] ?? ($day['closed'] !== null ? 'Tutup' : 'Tanpa slot') }}</p>
+                        </div>
                         @if (count($day['free']) > 1)
-                            <button type="button" class="bq-link min-h-9 cursor-pointer text-bq-small" x-data="{ ids: @js(array_map('strval', $day['free'])) }"
+                            <button type="button" class="bq-link min-h-11 cursor-pointer text-bq-small" x-data="{ ids: @js(array_map('strval', $day['free'])) }"
                                 x-on:click="picked = ids.every((id) => picked.includes(id)) ? picked.filter((id) => !ids.includes(id)) : [...new Set([...picked, ...ids])]"
                                 x-text="ids.every((id) => picked.includes(id)) ? 'Batal' : 'Pilih'" aria-label="Pilih semua slot kosong {{ $day['full'] }}">Pilih</button>
                         @endif
@@ -64,7 +73,7 @@
                     @elseif ($day['slots'] === [])
                         <p class="grid min-h-24 place-content-center rounded-bq-control border border-dashed border-bq-border-strong px-3 py-4 text-center text-bq-small text-bq-text-muted">Belum ada slot</p>
                     @endif
-                    <ul class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 md:grid-cols-1">
+                    <ul class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 @min-[44rem]/page:grid-cols-1 @min-[44rem]/page:gap-1.5">
                         @foreach ($day['slots'] as $id)
                             @php $slot = $board['slots'][$id]; $selectable = in_array($id, $day['free'], true); @endphp
                             <li class="bq-slot" data-state="{{ $slot['state'] }}">
@@ -74,9 +83,11 @@
                                     @else
                                         x-on:click="$dispatch('open-calendar-slot', { slot: JSON.parse($el.dataset.calendarSlot), trigger: $el })"
                                     @endif>
-                                    <b class="block text-bq-ink tabular-nums">{{ $slot['start'] }}</b>
-                                    <span class="block truncate text-bq-small" title="{{ $slot['label'] }}">{{ $slot['label'] }}</span>
-                                    <span class="block text-bq-small font-bold text-bq-ink tabular-nums" @if ($slot['note']) title="{{ $slot['note'] }}" @endif>{{ $slot['price'] }}</span>
+                                    <b class="text-bq-ink tabular-nums">{{ $slot['start'] }}</b>
+                                    <span class="bq-slot-label truncate text-bq-small" title="{{ $slot['label'] }}">{{ $slot['label'] }}</span>
+                                    @if ($slot['price'] !== $day['price'])
+                                        <span class="basis-full text-bq-small font-bold text-bq-ink tabular-nums" @if ($slot['note']) title="{{ $slot['note'] }}" @endif>{{ $slot['price'] }}</span>
+                                    @endif
                                 </button>
                                 @if ($selectable)
                                     <label class="bq-slot-pick"><input type="checkbox" name="slot_ids[]" form="selected-slots" value="{{ $id }}" x-model="picked" class="size-5 accent-bq-primary" aria-label="Pilih {{ $day['full'] }} {{ $slot['time'] }}"></label>
@@ -86,8 +97,17 @@
                     </ul>
                 </section>
             @endforeach
+            </div>
         </div>
-        @if ($board['total'] === 0)<p class="text-bq-text-muted md:hidden">Belum ada slot di tujuh hari ini.</p>@endif
+        <form id="selected-slots" method="POST" action="{{ route('owner.schedule.slots.bulk') }}" x-show="picked.length" x-cloak
+            class="bq-dirtybar border border-bq-primary sm:px-5" aria-label="Slot yang dipilih">
+            @csrf
+            <input type="hidden" name="operation" :value="operation">
+            <b class="mr-auto text-bq-ink" role="status" x-text="picked.length + ' slot dipilih'"></b>
+            <x-ui.button x-on:click="operation = 'close'; $dispatch('open-confirm', { title: 'Tutup ' + picked.length + ' slot?', message: 'Pelanggan tidak bisa memilih jam ini. Anda bisa membukanya lagi kapan saja.', formId: 'selected-slots', tone: 'primary', confirmText: 'Tutup slot', trigger: $el })">Tutup slot</x-ui.button>
+            <x-ui.button variant="danger" x-on:click="operation = 'delete'; $dispatch('open-confirm', { title: 'Hapus ' + picked.length + ' slot?', message: 'Slot kosong yang dipilih dihapus dan tidak bisa dipesan lagi.', formId: 'selected-slots', tone: 'danger', confirmText: 'Hapus slot', trigger: $el })">Hapus slot</x-ui.button>
+            <x-ui.button variant="ghost" x-on:click="picked = []">Batal</x-ui.button>
+        </form>
     </div>
 
     @push('dock')

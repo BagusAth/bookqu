@@ -1,6 +1,7 @@
 @php
     $earning = collect($report['services'])->sortByDesc('revenue')->filter(fn (array $row): bool => $row['revenue'] > 0)->take(5);
     $topRevenue = max(1, (float) $earning->max('revenue'));
+    $allRevenue = max(1, array_sum(array_map(fn (array $row): float => max(0, $row['revenue']), $report['services'])));
     $occupancy = $report['occupancy'];
     $figures = [['Booking', $number($summary['bookings'])], ['Pelanggan baru', $number($summary['newCustomers'])], $summary['noShowRate'] !== null ? ['Tidak datang', $percent($summary['noShowRate'])] : ['Dibatalkan', $percent($summary['cancellationRate'])]];
     $facts = array_filter([
@@ -8,7 +9,7 @@
         'Dibatalkan' => $percent($summary['cancellationRate']),
         'Rating rata-rata' => $summary['averageRating'] !== null ? number_format($summary['averageRating'], 1, ',', '.').' dari '.$summary['reviewCount'].' ulasan' : 'Belum ada ulasan',
         'Layanan terlaris' => $summary['topService'],
-        'Unit paling sibuk' => $summary['showUnits'] ? $summary['topUnit'] : null,
+        'Unit paling sibuk' => $summary['showUnits'] && $summary['topUnit'] !== null ? $summary['topUnit'].', '.$number(max(1, round($summary['topUnitMinutes'] / 60))).' jam' : null,
     ]);
 @endphp
 
@@ -25,7 +26,7 @@
         </section>
 
         <section class="bq-rows p-4 sm:p-5" aria-labelledby="heat-title">
-            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2 id="heat-title" class="text-bq-section text-bq-ink">Kapan ramai, kapan sepi</h2><span class="text-bq-small text-bq-text-muted">Persen kursi terisi</span></div>
+            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2 id="heat-title" class="text-bq-section text-bq-ink">Kapan ramai, kapan sepi</h2><span class="text-bq-small text-bq-text-muted">Persen kursi terisi{{ $occupancy['heatmap']['untilNow'] ? ', dari slot yang sudah lewat' : ' sejauh ini' }}</span></div>
             @if ($occupancy['total'] === 0)
                 <p class="text-bq-text-muted">Belum ada slot di periode ini. <a class="bq-link" href="{{ route('owner.schedule') }}">Buka slot</a></p>
             @else
@@ -46,7 +47,7 @@
                         <li class="flex items-center gap-3">
                             <x-ui.service-image :src="$report['pictures'][$row['name']] ?? null" :name="$row['name']" />
                             <div class="min-w-0 flex-1">
-                                <div class="flex items-baseline justify-between gap-2"><b class="truncate text-bq-ink" title="{{ $row['name'] }}">{{ $row['name'] }}</b><span class="shrink-0 text-bq-small text-bq-text-muted">{{ $number($row['bookings']) }} booking</span></div>
+                                <div class="flex items-baseline justify-between gap-2"><b class="truncate text-bq-ink" title="{{ $row['name'] }}">{{ $row['name'] }}</b><span class="shrink-0 text-bq-small text-bq-text-muted">{{ round($row['revenue'] / $allRevenue * 100) }}%</span></div>
                                 <x-ui.fill-line :value="$row['revenue'] / $topRevenue * 100" label="{{ round($row['revenue'] / $topRevenue * 100) }} persen dari yang tertinggi" class="my-1.5" />
                                 <span class="bq-num text-bq-small font-semibold text-bq-text">{{ $rupiah($row['revenue']) }}</span>
                             </div>

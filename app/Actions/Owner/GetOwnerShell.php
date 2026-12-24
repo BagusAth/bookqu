@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Owner;
 
+use App\Actions\Booking\ListOwnerBookings;
 use App\Actions\Schedule\GetSlotRunway;
 use App\Actions\Team\GetVisibleNotifications;
 use App\Actions\Team\ResolveTenantMembership;
 use App\Domain\Subscription\SubscriptionState;
 use App\Domain\Team\TenantPermission;
-use App\Models\RefundRequest;
 use App\Models\Review;
 use App\Models\Subscription;
 use App\Models\Tenant;
@@ -17,7 +17,6 @@ use App\Models\User;
 use App\Support\CustomerBookingRoutes;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Everything the owner app shell shows, prepared once per request (BQ-128, owner-portal.md §4):
@@ -138,13 +137,9 @@ final class GetOwnerShell
         $badges = [];
 
         if (in_array('bookings', $visible, true)) {
-            $count = 0;
-            if (TenantPermission::allowsRole($role, 'refunds.decide')) {
-                $count += RefundRequest::where('idtenant', $tenant->id)->where('status', 'open')->count();
-            }
-            if (TenantPermission::allowsRole($role, 'bookings.cancel')) {
-                $count += DB::table('booking_cancellation_requests')->where('idtenant', $tenant->id)->where('status', 'pending')->count();
-            }
+            // The tab "Perlu tindakan" and its badge count the same bookings.
+            $list = app(ListOwnerBookings::class);
+            $count = $list->tab($list->query($tenant, []), 'action', TenantPermission::allowsRole($role, 'bookings.cancel'))->count();
             if ($count > 0) {
                 $badges['bookings'] = ['text' => (string) $count, 'tone' => 'warning', 'label' => $count.' booking perlu tindakan'];
             }

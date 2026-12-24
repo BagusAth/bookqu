@@ -114,9 +114,9 @@ final class GetOwnerCalendarData
             || $status === BookingState::STATUS_CANCELLED;
         $bySlot = $bookings->whereNotNull('idschedule')->filter($fillsSlot)->groupBy('idschedule');
         $running = [];
+        $ended = [];
         $busyUnits = [];
         $rosters = [];
-        $eligible = [];
         $days = [];
         for ($day = $start->startOfDay(); $day->lte($end); $day = $day->addDay()) {
             $key = $day->toDateString();
@@ -133,14 +133,13 @@ final class GetOwnerCalendarData
             $serviceName = $service instanceof Service ? $service->namalayanan : 'Layanan';
             $past = AvailabilityRules::isSlotPast($key, (string) $slot->jam_mulai);
             $closed = $slot->status !== 'tersedia' || $closedDates->has($key);
+            $refusal = null;
             $available = false;
             if (! $closed && ! $past && $seats < $capacity && $service instanceof Service) {
-                $eligible[$service->id] ??= $service->is_active && $service->hasActiveFulfillment();
                 $busyUnits[$service->id] ??= BookingRules::unitBusyRanges((int) $tenant->id, (int) $service->id, ...$bounds);
                 $rosters[$service->id] ??= StaffRoster::forService((int) $tenant->id, (int) $service->id, ...$bounds);
-                $available = $eligible[$service->id] && ! BookingRules::slotHitsBusyUnit(
-                    $busyUnits[$service->id], (int) $slot->id, $key, (string) $slot->jam_mulai, (string) $slot->jam_selesai,
-                ) && $rosters[$service->id]->canServe($key, (string) $slot->jam_mulai, (string) $slot->jam_selesai);
+                $refusal = AvailabilityRules::refusal($slot, seatsTaken: $seats, unitBusy: $busyUnits[$service->id], dateBlocked: false, staff: $rosters[$service->id]);
+                $available = $refusal === null;
             }
             $slotBookings = $bySlot->get($slot->id, collect());
             if (($status === 'available' && ! $available) || ($status === 'blocked' && ! $closed)
@@ -151,6 +150,7 @@ final class GetOwnerCalendarData
             }
 
             $running[$slot->id] = $range->start->lte($now) && $range->end->gt($now);
+            $ended[$slot->id] = $range->end !== null && $range->end->lte($now);
             $days[$key]['occupied'] += (int) ($seats > 0);
             $days[$key]['slots'][] = [
                 'id' => $slot->id,
@@ -168,12 +168,13 @@ final class GetOwnerCalendarData
                     $seats > 0 => 'Terisi',
                     $past => 'Terlewat',
                     $available => 'Tersedia',
-                    default => 'Tidak tersedia',
+                    default => 'Tidak bisa dipesan',
                 },
+                'reason' => $refusal?->ownerLabel(),
                 'price' => isset($prices[$slot->id]) ? Rupiah::format($prices[$slot->id]) : null,
                 'capacity' => $capacity > 1 ? $seats.'/'.$capacity : null,
                 'seatsLeft' => max(0, $capacity - $seats),
-                'bookings' => $slotBookings->map(fn (Booking $booking): array => $this->bookingCard($booking))->values()->all(),
+                'bookings' => $slotBookings->map(fn (Booking $booking): array => $this->bookingCard($booking, $ended[$slot->id]))->values()->all(),
                 'walkIn' => $available && $canWalkIn,
                 'addOns' => $addOns[$slot->idlayanan] ?? [],
                 'walkInUrl' => route('owner.bookings.create', ['slot' => $slot->id, 'layanan' => $slot->idlayanan, 'tanggal' => $key, 'dari' => 'kalender']),
@@ -192,7 +193,7 @@ final class GetOwnerCalendarData
                 continue;
             }
             $days[$key]['bookingCount'] = ($days[$key]['bookingCount'] ?? 0) + 1;
-            $card = $this->bookingCard($booking) + ['running' => $running[$booking->idschedule] ?? false];
+            $card = $this->bookingCard($booking, $ended[$booking->idschedule] ?? $key < $today) + ['running' => $running[$booking->idschedule] ?? false];
             $days[$key]['weekBookings'][] = $card;
             if (! $fillsSlot($booking) || ! isset($shownSlotIds[$booking->idschedule])) {
                 $days[$key]['bookings'][] = $card;
@@ -254,10 +255,11 @@ final class GetOwnerCalendarData
         return $quietest['occupancy'] < $busiest['occupancy'] ? $text.' '.$name($quietest).' paling lengang, '.$quietest['occupancy'].'%.' : $text;
     }
 
-    /** @return array{url: string, customer: string, service: string, staff: ?string, picture: string, status: string, statusLabel: string, time: string} */
-    private function bookingCard(Booking $booking): array
+    /** @return array{url: string, customer: string, service: string, staff: ?string, picture: string, status: string, statusLabel: string, toClose: bool, time: string} */
+    private function bookingCard(Booking $booking, bool $ended): array
     {
         $service = $booking->layanan;
+        $toClose = $ended && $booking->status === BookingState::STATUS_PAID;
 
         return [
             'url' => route('owner.bookings.panel', $booking->id),
@@ -266,7 +268,8 @@ final class GetOwnerCalendarData
             'staff' => $booking->staffName(),
             'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
             'status' => $booking->status,
-            'statusLabel' => StatusBadge::for('booking', $booking->status)[0],
+            'statusLabel' => $toClose ? 'Belum ditutup' : StatusBadge::for('booking', $booking->status)[0],
+            'toClose' => $toClose,
             'time' => substr((string) $booking->jam, 0, 5),
         ];
     }

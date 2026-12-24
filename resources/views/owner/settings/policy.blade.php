@@ -3,23 +3,33 @@
     x-on:input="follow($event.target)" x-on:submit="sending = true">
     @csrf
     @method('PATCH')
-    <section class="bq-ringed rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-labelledby="line-title">
+    <section class="bq-rows p-4 sm:p-5" aria-labelledby="line-title">
         <h2 id="line-title" class="text-bq-section text-bq-ink">Yang dialami pelanggan</h2>
         <p class="text-bq-text-muted">Contoh untuk sesi <span x-text="when(0)">Sabtu 13.00</span>. Berubah mengikuti pilihan Anda di bawah.</p>
-        <dl class="mt-4 grid gap-4">
-            @foreach (['reschedule_before_hours' => 'Pindah jadwal sendiri', 'cancel_before_hours' => 'Minta refund'] as $field => $term)
-                <div>
-                    <dt class="mb-1.5 font-semibold text-bq-ink">{{ $term }}</dt>
-                    <dd class="flex min-h-11 gap-1 text-bq-small leading-tight font-bold" @if ($field === 'cancel_before_hours') x-show="refunds" @endif>
-                        <span class="flex min-w-0 flex-[6] items-center rounded-bq-control bg-bq-success px-3 text-white"><span class="py-1.5" x-text="'Bisa' + ({{ $field }} > 0 ? ' sampai ' + when({{ $field }}) : ' sampai sesi mulai')"></span></span>
-                        <span class="flex min-w-0 flex-[3] items-center rounded-bq-control bg-bq-heat-2 px-3 text-bq-ink" x-show="{{ $field }} > 0"><span class="py-1.5">Hubungi Anda</span></span>
-                        <span class="flex min-w-0 flex-[2] items-center justify-center rounded-bq-control bg-bq-accent px-2 text-bq-ink"><span class="truncate">Sesi</span></span>
+        <dl class="mt-5 grid gap-6">
+            {{-- One line per rule: green while the customer decides alone, dashed when they have to ask. The same limit is drawn once. --}}
+            @foreach (['reschedule_before_hours', 'cancel_before_hours'] as $field)
+                <div @if ($field === 'cancel_before_hours') x-show="refunds && cancel_before_hours !== reschedule_before_hours" @endif>
+                    <dt class="font-semibold text-bq-ink">@if ($field === 'cancel_before_hours')Minta refund @else Pindah jadwal sendiri<span x-show="refunds && cancel_before_hours === reschedule_before_hours"> dan minta refund</span>@endif</dt>
+                    <dd class="mt-2 flex text-bq-small leading-tight">
+                        <div class="min-w-0 flex-[6]">
+                            <div class="flex h-5 items-center"><span class="size-3 shrink-0 rounded-full bg-bq-success" aria-hidden="true"></span><span class="h-1.5 w-full bg-bq-success-border" aria-hidden="true"></span></div>
+                            <p class="mt-1 pr-3"><b class="block font-semibold text-bq-success">Bisa sendiri</b><span class="text-bq-text-muted" x-text="{{ $field }} > 0 ? 'sampai ' + when({{ $field }}) : 'sampai sesi mulai'"></span></p>
+                        </div>
+                        <div class="min-w-0 flex-[4]" x-show="{{ $field }} > 0">
+                            <div class="flex h-5 items-center"><span class="size-3 shrink-0 rounded-full border-2 border-bq-disabled bg-bq-surface" aria-hidden="true"></span><span class="w-full border-t-2 border-dashed border-bq-border-strong" aria-hidden="true"></span></div>
+                            <p class="mt-1 pr-3"><b class="block font-semibold text-bq-ink">Hubungi Anda</b><span class="text-bq-text-muted">Anda yang memutuskan</span></p>
+                        </div>
+                        <div class="w-20 shrink-0 sm:w-28">
+                            <div class="flex h-5 items-center"><span class="grid size-5 shrink-0 place-items-center rounded-full border-2 border-bq-primary bg-bq-primary-light text-bq-primary" aria-hidden="true"><x-owner.icon name="clock" class="size-3" /></span></div>
+                            <p class="mt-1"><b class="block font-semibold text-bq-ink">Sesi</b><span class="text-bq-text-muted" x-text="when(0)">Sabtu 13.00</span></p>
+                        </div>
                     </dd>
-                    @if ($field === 'cancel_before_hours')<dd x-show="! refunds" x-cloak class="flex min-h-11 items-center rounded-bq-control bg-bq-surface px-3 py-1.5 text-bq-text-muted">Tidak ada tombol refund. Pelanggan menghubungi Anda.</dd>@endif
                 </div>
             @endforeach
+            <div x-show="! refunds" x-cloak><dt class="font-semibold text-bq-ink">Minta refund</dt><dd class="mt-1 text-bq-text-muted">Tidak ada tombol refund. Pelanggan menghubungi Anda.</dd></div>
         </dl>
-        <details class="mt-3"><summary class="bq-link inline-flex min-h-11 cursor-pointer items-center font-semibold">Tulisan di halaman booking saat ini</summary><x-customer.booking-policy :policy="$bookingPolicy" /></details>
+        <details class="group mt-4"><summary class="bq-link inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold">Tulisan di halaman booking saat ini<x-owner.icon name="chevron-down" class="size-4.5 transition-transform group-open:rotate-180" /></summary><x-customer.booking-policy :policy="$bookingPolicy" /></details>
     </section>
 
     <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @3xl/page:grid-cols-2">

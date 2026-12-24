@@ -202,6 +202,8 @@ class OwnerCheckoutController extends Controller
             'payment' => $payment,
             'plan' => $payment->plan,
             'subscription' => $subscription,
+            // One paid month, ending on the last day of the running period (the same span as the checkout page).
+            'periodStart' => $subscription?->langganan_berakhir?->copy()->subMonthNoOverflow(),
         ]);
     }
 

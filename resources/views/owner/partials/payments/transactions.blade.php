@@ -54,6 +54,7 @@
                             <b @class(['bq-num block text-bq-form', 'text-bq-ink' => $row['status']['tone'] === 'success', 'text-bq-text-muted' => $row['status']['tone'] !== 'success'])>{{ $row['amount'] }}</b>
                             @if ($row['refund'])<span class="block text-bq-small font-medium text-bq-danger">{{ $row['refund'] }}</span>@endif
                             @foreach ($row['balance'] as $line)
+                                @continue(count($row['balance']) === 1 && $line['amount'] === $row['amount'])
                                 <span @class(['text-bq-small text-bq-text-muted', 'block' => $loop->last, 'hidden @3xl/page:block' => ! $loop->last])>{{ $line['label'] }} <span class="bq-num">{{ $line['amount'] }}</span></span>
                             @endforeach
                         </span>

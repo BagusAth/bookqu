@@ -80,7 +80,7 @@ class ArchitectureRulesTest extends TestCase
     {
         $allowed = [
             // Platform-admin read models.
-            'app/Http/Controllers/Admin/AdminDashboardController.php' => 8,
+            'app/Http/Controllers/Admin/AdminDashboardController.php' => 5,
             'app/Http/Controllers/Admin/AdminPayoutController.php' => 2,
             'app/Http/Controllers/Admin/AdminRefundController.php' => 1,
             // Tenant discovery before scoped work can start.

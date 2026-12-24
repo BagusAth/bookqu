@@ -1,4 +1,9 @@
-@php $occupancy = $report['occupancy']; $rateDelta = $delta($comparison['current']['rate'] ?? $occupancy['rate'], $comparison['rate'] ?? null); @endphp
+@php
+    $occupancy = $report['occupancy'];
+    // A running period: the figure up to today, so it stands on the same slots as the one it is compared with.
+    $shown = $comparison['current'] + $occupancy;
+    $running = $comparison['until'] !== null;
+@endphp
 
 @if ($occupancy['total'] === 0)
     <x-owner.first-time scene="ruang" title="Belum ada slot di periode ini" description="Persen kursi terisi dihitung dari slot yang Anda buka. Buka slot dulu, atau pilih periode lain.">
@@ -6,7 +11,7 @@
     </x-owner.first-time>
 @else
     <section class="bq-rows p-4 sm:p-5" aria-labelledby="heat-title">
-        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2 id="heat-title" class="text-bq-section text-bq-ink">Persen kursi terisi</h2><span class="text-bq-small text-bq-text-muted">Kotak kosong berarti tidak ada slot</span></div>
+        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2 id="heat-title" class="text-bq-section text-bq-ink">Persen kursi terisi</h2><span class="text-bq-small text-bq-text-muted">{{ $occupancy['heatmap']['untilNow'] ? 'Dari slot yang sudah lewat.' : 'Sejauh ini, slotnya belum lewat.' }} Kotak kosong berarti tidak ada slot</span></div>
         <x-ui.heatmap :map="$occupancy['heatmap']" by-day class="hidden sm:block" />
         <x-ui.heatmap :map="$occupancy['heatmap']" class="sm:hidden" />
     </section>
@@ -19,7 +24,7 @@
                 <ul class="mt-4 grid gap-4">
                     @forelse ($occupancy['units'] as $unit)
                         <li class="grid grid-cols-[minmax(0,1fr)_3.5rem] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_3.5rem]" title="{{ $unit['usedMinutes'] }} dari {{ $unit['offeredMinutes'] }} menit">
-                            <b class="line-clamp-2 text-bq-ink">{{ $unit['name'] }}</b>
+                            <span class="min-w-0"><b class="line-clamp-2 text-bq-ink">{{ $unit['name'] }}</b><span class="bq-num block text-bq-small text-bq-text-muted">{{ $number(round($unit['usedMinutes'] / 60)) }} dari {{ $number(round($unit['offeredMinutes'] / 60)) }} jam</span></span>
                             <x-ui.fill-line :value="$unit['rate']" class="max-sm:col-span-2 max-sm:row-start-2" />
                             <b class="bq-num text-right text-bq-form text-bq-ink">{{ $percent($unit['rate']) }}</b>
                         </li>
@@ -31,10 +36,11 @@
         @endif
         <div class="grid gap-4">
             <section class="bq-rows p-4 sm:p-5" aria-labelledby="rate-title">
-                <h2 id="rate-title" class="text-bq-body font-medium text-bq-text-muted">Kursi terisi</h2>
-                <p class="flex items-baseline gap-3"><span class="bq-num text-4xl font-bold text-bq-ink">{{ $percent($occupancy['rate']) }}</span>@if ($rateDelta !== null)<x-ui.delta :value="$rateDelta" />@endif</p>
-                <x-ui.fill-line :value="$occupancy['rate']" class="my-3" />
-                <p class="text-bq-text-muted">{{ $number($occupancy['seats']) }} dari {{ $number($occupancy['capacity']) }} kursi terisi. {{ $number($occupancy['booked']) }} slot sudah dipesan, {{ $number($occupancy['free']) }} masih kosong.</p>
+                <h2 id="rate-title" class="text-bq-body font-medium text-bq-text-muted">Kursi terisi{{ $running ? ' sampai hari ini' : '' }}</h2>
+                <p class="flex flex-wrap items-baseline gap-x-3"><span class="bq-num text-4xl font-bold text-bq-ink">{{ $percent($shown['rate']) }}</span><span class="text-bq-text-muted">sebelumnya {{ $percent($comparison['rate']) }}</span></p>
+                <x-ui.fill-line :value="$shown['rate']" class="my-3" />
+                <p class="text-bq-text-muted">{{ $number($shown['seats']) }} dari {{ $number($shown['capacity']) }} kursi terisi. {{ $number($shown['booked']) }} slot sudah dipesan, {{ $number($shown['free']) }} masih kosong.</p>
+                @if ($running)<p class="mt-2 border-t border-bq-border pt-2 text-bq-text-muted">Seluruh periode, dengan sesi yang akan datang: {{ $percent($occupancy['rate']) }} kursi terisi. {{ $number($occupancy['booked']) }} slot sudah dipesan, {{ $number($occupancy['free']) }} masih kosong.</p>@endif
             </section>
             @include('owner.partials.report.quiet-hour')
         </div>

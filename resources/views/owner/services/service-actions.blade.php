@@ -1,6 +1,11 @@
-{{-- Menu items of one service. Inside a card the on/off switch is already on the card (`withToggle` false). --}}
-<a role="menuitem" tabindex="-1" href="{{ route('owner.services.edit', $card['id']) }}">Ubah</a>
-<a role="menuitem" tabindex="-1" href="{{ route('owner.schedule', ['tab' => 'slots', 'layanan' => $card['id']]) }}">Lihat slot</a>
+{{-- Menu items of one service. Inside a card the switch and the buttons are already on the card (`withToggle` false). --}}
+@if ($withToggle)
+    <a role="menuitem" tabindex="-1" href="{{ route('owner.services.edit', $card['id']) }}">Ubah</a>
+@endif
+@if ($withToggle || ($card['isActive'] && $card['needsSlots']))
+    <a role="menuitem" tabindex="-1" href="{{ route('owner.schedule', ['tab' => 'slots', 'layanan' => $card['id']]) }}">Lihat slot</a>
+@endif
+<a role="menuitem" tabindex="-1" href="{{ route('owner.schedule', ['tab' => 'prices']) }}">Aturan harga semua layanan</a>
 @if ($withToggle)
     <form method="POST" id="toggle-service-{{ $card['id'] }}" action="{{ route('owner.services.toggle', ['id' => $card['id']]) }}" class="grid">
         @csrf

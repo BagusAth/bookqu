@@ -91,7 +91,7 @@ class GetReviewsPage
         ];
     }
 
-    /** @return list<array{name: string, picture: string, average: float, total: int}> the best-rated services first */
+    /** @return list<array{name: string, picture: string, average: float, total: int}> the best-rated services first; the lowest-rated one is always the last row */
     private function byService(Tenant $tenant): array
     {
         $rows = Review::query()->where('reviews.idtenant', $tenant->id)
@@ -100,9 +100,11 @@ class GetReviewsPage
             ->groupBy('bookings.idlayanan')->toBase()->get();
         $services = Service::where('idtenant', $tenant->id)->whereIn('id', $rows->pluck('service_id'))->get()->keyBy('id');
 
-        return $rows->filter(fn (object $row): bool => $services->has($row->service_id))
+        $rated = $rows->filter(fn (object $row): bool => $services->has($row->service_id))
             ->map(fn (object $row): array => ['name' => (string) $services[$row->service_id]->namalayanan, 'picture' => (string) $services[$row->service_id]->picture_url, 'average' => round((float) $row->average, 1), 'total' => (int) $row->total])
-            ->sortBy([['average', 'desc'], ['total', 'desc']])->take(5)->values()->all();
+            ->sortBy([['average', 'desc'], ['total', 'desc']])->values();
+
+        return ($rated->count() > 5 ? $rated->take(4)->push($rated->last()) : $rated)->all();
     }
 
     /**

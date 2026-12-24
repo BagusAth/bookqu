@@ -8,29 +8,30 @@
 --}}
 @php
     $average = number_format($summary['average'], 1, ',', '.');
-    [$heading, $purpose] = match (true) {
-        $summary['total'] === 0 => ['Ulasan', 'Dari pelanggan yang sudah selesai sesinya.'],
-        $activeTab === 'semua' => [$summary['total'].' ulasan, rata-rata '.$average, ($tabCounts['semua'] - $tabCounts['belum']).' sudah Anda balas.'],
-        $activeTab === 'disembunyikan' => [$tabCounts['disembunyikan'] > 0 ? $tabCounts['disembunyikan'].' ulasan disembunyikan' : 'Ulasan', 'Tidak tampil di halaman booking, tetapi tetap dihitung di rata-rata Anda.'],
-        default => ['Ulasan', $tabCounts['belum'] > 0 ? $tabCounts['belum'].' belum dibalas.' : 'Semua sudah Anda balas.'],
+    $purpose = match (true) {
+        $summary['total'] === 0 => 'Dari pelanggan yang sudah selesai sesinya.',
+        $activeTab === 'semua' => ($tabCounts['semua'] - $tabCounts['belum']).' dari '.$tabCounts['semua'].' sudah Anda balas.',
+        $activeTab === 'disembunyikan' => 'Tidak tampil di halaman booking, tetapi tetap dihitung di rata-rata Anda.',
+        default => $tabCounts['belum'] > 0 ? $tabCounts['belum'].' belum dibalas.' : 'Semua sudah Anda balas.',
     };
     $filtered = $search !== '' || $stars > 0 || $serviceId > 0;
 @endphp
 
 @section('content')
 <div class="bq-page" x-data>
-    <x-owner.page-header lift :title="$heading" :purpose="$purpose" />
+    <x-owner.page-header lift title="Ulasan" :purpose="$purpose" />
     <x-owner.tabs :tabs="\App\Actions\Review\GetReviewsPage::TABS" :counts="$tabCounts" :attention-tabs="['belum']" :active="$activeTab" :base-url="route('owner.reviews')" label="Daftar ulasan" />
 
     @if ($summary['total'] === 0)
-        <x-owner.first-time title="Ulasan datang setelah sesi selesai" scene="podcast"
-            description="Pelanggan memberi ulasan lewat link akses booking mereka. Karena itu, jangan lupa menandai sesi yang sudah lewat sebagai selesai.">
+        <x-owner.first-time title="Ulasan datang setelah sesi selesai" scene="ulasan"
+            description="Pelanggan memberi ulasan lewat link akses booking mereka. Karena itu, jangan lupa menandai sesi yang sudah lewat sebagai selesai."
+            :hints="[['star', 'Nilai rata-rata', 'Keseluruhan dan per layanan'], ['edit', 'Balasan Anda', 'Tampil di halaman booking'], ['services', 'Layanan yang perlu dibenahi', 'Yang nilainya paling rendah']]">
             <x-slot:action><x-ui.button variant="primary" :href="route('owner.bookings', ['tab' => 'action'])">Lihat sesi yang belum ditutup</x-ui.button></x-slot:action>
         </x-owner.first-time>
     @else
         <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_19rem]">
             <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
-                <form method="GET" action="{{ route('owner.reviews') }}" role="search" @class(['bq-filter-plain grid gap-2 [&_.bq-search]:w-full [&_.bq-search]:max-w-none sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]', 'hidden' => $activeTab === 'belum' && ! $filtered && $tabCounts['belum'] < 6])>
+                <form method="GET" action="{{ route('owner.reviews') }}" role="search" @class(['bq-filter-plain grid gap-2 [&_.bq-search]:w-full [&_.bq-search]:max-w-none sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]', 'hidden' => ! $filtered && ($tabCounts[$activeTab] === 0 || ($activeTab === 'belum' && $tabCounts['belum'] < 6))])>
                     <input type="hidden" name="tab" value="{{ $activeTab }}">
                     <x-ui.search wide id="review-search" name="search" :value="$search" label="Cari nama atau isi ulasan" />
                     <div class="grid grid-cols-2 gap-2 sm:contents">
@@ -72,14 +73,30 @@
                                         <h2 class="truncate text-bq-body font-bold text-bq-ink" title="{{ $review['customer'] }}">{{ $review['customer'] }}</h2>
                                         <p class="truncate text-bq-small text-bq-text-muted" title="{{ $review['service'] }}">{{ $review['createdAt'] }}{{ $review['service'] !== '' ? ', '.$review['service'] : '' }}</p>
                                     </div>
-                                    @if ($review['hidden'])<x-ui.badge tone="neutral" class="max-sm:hidden">Disembunyikan</x-ui.badge>@endif
-                                    <x-ui.stars :value="$review['rating']" class="mt-0.5" />
+                                    <x-ui.menu :id="'review-menu-'.$review['id']" :label="'Pilihan lain untuk ulasan '.$review['customer']" class="-mt-1.5 -mr-2">
+                                        @if ($review['bookingCode'] !== '')
+                                            <a role="menuitem" href="{{ $review['bookingUrl'] }}" title="{{ $review['bookingCode'] }}"
+                                                @if ($review['panelUrl']) x-on:click.prevent="$dispatch('open-booking-panel', { url: @js($review['panelUrl']), trigger: $el })" @endif>Lihat booking</a>
+                                        @endif
+                                        <form method="POST" action="{{ route('owner.reviews.toggle', ['id' => $review['id']]) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" role="menuitem" class="w-full cursor-pointer">{{ $review['hidden'] ? 'Tampilkan lagi' : 'Sembunyikan' }}</button>
+                                        </form>
+                                    </x-ui.menu>
                                 </div>
-                                @if ($review['hidden'])<x-ui.badge tone="neutral" class="w-fit sm:hidden">Disembunyikan</x-ui.badge>@endif
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <x-ui.stars :value="$review['rating']" />
+                                    @if ($review['rating'] <= 2)<x-ui.badge tone="warning">Nilai rendah</x-ui.badge>@endif
+                                    @if ($review['hidden'])<x-ui.badge tone="neutral">Disembunyikan</x-ui.badge>@endif
+                                </div>
                                 <p @class(['text-bq-form break-words whitespace-pre-line', 'text-bq-text-muted' => $review['comment'] === '', 'text-bq-ink' => $review['comment'] !== ''])>{{ $review['comment'] !== '' ? $review['comment'] : 'Tanpa komentar.' }}</p>
                                 @if ($answered)
                                     <div x-show="!open" @if ($isOpen) x-cloak @endif class="rounded-bq-control bg-bq-primary-light px-4 py-3">
-                                        <p class="text-bq-small font-bold text-bq-ink">Balasan Anda{{ $review['repliedAt'] ? ', '.$review['repliedAt'] : '' }}</p>
+                                        <div class="flex items-center justify-between gap-3">
+                                            <p class="text-bq-small font-bold text-bq-ink">Balasan Anda{{ $review['repliedAt'] ? ', '.$review['repliedAt'] : '' }}</p>
+                                            <button type="button" x-ref="reply" class="bq-link -my-3 inline-flex min-h-11 cursor-pointer items-center" aria-label="Ubah balasan untuk {{ $review['customer'] }}" x-on:click="open = true; $nextTick(() => $refs.text.focus())">Ubah</button>
+                                        </div>
                                         <p class="break-words whitespace-pre-line">{{ $review['reply'] }}</p>
                                     </div>
                                 @endif
@@ -103,18 +120,9 @@
                                         <span class="ml-auto text-bq-small text-bq-text-muted tabular-nums" x-text="text.length + ' dari {{ number_format(\App\Actions\Review\ReplyToReview::MAX_LENGTH, 0, ',', '.') }} huruf'"></span>
                                     </div>
                                 </form>
-                                <div class="flex flex-wrap gap-2 max-sm:[&_.bq-btn]:px-3">
-                                    <x-ui.button x-ref="reply" x-show="!open" :x-cloak="$isOpen" :variant="$answered ? 'secondary' : 'primary'" x-on:click="open = true; $nextTick(() => $refs.text.focus())">{{ $answered ? 'Ubah balasan' : 'Balas' }}</x-ui.button>
-                                    <form method="POST" action="{{ route('owner.reviews.toggle', ['id' => $review['id']]) }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <x-ui.button type="submit">{{ $review['hidden'] ? 'Tampilkan lagi' : 'Sembunyikan' }}</x-ui.button>
-                                    </form>
-                                    @if ($review['bookingCode'] !== '')
-                                        <a href="{{ $review['bookingUrl'] }}" title="{{ $review['bookingCode'] }}" class="bq-btn bq-btn-secondary"
-                                            @if ($review['panelUrl']) x-on:click.prevent="$dispatch('open-booking-panel', { url: @js($review['panelUrl']), trigger: $el })" @endif>Lihat booking</a>
-                                    @endif
-                                </div>
+                                @unless ($answered)
+                                    <x-ui.button x-ref="reply" x-show="!open" :x-cloak="$isOpen" variant="soft" class="justify-self-start" x-on:click="open = true; $nextTick(() => $refs.text.focus())">Balas</x-ui.button>
+                                @endunless
                             </li>
                         @endforeach
                     </ul>
@@ -132,7 +140,7 @@
                         @foreach ($summary['distribution'] as $level => $count)
                             <div class="grid grid-cols-[0.75rem_minmax(0,1fr)_2rem] items-center gap-3 text-bq-small tabular-nums">
                                 <dt>{{ $level }}<span class="sr-only"> bintang</span></dt>
-                                <dd class="contents"><span class="h-2 overflow-hidden rounded-full bg-bq-primary-light" aria-hidden="true"><span class="block h-full rounded-full bg-bq-primary" style="width: {{ (int) round($count / $summary['total'] * 100) }}%"></span></span><span class="text-right">{{ $count }}</span></dd>
+                                <dd class="contents"><span class="h-2 overflow-hidden rounded-full bg-bq-surface-2" aria-hidden="true"><span class="block h-full rounded-full {{ $level <= 2 ? 'bg-bq-warning-dot' : 'bg-bq-data' }}" style="width: {{ (int) round($count / $summary['total'] * 100) }}%"></span></span><span class="text-right">{{ $count }}</span></dd>
                             </div>
                         @endforeach
                     </dl>
@@ -142,7 +150,8 @@
                         <h2 class="text-bq-section text-bq-ink">Per layanan</h2>
                         <ul class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
                             @foreach ($byService as $row)
-                                <li class="flex items-center gap-3"><x-ui.service-image :src="$row['picture']" class="size-10 rounded-bq-control" /><span class="min-w-0 flex-1 truncate" title="{{ $row['name'] }}, {{ $row['total'] }} ulasan">{{ $row['name'] }}</span><b class="font-bq-display text-bq-figure-small text-bq-ink">{{ number_format($row['average'], 1, ',', '.') }}</b></li>
+                                @php $isLow = $row['average'] < 3; @endphp
+                                <li class="flex items-center gap-3"><x-ui.service-image :src="$row['picture']" class="size-10 rounded-bq-control" /><span class="min-w-0 flex-1"><span class="block truncate" title="{{ $row['name'] }}, {{ $row['total'] }} ulasan">{{ $row['name'] }}</span>@if ($isLow)<span class="block text-bq-small font-semibold text-bq-warning">Perlu perhatian</span>@endif</span><b @class(['font-bq-display text-bq-figure-small', 'text-bq-warning' => $isLow, 'text-bq-ink' => ! $isLow])>{{ number_format($row['average'], 1, ',', '.') }}</b></li>
                             @endforeach
                         </ul>
                     </section>

@@ -65,13 +65,7 @@
             <div class="grid content-start gap-4">
                 <fieldset class="grid gap-2">
                     <legend class="bq-label mb-2">Ditawarkan di</legend>
-                    <div class="flex flex-wrap gap-2">
-                        @forelse ($services as $service)
-                            <x-ui.choice-chip name="service_ids[]" :value="$service->id" :label="$service->namalayanan" x-model="item.service_ids" />
-                        @empty
-                            <p class="text-bq-text-muted">Belum ada layanan. <a class="bq-link" href="{{ route('owner.services.create') }}">Tambah layanan</a></p>
-                        @endforelse
-                    </div>
+                    @include('owner.partials.service-choices', ['model' => 'item.service_ids'])
                     <p x-show="(item.service_ids || []).length === 0" x-cloak class="bq-hint">Tanpa layanan, tambahan ini belum terlihat pelanggan.</p>
                     <x-owner.field-error name="service_ids" x-show="refused()" />
                     <x-owner.field-error name="service_ids.*" x-show="refused()" />
@@ -108,7 +102,7 @@
             </x-ui.empty>
         @else
             <ul class="bq-rows" aria-label="Daftar tambahan">
-                <li class="flex items-center gap-3 px-4 py-3 text-bq-small text-bq-text-muted max-md:hidden sm:px-5" aria-hidden="true"><span class="flex-1">Tambahan</span><span class="w-28 text-right">Harga</span><span class="w-28">Sisa stok</span><span class="w-28 max-lg:hidden">Ditawarkan di</span><span class="w-16 text-right">Terjual</span><span class="w-11"></span></li>
+                <li class="flex items-center gap-4 px-4 py-3 text-bq-small text-bq-text-muted max-md:hidden sm:px-5" aria-hidden="true"><span class="flex-1">Tambahan</span><span class="w-28 text-right">Harga</span><span class="w-28">Sisa stok</span><span class="w-28 max-lg:hidden">Ditawarkan di</span><span class="w-16 text-right">Terjual</span><span class="w-11"></span></li>
                 @foreach ($items as $item)
                     @php
                         $payload = ['price' => (float) $item->price] + $item->only(['id', 'name', 'description', 'stock']) + ['is_active' => $item->is_active ? '1' : '0', 'service_ids' => $item->services->modelKeys()];

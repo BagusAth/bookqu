@@ -5,7 +5,16 @@
 --}}
 @props(['panel', 'time', 'date' => null, 'always' => false, 'people' => null, 'picture', 'customer', 'service', 'detail' => null, 'status', 'tone' => 'neutral', 'note' => null, 'reason' => null, 'amount' => null, 'muted' => false])
 
-@php [$start, $end] = array_pad(preg_split('/\s*–\s*/u', str_replace(':', '.', $time), 2), 2, null); @endphp
+@php
+    [$start, $end] = array_pad(preg_split('/\s*–\s*/u', str_replace(':', '.', $time), 2), 2, null);
+    // The same colours as the calendar blocks: teal is confirmed, grey is done.
+    $dot = match ($tone) {
+        'brand' => 'bg-bq-data',
+        'warning' => 'bg-bq-warning-dot',
+        'danger' => 'bg-bq-danger',
+        default => 'bg-bq-disabled',
+    };
+@endphp
 
 <li data-dock-row="{{ $panel }}" {{ $attributes->class(['bq-entry', 'bq-entry-muted' => $muted]) }}>
     @isset($selection)<span class="bq-entry-pick">{{ $selection }}</span>@endisset
@@ -27,7 +36,7 @@
         </span>
         <span class="bq-entry-state">
             @if ($amount !== null)<span class="bq-num block font-bold text-bq-ink">{{ $amount }}</span>@endif
-            <x-ui.status-dot :tone="$tone" class="text-bq-small">{{ $status }}</x-ui.status-dot>
+            <span class="inline-flex items-center gap-2 text-bq-small"><span aria-hidden="true" class="size-2 shrink-0 rounded-full {{ $dot }}"></span>{{ $status }}</span>
             @if ($reason)<span class="line-clamp-2 text-bq-small text-bq-text-muted" title="{{ $reason }}">{{ $reason }}</span>@endif
             @if ($note)<span class="block text-bq-small text-bq-warning">{{ $note }}</span>@endif
         </span>

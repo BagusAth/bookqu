@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Actions\CustomerAccess\CustomerAccessLinks;
+use App\Domain\Booking\BookingState;
 use App\Models\Booking;
 use App\Traits\LoadsBookingInTenant;
 use Carbon\Carbon;
@@ -110,17 +111,17 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
         $tanggal = $this->formatDateShort($booking->tanggalbooking);
 
         $title = match ($this->action) {
-            'cancelled' => 'Booking Dibatalkan',
-            'rescheduled' => 'Jadwal Booking Diubah',
-            'completed' => 'Booking Selesai',
-            default => 'Status Booking Berubah',
+            'cancelled' => 'Booking dibatalkan',
+            'rescheduled' => 'Jadwal booking diubah',
+            'completed' => 'Booking selesai',
+            default => 'Status booking berubah',
         };
 
         $message = match ($this->action) {
             'cancelled' => "{$booking->namapelanggan} membatalkan reservasi {$namaLayanan} ({$tanggal})",
             'rescheduled' => "{$booking->namapelanggan} menjadwalkan ulang {$namaLayanan} untuk {$tanggal} pukul {$this->clock($booking->jam)}",
             'completed' => "Booking {$namaLayanan} atas nama {$booking->namapelanggan} telah selesai",
-            default => "Status booking {$booking->namapelanggan} ({$namaLayanan}) diubah ke {$booking->status}",
+            default => "Status booking {$booking->namapelanggan} ({$namaLayanan}) menjadi ".BookingState::formatLabel((string) $booking->status),
         };
 
         $badgeColor = match ($this->action) {

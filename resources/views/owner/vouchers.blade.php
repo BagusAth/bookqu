@@ -28,7 +28,7 @@
     @endif
 
     @if ($tabCounts['all'] === 0)
-        <x-owner.first-time title="Mulai dari jam yang sepi" scene="wisuda"
+        <x-owner.first-time title="Mulai dari jam yang sepi" scene="promo"
             description="Promo paling berguna saat tempat Anda kosong. Batasi potongan ke hari dan jam yang jarang terisi, supaya jam ramai tetap berharga penuh."
             :hints="[['tag', 'Kode seperti tiket', 'Mudah dibaca dan dibagikan'], ['chart', 'Berapa yang memakai', 'Dan uang yang masuk karenanya'], ['clock', 'Batas waktu dan kuota', 'Berhenti sendiri']]">
             <x-slot:action>
@@ -47,18 +47,22 @@
                 @php
                     $card = $cards[$v->id];
                     $off = in_array($card['state'], ['Berakhir', 'Nonaktif'], true);
-                    $share = 'Pakai kode '.$v->code.' untuk '.($v->discount_type === 'percentage' ? 'diskon ' : 'potongan ').$card['value'].($shareUrl ? '. Pesan di '.$shareUrl : '');
+                    $isPercentage = $v->discount_type === 'percentage';
                 @endphp
                 <li class="bq-promo">
-                    <div @class(['bq-promo-stub', 'bg-bq-background' => $off])>
-                        <h2 @class(['truncate font-bq-display text-3xl leading-tight font-bold uppercase', 'text-bq-text-muted' => $off, 'text-bq-primary' => ! $off]) title="{{ $v->code }}">{{ $v->code }}</h2>
-                        <p class="font-bold text-bq-ink">{{ $v->discount_type === 'percentage' ? 'Diskon' : 'Potongan' }} {{ $card['value'] }}</p>
+                    <div class="bq-promo-stub" @if ($off) data-off @endif>
+                        @if ($isPercentage)<span class="bq-promo-mark" aria-hidden="true">%</span>@endif
+                        <p class="text-bq-small font-semibold text-bq-text-muted">{{ $isPercentage ? 'Diskon' : 'Potongan' }}</p>
+                        <p @class(['font-bq-display text-4xl leading-none font-bold', 'text-bq-text-muted' => $off, 'text-bq-primary' => ! $off])>{{ $card['value'] }}</p>
                     </div>
-                    <div class="min-w-0 self-center px-4 sm:px-5">
-                        @if ($card['state'] !== 'Aktif')<x-ui.badge :tone="$card['state'] === 'Terjadwal' ? 'info' : 'neutral'" class="mb-1">{{ $card['state'] }}</x-ui.badge>@endif
+                    <div class="min-w-0 self-center px-4 sm:px-6 @3xl/page:py-4">
+                        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                            <h2 class="min-w-0 font-bq-display text-xl leading-tight font-bold break-all text-bq-ink uppercase">{{ $v->code }}</h2>
+                            @if ($card['state'] !== 'Aktif')<x-ui.badge :tone="$card['state'] === 'Terjadwal' ? 'info' : 'neutral'">{{ $card['state'] }}</x-ui.badge>@endif
+                        </div>
+                        @if ($card['terms'])<p class="font-semibold text-bq-ink" data-promo-terms>{{ $card['terms'] }}</p>@endif
                         @if ($card['limits'])<p class="font-semibold text-bq-ink" data-promo-limits>Hanya {{ $card['limits'] }}</p>@endif
-                        <p class="line-clamp-2 text-bq-text-muted" title="{{ $card['services'] }}">{{ $card['services'] }}</p>
-                        <p class="text-bq-small text-bq-text-muted">{{ $card['period'] }}</p>
+                        <p class="line-clamp-2 text-bq-text-muted" title="{{ $card['services'] }}">{{ $card['services'] }}, {{ lcfirst($card['period']) }}</p>
                     </div>
                     <div class="grid content-center gap-1.5 px-4 sm:px-5">
                         @if ($v->usage_limit)
@@ -72,7 +76,7 @@
                     <div class="flex items-center gap-2 px-4 pb-4 @3xl/page:py-4 @3xl/page:pr-5 @3xl/page:pl-0">
                         <x-ui.button icon="copy" icon-only :aria-label="'Salin kode '.$v->code" x-on:click="copyCode({{ \Illuminate\Support\Js::from($v->code) }})" />
                         @if ($card['state'] === 'Aktif')
-                            <a class="bq-btn bq-btn-secondary flex-1" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text={{ rawurlencode($share) }}" aria-label="Bagikan {{ $v->code }} lewat WhatsApp"><x-owner.icon name="whatsapp" class="size-4.5" />Bagikan</a>
+                            <a class="bq-btn bq-btn-secondary flex-1" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text={{ rawurlencode($card['share']) }}" aria-label="Bagikan {{ $v->code }} lewat WhatsApp"><x-owner.icon name="whatsapp" class="size-4.5" />Bagikan</a>
                         @endif
                         <x-ui.button class="flex-1" :href="route('owner.promos.edit', $v->id)" :aria-label="'Ubah '.$v->code">Ubah</x-ui.button>
                     </div>
@@ -80,9 +84,19 @@
             @endforeach
         </ul>
         @if ($tab === 'active' && $quiet)
-            <x-ui.banner tone="warning" icon="clock" :title="$quiet['dayName'].' sekitar pukul '.$quiet['hour'].' paling sepi 30 hari terakhir'" description="Promo yang hanya berlaku di jam itu tidak memotong harga di jam ramai.">
-                <x-slot:action><x-ui.button variant="primary" :href="route('owner.promos.create', ['sepi' => 1])">Buat promo jam sepi</x-ui.button></x-slot:action>
-            </x-ui.banner>
+            {{-- A suggestion, not a warning: a ticket that is still empty. --}}
+            <section class="bq-promo bq-promo-empty" aria-label="Saran promo">
+                <div class="bq-promo-stub">
+                    <x-owner.icon name="clock" class="bq-promo-mark bq-promo-coin" />
+                    <p class="text-bq-small font-semibold text-bq-text-muted">{{ $quiet['dayName'] }} sekitar pukul</p>
+                    <p class="font-bq-display text-4xl leading-none font-bold text-bq-ink">{{ $quiet['hour'] }}</p>
+                </div>
+                <div class="min-w-0 self-center px-4 sm:px-6 @3xl/page:col-span-2 @3xl/page:py-4">
+                    <h2 class="text-bq-form font-bold text-bq-ink">Jam paling sepi 30 hari terakhir</h2>
+                    <p class="text-bq-text-muted">Promo yang hanya berlaku di jam itu tidak memotong harga di jam ramai.</p>
+                </div>
+                <div class="flex items-center px-4 pb-4 @3xl/page:py-4 @3xl/page:pr-5 @3xl/page:pl-0"><x-ui.button class="max-sm:flex-1" :href="route('owner.promos.create', ['sepi' => 1])">Buat promo jam sepi</x-ui.button></div>
+            </section>
         @endif
     @endif
 </div>

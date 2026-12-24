@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\Schedule\GetAvailableSchedules;
+use App\Actions\Schedule\GetSlotRunway;
 use App\Models\Booking;
 use App\Models\OpeningHour;
-use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
@@ -17,6 +18,8 @@ use Carbon\Carbon;
  */
 final class GetBerandaGuide
 {
+    public function __construct(private GetAvailableSchedules $availability) {}
+
     /**
      * The new owner guide (AC-BRD-05): null once all four steps were true, recorded so it never returns.
      *
@@ -40,8 +43,7 @@ final class GetBerandaGuide
         $profileDone = collect(['namabisnis', 'jenisbisnis', 'nomorhp', 'alamat'])
             ->every(fn (string $field): bool => trim((string) $tenant->{$field}) !== '');
         $serviceDone = Service::where('idtenant', $tenant->id)->exists();
-        $slotsDone = OpeningHour::where('idtenant', $tenant->id)->exists()
-            && Schedule::where('idtenant', $tenant->id)->whereDate('tanggal', '>=', Carbon::today())->exists();
+        $slotsDone = OpeningHour::where('idtenant', $tenant->id)->exists() && $this->hasFreeSlotThisWeek($tenant);
         $linkDone = $tenant->booking_link_shared_at !== null;
 
         if ($profileDone && $serviceDone && $slotsDone && $linkDone) {
@@ -60,5 +62,15 @@ final class GetBerandaGuide
         ];
 
         return ['steps' => $steps, 'done' => count(array_filter(array_column($steps, 'done')))];
+    }
+
+    /** The same seven days as the slot warning (GetSlotRunway): a slot nobody can book does not finish the step. */
+    private function hasFreeSlotThisWeek(Tenant $tenant): bool
+    {
+        $today = Carbon::today('Asia/Jakarta');
+        $services = Service::where('idtenant', $tenant->id)->where('is_active', true)->pluck('id')->map(fn (mixed $id): int => (int) $id)->values()->all();
+        $days = $this->availability->getDateAvailabilityByService($tenant, $services, $today, $today->copy()->addDays(GetSlotRunway::WARNING_DAYS - 1));
+
+        return array_any($days, fn (array $service): bool => array_any($service, fn (array $day): bool => $day['available_slots'] > 0));
     }
 }

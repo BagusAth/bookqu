@@ -93,7 +93,7 @@ class NewBookingOwnerNotification extends Notification implements ShouldQueue
 
         $data = [
             'event_type' => 'new_booking',
-            'title' => 'Booking Baru Masuk',
+            'title' => 'Booking baru masuk',
             'message' => "{$booking->namapelanggan} memesan {$namaLayanan} untuk {$tanggal} pukul ".substr((string) $booking->jam, 0, 5),
             'booking_id' => $booking->id,
             'booking_code' => $booking->booking_code,

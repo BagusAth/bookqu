@@ -43,6 +43,8 @@
         <x-owner.upgrade-prompt feature="Layanan tambahan" plan="Basic+" :description="$usage['message']" />
     @else
     <form method="POST" enctype="multipart/form-data" class="bq-panel overflow-clip" x-data="ownerServiceForm(@js($preview))"
+        {{-- The background of the built-in picture follows the name, as in App\Support\ServiceArtwork::variantFor. --}}
+        x-effect="scenePath = @js($preview['scenePath']) + ['', '2/', '3/'][[...name.trim().toLowerCase()].reduce((sum, letter) => sum + letter.codePointAt(0), 0) % 3]"
         action="{{ $service ? route('owner.services.update', $service->id) : route('owner.services.store') }}">
         @csrf
         @if ($service) @method('PUT') @endif
@@ -179,7 +181,7 @@
                             <span class="text-bq-text-muted" data-duration-preview x-text="summary">{{ $duration }} {{ $preview['durationUnit'] }}</span>
                             <span class="mt-2 flex items-center justify-between gap-3">
                                 <span><b class="bq-num text-bq-section" x-text="priceLabel"></b> <span class="text-bq-small text-bq-text-muted" x-text="'/ ' + (unit.trim() || 'sesi')"></span></span>
-                                <span class="inline-flex min-h-9 items-center rounded-bq-control bg-bq-primary px-4 font-semibold text-white" aria-hidden="true">Pilih</span>
+                                <span class="inline-flex min-h-9 items-center rounded-bq-control bg-bq-primary-light px-4 font-semibold text-bq-primary" aria-hidden="true">Pilih</span>
                             </span>
                         </div>
                     </div>

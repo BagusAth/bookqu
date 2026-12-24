@@ -15,13 +15,16 @@
 
     @if ($accountHasPassword)
         <section class="bq-rows p-4 sm:p-5" aria-labelledby="password-title">
-            <h2 id="password-title" class="text-bq-section text-bq-ink">Kata sandi</h2>
-            <p class="text-bq-text-muted">Isi kata sandi saat ini untuk menyimpan perubahan apa pun di tab ini.</p>
+            <h2 id="password-title" class="text-bq-section text-bq-ink">Ganti kata sandi</h2>
+            <p class="text-bq-text-muted">Kosongkan bila tidak diganti.</p>
             <div class="mt-4 grid gap-4 sm:grid-cols-2 @4xl/page:grid-cols-3">
-                <x-ui.field label="Kata sandi saat ini" for="account-current" name="current_password" class="sm:@max-4xl/page:col-span-2"><x-ui.input type="password" id="account-current" name="current_password" autocomplete="current-password" required /></x-ui.field>
-                <x-ui.field label="Kata sandi baru" for="account-new" name="password" hint="Kosongkan bila tidak diganti. Minimal 8 karakter."><x-ui.input type="password" id="account-new" name="password" x-model="password" autocomplete="new-password" minlength="8" /></x-ui.field>
+                <x-ui.field label="Kata sandi baru" for="account-new" name="password" hint="Minimal 8 karakter."><x-ui.input type="password" id="account-new" name="password" x-model="password" autocomplete="new-password" minlength="8" /></x-ui.field>
                 <x-ui.field label="Ulangi kata sandi baru" for="account-repeat" name="password_confirmation"><x-ui.input type="password" id="account-repeat" name="password_confirmation" autocomplete="new-password" x-bind:required="password !== ''" /></x-ui.field>
             </div>
+        </section>
+        <section class="bq-rows grid items-center gap-x-6 gap-y-3 p-4 sm:p-5 @3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]" aria-labelledby="confirm-title">
+            <div><h2 id="confirm-title" class="text-bq-section text-bq-ink">Pastikan ini Anda</h2><p class="text-bq-text-muted">Wajib diisi untuk menyimpan perubahan apa pun di tab ini, termasuk nama dan nomor telepon.</p></div>
+            <x-ui.field label="Kata sandi saat ini" for="account-current" name="current_password"><x-ui.input type="password" id="account-current" name="current_password" autocomplete="current-password" required /></x-ui.field>
         </section>
     @else
         {{-- BQ-172 (D-029): an account created through Google sets its first password through the email link. --}}

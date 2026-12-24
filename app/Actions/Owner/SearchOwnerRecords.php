@@ -61,7 +61,7 @@ final class SearchOwnerRecords
             'service' => (string) ($booking->layanan->namalayanan ?? ''),
             'picture' => $booking->layanan->picture_url ?? ServiceArtwork::urlFor(null),
             'date' => Carbon::parse((string) $booking->tanggalbooking)->locale('id')->translatedFormat('j M Y'),
-            'time' => substr((string) $booking->jam, 0, 5),
+            'time' => str_replace(':', '.', substr((string) $booking->jam, 0, 5)),
             'status' => array_combine(['label', 'tone'], StatusBadge::for('booking', (string) $booking->status)),
             'panel_url' => Route::has('owner.bookings.panel') ? route('owner.bookings.panel', $booking->id) : null,
             'href' => route('owner.bookings', ['katakunci' => $booking->booking_code]),

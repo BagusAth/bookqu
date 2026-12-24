@@ -13,14 +13,15 @@
     @php $nowShown = false; @endphp
     @foreach ($byTime as $time => $slots)
         @php
-            $free = $slots->filter(fn ($slot) => $slot['bookings'] === [] && ($slot['walkIn'] || $slot['edit']));
+            $free = $slots->filter(fn ($slot) => $slot['bookings'] === [] && $slot['state'] === 'Tersedia' && ($slot['walkIn'] || $slot['edit']));
+            $unbookable = $slots->filter(fn ($slot) => $slot['bookings'] === [] && $slot['state'] !== 'Tersedia' && $slot['edit']);
             $booked = $slots->filter(fn ($slot) => $slot['bookings'] !== []);
         @endphp
         @if ($showNow && ! $nowShown && $time > $todayTime)
             @php $nowShown = true; @endphp
             <li class="flex items-center gap-2"><span class="bq-num rounded-[9px] bg-bq-accent px-2.5 py-1 text-bq-small font-bold text-bq-ink">{{ str_replace(':', '.', $todayTime) }} sekarang</span><span aria-hidden="true" class="h-0.5 flex-1 rounded-full bg-bq-accent"></span></li>
         @endif
-        @continue($booked->isEmpty() && $free->isEmpty())
+        @continue($booked->isEmpty() && $free->isEmpty() && $unbookable->isEmpty())
         <li class="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-2">
             <h3 class="bq-num pt-2.5 font-bq-display text-bq-section font-bold text-bq-ink">{{ str_replace(':', '.', $time) }}</h3>
             <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
@@ -29,16 +30,16 @@
                         @include('owner.partials.calendar.booking', ['running' => $slot['running']])
                     @endforeach
                 @endforeach
-                @if ($free->isNotEmpty())
-                    <details class="group" @if ($booked->isEmpty() && $free->count() === 1) open @endif>
-                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2 font-semibold text-bq-primary"><x-owner.icon name="plus" class="size-4.5 transition-transform group-open:rotate-45" />{{ $free->count() }} layanan {{ $booked->isEmpty() ? '' : 'masih ' }}kosong</summary>
+                @if ($free->isNotEmpty() || $unbookable->isNotEmpty())
+                    <details class="group">
+                        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2 font-semibold {{ $free->isEmpty() ? 'text-bq-text-muted' : 'text-bq-primary' }}"><x-owner.icon name="chevron-down" class="size-4.5 shrink-0 transition-transform group-open:rotate-180" /><span>{{ $free->isEmpty() ? $unbookable->count().' layanan tidak bisa dipesan' : $free->count().' layanan '.($booked->isEmpty() ? '' : 'masih ').'kosong' }}@if ($free->isNotEmpty() && $unbookable->isNotEmpty())<span class="font-normal text-bq-text-muted">, {{ $unbookable->count() }} tidak bisa dipesan</span>@endif</span></summary>
                         <div class="grid grid-cols-[minmax(0,1fr)] gap-2">
-                            @foreach ($free as $slot)
-                                <button type="button" class="flex min-h-13 items-center gap-3 rounded-bq-control border border-bq-border-strong bg-bq-surface px-2.5 py-2 text-left"
+                            @foreach ($free->concat($unbookable) as $slot)
+                                <button type="button" class="flex min-h-13 items-center gap-3 rounded-bq-control border px-2.5 py-2 text-left {{ $slot['state'] === 'Tersedia' ? 'border-bq-border-strong bg-bq-surface' : 'border-bq-border bg-bq-surface-2' }}"
                                     data-calendar-slot-id="{{ $slot['id'] }}" data-calendar-slot="{{ \Illuminate\Support\Js::encode($slot) }}"
                                     x-on:click="$dispatch('open-calendar-slot', { slot: JSON.parse($el.dataset.calendarSlot), trigger: $el })">
                                     <x-ui.service-image :src="$slot['picture']" class="size-9 rounded-[10px]" />
-                                    <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-bq-ink" title="{{ $slot['service'] }}">{{ $slot['service'] }}</span><span class="block text-bq-small text-bq-text-muted">{{ $slot['closed'] ? 'Ditutup' : $slot['price'] }}</span></span>
+                                    <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-bq-ink" title="{{ $slot['service'] }}">{{ $slot['service'] }}</span><span class="block text-bq-small text-bq-text-muted">{{ $slot['closed'] ? 'Ditutup' : ($slot['reason'] ?? $slot['price']) }}</span></span>
                                     <span class="shrink-0 font-semibold text-bq-primary">{{ $slot['walkIn'] ? 'Catat' : 'Kelola' }}</span>
                                 </button>
                             @endforeach

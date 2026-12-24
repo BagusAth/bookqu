@@ -24,13 +24,13 @@
             {{-- AC-PKT-04: the invoice shows what was paid, never the plan's current price --}}
             <table class="mt-6 w-full border-t border-bq-border">
                 <thead><tr class="text-bq-small text-bq-text-muted"><th class="py-3 text-left font-medium">Paket</th><th class="py-3 text-right font-medium">Jumlah</th></tr></thead>
-                <tbody><tr class="border-t border-bq-border"><td class="py-3.5"><b class="text-bq-ink">Paket {{ $planLabel }}, 1 bulan</b>@if ($subscription?->langganan_berakhir)<span class="block text-bq-text-muted">Aktif sampai {{ $subscription->langganan_berakhir->locale('id')->translatedFormat('j M Y') }}</span>@endif</td><td class="bq-num py-3.5 text-right font-semibold whitespace-nowrap text-bq-ink">{{ \App\Support\Rupiah::format($payment->jumlah) }}</td></tr></tbody>
+                <tbody><tr class="border-t border-bq-border"><td class="py-3.5"><b class="text-bq-ink">Paket {{ $planLabel }}, 1 bulan</b>@if ($periodStart)<span class="block text-bq-text-muted">{{ $periodStart->locale('id')->translatedFormat('j M Y') }} sampai {{ $subscription->langganan_berakhir->locale('id')->translatedFormat('j M Y') }}</span>@endif<span class="block text-bq-text-muted">Sudah termasuk biaya pembayaran.</span></td><td class="bq-num py-3.5 text-right font-semibold whitespace-nowrap text-bq-ink">{{ \App\Support\Rupiah::format($payment->jumlah) }}</td></tr></tbody>
                 <tfoot><tr class="border-t border-bq-border"><th class="pt-4 text-left text-bq-form font-bold text-bq-ink">Total</th><td class="bq-num pt-4 text-right text-3xl font-bold whitespace-nowrap text-bq-ink">{{ \App\Support\Rupiah::format($payment->jumlah) }}</td></tr></tfoot>
             </table>
             @if ($payment->catatan)<p class="mt-5 rounded-bq-control bg-bq-background px-4 py-3"><b class="text-bq-ink">Catatan.</b> {{ $payment->catatan }}</p>@endif
         </section>
-        <section class="bq-ringed bq-ringed-success order-1 rounded-bq-panel bg-bq-success-bg p-5 sm:p-6 @4xl/page:order-2">
-            <span class="grid size-14 place-items-center rounded-bq-control bg-bq-success text-white" aria-hidden="true"><x-owner.icon name="check" class="size-7" /></span>
+        <section class="order-1 rounded-bq-panel bg-bq-success-bg p-5 sm:p-6 @4xl/page:order-2">
+            <x-ui.rings icon="check" tone="success" />
             <h1 class="mt-4 text-2xl leading-8 font-bold text-balance text-bq-ink">{{ $subscription?->langganan_berakhir ? $planLabel.' aktif sampai '.$subscription->langganan_berakhir->locale('id')->translatedFormat('j F') : 'Pembayaran '.$planLabel.' berhasil' }}</h1>
             <p class="mt-1.5">Invoice juga dikirim ke <span class="break-all">{{ $payment->email_pembayar }}</span>.</p>
             <div class="mt-5 grid gap-2">

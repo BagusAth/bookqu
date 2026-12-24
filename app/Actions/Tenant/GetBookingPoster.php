@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
 /** The picture and colours of the printed poster: the cover, else the picture of the first favourite service. */
 class GetBookingPoster
 {
-    /** @return array{picture: string, color: string, onColor: string} */
+    /** @return array{picture: string, color: string, onColor: string, tint: string, brandText: string} */
     public function execute(Tenant $tenant): array
     {
         $branding = StorefrontBranding::for($tenant);
@@ -24,6 +24,8 @@ class GetBookingPoster
             'picture' => $tenant->banner_path ? Storage::url($tenant->banner_path) : ($service->picture_url ?? ServiceArtwork::urlFor(null)),
             'color' => $branding['color'],
             'onColor' => $branding['onPrimary'],
+            'tint' => $branding['tint'],
+            'brandText' => $branding['primaryText'],
         ];
     }
 }

@@ -43,12 +43,6 @@ parameters:
 			path: app/Actions/Customer/GetCustomerDetail.php
 
 		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: app/Actions/Customer/GetCustomerDetail.php
-
-		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1

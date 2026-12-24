@@ -1,7 +1,8 @@
 {{--
     Confirm dialog (BQ-129, owner-portal.md §9): replaces native confirm(). Open with
     $dispatch('open-confirm', { title, message, formId | actionUrl + method, confirmText, cancelText, tone })
-    `tone` is 'danger' (default, for destructive actions) or 'primary'. `detail` names the record the action touches. Accessible like x-owner.dialog.
+    `tone` is 'danger' (default, for destructive actions) or 'primary'. `detail` names the record the action touches;
+    `rows` ([[label, value], …]) lists what to compare, and `warning` stands right above the buttons. Accessible like x-owner.dialog.
 --}}
 <div
     id="owner-confirm-dialog"
@@ -10,6 +11,8 @@
         title: '',
         message: '',
         detail: '',
+        rows: [],
+        warning: '',
         formId: null,
         actionUrl: null,
         method: 'POST',
@@ -36,6 +39,8 @@
         title = $event.detail.title || 'Konfirmasi tindakan';
         message = $event.detail.message || 'Apakah Anda yakin ingin melanjutkan?';
         detail = $event.detail.detail || '';
+        rows = $event.detail.rows || [];
+        warning = $event.detail.warning || '';
         formId = $event.detail.formId || null;
         actionUrl = $event.detail.actionUrl || null;
         method = $event.detail.method || 'POST';
@@ -64,6 +69,13 @@
             <h2 id="owner-confirm-dialog-title" class="mt-4 text-xl leading-7 font-bold tracking-tight text-balance text-bq-ink" x-text="title"></h2>
             <p id="owner-confirm-dialog-message" class="mt-1.5 text-bq-form text-pretty text-bq-text-muted" x-text="message"></p>
             <p x-show="detail" class="mt-3 w-full rounded-bq-control bg-bq-background px-4 py-3 text-bq-body font-semibold break-words text-bq-ink" x-text="detail"></p>
+
+            <dl x-show="rows.length" class="mt-3 grid w-full gap-2 rounded-bq-control bg-bq-background px-4 py-3 text-left text-bq-body">
+                <template x-for="[label, value] in rows" x-bind:key="label">
+                    <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3"><dt class="text-bq-text-muted" x-text="label"></dt><dd class="bq-num font-semibold break-words text-bq-ink" x-text="value"></dd></div>
+                </template>
+            </dl>
+            <p x-show="warning" class="mt-3 flex w-full gap-2.5 rounded-bq-control bg-bq-warning-bg px-4 py-3 text-left text-bq-body text-bq-warning-copy"><x-owner.icon name="alert" class="mt-0.5 size-5 shrink-0 text-bq-warning" /><span x-text="warning"></span></p>
 
             <form x-ref="actionForm" method="POST" x-bind:action="actionUrl" class="hidden">
                 @csrf

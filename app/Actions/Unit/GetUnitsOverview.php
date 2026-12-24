@@ -6,6 +6,7 @@ namespace App\Actions\Unit;
 
 use App\Actions\Booking\GetBookingTimeRanges;
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\BookingState;
 use App\Domain\Booking\UnitUtilisation;
 use App\Domain\Modules\ModuleRelease;
 use App\Models\Asset;
@@ -84,6 +85,7 @@ class GetUnitsOverview
                 'time' => str_replace(':', '.', $timeRanges[$booking->id]->label()),
                 'day_label' => Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('l j F'),
                 'start' => $timeRanges[$booking->id]->start->getTimestamp(),
+                'pending' => $booking->status === BookingState::STATUS_PENDING,
                 'end' => $timeRanges[$booking->id]->end?->getTimestamp() ?? $timeRanges[$booking->id]->start->getTimestamp() + 3600,
             ];
         }
@@ -96,16 +98,16 @@ class GetUnitsOverview
             $firstEnd = $timeRanges[$first]->end ?? null;
             $secondEnd = $timeRanges[$second]->end ?? null;
             if (($firstEnd && $firstEnd->lte($now)) || ($secondEnd && $secondEnd->lte($now))) {
-                $pastConflicts[] = $conflict;
+                $pastConflicts[] = $conflict + $this->clash($bookingDetails[$first], $bookingDetails[$second], $now);
             } else {
-                $upcomingConflicts[] = $conflict;
+                $upcomingConflicts[] = $conflict + $this->clash($bookingDetails[$first], $bookingDetails[$second], $now);
             }
         }
 
         return [
             'units' => $list,
-            'services' => Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->get(['id', 'namalayanan'])
-                ->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => (string) $service->namalayanan])->all(),
+            'services' => Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->get(['id', 'namalayanan', 'image_url'])
+                ->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => (string) $service->namalayanan, 'picture' => $service->picture_url])->all(),
             'conflicts' => array_map(fn (array $conflict): array => [
                 'unit_id' => $conflict['unit_id'],
                 'booking_ids' => $conflict['booking_ids'],
@@ -118,6 +120,41 @@ class GetUnitsOverview
             ])->values()->all(),
             'galleryUrl' => ModuleRelease::state('booking-page') === 'released'
                 ? route('owner.booking-page', ['section' => 'galeri']) : null,
+        ];
+    }
+
+    /**
+     * Two bookings on one scale from the first start to the last end, with the part they share.
+     *
+     * @param  array<string, mixed>  $first
+     * @param  array<string, mixed>  $second
+     * @return array{day: string, is_today: bool, overlap: string, bars: list<array<string, mixed>>}
+     */
+    private function clash(array $first, array $second, Carbon $now): array
+    {
+        $pair = [$first, $second];
+        usort($pair, fn (array $a, array $b): int => $a['start'] <=> $b['start']);
+        $from = $pair[0]['start'];
+        $length = max(1, max($pair[0]['end'], $pair[1]['end']) - $from);
+        [$start, $end] = [$pair[1]['start'], max($pair[1]['start'], min($pair[0]['end'], $pair[1]['end']))];
+        $percent = fn (int $seconds): float => round($seconds / $length * 100, 2);
+        $clock = fn (int $time): string => Carbon::createFromTimestamp($time, 'Asia/Jakarta')->format('H.i');
+        $today = Carbon::createFromTimestamp($from, 'Asia/Jakarta')->isSameDay($now);
+
+        return [
+            'day' => $today ? 'hari ini' : $pair[0]['day_label'],
+            'is_today' => $today,
+            'overlap' => $clock($start).'–'.$clock($end),
+            'bars' => array_map(fn (array $booking): array => [
+                'url' => $booking['url'],
+                'customer' => $booking['customer'],
+                'time' => $booking['time'],
+                'pending' => $booking['pending'],
+                'left' => $percent($booking['start'] - $from),
+                'width' => $percent($booking['end'] - $booking['start']),
+                'clash_left' => $percent($start - $from),
+                'clash_width' => $percent($end - $start),
+            ], $pair),
         ];
     }
 

@@ -26,6 +26,7 @@
 </head>
 <body class="bq-owner bg-bq-background font-owner text-bq-text antialiased">
     @php $shell ??= ['ready' => false]; @endphp
+    <a href="#isi" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-60 focus:rounded-bq-control focus:bg-bq-surface focus:px-4 focus:py-3 focus:font-semibold focus:text-bq-primary focus:shadow-bq">Langsung ke isi</a>
 
     <div class="flex min-h-screen">
         @if ($shell['ready'])
@@ -47,7 +48,7 @@
 
             <div class="bq-shell-body">
                 {{-- Bottom padding keeps content above the phone navigation bar (owner-portal.md §4.3) --}}
-                <div class="bq-page-area">
+                <div class="bq-page-area" id="isi" tabindex="-1">
                     {{-- Flash messages, including `pesan`, show once in the toast (BQ-129) --}}
                     @yield('content')
                 </div>
