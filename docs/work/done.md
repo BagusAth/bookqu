@@ -190,3 +190,8 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-186 | Keep payment, refund and balance records consistent when slots, services, bookings and accounts change | bug-fix | payment | selesai |
 | BQ-187 | Tidy sign-in, sessions, business domains, team invitations and owner mail | bug-fix | auth | selesai |
 | BQ-193 | Make two-step verification optional for platform admins, switched on and off on the security page | product-change | auth | selesai |
+| BQ-191 | Show closed days honestly, check phone numbers, open slots at once and label lapsed bookings the same everywhere | bug-fix | schedule | selesai |
+| BQ-192 | Standardize repository naming, structure and per-role frontend bundles | refactor | — | selesai |
+| BQ-195 | Give a business's own domain its landing page and keep booking on /booking | product-change | public-site | selesai |
+| BQ-196 | Four landing page templates with an editor, draft and publish | product-change | public-site | selesai |
+| BQ-197 | Keep pages fast and schedules fair when many customers use BookQu | improvement | booking | selesai |

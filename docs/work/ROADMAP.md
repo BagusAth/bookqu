@@ -2,10 +2,10 @@
 
 From the current state to a production-ready, maintainable BookQu. Each phase ends at a gate owned by a role (`AGENTS.md` → "Roles"); outside the gates developers and agents work through `docs/operations/workflow.md`. History of finished work is listed in [`done.md`](done.md); details are in Git.
 
-## Current status (2026-12-23)
+## Current status (2026-12-25)
 
 - **Build is complete** and every module is released (ADR-0024). Plan limits (`EntitlementRules`) and roles (`TenantPermission`) still apply.
-- **Production runs the redesign.** `main` was deployed on 2026-11-23. `integration` is ahead with the new plans (BQ-181), the reliability, booking and account fixes of December (BQ-182 to BQ-190), security headers (BQ-176) and dependency updates. All finished work is in `integration`; it reaches users at the next release.
+- **Production runs the redesign.** `main` was deployed on 2026-11-23. `integration` is ahead with the new plans (BQ-181), the reliability, booking and account fixes of December (BQ-182 to BQ-190), security headers (BQ-176) and dependency updates. The new look of every page (BQ-191, BQ-192), the landing page on own domains (BQ-195, BQ-196) and the limits and speed for many customers (BQ-197) reach `integration` with the next merge, and users at the next release.
 - **The formal launch is still open:** BQ-158 needs the operations track, a regression pass on staging and the Product Lead's go (D-018).
 - **CI:** four jobs (quality, SQLite, MySQL 8, MariaDB 11.4) on every PR and before every production deploy; the deploy backs up the database first.
 
@@ -15,11 +15,11 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 |---|---|---|---|
 | 1 | **Next release** | `integration` to `main` as soon as the release steps of [BQ-158](BQ-158-first-production-release.md) allow it | Tech Lead (execution), Product Lead (go) |
 | 2 | **New plans** | [BQ-181](BQ-181-freemium-plans.md) (D-032) is built; tell the owners about fees and the plan move before the release | Product Lead, Tech Lead |
-| 3 | **Operations** | BQ-017 staging, BQ-019 backup and restore, BQ-020 scheduler and queue, BQ-021 mail and monitoring, BQ-022 production payment, BQ-074 step 2; TLS and `CUSTOM_DOMAIN_*` for own domains (`docs/operations/operations.md` §8); branch protection on `main` and `integration` | Tech Lead |
+| 3 | **Operations** | BQ-017 staging, BQ-019 backup and restore, BQ-020 scheduler and queue, BQ-021 mail and monitoring, BQ-022 production payment, BQ-074 step 2; the hosting bot check, which currently also stops payment webhooks (`docs/operations/operations.md` §8); TLS and `CUSTOM_DOMAIN_*` for own domains (`docs/operations/operations.md` §8); branch protection on `main` and `integration` | Tech Lead |
 | 4 | **Launch** | BQ-158: regression pass on staging against every `AC-*`, screen-reader pass, real mail clients | Tech Lead (execution), Product Lead (go) |
 | 5 | **Early access** | Page is live (BQ-175) and sign-ups close by themselves on 31 January 2027 (BQ-185); invitations wait for the Premium trial (BQ-181 part 9) | Tech Lead, Product Lead |
-| 6 | **After the launch** | [BQ-171](BQ-171-remaining-audit-polish.md) | Tech Lead |
-| – | **Open product decisions** | D-003 (admin scope beyond payouts and refunds), D-021 items | Product Lead |
+| 6 | **After the launch** | [BQ-171](BQ-171-remaining-audit-polish.md), [BQ-198](BQ-198-drop-former-landing-page-columns.md) | Tech Lead |
+| – | **Open product decisions** | D-037 (hourly rental, [BQ-194](BQ-194-hourly-rental-fixes.md), already built), D-034 (header pattern, already built), D-033, D-003 (admin scope beyond payouts and refunds), D-021 items | Product Lead |
 
 ## Phases
 
