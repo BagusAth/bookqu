@@ -23,8 +23,8 @@
             <summary class="flex min-h-13 cursor-pointer list-none items-center justify-between px-5 font-bold [&::-webkit-details-marker]:hidden">Daftar isi <x-owner.icon name="chevron-down" class="size-5 group-open:rotate-180" /></summary>
             <x-public.landing.legal-contents :sections="$sections" class="px-3 pb-3" />
         </details>
-        <aside class="sticky top-24 hidden self-start lg:block">
-            <h2 class="px-3 font-bold">Daftar isi</h2>
+        <aside class="sticky top-24 hidden self-start rounded-[22px] bg-bq-surface p-3 shadow-bq-card lg:block">
+            <h2 class="px-3 pt-2 font-bold">Daftar isi</h2>
             <x-public.landing.legal-contents :sections="$sections" class="mt-2" />
         </aside>
 

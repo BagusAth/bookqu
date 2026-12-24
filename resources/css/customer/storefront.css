@@ -248,7 +248,7 @@
         cursor: pointer;
     }
     .sf-nav-item:hover {
-        background: var(--sf-surface);
+        background: var(--sf-page);
     }
     .sf-nav-item[aria-pressed='true'],
     .sf-nav-item[aria-current='true'] {
@@ -514,6 +514,10 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
+    }
+    /* A drawing in a wide frame keeps its upper part (heads, rackets, lamps) instead of its floor. */
+    .sf-picture[data-drawing] > img {
+        object-position: 50% 32%;
     }
     .sf-picture[data-drawing]::after {
         content: '';

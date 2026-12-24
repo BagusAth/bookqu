@@ -139,7 +139,7 @@
                             <x-ui.button x-on:click="open(row, $el)">Buka booking</x-ui.button>
                         </div>
                     </div>
-                    <img x-bind:src="row.picture" alt="" class="h-full max-h-64 w-full object-cover">
+                    <img x-bind:src="row.picture" alt="" class="h-full max-h-64 w-full object-cover object-[50%_32%]">
                 </section>
             </template>
         @endif

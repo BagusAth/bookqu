@@ -196,7 +196,7 @@
                     <p class="mb-3 text-bq-text-muted">Yang dilihat pelanggan</p>
                     <div class="overflow-clip rounded-bq-panel bg-bq-surface shadow-bq" x-bind:class="active ? '' : 'opacity-60'">
                         <div class="relative">
-                            <img src="{{ $values['imageUrl'] ?? $defaultPicture }}" x-bind:src="picture" alt="" class="h-36 w-full object-cover">
+                            <img src="{{ $values['imageUrl'] ?? $defaultPicture }}" x-bind:src="picture" alt="" class="h-36 w-full object-cover object-[50%_32%]">
                             <span x-show="popular" @unless ($preview['popular']) x-cloak @endunless class="bq-picture-badge">Favorit</span>
                         </div>
                         <div class="grid gap-1 p-4">

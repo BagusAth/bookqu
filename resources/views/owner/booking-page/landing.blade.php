@@ -54,10 +54,10 @@
                 <x-owner.field-error name="sections.*" />
             </fieldset>
             <div class="bq-dirtybar" x-show="dirty || !published" @if ($landing['published']) x-cloak @endif>
-                <span class="mr-auto font-semibold text-bq-ink max-sm:sr-only" role="status" x-text="dirty ? 'Belum disimpan' : 'Belum diterbitkan'">Belum diterbitkan</span>
+                <span class="mr-auto font-semibold text-bq-ink max-sm:sr-only sm:@max-4xl/page:basis-full" role="status" x-text="dirty ? 'Belum disimpan' : 'Belum diterbitkan'">Belum diterbitkan</span>
                 <x-ui.button class="@xl/page:hidden max-sm:px-3.5" x-on:click="document.getElementById('landing-preview').scrollIntoView({ block: 'center' })">Lihat</x-ui.button>
-                @unless ($landing['published'])<x-ui.button type="submit" name="action" value="save" class="max-sm:px-3.5">Simpan dulu</x-ui.button>@endunless
-                <x-ui.button type="submit" name="action" value="publish" variant="primary" class="max-sm:flex-1">{{ $landing['published'] ? 'Simpan dan terbitkan' : 'Terbitkan' }}</x-ui.button>
+                @unless ($landing['published'])<x-ui.button type="submit" name="action" value="save" class="max-sm:px-3.5 sm:@max-4xl/page:flex-1">Simpan dulu</x-ui.button>@endunless
+                <x-ui.button type="submit" name="action" value="publish" variant="primary" class="@max-4xl/page:flex-1">{{ $landing['published'] ? 'Simpan dan terbitkan' : 'Terbitkan' }}</x-ui.button>
             </div>
         </div>
         <section id="landing-preview" aria-label="Pratinjau halaman depan" class="grid min-w-0 gap-3 @xl/page:sticky @xl/page:top-24">

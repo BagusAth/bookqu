@@ -22,9 +22,9 @@ Dihitung di server oleh `StorefrontBranding::colorStyle()` dari `theme_color` bi
 
 | Token | Isi | Dipakai untuk |
 |---|---|---|
-| `--sf-cover` | warna merek, persis seperti yang dipilih | sampul dan pita atas |
+| `--sf-cover` | warna merek seperti yang dipilih; bila tulisan putih sudah 3:1 tetapi belum 4,5:1, dituakan sedikit sampai 4,5:1 | sampul dan pita atas |
 | `--sf-primary` | warna aksi: rona merek yang sama, dituakan seperlunya sampai 3,3:1 di atas putih dan tulisannya 4,5:1 | tombol utama, tepi pilihan aktif |
-| `--sf-on-cover` | `#17151F` bila luminans merek > 0,18, selain itu `#FFFFFF` | teks dan ikon di atas sampul |
+| `--sf-on-cover` | `#FFFFFF` bila putih mencapai 3:1 di atas warna merek, selain itu `#17151F` | teks dan ikon di atas sampul |
 | `--sf-on-primary` | gelap atau putih menurut warna aksi | teks tombol |
 | `--sf-on-primary-soft` | teks di atas merek, 80–86% | deskripsi di sampul |
 | `--sf-on-primary-faint` | lapisan 10–14% dari warna teks | chip dan tombol di atas sampul |
@@ -33,7 +33,9 @@ Dihitung di server oleh `StorefrontBranding::colorStyle()` dari `theme_color` bi
 | `--sf-tint` | versi muda dari rona merek | kepala ringkasan, kotak bantuan |
 | `--sf-tint-strong` | versi muda yang lebih kuat | ikon layanan, tanggal hari ini |
 
-Aturan: **teks putih tidak boleh ditulis langsung di atas warna merek**; selalu pakai `--sf-on-cover` di sampul dan `--sf-on-primary` di tombol. Contoh: kuning `#F59E0B` dengan teks putih hanya 2,15:1, sehingga harus memakai teks gelap.
+Aturan: **teks putih tidak boleh ditulis langsung di atas warna merek**; selalu pakai `--sf-on-cover` di sampul dan `--sf-on-primary` di tombol. Contoh: kuning `#F59E0B` dengan teks putih hanya 2,15:1, sehingga harus memakai teks gelap. Sebaliknya, teks hampir hitam di atas merah atau biru pekat lolos hitungan tetapi terlihat kusam, jadi merek seperti itu memakai teks putih di sampul yang sedikit lebih tua.
+
+Di atas sampul tidak ada kotak putih polos selain kolom pencarian: inisial bisnis dan tombol WhatsApp memakai `--sf-on-primary-faint`. Navigasi kategori di desktop adalah kartu (`sf-card`), bukan daftar tanpa wadah di atas latar abu.
 
 ### 2.2 Netral
 
@@ -107,7 +109,7 @@ Setelah memilih template, owner tetap bebas mengubah tiap pengaturan. Bila kombi
 | Tablet | 768–1023 px | sampul dua kolom, dua panel berdampingan (kalender + jam), ringkasan di kepala halaman, bilah aksi bawah menempel |
 | Desktop | ≥ 1024 px | lebar konten maksimal 1240 px, navigasi kategori di samping, tiga kolom di jadwal (kalender, jam, ringkasan), ringkasan menempel di kanan |
 
-Sampul halaman bisnis (`/{slug}`): warna merek dengan ornamen tiga cincin tipis (`--bq-on-primary-line`) dan satu bulatan (`--bq-on-primary-faint`) di kanan atas. Bila bisnis punya banner (`banner_path`), banner menjadi latar sampul dengan lapisan gelap 55–70% dan teks putih; ornamen disembunyikan.
+Sampul halaman bisnis (`/{slug}`): warna merek dengan ornamen tiga cincin tipis (`--bq-on-primary-line`) dan satu bulatan (`--bq-on-primary-faint`) di kanan bawah, supaya bulatan tidak berada di belakang tombol. Bila bisnis punya banner (`banner_path`), banner menjadi latar sampul dengan lapisan gelap 55–70% dan teks putih; ornamen disembunyikan.
 
 Kepala halaman sesudahnya (jadwal, data, pembayaran, invoice, kelola, ubah jadwal) memakai `sf-head`: warna merek tingkat tengah (17% warna tombol di atas `--sf-tint-strong`) dengan garis bawah yang tegas, cincin dan bulatan satu tingkat lebih tua. Warna merek penuh hanya ada di logo, penanda langkah, dan tombol utama. Kartu pertama menumpuk setengah di atas kepala (`sf-lift`). Alasannya: blok warna penuh di setiap langkah menutupi isi, sedangkan warna yang terlalu pucat membuat kepala hilang.
 

@@ -329,7 +329,7 @@
     }
     /* A look or layout to choose: a picture of it above its name. */
     .bq-look {
-        @apply grid cursor-pointer content-start gap-2 rounded-bq-panel border-2 border-transparent bg-bq-surface p-2.5 text-left outline outline-bq-border hover:bg-bq-background has-checked:border-bq-primary has-checked:outline-0 has-focus-visible:outline-2 has-focus-visible:outline-bq-primary aria-pressed:border-bq-primary aria-pressed:outline-0;
+        @apply grid cursor-pointer grid-cols-[minmax(0,1fr)] content-start gap-2 rounded-bq-panel border-2 border-transparent bg-bq-surface p-2.5 text-left outline outline-bq-border hover:bg-bq-background has-checked:border-bq-primary has-checked:outline-0 has-focus-visible:outline-2 has-focus-visible:outline-bq-primary aria-pressed:border-bq-primary aria-pressed:outline-0;
     }
     /* Unsaved changes: stays in view above the phone navigation until saved or undone. */
     .bq-dirtybar {

@@ -8,7 +8,7 @@
         <x-customer.service-picture :src="$recapService?->picture_url" :name="$recapName" class="size-16 shrink-0 rounded-sf-card-small opacity-60 grayscale" />
         <div class="min-w-0">
             <p class="text-[13px] text-sf-muted">Pesanan Anda</p>
-            <p class="line-clamp-2 text-base font-bold leading-[21px]">{{ $recapName }}</p>
+            <p class="line-clamp-2 [overflow-wrap:anywhere] text-base font-bold leading-[21px]">{{ $recapName }}</p>
         </div>
     </div>
     <dl class="flex flex-col gap-2.5 p-[18px] text-sm">

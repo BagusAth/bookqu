@@ -7,7 +7,7 @@
 
 @if ($modeChoiceNames)
     {{-- BQ-194: older services keep working as shared until the owner chooses. --}}
-    <x-ui.banner tone="warning" title="Pilih cara dijual: {{ implode(', ', $modeChoiceNames) }}"
+    <x-ui.banner tone="warning" :title="'Pilih cara dijual: '.collect($modeChoiceNames)->take(3)->implode(', ').(count($modeChoiceNames) > 3 ? ', dan '.(count($modeChoiceNames) - 3).' lainnya' : '')"
         description="Saat ini orang lain masih bisa memesan jam yang sama dan harga dikalikan jumlah peserta. Ubah layanan itu, lalu pilih “Disewa satu pihak” atau “Dipakai bersama per orang”." />
 @endif
 
@@ -94,7 +94,7 @@
             @foreach ($serviceCards as $card)
                 <li class="flex min-w-0 flex-col rounded-bq-panel bg-bq-surface shadow-bq-card max-sm:flex-row max-sm:gap-3 max-sm:p-3">
                     <div class="relative h-36 overflow-clip rounded-t-bq-panel max-sm:size-20 max-sm:shrink-0 max-sm:rounded-bq-control">
-                        <img src="{{ $card['picture'] }}" alt="" loading="lazy" @class(['size-full bg-bq-primary-light object-cover', 'opacity-50 grayscale' => ! $card['isActive']])>
+                        <img src="{{ $card['picture'] }}" alt="" loading="lazy" @class(['size-full bg-bq-primary-light object-cover object-[50%_32%]', 'opacity-50 grayscale' => ! $card['isActive']])>
                         @if ($card['isPopular'])<span class="bq-picture-badge max-sm:hidden">Favorit</span>@endif
                     </div>
                     <div class="flex min-w-0 flex-1 flex-col sm:p-4 sm:px-4.5 sm:pt-3">

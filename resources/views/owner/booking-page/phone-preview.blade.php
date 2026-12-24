@@ -6,10 +6,10 @@
             <template x-if="image(look.cover_asset_id)">
                 <span><img x-bind:src="image(look.cover_asset_id)" alt="" class="sf-hero-banner"><span class="sf-hero-scrim"></span></span>
             </template>
-            <x-customer.hero-ornament class="-right-16 -top-16 size-40" />
+            <x-customer.hero-ornament class="-right-16 top-2 size-40" />
             <div class="flex items-center gap-2">
                 <template x-if="image(look.logo_asset_id)"><img x-bind:src="image(look.logo_asset_id)" alt="" class="size-8 rounded-sf-card-small bg-sf-surface object-cover"></template>
-                <template x-if="!image(look.logo_asset_id)"><span class="grid size-8 place-items-center rounded-sf-card-small bg-sf-surface text-xs font-bold text-sf-primary-text">{{ mb_strtoupper(mb_substr($tenant->namabisnis ?: 'BQ', 0, 2)) }}</span></template>
+                <template x-if="!image(look.logo_asset_id)"><span class="grid size-8 place-items-center rounded-sf-card-small bg-sf-hero-faint text-xs font-bold">{{ mb_strtoupper(mb_substr($tenant->namabisnis ?: 'BQ', 0, 2)) }}</span></template>
                 <span class="text-[11px] font-semibold text-sf-hero-soft">Reservasi online</span>
             </div>
             <p class="mt-3 truncate text-lg font-bold" title="{{ $tenant->namabisnis }}">{{ $tenant->namabisnis }}</p>

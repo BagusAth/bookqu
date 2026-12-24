@@ -346,7 +346,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 5,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Studio+Foto+Basic',
             ],
             [
                 'namalayanan' => 'Studio Foto Tematik VIP (2 Jam)',
@@ -361,7 +360,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 8,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Studio+Tematik+VIP',
             ],
             [
                 'namalayanan' => 'Graduation & Family Photoshoot',
@@ -376,7 +374,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 10,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Graduation+Family',
             ],
             [
                 'namalayanan' => 'Studio Podcast Multi-Mic 4 Orang (2 Jam)',
@@ -391,7 +388,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 4,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Studio+Podcast',
             ],
             [
                 'namalayanan' => 'Audio Voice Over & Dubbing Session (1 Jam)',
@@ -406,7 +402,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 2,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Voice+Over',
             ],
             [
                 'namalayanan' => 'Studio Video Green Screen 4K (2 Jam)',
@@ -421,7 +416,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 8,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Green+Screen+4K',
             ],
             [
                 'namalayanan' => 'Creative Music Video Production (Half Day)',
@@ -436,7 +430,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 15,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Music+Video+Set',
             ],
             [
                 'namalayanan' => 'Product & Catalog Commercial Shoot',
@@ -451,7 +444,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 6,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Product+Shoot',
             ],
             [
                 'namalayanan' => 'Live Streaming Broadcast Hub (3 Jam)',
@@ -466,7 +458,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 6,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Live+Streaming+Hub',
             ],
             [
                 'namalayanan' => 'Webinar & Corporate Broadcast Room (2 Jam)',
@@ -481,7 +472,6 @@ class BramaStudioSeeder extends Seeder
                 'booking_mode' => 'private',
                 'kapasitas' => 1,
                 'max_people' => 10,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Corporate+Webinar',
             ],
         ];
 

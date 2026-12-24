@@ -20,10 +20,10 @@
                 @foreach ($brand::TEMPLATES as $key => $template)
                     <button type="button" data-template="{{ $key }}" aria-pressed="{{ $currentTemplate === $key ? 'true' : 'false' }}" x-on:click="applyTemplate(@js($key))" x-bind:aria-pressed="(template === @js($key)).toString()" class="bq-look">
                         {{-- A small piece of the real page: one service card and its button, in the brand colour chosen below. --}}
-                        <span class="grid h-32 content-center overflow-clip rounded-bq-control bg-sf-page p-2 sm:p-3" x-bind:style="previewStyle" style="{{ $colors['style'] }}" aria-hidden="true">
-                            <span class="grid gap-2 bg-sf-surface p-2.5 sm:p-3" style="font-family: '{{ $template['font_family'] }}', sans-serif; border-radius: {{ $brand::SHAPES[$template['button_style']]['card'] }}; box-shadow: {{ $brand::SURFACES[$template['card_style']]['card'] }}">
+                        <span class="grid h-32 content-center overflow-clip rounded-bq-control bg-sf-page p-2 @4xl/page:p-3" x-bind:style="previewStyle" style="{{ $colors['style'] }}" aria-hidden="true">
+                            <span class="grid gap-2 bg-sf-surface p-2.5 @4xl/page:p-3" style="font-family: '{{ $template['font_family'] }}', sans-serif; border-radius: {{ $brand::SHAPES[$template['button_style']]['card'] }}; box-shadow: {{ $brand::SURFACES[$template['card_style']]['card'] }}">
                                 <span class="block truncate text-bq-form font-bold text-sf-text">Foto</span>
-                                <span class="grid min-h-8 place-items-center bg-sf-primary text-bq-small font-bold text-sf-on-primary sm:justify-self-start sm:px-4" style="border-radius: {{ $brand::SHAPES[$template['button_style']]['control'] }}">Pesan</span>
+                                <span class="grid min-h-8 place-items-center bg-sf-primary text-bq-small font-bold text-sf-on-primary @4xl/page:justify-self-start @4xl/page:px-4" style="border-radius: {{ $brand::SHAPES[$template['button_style']]['control'] }}">Pesan</span>
                             </span>
                         </span>
                         <span class="px-0.5"><b class="block text-bq-ink">{{ $template['label'] }}</b><span class="block text-bq-small text-bq-text-muted max-sm:sr-only">{{ $brand::BUTTON_STYLES[$template['button_style']]['label'] }} · {{ $brand::CARD_STYLES[$template['card_style']]['label'] }} · {{ $template['font_family'] }}</span></span>

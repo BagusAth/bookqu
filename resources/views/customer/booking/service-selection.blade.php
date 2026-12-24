@@ -40,7 +40,7 @@
 
         @if (! $acceptsOnlineBookings)
             <x-customer.empty-state class="mx-4 mt-6 md:mx-0" tone="warning" icon="closed" title="Booking online bulan ini sudah penuh"
-                description="{{ $tenant->namabisnis }} masih bisa menerima pesanan Anda lewat WhatsApp.">
+                :description="$tenant->namabisnis.' masih bisa menerima pesanan Anda lewat WhatsApp.'">
                 @if ($merchantWaUrl ?? null)
                     <x-slot:actions>
                         <a href="{{ $merchantWaUrl }}" target="_blank" rel="noopener noreferrer" class="sf-btn sf-btn-lg">Chat via WhatsApp</a>

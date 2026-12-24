@@ -1,6 +1,6 @@
 <x-auth.layout title="Verifikasi email" heading="Cek email Anda" picture="surat" aside="Satu klik lagi, lalu bisnis Anda siap menerima booking.">
     @if (auth()->user()?->email)
-        <p class="-mt-4 mb-5 text-bq-form text-bq-text-muted">Kami mengirim link aktivasi ke <strong class="break-all text-bq-ink">{{ auth()->user()->email }}</strong>.</p>
+        <p class="-mt-4 mb-5 text-bq-form text-bq-text-muted">Kami mengirim link aktivasi ke <strong class="[overflow-wrap:anywhere] text-bq-ink">{{ auth()->user()->email }}</strong>.</p>
     @endif
     @if (session('status'))
         <x-ui.banner tone="success" class="mb-5" :title="session('status')" />

@@ -132,7 +132,6 @@ class DemoBusinessSeeder extends Seeder
                 'satuan_harga' => $row['unit_price'] ?? 'sesi', 'satuan_durasi' => 'menit',
                 'is_active' => true, 'is_popular' => $row['popular'] ?? false, 'auto_open_slots' => true,
                 'booking_mode' => isset($row['seats']) ? 'shared' : 'private', 'kapasitas' => $capacity, 'max_people' => $row['people'] ?? null,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text='.urlencode($row['name']),
             ]);
             $service->staff()->sync($staffIds);
             if (isset($row['room'])) {

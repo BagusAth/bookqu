@@ -50,7 +50,7 @@
                 <template x-for="item in shownServices" :key="item.id">
                     <label class="cursor-pointer overflow-hidden rounded-bq-control border-2 border-bq-border bg-bq-surface has-checked:border-bq-primary has-checked:bg-bq-primary-light has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bq-primary">
                         <input type="radio" name="_layanan" :value="item.id" :checked="String(item.id) === String(service)" x-on:change="chooseService(item.id)" :disabled="saving" class="sr-only">
-                        <img x-bind:src="item.picture" alt="" class="h-16 w-full bg-bq-primary-light object-cover">
+                        <img x-bind:src="item.picture" alt="" class="h-16 w-full bg-bq-primary-light object-cover object-[50%_32%]">
                         <span class="block px-2 py-2 text-center text-bq-small font-bold break-words text-bq-ink" x-text="item.name"></span>
                     </label>
                 </template>

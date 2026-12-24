@@ -46,7 +46,7 @@
         <x-ui.button variant="danger" x-data x-on:click="$dispatch('open-dialog', { id: 'settings-delete-business', trigger: $el })">Hapus akun bisnis</x-ui.button>
     </section>
 
-    <x-owner.dialog id="settings-delete-business" reopen-for="settings-delete-business" title="Hapus {{ $tenant->namabisnis }}?" description="Ini tidak bisa dibatalkan.">
+    <x-owner.dialog id="settings-delete-business" reopen-for="settings-delete-business" :title="'Hapus '.$tenant->namabisnis.'?'" description="Ini tidak bisa dibatalkan.">
         <form method="POST" action="{{ route('owner.settings.account.delete') }}" id="form-delete-business" class="grid gap-4">
             @csrf
             @method('DELETE')

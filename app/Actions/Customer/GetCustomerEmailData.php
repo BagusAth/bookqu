@@ -90,7 +90,7 @@ final class GetCustomerEmailData
         return [
             'businessName' => $tenant->namabisnis,
             'logoUrl' => $tenant->logo_path ? url(Storage::url($tenant->logo_path)) : null,
-            'brandColor' => $brand['color'],
+            'brandColor' => $brand['cover'],
             'buttonColor' => $brand['action'],
             'buttonText' => $brand['onAction'],
             'brandText' => $brand['onPrimary'],

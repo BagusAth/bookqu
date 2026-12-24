@@ -4,7 +4,7 @@
     <template x-for="selected in slot ? [slot] : []" :key="selected.id">
         <div class="grid gap-5">
             <div class="overflow-hidden rounded-bq-panel bg-bq-background">
-                <img x-bind:src="selected.picture" alt="" class="h-30 w-full object-cover">
+                <img x-bind:src="selected.picture" alt="" class="h-30 w-full object-cover object-[50%_32%]">
                 <div class="p-4">
                     <h3 class="text-bq-section text-bq-ink" x-text="selected.service"></h3>
                     <p><span class="bq-num font-bq-display text-bq-figure-small font-bold text-bq-ink" x-text="selected.time.replaceAll(':', '.')"></span> <span class="text-bq-text-muted" x-text="selected.dateLabel"></span></p>

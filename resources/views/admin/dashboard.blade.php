@@ -96,7 +96,7 @@
                             <p class="truncate text-bq-text-muted" title="{{ $tenant->slug }}">/{{ $tenant->slug ?? '-' }}</p>
                         </div>
                         <div class="min-w-0 max-md:order-3">
-                            <p class="truncate">{{ $tenant->user?->namalengkap ?? 'Belum ada pemilik' }}</p>
+                            <p class="truncate" title="{{ $tenant->user?->namalengkap }}">{{ $tenant->user?->namalengkap ?? 'Belum ada pemilik' }}</p>
                             <p class="truncate text-bq-text-muted" title="{{ $tenant->user?->email }}">{{ $tenant->user?->email }}</p>
                         </div>
                         <div class="max-md:justify-self-end"><x-ui.badge :tone="$subscriptionTone">{{ $subscriptionLabel }}</x-ui.badge></div>

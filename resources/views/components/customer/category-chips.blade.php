@@ -1,13 +1,14 @@
 {{--
     Category filter (design A §6). `chips`: a scroll row with a fade on phone, wrapping from tablet up.
-    `nav`: the desktop side navigation. Categories: list of ['key', 'label', 'short' (optional), 'count'].
+    `nav`: the desktop side navigation, a card of its own so it lines up with the cards beside it. Categories: list of ['key', 'label', 'short' (optional), 'count'].
     With `model` (an Alpine property) the buttons set it and read their pressed state from it; without it the
     server-side `active` key is marked.
 --}}
 @props(['categories', 'active' => null, 'model' => null, 'variant' => 'chips', 'label' => 'Kategori'])
 
 @if ($variant === 'nav')
-    <nav aria-label="{{ $label }}" {{ $attributes }}>
+    <nav aria-label="{{ $label }}" {{ $attributes->class('sf-card p-2') }}>
+        <p class="px-3 pb-1.5 pt-2 text-[13px] font-semibold text-sf-muted" aria-hidden="true">{{ $label }}</p>
         @foreach ($categories as $category)
             <button type="button" class="sf-nav-item"
                 aria-pressed="{{ $category['key'] === $active ? 'true' : 'false' }}"

@@ -6,4 +6,4 @@
 @props(['src' => null, 'name' => null])
 
 <img src="{{ $src ?: \App\Support\ServiceArtwork::urlFor($name) }}" alt="" loading="lazy" decoding="async"
-    {{ $attributes->class(['shrink-0 bg-bq-primary-light object-cover', 'size-11 rounded-bq-control' => ! $attributes->has('class')]) }}>
+    {{ $attributes->class(['shrink-0 bg-bq-primary-light object-cover object-[50%_32%]', 'size-11 rounded-bq-control' => ! $attributes->has('class')]) }}>

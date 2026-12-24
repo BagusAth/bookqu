@@ -29,7 +29,7 @@
         @endif
     </span>
     <span class="flex w-full grow flex-col px-4 pb-4 pt-3.5">
-        <span class="line-clamp-2 text-[17px] font-bold leading-[23px]" title="{{ $name }}">{{ $name }}</span>
+        <span class="line-clamp-2 [overflow-wrap:anywhere] text-[17px] font-bold leading-[23px]" title="{{ $name }}">{{ $name }}</span>
         @if ($duration || $category)
             <span class="mt-1 text-sm text-sf-muted">{{ $duration ?: $category }}</span>
         @endif

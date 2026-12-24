@@ -27,11 +27,11 @@
         </x-owner.first-time>
     @else
         @if ($notices['unserved'])
-            <x-ui.banner tone="warning" title="Tidak bisa dibooking: {{ implode(', ', $notices['unserved']) }}"
+            <x-ui.banner tone="warning" :title="'Tidak bisa dibooking: '.implode(', ', $notices['unserved'])"
                 description="Layanan ini punya staf, tetapi semuanya nonaktif atau di luar batas paket. Aktifkan staf atau lepas staf dari layanan." />
         @endif
         @if ($notices['capacity'])
-            <x-ui.banner title="Stafnya belum terpakai semua: {{ implode(', ', $notices['capacity']) }}"
+            <x-ui.banner :title="'Stafnya belum terpakai semua: '.implode(', ', $notices['capacity'])"
                 description="Jumlah booking per slot lebih kecil dari jumlah stafnya. Ubah layanan di tab Layanan dan naikkan Booking bersamaan atau Kuota peserta supaya staf bisa melayani di jam yang sama." />
         @endif
         @unless ($usage['allowed'])

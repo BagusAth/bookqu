@@ -57,8 +57,11 @@ final class StorefrontBranding
 
     public const COLOR_PATTERN = '/^#[0-9A-Fa-f]{6}$/';
 
-    /** A brand lighter than this takes dark text and a darkened text colour (design A §2.1). */
-    public const LIGHT_BRAND_LUMINANCE = 0.18;
+    /**
+     * A brand on which white reaches this contrast takes white text; its cover is darkened a little until that text
+     * reads. Near-black on a saturated red or blue passes the formula but looks muddy (design A §2.1).
+     */
+    public const MIN_WHITE_ON_BRAND = 3.0;
 
     public const TEXT_ON_LIGHT = '#17151F';
 
@@ -87,12 +90,13 @@ final class StorefrontBranding
     ];
 
     /**
-     * Safe values for the storefront `<style>` block (design A §2–§3). Two brand colours: `color` is the cover,
-     * exactly as the owner chose it, with the `onPrimary*` texts that sit on it. `action` is the button colour:
+     * Safe values for the storefront `<style>` block (design A §2–§3). `color` is what the
+     * owner chose. `cover` is the header colour: the chosen colour, or a slightly darker tone of it when that lets
+     * white text read; the `onPrimary*` texts sit on it. `action` is the button colour:
      * the same hue, darkened when needed so a button stands out on white and its text reads. `primaryText`
      * and the tints belong to white surfaces.
      *
-     * @return array{color: string, light: string, border: string, onPrimary: string, onPrimarySoft: string, onPrimaryFaint: string, onPrimaryLine: string, coverEdge: string, action: string, actionHover: string, onAction: string, primaryText: string, tint: string, tintStrong: string, pictureWash: string, isLight: bool, font: string, buttonStyle: string, buttonRadius: string, cardStyle: string, cardShadow: string, cardBorder: string, shape: array{control: string, tile: string, area: string, chip: string, card: string, cardSmall: string}, surface: array{card: string, raised: string}}
+     * @return array{color: string, cover: string, light: string, border: string, onPrimary: string, onPrimarySoft: string, onPrimaryFaint: string, onPrimaryLine: string, coverEdge: string, action: string, actionHover: string, onAction: string, primaryText: string, tint: string, tintStrong: string, pictureWash: string, isLight: bool, font: string, buttonStyle: string, buttonRadius: string, cardStyle: string, cardShadow: string, cardBorder: string, shape: array{control: string, tile: string, area: string, chip: string, card: string, cardSmall: string}, surface: array{card: string, raised: string}}
      */
     public static function for(Tenant $tenant): array
     {
@@ -103,7 +107,9 @@ final class StorefrontBranding
             in_array($stored, CategoryColor::keys(), true) => CategoryColor::hex($stored),
             default => self::DEFAULT_COLOR,
         });
-        $isLight = BrandTone::luminance($color) > self::LIGHT_BRAND_LUMINANCE;
+        $brand = BrandTone::of($color);
+        $isLight = BrandTone::contrast('#FFFFFF', $color) < self::MIN_WHITE_ON_BRAND;
+        $cover = $isLight ? $color : $brand->darkenedTo('#FFFFFF', self::MIN_CONTRAST)->hex;
         $useWhite = ! $isLight;
         $font = in_array($tenant->font_family, self::FONTS, true) ? (string) $tenant->font_family : self::DEFAULT_FONT;
         $button = self::buttonStyle($tenant->button_style);
@@ -114,19 +120,19 @@ final class StorefrontBranding
         $faint = $useWhite ? [255, 255, 255, 0.14] : [23, 21, 31, 0.10];
         // When the chip layer would wash the text out, it shades the other way instead (darker under white text,
         // lighter under dark text).
-        if (BrandTone::contrast($onPrimary, self::blend($faint, $color)) < self::MIN_CONTRAST) {
+        if (BrandTone::contrast($onPrimary, self::blend($faint, $cover)) < self::MIN_CONTRAST) {
             $faint = $useWhite ? [23, 21, 31, 0.16] : [255, 255, 255, 0.24];
         }
-        if (BrandTone::contrast(self::blend($soft, $color), $color) < self::MIN_CONTRAST) {
+        if (BrandTone::contrast(self::blend($soft, $cover), $cover) < self::MIN_CONTRAST) {
             $soft[3] = 1.0;
         }
-        $brand = BrandTone::of($color);
         [$action, $actionHover, $onAction] = self::action($brand);
         $tint = self::tint($brand, $action, 0.91, 1.07);
         $tintStrong = self::tint($brand, $action, 0.84, 1.16);
 
         return [
             'color' => $color,
+            'cover' => $cover,
             'light' => self::mix($color, 255, 0.90),
             'border' => self::mix($color, 255, 0.72),
             'onPrimary' => $onPrimary,
@@ -134,7 +140,7 @@ final class StorefrontBranding
             'onPrimaryFaint' => self::rgba($faint),
             'onPrimaryLine' => $useWhite ? 'rgba(255, 255, 255, 0.24)' : 'rgba(23, 21, 31, 0.18)',
             // A white cover would melt into the page; a thin line closes it.
-            'coverEdge' => BrandTone::contrast($color, '#FFFFFF') < 1.15 ? '#D5D3DC' : 'transparent',
+            'coverEdge' => BrandTone::contrast($cover, '#FFFFFF') < 1.15 ? '#D5D3DC' : 'transparent',
             'action' => $action->hex,
             'actionHover' => $actionHover->hex,
             'onAction' => $onAction,
@@ -159,12 +165,12 @@ final class StorefrontBranding
      * The colours of `for()` as CSS variables, for the storefront and for the preview in Halaman Booking, so
      * both always show the same colours.
      *
-     * @param  array{color: string, onPrimary: string, onPrimarySoft: string, onPrimaryFaint: string, onPrimaryLine: string, coverEdge: string, action: string, actionHover: string, onAction: string, primaryText: string, tint: string, tintStrong: string, pictureWash: string, ...}  $branding
+     * @param  array{cover: string, onPrimary: string, onPrimarySoft: string, onPrimaryFaint: string, onPrimaryLine: string, coverEdge: string, action: string, actionHover: string, onAction: string, primaryText: string, tint: string, tintStrong: string, pictureWash: string, ...}  $branding
      */
     public static function colorStyle(array $branding): string
     {
         $variables = [
-            '--sf-cover' => $branding['color'],
+            '--sf-cover' => $branding['cover'],
             '--sf-on-cover' => $branding['onPrimary'],
             '--sf-cover-edge' => $branding['coverEdge'],
             '--sf-on-primary-soft' => $branding['onPrimarySoft'],
@@ -187,9 +193,11 @@ final class StorefrontBranding
     {
         $branding = self::for(new Tenant(['theme_color' => $color]));
 
-        return $branding['action'] === $branding['color']
-            ? 'Dipakai apa adanya di sampul dan tombol. Tulisannya mudah dibaca.'
-            : 'Sampul memakai warna ini. Tombol dan tulisan memakai versi yang lebih tua supaya mudah dibaca.';
+        return match (true) {
+            $branding['cover'] !== $branding['color'] => 'Sampul dan tombol memakai versi yang sedikit lebih tua supaya tulisan putihnya mudah dibaca.',
+            $branding['action'] === $branding['color'] => 'Dipakai apa adanya di sampul dan tombol. Tulisannya mudah dibaca.',
+            default => 'Sampul memakai warna ini. Tombol dan tulisan memakai versi yang lebih tua supaya mudah dibaca.',
+        };
     }
 
     /** WCAG AA for normal text (design A §8). */

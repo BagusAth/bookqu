@@ -1,6 +1,8 @@
 {{--
     Storefront hero: brand colour with the ring ornament, or the business banner under a dark scrim. Logo, name,
     WhatsApp, one large title and the address. `overlap` leaves room for the search bar that sits half on it.
+    The initials and the WhatsApp button are a layer of the cover itself, not white blocks, and the disc of the
+    ornament stays in the lower right corner, clear of both.
     Every value is prepared by the controller.
 --}}
 @props([
@@ -27,7 +29,7 @@
         <img src="{{ $banner }}" alt="" class="sf-hero-banner">
         <span class="sf-hero-scrim" aria-hidden="true"></span>
     @endif
-    <x-customer.hero-ornament class="-right-[126px] -top-[134px] size-[328px] md:-right-[150px] md:-top-[200px] md:size-[480px] lg:-right-[60px] lg:-top-[230px] lg:size-[620px]" />
+    <x-customer.hero-ornament class="-right-[140px] top-[10px] size-[328px] md:-right-[180px] md:top-0 md:size-[480px] lg:-right-[250px] lg:-top-[10px] lg:size-[620px]" />
 
     <div @class(['mx-auto max-w-[1240px] px-4 pt-3.5 md:px-8 md:pt-6 lg:px-14', $overlap ? 'pb-[46px] md:pb-[58px]' : 'pb-6 md:pb-9'])>
         <div class="flex items-center gap-3">
@@ -35,13 +37,13 @@
                 @if ($logo)
                     <img src="{{ $logo }}" alt="" class="size-11 shrink-0 rounded-sf-card-small bg-sf-surface object-cover">
                 @else
-                    <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-sf-card-small bg-sf-surface text-base font-bold text-sf-primary-text">{{ $initials }}</span>
+                    <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-sf-card-small bg-sf-hero-faint text-base font-bold">{{ $initials }}</span>
                 @endif
                 <span class="hidden truncate text-base font-bold md:block" title="{{ $name }}">{{ $name }}</span>
                 <span class="text-[13px] font-semibold text-sf-hero-soft md:hidden">Reservasi online</span>
             </a>
             @if ($waUrl)
-                <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" aria-label="Tanya lewat WhatsApp" class="sf-btn-on-primary sf-btn-icon shrink-0 md:w-auto md:bg-sf-surface md:px-4 md:text-sm md:text-sf-primary-text">
+                <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" aria-label="Tanya lewat WhatsApp" class="sf-btn-on-primary sf-btn-icon shrink-0 md:w-auto md:px-4 md:text-sm">
                     <x-customer.icon name="whatsapp" :size="20" />
                     <span class="hidden md:inline">Tanya lewat WhatsApp</span>
                 </a>

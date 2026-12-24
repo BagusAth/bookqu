@@ -139,6 +139,15 @@ class ServiceBookingModeTest extends TestCase
         $this->get(route('owner.services'))->assertDontSee('Pilih cara dijual: ');
     }
 
+    public function test_the_reminder_names_three_services_and_counts_the_rest(): void
+    {
+        foreach (['A Foto & Video', 'B Kelas', 'C Lapangan', 'D Podcast', 'E Rapat'] as $name) {
+            Service::factory()->create(['idtenant' => $this->tenant->id, 'namalayanan' => $name, 'kapasitas' => 6, 'booking_mode' => null]);
+        }
+
+        $this->get(route('owner.services'))->assertOk()->assertSee('Pilih cara dijual: A Foto & Video, B Kelas, C Lapangan, dan 2 lainnya');
+    }
+
     public function test_an_edit_without_mode_or_capacity_keeps_what_the_owner_chose(): void
     {
         $service = Service::factory()->shared(8)->create(['idtenant' => $this->tenant->id]);

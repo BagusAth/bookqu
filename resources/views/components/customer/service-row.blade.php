@@ -20,7 +20,7 @@
 @endif
     <x-customer.service-picture :src="$image" :name="$name" class="size-[84px] rounded-sf-card-small" />
     <span class="flex min-w-0 grow flex-col">
-        <span class="line-clamp-2 text-[15px] font-bold leading-5" title="{{ $name }}">{{ $name }}</span>
+        <span class="line-clamp-2 [overflow-wrap:anywhere] text-[15px] font-bold leading-5" title="{{ $name }}">{{ $name }}</span>
         <span class="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
             <span class="text-[13px] text-sf-muted">{{ $duration }}</span>
             <span class="sf-num text-[15px] font-bold">{{ $price }}</span>

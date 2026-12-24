@@ -22,7 +22,7 @@ class GetBookingPoster
 
         return [
             'picture' => $tenant->banner_path ? Storage::url($tenant->banner_path) : ($service->picture_url ?? ServiceArtwork::urlFor(null)),
-            'color' => $branding['color'],
+            'color' => $branding['cover'],
             'onColor' => $branding['onPrimary'],
             'tint' => $branding['tint'],
             'brandText' => $branding['primaryText'],
