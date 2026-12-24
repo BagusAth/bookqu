@@ -1,6 +1,6 @@
 <x-auth.layout title="Verifikasi email" heading="Cek email Anda" picture="surat" aside="Satu klik lagi, lalu bisnis Anda siap menerima booking.">
     @if (auth()->user()?->email)
-        <p class="-mt-4 mb-5 text-bq-form text-bq-text-muted">Kami mengirim tautan aktivasi ke <strong class="break-all text-bq-ink">{{ auth()->user()->email }}</strong>.</p>
+        <p class="-mt-4 mb-5 text-bq-form text-bq-text-muted">Kami mengirim link aktivasi ke <strong class="break-all text-bq-ink">{{ auth()->user()->email }}</strong>.</p>
     @endif
     @if (session('status'))
         <x-ui.banner tone="success" class="mb-5" :title="session('status')" />
@@ -48,7 +48,7 @@
     }" x-on:submit="handleSubmit">
         @csrf
         <button type="submit" x-bind:disabled="loading || countdown > 0" class="bq-btn bq-btn-primary min-h-13 w-full text-base">
-            <span x-text="countdown > 0 ? 'Kirim ulang dalam ' + countdown + ' detik' : (loading ? 'Mengirim…' : 'Kirim ulang tautan')">Kirim ulang tautan</span>
+            <span x-text="countdown > 0 ? 'Kirim ulang dalam ' + countdown + ' detik' : (loading ? 'Mengirim…' : 'Kirim ulang link')">Kirim ulang link</span>
         </button>
     </form>
 

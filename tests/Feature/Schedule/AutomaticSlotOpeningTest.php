@@ -74,14 +74,14 @@ class AutomaticSlotOpeningTest extends TestCase
 
         // Tuesday today at 22.00; the next 30 days hold four Tuesdays, today not included.
         $this->actingAs($this->owner)->putJson(route('owner.schedule.opening-hours'), $days)
-            ->assertOk()->assertSessionHas('sukses', 'Jam buka berhasil disimpan. 8 slot dibuka mulai besok.');
+            ->assertOk()->assertSessionHas('sukses', 'Jam buka disimpan. 8 slot dibuka mulai besok.');
 
         $slots = Schedule::withoutGlobalScopes()->where('idlayanan', $this->service->id)->get();
         $this->assertCount(8, $slots);
         $this->assertSame('2026-11-24', $slots->min('tanggal')->toDateString());
         $this->assertSame(0, Schedule::withoutGlobalScopes()->where('idlayanan', $otherService->id)->count());
 
-        $this->putJson(route('owner.schedule.opening-hours'), $days)->assertSessionHas('sukses', 'Jam buka berhasil disimpan.');
+        $this->putJson(route('owner.schedule.opening-hours'), $days)->assertSessionHas('sukses', 'Jam buka disimpan.');
         $this->artisan('slots:open-automatic')->assertSuccessful();
         $this->assertSame(8, Schedule::withoutGlobalScopes()->where('idlayanan', $this->service->id)->count());
     }
@@ -90,7 +90,7 @@ class AutomaticSlotOpeningTest extends TestCase
     {
         $this->actingAs($this->owner)->putJson(route('owner.schedule.opening-hours'), [
             'days' => [1 => [['opens_at' => '10:00', 'closes_at' => '12:00']]], 'auto_open_slots' => false,
-        ])->assertOk()->assertSessionHas('sukses', 'Jam buka berhasil disimpan.');
+        ])->assertOk()->assertSessionHas('sukses', 'Jam buka disimpan.');
 
         $this->assertSame(0, Schedule::withoutGlobalScopes()->count());
     }
@@ -101,7 +101,7 @@ class AutomaticSlotOpeningTest extends TestCase
 
         $this->actingAs($this->owner)->putJson(route('owner.schedule.opening-hours'), [
             'days' => [3 => [['opens_at' => '10:00', 'closes_at' => '12:00']]],
-        ])->assertOk()->assertSessionHas('sukses', 'Jam buka berhasil disimpan. Slot otomatis belum bisa dibuka sekarang dan dicoba lagi malam ini.');
+        ])->assertOk()->assertSessionHas('sukses', 'Jam buka disimpan. Slot otomatis belum bisa dibuka sekarang dan dicoba lagi malam ini.');
 
         $this->assertDatabaseHas('opening_hours', ['idtenant' => $this->tenant->id, 'day_of_week' => 3]);
     }
@@ -181,12 +181,12 @@ class AutomaticSlotOpeningTest extends TestCase
         $form = ['namalayanan' => 'Potong rambut', 'harga' => 100000, 'satuan_harga' => 'sesi', 'durasi' => 60, 'satuan_durasi' => 'menit', 'is_active' => 1, 'auto_open_slots' => 1];
 
         $this->actingAs($this->owner)->put(route('owner.services.update', $service->id), $form)
-            ->assertSessionHas('sukses', 'Layanan "Potong rambut" berhasil diperbarui! 20 slot dibuka mulai besok.');
+            ->assertSessionHas('sukses', 'Layanan "Potong rambut" diperbarui. 20 slot dibuka mulai besok.');
         $this->assertSame([$service->id], Schedule::withoutGlobalScopes()->distinct()->pluck('idlayanan')->all());
 
         // Saving again without touching the switch leaves slots the owner deleted in the meantime alone.
         Schedule::withoutGlobalScopes()->where('idlayanan', $service->id)->delete();
-        $this->put(route('owner.services.update', $service->id), ['harga' => 120000] + $form)->assertSessionHas('sukses', 'Layanan "Potong rambut" berhasil diperbarui!');
+        $this->put(route('owner.services.update', $service->id), ['harga' => 120000] + $form)->assertSessionHas('sukses', 'Layanan "Potong rambut" diperbarui.');
         $this->assertSame(0, Schedule::withoutGlobalScopes()->count());
     }
 
@@ -194,7 +194,7 @@ class AutomaticSlotOpeningTest extends TestCase
     {
         $this->actingAs($this->owner)->post(route('owner.services.store'), [
             'namalayanan' => 'Foto keluarga', 'harga' => 100000, 'satuan_harga' => 'sesi', 'durasi' => 60, 'satuan_durasi' => 'menit', 'is_active' => 1, 'auto_open_slots' => 1,
-        ])->assertSessionHas('sukses', 'Layanan "Foto keluarga" berhasil ditambahkan! 20 slot dibuka mulai besok.');
+        ])->assertSessionHas('sukses', 'Layanan "Foto keluarga" ditambahkan. 20 slot dibuka mulai besok.');
 
         $this->assertSame(20, Schedule::withoutGlobalScopes()->count());
     }

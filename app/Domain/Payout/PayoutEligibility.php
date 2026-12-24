@@ -24,7 +24,7 @@ class PayoutEligibility
 
         // 1. Email verification
         if ($owner && ! $owner->hasVerifiedEmail()) {
-            $reasons[] = 'Verifikasi e-mail Anda terlebih dahulu.';
+            $reasons[] = 'Verifikasi email Anda terlebih dahulu.';
         }
 
         // 2. Business profile completeness (namabisnis, slug, jenisbisnis, nomorhp)

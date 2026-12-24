@@ -4,7 +4,7 @@
             <a href="{{ url('/') }}" class="inline-flex min-h-11 items-center gap-2.5 text-lg font-bold"><img src="{{ asset('images/logo-icon.png') }}" alt="" class="size-8 object-contain">BookQu</a>
             <p class="mt-2 max-w-xs text-bq-body text-bq-text-muted">Booking online untuk bisnis jasa: jadwal, pembayaran, dan data pelanggan di satu tempat.</p>
         </div>
-        <nav aria-label="Tautan kaki halaman">
+        <nav aria-label="Link kaki halaman">
             <h2 class="text-bq-body font-bold">Jelajahi</h2>
             <ul class="mt-1 text-bq-body text-bq-text-muted">
                 <li><a href="{{ url('/#features') }}" class="inline-flex min-h-11 items-center hover:text-bq-ink hover:underline md:min-h-9">Fitur</a></li>

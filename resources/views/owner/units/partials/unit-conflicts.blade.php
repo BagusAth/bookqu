@@ -12,11 +12,11 @@
         <div class="grid min-w-0">
             @foreach ($conflict['bars'] as $bar)
                 <button type="button" x-data x-on:click="$dispatch('open-booking-panel', { url: @js($bar['url']), trigger: $el })"
-                    class="group grid min-h-11 cursor-pointer grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] items-center gap-3 rounded-lg text-left @4xl/page:min-h-9"
+                    class="group grid min-h-11 cursor-pointer grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] items-center gap-3 rounded-bq-small text-left @4xl/page:min-h-9"
                     title="{{ $bar['customer'] }}, {{ $bar['time'] }}{{ $bar['pending'] ? ', menunggu bayar' : '' }}">
                     <span class="min-w-0"><span class="block truncate font-semibold text-bq-ink group-hover:underline">{{ $bar['customer'] }}</span><span class="block text-bq-small leading-4 text-bq-text-muted tabular-nums">{{ $bar['time'] }}</span></span>
-                    <span aria-hidden="true" class="relative block h-5 rounded-md bg-bq-background">
-                        <span @class(['absolute inset-y-0 rounded-md', 'bg-bq-data-bg ring-1 ring-bq-data ring-inset' => ! $bar['pending'], 'border border-dashed border-bq-warning-dot bg-bq-surface' => $bar['pending']]) style="left: {{ $bar['left'] }}%; width: {{ $bar['width'] }}%"></span>
+                    <span aria-hidden="true" class="relative block h-5 rounded-bq-tiny bg-bq-background">
+                        <span @class(['absolute inset-y-0 rounded-bq-tiny', 'bg-bq-data-bg ring-1 ring-bq-data ring-inset' => ! $bar['pending'], 'border border-dashed border-bq-warning-dot bg-bq-surface' => $bar['pending']]) style="left: {{ $bar['left'] }}%; width: {{ $bar['width'] }}%"></span>
                         <span class="bq-clash absolute inset-y-0" style="left: {{ $bar['clash_left'] }}%; width: {{ $bar['clash_width'] }}%"></span>
                     </span>
                 </button>

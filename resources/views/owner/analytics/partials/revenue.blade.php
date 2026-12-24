@@ -18,7 +18,7 @@
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @3xl/page:grid-cols-2">
     <section class="bq-rows p-4 sm:p-5" aria-labelledby="source-title">
         <h2 id="source-title" class="text-bq-section text-bq-ink">Dari mana uangnya</h2>
-        <div class="mt-4 flex h-7 gap-1" aria-hidden="true">@foreach ($sources as [$term, $value, $color])@if ($value > 0)<span class="min-w-2 rounded-lg {{ $color }}" style="flex: {{ (int) $value }} 1 0"></span>@endif @endforeach @if ($revenue['gross'] <= 0)<span class="flex-1 rounded-lg bg-bq-surface-2"></span>@endif</div>
+        <div class="mt-4 flex h-7 gap-1" aria-hidden="true">@foreach ($sources as [$term, $value, $color])@if ($value > 0)<span class="min-w-2 rounded-bq-small {{ $color }}" style="flex: {{ (int) $value }} 1 0"></span>@endif @endforeach @if ($revenue['gross'] <= 0)<span class="flex-1 rounded-bq-small bg-bq-surface-2"></span>@endif</div>
         <dl class="mt-4 grid gap-2.5">
             @foreach ($sources as [$term, $value, $color])
                 <div class="flex justify-between gap-3"><dt class="flex items-center gap-2"><span class="size-2.5 rounded-sm {{ $color }}" aria-hidden="true"></span>{{ $term }} <span class="text-bq-text-muted">{{ round($value / $in * 100) }}%</span></dt><dd class="bq-num font-semibold text-bq-ink">{{ $rupiah($value) }}</dd></div>

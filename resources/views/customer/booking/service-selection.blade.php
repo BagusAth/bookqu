@@ -32,7 +32,7 @@
         </div>
     @endif
 
-    <div id="booking-program-root" data-tenant-slug="{{ $tenant->slug }}" x-data="bookingProgram()" @booking-reset-submitting.window="isSubmitting = false"
+    <div id="booking-services-root" data-tenant-slug="{{ $tenant->slug }}" x-data="bookingServices()" @booking-reset-submitting.window="isSubmitting = false"
         class="mx-auto max-w-[1240px] md:px-8 lg:px-14">
         @if ($errors->any())
             <x-customer.status-note tone="danger" role="alert" class="mx-4 mt-4 md:mx-0">{{ $errors->first() }}</x-customer.status-note>

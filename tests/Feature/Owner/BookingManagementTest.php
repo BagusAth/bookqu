@@ -256,7 +256,7 @@ class BookingManagementTest extends TestCase
         $booking = $bookings->first();
         $url = "/owner/bookings/{$booking->id}/status";
         $this->actingAs($this->user)->get('/owner/bookings?tab=all')->assertOk()
-            ->assertSee('Menunggu pembayaran online')->assertSee('08:01 WIB')
+            ->assertSee('Menunggu pembayaran online')->assertSee('08.01 WIB')
             ->assertDontSee('id="cancel-booking-'.$booking->id.'"', false);
         foreach (['paid', 'completed', 'cancelled'] as $status) {
             $this->patch($url, ['status' => $status])->assertSessionHasErrors('error');
@@ -602,7 +602,7 @@ class BookingManagementTest extends TestCase
 
         $this->from(route('owner.bookings'))->post(route('owner.bookings.reschedule', $booking->id), ['schedule_id' => $free->id, 'tanggal' => '2026-11-05'])
             ->assertRedirect(route('owner.bookings'))
-            ->assertSessionHas('sukses', "Jadwal booking #{$booking->booking_code} ({$booking->namapelanggan}) berhasil diubah ke Kamis, 05 November 2026 pukul 10:00 WIB!");
+            ->assertSessionHas('sukses', "Jadwal booking #{$booking->booking_code} ({$booking->namapelanggan}) diubah ke Kamis, 5 November 2026 pukul 10.00 WIB.");
     }
 
     public function test_bulk_completion_needs_ids_or_all_ended_and_reports_an_empty_result(): void
@@ -639,7 +639,7 @@ class BookingManagementTest extends TestCase
         ]);
 
         foreach ([new NewBookingOwnerNotification($booking), new BookingStatusChangedOwnerNotification($booking, 'rescheduled')] as $notification) {
-            $this->assertStringEndsWith('pukul 09:00', $notification->toArray($this->user)['message']);
+            $this->assertStringEndsWith('pukul 09.00', $notification->toArray($this->user)['message']);
         }
     }
 }

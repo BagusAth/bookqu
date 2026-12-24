@@ -146,10 +146,10 @@ class OwnerScheduleController extends Controller
         $updateSlot->execute($tenant, $slot, (string) $request->validated('operation'), $price === null ? null : (int) $price);
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => 'Slot berhasil diperbarui.']);
+            return response()->json(['message' => 'Slot diperbarui.']);
         }
 
-        return back()->with('sukses', 'Slot berhasil diperbarui.');
+        return back()->with('sukses', 'Slot diperbarui.');
     }
 
     public function changeSelectedSlots(ChangeSelectedSlotsRequest $request, ChangeSelectedSlots $change): RedirectResponse
@@ -157,7 +157,7 @@ class OwnerScheduleController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404);
         $change->execute($tenant, $request->validated('slot_ids'), (string) $request->validated('operation'));
 
-        return back()->with('sukses', 'Slot yang dipilih berhasil diperbarui.');
+        return back()->with('sukses', 'Slot yang dipilih diperbarui.');
     }
 
     /**
@@ -186,7 +186,7 @@ class OwnerScheduleController extends Controller
             abort($result['code'] ?? 403, $result['error'] ?? 'Tidak dapat menghapus slot.');
         }
 
-        return redirect($destination)->with('sukses', 'Slot berhasil dihapus.');
+        return redirect($destination)->with('sukses', 'Slot dihapus.');
     }
 
     /**
@@ -213,7 +213,7 @@ class OwnerScheduleController extends Controller
 
         ServiceCache::forget((int) $tenant->id, (int) $data['idlayanan']);
 
-        return redirect('/owner/schedule')->with('sukses', 'Harga default berhasil diperbarui.');
+        return redirect('/owner/schedule')->with('sukses', 'Harga default diperbarui.');
     }
 
     /**
@@ -247,7 +247,7 @@ class OwnerScheduleController extends Controller
                 ]);
         }
 
-        return redirect($destination)->with('sukses', $tab === 'closed' ? 'Tanggal ditutup.' : 'Pengaturan jadwal berhasil disimpan.');
+        return redirect($destination)->with('sukses', $tab === 'closed' ? 'Tanggal ditutup.' : 'Pengaturan jadwal disimpan.');
     }
 
     /**

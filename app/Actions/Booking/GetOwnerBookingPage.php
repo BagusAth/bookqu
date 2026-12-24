@@ -140,7 +140,7 @@ final class GetOwnerBookingPage
 
             return [$booking->id => [
                 'status' => StatusBadge::forBooking($booking->status, in_array((int) $booking->id, $held, true), $payment instanceof Payment ? $payment->status : null),
-                'time' => $timeRanges[$booking->id]->label(),
+                'time' => $timeRanges[$booking->id]->displayLabel(),
                 'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
                 'staff' => $booking->staffName(),
                 'participants' => $booking->peserta,
@@ -160,7 +160,7 @@ final class GetOwnerBookingPage
                 ] : null,
                 'reminder' => $tab === 'pending' && $tenant !== null ? $this->reminderUrl->execute($tenant, $booking, $payment instanceof Payment ? $payment : null, [$timeRanges[$booking->id]]) : null,
                 'cancelled' => $tab === 'cancelled' ? $this->cancelReason($booking) : null,
-                'waiting' => $hold ? 'Menunggu pembayaran online, berakhir '.$hold->setTimezone('Asia/Jakarta')->format('H:i').' WIB' : null,
+                'waiting' => $hold ? 'Menunggu pembayaran online, berakhir '.$hold->setTimezone('Asia/Jakarta')->format('H.i').' WIB' : null,
             ]];
         });
     }

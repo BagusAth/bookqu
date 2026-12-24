@@ -30,7 +30,7 @@
             <span class="relative">
                 <x-owner.icon :name="$item['icon']" />
                 @if ($item['badge'])
-                    <span class="absolute -right-3 -top-1 min-w-4 rounded-[7px] bg-bq-accent px-1 text-center text-xs font-bold leading-4 text-bq-ink" title="{{ $item['badge']['label'] ?? 'Booking perlu tindakan' }}">{{ $item['badge']['text'] }}</span>
+                    <span class="absolute -right-3 -top-1 min-w-4 rounded-bq-tiny bg-bq-accent px-1 text-center text-xs font-bold leading-4 text-bq-ink" title="{{ $item['badge']['label'] ?? 'Booking perlu tindakan' }}">{{ $item['badge']['text'] }}</span>
                 @endif
             </span>
             {{ $item['label'] }}

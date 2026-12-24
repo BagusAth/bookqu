@@ -48,7 +48,7 @@ class EmailVerificationController extends Controller
             Auth::logout();
         }
 
-        return redirect()->route('login')->with('status', 'Akun berhasil diaktivasi. Silakan login.');
+        return redirect()->route('login')->with('status', 'Akun sudah aktif. Silakan masuk.');
     }
 
     /**

@@ -48,7 +48,7 @@ class OwnerCategoryController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $category = $createCategory->execute($tenant, $request->validated(), $request->file('image'));
 
-        return redirect()->route('owner.categories')->with('sukses', 'Kategori "'.$category->name.'" berhasil ditambahkan!');
+        return redirect()->route('owner.categories')->with('sukses', 'Kategori "'.$category->name.'" ditambahkan.');
     }
 
     public function update(UpdateCategoryRequest $request, int $id, UpdateCategory $updateCategory): RedirectResponse
@@ -56,7 +56,7 @@ class OwnerCategoryController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $category = $updateCategory->execute($tenant, $id, $request->validated(), $request->file('image'), $request->input('remove_image') === '1');
 
-        return redirect()->route('owner.categories')->with('sukses', 'Kategori "'.$category->name.'" berhasil diperbarui!');
+        return redirect()->route('owner.categories')->with('sukses', 'Kategori "'.$category->name.'" diperbarui.');
     }
 
     public function destroy(int $id, DeleteCategory $deleteCategory): RedirectResponse
@@ -64,7 +64,7 @@ class OwnerCategoryController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $name = $deleteCategory->execute($tenant, $id);
 
-        return redirect()->route('owner.categories')->with('sukses', 'Kategori "'.$name.'" berhasil dihapus!');
+        return redirect()->route('owner.categories')->with('sukses', 'Kategori "'.$name.'" dihapus.');
     }
 
     public function toggleStatus(Request $request, int $id, ToggleCategoryStatus $toggleCategoryStatus): RedirectResponse|JsonResponse
@@ -77,10 +77,10 @@ class OwnerCategoryController extends Controller
             return response()->json([
                 'success' => true,
                 'is_active' => $category->is_active,
-                'message' => 'Kategori "'.$category->name.'" berhasil '.$statusText.'.',
+                'message' => 'Kategori "'.$category->name.'" '.$statusText.'.',
             ]);
         }
 
-        return redirect()->route('owner.categories')->with('sukses', 'Kategori "'.$category->name.'" berhasil '.$statusText.'!');
+        return redirect()->route('owner.categories')->with('sukses', 'Kategori "'.$category->name.'" '.$statusText.'.');
     }
 }

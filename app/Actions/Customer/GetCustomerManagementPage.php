@@ -68,7 +68,7 @@ final class GetCustomerManagementPage
         $status = $group && ! $paid
             ? PaymentState::formatLabel($payment->status ?? PaymentState::STATUS_PENDING, customer: true)
             : BookingState::formatLabel($booking->status);
-        $date = $ranges['timeRange']->start->locale('id')->translatedFormat('l, d M Y');
+        $date = $ranges['timeRange']->start->locale('id')->translatedFormat('l, j M Y');
         $address = trim((string) $tenant->alamat);
         $reference = $group ? $payment?->order_id : $bookingCode;
         $merchantWaUrl = GetCustomerPanel::whatsAppUrl((string) $tenant->nomorhp,
@@ -118,7 +118,7 @@ final class GetCustomerManagementPage
             'merchantWaUrl' => $merchantWaUrl,
             'storefront' => CustomerBookingRoutes::url('customer.booking.program', $tenant->slug),
             'rescheduleUrl' => $canReschedule && $bookingCode ? route('booking.manage.reschedule.show', ['booking_code' => $bookingCode]) : null,
-            'rescheduleDeadline' => $deadline?->locale('id')->translatedFormat('d M Y, H.i'),
+            'rescheduleDeadline' => $deadline?->locale('id')->translatedFormat('j M Y, H.i'),
             'invoiceUrl' => $invoiceUrl,
             'continuePaymentUrl' => $continuePaymentUrl,
             'mapsUrl' => $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($address) : null,
@@ -130,14 +130,14 @@ final class GetCustomerManagementPage
             'calendarUrl' => 'https://calendar.google.com/calendar/render?'.http_build_query([
                 'action' => 'TEMPLATE', 'text' => 'Reservasi '.$tenant->namabisnis, 'location' => $address, 'ctz' => 'Asia/Jakarta',
             ]).'&dates='.$ranges['timeRange']->googleCalendarDates(),
-            'shareUrl' => 'https://api.whatsapp.com/send?text='.urlencode("Reservasi di {$tenant->namabisnis}\n{$date}\n".$ranges['timeRange']->label().' WIB'),
+            'shareUrl' => 'https://api.whatsapp.com/send?text='.urlencode("Reservasi di {$tenant->namabisnis}\n{$date}\n".$ranges['timeRange']->displayLabel().' WIB'),
         ];
     }
 
     /** @return list<array{label: string, at: string, state: string, detail: ?string}> what is still to come: the reschedule deadline and the session */
     private function upcoming(?CarbonInterface $deadline, CarbonInterface $start, bool $canReschedule, string $address): array
     {
-        $at = fn (CarbonInterface $moment): string => $moment->locale('id')->translatedFormat('d M Y, H.i');
+        $at = fn (CarbonInterface $moment): string => $moment->locale('id')->translatedFormat('j M Y, H.i');
 
         return array_values(array_filter([
             $canReschedule && $deadline !== null ? ['label' => 'Batas ubah jadwal', 'at' => $at($deadline), 'state' => 'due', 'detail' => null] : null,
@@ -161,7 +161,7 @@ final class GetCustomerManagementPage
         return collect($logs)->filter(fn (BookingLog $log): bool => isset($labels[$log->event]))
             ->sortBy('created_at')->map(fn (BookingLog $log): array => [
                 'label' => $labels[$log->event],
-                'at' => Carbon::parse($log->created_at)->locale('id')->translatedFormat('d M Y, H.i'),
+                'at' => Carbon::parse($log->created_at)->locale('id')->translatedFormat('j M Y, H.i'),
                 'state' => in_array($log->event, ['payment_failed', 'cancelled', 'no_show'], true) ? 'ended' : 'done',
                 'detail' => null,
             ])->unique()->values()->all();

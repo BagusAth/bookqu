@@ -64,7 +64,7 @@
                 <h3 id="customer-panel-visits" class="font-bold text-bq-ink">Riwayat kedatangan</h3>
                 <ol class="mt-2 grid grid-cols-6 gap-1.5 text-center text-bq-small">
                     <template x-for="visit in data.visits || []" x-bind:key="visit.month">
-                        <li><span class="bq-num grid h-9 place-items-center rounded-[10px] font-bold" x-bind:class="visit.count ? 'bg-bq-data-bg text-bq-data-text' : 'bg-bq-surface-2 text-transparent'" x-bind:title="visit.count + ' kali datang'" x-text="visit.count"></span><span class="mt-1 block text-bq-text-muted" x-text="visit.month"></span></li>
+                        <li><span class="bq-num grid h-9 place-items-center rounded-bq-small font-bold" x-bind:class="visit.count ? 'bg-bq-data-bg text-bq-data-text' : 'bg-bq-surface-2 text-transparent'" x-bind:title="visit.count + ' kali datang'" x-text="visit.count"></span><span class="mt-1 block text-bq-text-muted" x-text="visit.month"></span></li>
                     </template>
                 </ol>
             </section>

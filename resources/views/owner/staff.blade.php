@@ -74,7 +74,7 @@
                                     $works = in_array($day, $member['work_days'], true);
                                     $hours = $works ? ($member['working_hours'][$day] ?? null) : null;
                                 @endphp
-                                <li @class(['rounded-lg py-1.5 text-center text-bq-small font-semibold', 'bg-bq-primary-light text-bq-primary' => $works, 'font-normal! text-bq-text-muted' => ! $works])>{{ mb_substr($label, 0, 3) }}@if ($member['working_hours'] !== null)<span class="bq-num block text-bq-phone-nav font-medium text-bq-text">@if ($hours){{ str_replace(':', '.', $hours['start']) }}<span class="sr-only"> sampai </span><span class="block">{{ str_replace(':', '.', $hours['end']) }}</span>@else<span class="font-normal text-bq-text-muted">Libur</span>@endif</span>@endif</li>
+                                <li @class(['rounded-bq-small py-1.5 text-center text-bq-small font-semibold', 'bg-bq-primary-light text-bq-primary' => $works, 'font-normal! text-bq-text-muted' => ! $works])>{{ mb_substr($label, 0, 3) }}@if ($member['working_hours'] !== null)<span class="bq-num block text-bq-phone-nav font-medium text-bq-text">@if ($hours){{ str_replace(':', '.', $hours['start']) }}<span class="sr-only"> sampai </span><span class="block">{{ str_replace(':', '.', $hours['end']) }}</span>@else<span class="font-normal text-bq-text-muted">Libur</span>@endif</span>@endif</li>
                             @endforeach
                         </ul>
                         @if ($member['working_hours'] === null)<p class="-mt-1.5 text-bq-small text-bq-text-muted">Mengikuti jam buka bisnis.</p>@endif

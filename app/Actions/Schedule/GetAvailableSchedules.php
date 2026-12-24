@@ -350,8 +350,8 @@ class GetAvailableSchedules
             $iso = $date->toDateString();
             $dates[] = [
                 'date' => $iso,
-                'label' => $date->locale('id')->translatedFormat('D, d M'),
-                'full_label' => $date->locale('id')->translatedFormat('l, d M Y'),
+                'label' => $date->locale('id')->translatedFormat('D, j M'),
+                'full_label' => $date->locale('id')->translatedFormat('l, j M Y'),
                 'is_available' => ($availableOnDate[$iso] ?? 0) > 0,
             ];
         }

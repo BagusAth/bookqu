@@ -42,7 +42,7 @@
                     </span>
                     <h1 class="mt-[22px] text-[26px] font-bold leading-[1.15] tracking-[-0.6px] md:text-[38px]">Pembayaran berhasil</h1>
                     <p class="mx-auto mt-2 max-w-[480px] text-[15px] leading-[23px] sf-head-soft">
-                        Reservasi Anda sudah terkonfirmasi.@if ($invoice['email']) Bukti dan tautan kelola dikirim ke {{ $invoice['email'] }}.@endif
+                        Reservasi Anda sudah terkonfirmasi.@if ($invoice['email']) Bukti dan link kelola dikirim ke {{ $invoice['email'] }}.@endif
                     </p>
                 </div>
             </div>
@@ -86,7 +86,7 @@
                             @if ($manageUrl ?? null)
                                 <span class="block text-[13px] text-sf-muted">Lihat status, ubah jadwal, atau minta bantuan.</span>
                             @else
-                                <span class="block text-[13px] text-sf-muted">Ubah jadwal lewat tautan di email konfirmasi, atau tanya bisnisnya.</span>
+                                <span class="block text-[13px] text-sf-muted">Ubah jadwal lewat link di email konfirmasi, atau tanya bisnisnya.</span>
                             @endif
                         </span>
                         @if ($manageUrl ?? null)

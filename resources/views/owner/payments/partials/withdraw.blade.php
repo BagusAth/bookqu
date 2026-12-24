@@ -50,7 +50,7 @@
                 <legend class="sr-only">Langkah 2 dari 3: rekening tujuan</legend>
                 @foreach ($accounts as $account)
                     <label class="flex min-h-16 cursor-pointer items-center gap-4 rounded-bq-panel border border-bq-border px-4 py-3 has-checked:border-2 has-checked:border-bq-primary has-checked:bg-bq-primary-light">
-                        <span class="grid h-9 min-w-14 place-items-center rounded-lg bg-bq-surface-2 px-2 text-bq-small font-bold text-bq-ink">{{ $account->bank_kode }}</span>
+                        <span class="grid h-9 min-w-14 place-items-center rounded-bq-small bg-bq-surface-2 px-2 text-bq-small font-bold text-bq-ink">{{ $account->bank_kode }}</span>
                         <span class="min-w-0 flex-1"><b class="block text-bq-ink">Akhiran {{ substr((string) $account->nomor_rekening, -4) }}</b><span class="block truncate text-bq-small text-bq-text-muted" title="{{ $account->nama_pemilik_rekening }}">{{ $account->nama_pemilik_rekening }}{{ $account->is_default ? ', utama' : '' }}</span></span>
                         <input type="radio" value="{{ $account->id }}" x-model="accountId">
                     </label>

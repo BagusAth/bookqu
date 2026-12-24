@@ -101,7 +101,7 @@
     outline-color: currentColor;
 }
 /* These fields show focus on their own frame; a second ring inside it reads as stray lines. */
-.customer-shell :is(.sf-field, .sf-area, .sf-field-group input, .sf-search input):focus-visible {
+.customer-shell :is(.sf-field, .sf-area, .sf-search input):focus-visible {
     outline: none;
 }
 
@@ -296,23 +296,6 @@
     .sf-area[aria-invalid='true'] {
         box-shadow: inset 0 0 0 2px var(--sf-error);
     }
-    /* A label that wraps an icon and a bare input, as in the search box. */
-    .sf-field-group {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        color: var(--sf-muted);
-    }
-    .sf-field-group input {
-        min-width: 0;
-        flex-grow: 1;
-        border: 0;
-        outline: none;
-        background: transparent;
-        color: var(--sf-text);
-        font: inherit;
-        font-size: 16px;
-    }
     .sf-field-error {
         margin-top: 6px;
         font-size: 13px;
@@ -435,9 +418,7 @@
     }
     .sf-tile[aria-pressed='true'] .sf-tile-note,
     .sf-tile[aria-selected='true'] .sf-tile-note,
-    .sf-tile:disabled .sf-tile-note,
-    .sf-tile[aria-pressed='true'] .sf-dot,
-    .sf-tile[aria-selected='true'] .sf-dot {
+    .sf-tile:disabled .sf-tile-note {
         color: inherit;
     }
 
@@ -520,10 +501,6 @@
     .sf-hero-soft {
         color: var(--sf-hero-soft);
     }
-    .sf-hero-faint {
-        background: var(--sf-hero-faint);
-    }
-
     /* Service picture. A drawing takes on the brand hue (`--sf-picture-wash`); an uploaded photo never does. */
     .sf-picture {
         position: relative;
@@ -905,15 +882,6 @@
             gap: 14px;
             min-width: 0;
         }
-    }
-
-    /* Dot under a date: has sessions or full. */
-    .sf-dot {
-        display: inline-block;
-        width: 6px;
-        height: 6px;
-        border-radius: 9999px;
-        background: currentColor;
     }
 
     .sf-skeleton {

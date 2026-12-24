@@ -56,7 +56,7 @@
                     } }}</p>
                     <div class="mt-2 flex flex-wrap gap-2">
                         @if ($here !== [])<x-ui.button :href="route('owner.notifications')">Lihat semua notifikasi</x-ui.button>@endif
-                        @if (isset($typeFilters['refund']))<x-ui.button :href="route('owner.settings', ['tab' => 'notifications'])">Atur notifikasi</x-ui.button>@else<x-ui.button :href="route('owner.calendar')">Buka Kalender</x-ui.button>@endif
+                        @if (isset($typeFilters['refund']))<x-ui.button :href="route('owner.settings', ['tab' => 'notifications'])">Atur notifikasi</x-ui.button>@else<x-ui.button :href="route('owner.calendar')">Buka kalender</x-ui.button>@endif
                     </div>
                 </div>
             </section>

@@ -32,7 +32,7 @@
             x-on:click="selectDate(@js($day['date']))"
             aria-pressed="false"
             x-bind:aria-pressed="(selectedDate === @js($day['date'])).toString()"
-            aria-label="{{ $day['label'] ?? $date->translatedFormat('l, d F') }}{{ $day['is_available'] ? '' : ', tidak ada sesi' }}{{ ($day['filled_percent'] ?? null) !== null ? ', terisi '.$day['filled_percent'].' persen' : '' }}"
+            aria-label="{{ $day['label'] ?? $date->translatedFormat('l, j F') }}{{ $day['is_available'] ? '' : ', tidak ada sesi' }}{{ ($day['filled_percent'] ?? null) !== null ? ', terisi '.$day['filled_percent'].' persen' : '' }}"
             @if ($isCurrent) aria-current="date" @endif
             class="sf-tile sf-date min-h-[72px] min-w-[54px] shrink-0 gap-0.5 px-2">
             <span class="text-xs font-semibold">{{ $date->translatedFormat('D') }}</span>

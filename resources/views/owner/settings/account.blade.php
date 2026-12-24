@@ -9,7 +9,7 @@
         <div class="grid gap-4 sm:grid-cols-2 @4xl/page:grid-cols-3">
             <x-ui.field label="Nama lengkap" for="account-name" name="namalengkap"><x-ui.input id="account-name" name="namalengkap" required :value="old('namalengkap', $accountUser?->namalengkap)" autocomplete="name" /></x-ui.field>
             <x-ui.field label="Email" for="account-email" name="email" :hint="$accountHasPassword ? 'Email baru perlu diverifikasi lagi.' : null"><x-ui.input type="email" id="account-email" name="email" required :value="old('email', $accountUser?->email)" autocomplete="email" :readonly="! $accountHasPassword" /></x-ui.field>
-            <x-ui.field label="Nomor telepon" for="account-phone" name="nomorhp"><x-ui.input type="tel" id="account-phone" name="nomorhp" required :value="old('nomorhp', $accountUser?->nomorhp)" autocomplete="tel" /></x-ui.field>
+            <x-ui.field label="Nomor HP" for="account-phone" name="nomorhp"><x-ui.input type="tel" id="account-phone" name="nomorhp" required :value="old('nomorhp', $accountUser?->nomorhp)" autocomplete="tel" /></x-ui.field>
         </div>
     </section>
 
@@ -23,7 +23,7 @@
             </div>
         </section>
         <section class="bq-rows grid items-center gap-x-6 gap-y-3 p-4 sm:p-5 @3xl/page:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]" aria-labelledby="confirm-title">
-            <div><h2 id="confirm-title" class="text-bq-section text-bq-ink">Pastikan ini Anda</h2><p class="text-bq-text-muted">Wajib diisi untuk menyimpan perubahan apa pun di tab ini, termasuk nama dan nomor telepon.</p></div>
+            <div><h2 id="confirm-title" class="text-bq-section text-bq-ink">Pastikan ini Anda</h2><p class="text-bq-text-muted">Wajib diisi untuk menyimpan perubahan apa pun di tab ini, termasuk nama dan nomor HP.</p></div>
             <x-ui.field label="Kata sandi saat ini" for="account-current" name="current_password"><x-ui.input type="password" id="account-current" name="current_password" autocomplete="current-password" required /></x-ui.field>
         </section>
     @else

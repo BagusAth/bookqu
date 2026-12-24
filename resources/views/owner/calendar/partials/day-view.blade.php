@@ -19,7 +19,7 @@
         @endphp
         @if ($showNow && ! $nowShown && $time > $todayTime)
             @php $nowShown = true; @endphp
-            <li class="flex items-center gap-2"><span class="bq-num rounded-[9px] bg-bq-accent px-2.5 py-1 text-bq-small font-bold text-bq-ink">{{ str_replace(':', '.', $todayTime) }} sekarang</span><span aria-hidden="true" class="h-0.5 flex-1 rounded-full bg-bq-accent"></span></li>
+            <li class="flex items-center gap-2"><span class="bq-num rounded-bq-small bg-bq-accent px-2.5 py-1 text-bq-small font-bold text-bq-ink">{{ str_replace(':', '.', $todayTime) }} sekarang</span><span aria-hidden="true" class="h-0.5 flex-1 rounded-full bg-bq-accent"></span></li>
         @endif
         @continue($booked->isEmpty() && $free->isEmpty() && $unbookable->isEmpty())
         <li class="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-2">
@@ -38,7 +38,7 @@
                                 <button type="button" class="flex min-h-13 items-center gap-3 rounded-bq-control border px-2.5 py-2 text-left {{ $slot['state'] === 'Tersedia' ? 'border-bq-border-strong bg-bq-surface' : 'border-bq-border bg-bq-surface-2' }}"
                                     data-calendar-slot-id="{{ $slot['id'] }}" data-calendar-slot="{{ \Illuminate\Support\Js::encode($slot) }}"
                                     x-on:click="$dispatch('open-calendar-slot', { slot: JSON.parse($el.dataset.calendarSlot), trigger: $el })">
-                                    <x-ui.service-image :src="$slot['picture']" class="size-9 rounded-[10px]" />
+                                    <x-ui.service-image :src="$slot['picture']" class="size-9 rounded-bq-small" />
                                     <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-bq-ink" title="{{ $slot['service'] }}">{{ $slot['service'] }}</span><span class="block text-bq-small text-bq-text-muted">{{ $slot['closed'] ? 'Ditutup' : ($slot['reason'] ?? $slot['price']) }}</span></span>
                                     <span class="shrink-0 font-semibold text-bq-primary">{{ $slot['walkIn'] ? 'Catat' : 'Kelola' }}</span>
                                 </button>
@@ -77,7 +77,7 @@
             <div class="grid gap-2 @2xl/page:grid-cols-2">
                 @foreach ($dayGrid['options'] as $column)
                     <label class="flex cursor-pointer items-center gap-3 rounded-bq-control bg-bq-background p-2.5 pr-4 has-checked:bg-bq-primary-light has-disabled:cursor-not-allowed has-disabled:opacity-60">
-                        <x-ui.service-image :src="$column['picture']" class="size-10 rounded-[10px]" />
+                        <x-ui.service-image :src="$column['picture']" class="size-10 rounded-bq-small" />
                         <span class="min-w-0 flex-1"><span class="block font-bold break-words text-bq-ink">{{ $column['name'] }}</span><span class="block text-bq-small text-bq-text-muted">{{ $column['note'] }}</span></span>
                         <input type="checkbox" name="columns[]" value="{{ $column['id'] }}" x-model="chosen" x-bind:disabled="chosen.length >= 6 && !chosen.includes($el.value)" class="size-5 accent-bq-primary">
                     </label>

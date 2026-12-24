@@ -20,11 +20,11 @@
                             {{-- Each layout as customers get it on a wide screen, in the brand colour. --}}
                             <span class="block h-24 overflow-clip rounded-bq-control bg-sf-page p-2 sm:h-28" style="--sf-primary: {{ $brand }}; --sf-tint-strong: color-mix(in srgb, {{ $brand }} 24%, #FFFFFF)" aria-hidden="true">
                                 @if ($key === 'creative')
-                                    <span class="grid h-full grid-cols-2 overflow-clip rounded-lg bg-sf-surface"><span class="grid content-center gap-1.5 p-2"><span class="h-2 rounded-full bg-sf-text"></span><span class="h-2 w-2/3 rounded-full bg-sf-text"></span><span class="mt-1 h-3 w-3/5 rounded-full bg-sf-primary"></span></span><span class="bg-sf-tint-strong"></span></span>
+                                    <span class="grid h-full grid-cols-2 overflow-clip rounded-bq-small bg-sf-surface"><span class="grid content-center gap-1.5 p-2"><span class="h-2 rounded-full bg-sf-text"></span><span class="h-2 w-2/3 rounded-full bg-sf-text"></span><span class="mt-1 h-3 w-3/5 rounded-full bg-sf-primary"></span></span><span class="bg-sf-tint-strong"></span></span>
                                 @elseif ($key === 'clinic')
-                                    <span class="grid h-full grid-rows-[1fr_auto] overflow-clip rounded-lg bg-sf-surface"><span class="bg-sf-tint-strong"></span><span class="flex items-center justify-between gap-2 p-2"><span class="h-2 w-2/5 rounded-full bg-sf-text"></span><span class="h-3 w-1/3 rounded-full bg-sf-primary"></span></span></span>
+                                    <span class="grid h-full grid-rows-[1fr_auto] overflow-clip rounded-bq-small bg-sf-surface"><span class="bg-sf-tint-strong"></span><span class="flex items-center justify-between gap-2 p-2"><span class="h-2 w-2/5 rounded-full bg-sf-text"></span><span class="h-3 w-1/3 rounded-full bg-sf-primary"></span></span></span>
                                 @else
-                                    <span class="flex h-full items-end rounded-lg bg-sf-tint-strong p-1.5"><span class="grid w-3/5 gap-1.5 rounded-md bg-sf-surface p-2"><span class="h-2 rounded-full bg-sf-text"></span><span class="h-3 w-3/5 rounded-full bg-sf-primary"></span></span></span>
+                                    <span class="flex h-full items-end rounded-bq-small bg-sf-tint-strong p-1.5"><span class="grid w-3/5 gap-1.5 rounded-bq-tiny bg-sf-surface p-2"><span class="h-2 rounded-full bg-sf-text"></span><span class="h-3 w-3/5 rounded-full bg-sf-primary"></span></span></span>
                                 @endif
                             </span>
                             <b class="px-0.5 text-bq-ink">{{ $templateLabel }}</b>

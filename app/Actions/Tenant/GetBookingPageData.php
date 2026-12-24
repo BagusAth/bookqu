@@ -147,7 +147,7 @@ class GetBookingPageData
                 CustomDomain::STATUS_PENDING => 'Menunggu pengecekan',
                 default => null,
             },
-            'checkedAt' => $tenant->custom_domain_checked_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y, H:i'),
+            'checkedAt' => $tenant->custom_domain_checked_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y, H.i'),
             'cnameTarget' => $this->checkCustomDomain->target(),
             'addresses' => $this->checkCustomDomain->addresses(),
             'configured' => $this->checkCustomDomain->configured(),

@@ -227,7 +227,7 @@ class OwnerCheckoutController extends Controller
         return match ($result->status()) {
             'sukses' => response()->json([
                 'status' => 'sukses',
-                'message' => 'Pembayaran berhasil dikonfirmasi!',
+                'message' => 'Pembayaran sudah dikonfirmasi.',
                 'redirect' => route('owner.checkout.invoice', $payment),
             ]),
             'gagal' => response()->json([

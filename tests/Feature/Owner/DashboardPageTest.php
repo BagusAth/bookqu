@@ -290,14 +290,14 @@ class DashboardPageTest extends TestCase
             ->assertJsonPath('data.today.0.customer', $payload);
 
         $html = (string) $this->get(route('owner.dashboard'))->assertOk()->getContent();
-        $this->assertStringContainsString('x-data="ownerBeranda(', $html);
+        $this->assertStringContainsString('x-data="ownerDashboard(', $html);
         $this->assertStringNotContainsString($payload, $html);
         $this->assertStringNotContainsString('innerHTML', $html);
         $this->assertStringNotContainsString('x-html', $html);
 
         $script = (string) file_get_contents(resource_path('js/owner/ui.js'));
         $this->assertStringContainsString('visibilitychange', $script);
-        $this->assertStringContainsString("Alpine.data('ownerBeranda'", $script);
+        $this->assertStringContainsString("Alpine.data('ownerDashboard'", $script);
     }
 
     public function test_ac_brd_07_the_page_contains_no_chart(): void

@@ -30,13 +30,13 @@
 }">
     <x-owner.page-header lift title="Tambahan" :purpose="$never ? 'Barang atau jasa kecil yang bisa dipilih saat memesan.' : 'Dipilih pelanggan saat memesan. '.($monthSales > 0 ? 'Bulan ini menambah '.\App\Support\Rupiah::format($monthSales).'.' : 'Belum terjual bulan ini.')">
         @unless ($never)
-            <x-slot:action><x-ui.button id="btn-add-addon" variant="primary" icon="plus" x-on:click="edit(null, $el)">Tambah tambahan</x-ui.button></x-slot:action>
+            <x-slot:action><x-ui.button id="btn-add-addon" variant="primary" icon="plus" x-on:click="edit(null, $el)">Buat tambahan</x-ui.button></x-slot:action>
         @endunless
     </x-owner.page-header>
 
     @include('owner.services.tabs', ['active' => 'add-ons', 'showAddOns' => true])
 
-    <x-owner.inline-form id="addon-form" title="Tambah tambahan" title-expr="item.id ? 'Ubah tambahan' : 'Tambah tambahan'" description="Muncul saat pelanggan memesan layanan yang dipilih di sini.">
+    <x-owner.inline-form id="addon-form" title="Buat tambahan" title-expr="item.id ? 'Ubah tambahan' : 'Buat tambahan'" description="Muncul saat pelanggan memesan layanan yang dipilih di sini.">
         <form id="addon-form-fields" method="POST" class="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-4 lg:grid-cols-2"
             x-bind:action="item.id ? @js(route($itemRoute.'.update', ['id' => '__ID__'])).replace('__ID__', encodeURIComponent(item.id)) : @js(route($itemRoute.'.store'))">
             @csrf
@@ -91,7 +91,7 @@
     @if ($never)
         <x-owner.first-time title="Tambah penghasilan dari tiap booking" scene="podcast"
             description="Tawarkan cetak foto, sewa properti, atau minuman. Pelanggan memilihnya saat memesan dan harganya langsung masuk total.">
-            <x-slot:action><x-ui.button id="btn-add-addon" variant="primary" icon="plus" x-on:click="edit(null, $el)">Tambah tambahan</x-ui.button></x-slot:action>
+            <x-slot:action><x-ui.button id="btn-add-addon" variant="primary" icon="plus" x-on:click="edit(null, $el)">Buat tambahan</x-ui.button></x-slot:action>
         </x-owner.first-time>
     @else
         @if ($search !== '' || $items->count() > 5)
@@ -123,8 +123,8 @@
                         <strong class="bq-num text-right md:w-28">{{ \App\Support\Rupiah::format($item->price) }}</strong>
                         <span @class(['w-28 max-md:hidden', 'font-semibold text-bq-danger' => $stock === 'Habis', 'text-bq-text-muted' => $item->stock === null])>{{ $stock }}</span>
                         <span class="flex w-28 -space-x-2.5 max-lg:hidden" title="{{ $offered }}">
-                            @forelse ($item->services->take(3) as $service)<x-ui.service-image :src="$service->picture_url" class="size-9 rounded-lg ring-2 ring-bq-surface" />@empty<span class="text-bq-small text-bq-text-muted">Belum ditawarkan</span>@endforelse
-                            @if ($item->services->count() > 3)<span class="grid size-9 place-items-center rounded-lg bg-bq-primary-light text-bq-small font-bold text-bq-primary ring-2 ring-bq-surface">+{{ $item->services->count() - 3 }}</span>@endif
+                            @forelse ($item->services->take(3) as $service)<x-ui.service-image :src="$service->picture_url" class="size-9 rounded-bq-small ring-2 ring-bq-surface" />@empty<span class="text-bq-small text-bq-text-muted">Belum ditawarkan</span>@endforelse
+                            @if ($item->services->count() > 3)<span class="grid size-9 place-items-center rounded-bq-small bg-bq-primary-light text-bq-small font-bold text-bq-primary ring-2 ring-bq-surface">+{{ $item->services->count() - 3 }}</span>@endif
                         </span>
                         <b class="w-16 text-right text-bq-ink tabular-nums max-md:hidden">{{ $sales[$item->id] ?? 0 }}</b>
                         <x-ui.menu framed :id="'addon-actions-'.$item->id" :label="'Tindakan '.$item->name">

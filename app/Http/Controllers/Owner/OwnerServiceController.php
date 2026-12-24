@@ -97,7 +97,7 @@ class OwnerServiceController extends Controller
 
         $redirectRoute = 'owner.services';
 
-        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" berhasil ditambahkan!'.OpenAutomaticSlots::notice($openAutomaticSlots->afterSaving($tenant, $service)));
+        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" ditambahkan.'.OpenAutomaticSlots::notice($openAutomaticSlots->afterSaving($tenant, $service)));
     }
 
     /**
@@ -120,7 +120,7 @@ class OwnerServiceController extends Controller
 
         $redirectRoute = 'owner.services';
 
-        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" berhasil diperbarui!'.OpenAutomaticSlots::notice($openAutomaticSlots->afterSaving($tenant, $service)));
+        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" diperbarui.'.OpenAutomaticSlots::notice($openAutomaticSlots->afterSaving($tenant, $service)));
     }
 
     /**
@@ -137,7 +137,7 @@ class OwnerServiceController extends Controller
 
         $redirectRoute = 'owner.services';
 
-        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$namalayanan.'" berhasil dihapus!');
+        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$namalayanan.'" dihapus.');
     }
 
     /**
@@ -155,6 +155,6 @@ class OwnerServiceController extends Controller
 
         $redirectRoute = 'owner.services';
 
-        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" berhasil '.$statusText.'!');
+        return redirect()->route($redirectRoute)->with('sukses', 'Layanan "'.$service->namalayanan.'" '.$statusText.'.');
     }
 }

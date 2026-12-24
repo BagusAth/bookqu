@@ -62,7 +62,7 @@ class CancelBooking
                     if ($payment instanceof Payment && $payment->status === PaymentState::STATUS_PENDING) {
                         $holdEnd = BookingRules::onlinePaymentHoldEnd($booking, $payment);
                         if ($holdEnd !== null) {
-                            return 'Menunggu pembayaran online, berakhir '.$holdEnd->setTimezone('Asia/Jakarta')->format('H:i').' WIB.';
+                            return 'Menunggu pembayaran online, berakhir '.$holdEnd->setTimezone('Asia/Jakarta')->format('H.i').' WIB.';
                         }
                         if (blank($reason)) {
                             return 'Alasan pembatalan wajib diisi.';

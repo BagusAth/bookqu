@@ -41,6 +41,13 @@ Do not unhide Tier 3 navigation or remove Tier 2 locks; `OwnerSidebarNavigationT
 ## User text
 User-facing copy is Indonesian; keep status labels consistent with `BookingState::formatLabel` / `PaymentState::formatLabel`.
 
+One way to write each thing; `tests/Guardrails/ConsistencyRulesTest.php` checks what a scan can check:
+- Prices through `App\Support\Rupiah`: `Rp150.000`, no space.
+- Dates `5 Jan 2026` or `Senin, 5 Januari 2026`, no leading zero and no `05/01/2026`; times `09.00`, session ranges through `BookingTimeRange::displayLabel()`. Forms, exports and API values keep ISO formats.
+- Success messages say what happened and end with a full stop: `Layanan "X" disimpan.`, not `berhasil disimpan!`.
+- Words: "link" (not "tautan"), "kata sandi" (not "password"), "email", "nomor HP" (or "nomor WhatsApp" where WhatsApp is used), "masuk" (not "login"). The owner reads "booking", the customer reads "reservasi".
+- Corners in owner views: `rounded-bq-tiny`, `-small`, `-control`, `-panel` or `-overlay`.
+
 ## Customer views
 
 The look is design A "Sampul Imersif" ([spec](../../docs/technical/design/desain-a-sampul-imersif.md), BQ-165); the components and tokens are listed in `resources/views/components/customer/README.md`.

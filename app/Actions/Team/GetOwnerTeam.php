@@ -83,7 +83,7 @@ final class GetOwnerTeam
                     Lang::has($subjectKey) && Lang::has($verbKey) => __($verbKey, ['subject' => __($subjectKey)]),
                     default => __('tenant_activity.unknown'),
                 };
-                $entry->local_time = Carbon::parse($entry->created_at, config('app.timezone'))->locale('id')->translatedFormat('d M Y H.i');
+                $entry->local_time = Carbon::parse($entry->created_at, config('app.timezone'))->locale('id')->translatedFormat('j M Y, H.i');
 
                 return $entry;
             });

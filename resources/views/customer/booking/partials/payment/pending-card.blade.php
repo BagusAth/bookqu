@@ -65,7 +65,7 @@
 
             <div id="loading-overlay" class="absolute inset-0 z-30 hidden items-center justify-center bg-sf-surface/95 p-4 text-center" aria-live="polite">
                 <div>
-                    <p id="loading-spinner" class="text-[13px] text-sf-muted">Mohon tunggu…</p>
+                    <p id="loading-spinner" class="text-[13px] text-sf-muted">Tunggu sebentar…</p>
                     <span id="success-icon" class="hidden justify-center text-sf-success" aria-hidden="true"><x-customer.icon name="check" :size="28" :stroke="2.4" /></span>
                     <h2 id="overlay-title" class="text-lg font-bold">Membuka pembayaran</h2>
                     <p id="overlay-desc" class="mt-1 text-sm text-sf-muted">Tunggu hingga halaman siap.</p>
@@ -96,7 +96,7 @@
                 @foreach ($displayBookings as $booking)
                     <div class="flex justify-between gap-3">
                         <dt class="text-sf-muted">{{ $loop->count > 1 ? ($booking->layanan?->namalayanan ?? 'Sesi') : 'Jadwal' }}</dt>
-                        <dd class="sf-num text-right font-semibold">{{ $sessionRanges[$booking->id]->start->locale('id')->translatedFormat('D, d M Y') }} · {{ $sessionRanges[$booking->id]->displayLabel() }} WIB</dd>
+                        <dd class="sf-num text-right font-semibold">{{ $sessionRanges[$booking->id]->start->locale('id')->translatedFormat('D, j M Y') }} · {{ $sessionRanges[$booking->id]->displayLabel() }} WIB</dd>
                     </div>
                 @endforeach
                 @if ($firstBooking?->staff)

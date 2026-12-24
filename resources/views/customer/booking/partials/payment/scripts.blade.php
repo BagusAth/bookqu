@@ -118,7 +118,7 @@
             loadingOverlay.classList.remove('hidden');
             loadingOverlay.classList.add('flex');
             if (overlayTitle) overlayTitle.innerText = 'Memverifikasi pembayaran...';
-            if (overlayDesc) overlayDesc.innerText = 'Mohon tunggu sebentar.';
+            if (overlayDesc) overlayDesc.innerText = 'Tunggu sebentar.';
         }
 
         try {
@@ -215,7 +215,7 @@
                 stopAutoPolling();
                 showInlineFeedback(response.status === 419
                     ? 'Sesi halaman ini telah berakhir. Muat ulang halaman untuk melihat status terbaru.'
-                    : 'Akses ke halaman pembayaran ini telah berakhir. Muat ulang halaman atau buka kembali tautan dari email konfirmasi.', 'error');
+                    : 'Akses ke halaman pembayaran ini telah berakhir. Muat ulang halaman atau buka kembali link dari email konfirmasi.', 'error');
                 return;
             }
 

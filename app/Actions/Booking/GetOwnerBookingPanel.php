@@ -57,7 +57,7 @@ final class GetOwnerBookingPanel
                 BookingRules::heldPendingIds((int) $tenant->id, [(int) $booking->id]) !== [], $payment?->status)),
             'sessions' => $family->map(fn (Booking $row): array => [
                 'date' => $timeRanges[$row->id]->start->locale('id')->translatedFormat('l, j M'),
-                'time' => str_replace(':', '.', $timeRanges[$row->id]->label()),
+                'time' => $timeRanges[$row->id]->displayLabel(),
             ])->values()->all(),
             'participants' => $booking->peserta,
             'unit' => $service instanceof Service ? $service->units->pluck('name')->implode(', ') : null,
@@ -74,8 +74,8 @@ final class GetOwnerBookingPanel
                 'breakdown' => self::breakdownLines($breakdown),
                 // Only for the role that sees the balance; the panel shows the other roles the amount paid, as before.
                 'balance' => $payment && TenantPermission::allowsRole($member->role, 'payouts.manage') ? PaymentFeeLines::for($payment) : [],
-                'paid_at' => $payment?->balance_credited_at ? Carbon::parse($payment->balance_credited_at)->format('d/m/Y H:i') : null,
-                'deadline' => $payment?->status === PaymentState::STATUS_PENDING && $payment->expired_at ? Carbon::parse($payment->expired_at)->format('d/m/Y H:i') : null,
+                'paid_at' => $payment?->balance_credited_at ? Carbon::parse($payment->balance_credited_at)->locale('id')->translatedFormat('j M Y, H.i') : null,
+                'deadline' => $payment?->status === PaymentState::STATUS_PENDING && $payment->expired_at ? Carbon::parse($payment->expired_at)->locale('id')->translatedFormat('j M Y, H.i') : null,
                 'refund' => $refund ? ['status' => self::badge('refund', $refund->status), 'amount' => Rupiah::format($refund->jumlah)]
                     : ($request ? ['status' => self::badge('refund_request', $request->status->value), 'amount' => null] : null),
             ],
@@ -244,7 +244,7 @@ final class GetOwnerBookingPanel
                 $description .= ' Selisih harga: '.($difference < 0 ? '−' : ($difference > 0 ? '+' : '')).self::rupiah(abs($difference)).'.';
             }
 
-            return ['at' => $log->created_at->timezone('Asia/Jakarta')->format('d/m/Y H:i'), 'text' => $description, 'actor' => $actor];
+            return ['at' => $log->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H.i'), 'text' => $description, 'actor' => $actor];
         })->values()->all();
     }
 

@@ -12,7 +12,7 @@
     --font-owner: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 
     /* ── Owner design tokens (BQ-162, "Papan Jadwal"): the brand palette below, applied to the portal.
-       Contrast is computed in docs/work/BQ-161-owner-portal-visual-redesign.md; every text/background pair
+       Contrast is computed in docs/work/done.md (BQ-161); every text/background pair
        used for text meets WCAG AA. ── */
     --color-bq-primary: #5746D9;          /* Indigo violet, from the logo: what can be pressed */
     --color-bq-primary-hover: #4635BD;    
@@ -88,6 +88,8 @@
     --text-bq-phone-nav: 12px;
     --text-bq-phone-nav--line-height: 14px;
 
+    --radius-bq-tiny: 6px;
+    --radius-bq-small: 9px;
     --radius-bq-control: 12px;
     --radius-bq-panel: 18px;
     --radius-bq-overlay: 22px;

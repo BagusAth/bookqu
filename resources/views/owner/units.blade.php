@@ -56,9 +56,9 @@
                             @if (! $unit['is_active'])
                                 <p class="text-bq-text-muted">Nonaktif, tidak menjaga jam apa pun.</p>
                             @elseif ($unit['today'] && $usage['offeredMinutes'] > 0)
-                                <div class="relative h-7 overflow-clip rounded-lg bg-bq-background" role="img" aria-label="Dipakai {{ $hours }} jam hari ini: {{ collect($unit['today']['blocks'])->pluck('label')->join(', ') ?: 'belum ada booking' }}">
+                                <div class="relative h-7 overflow-clip rounded-bq-small bg-bq-background" role="img" aria-label="Dipakai {{ $hours }} jam hari ini: {{ collect($unit['today']['blocks'])->pluck('label')->join(', ') ?: 'belum ada booking' }}">
                                     @foreach ($unit['today']['blocks'] as $block)
-                                        <span @class(['absolute inset-y-0 rounded-lg border-x-2 border-bq-background', 'bg-bq-border-strong' => $block['state'] === 'done', 'bg-bq-accent' => $block['state'] === 'now', 'bg-bq-data' => $block['state'] === 'later']) style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%" title="{{ $block['label'] }}"></span>
+                                        <span @class(['absolute inset-y-0 rounded-bq-small border-x-2 border-bq-background', 'bg-bq-border-strong' => $block['state'] === 'done', 'bg-bq-accent' => $block['state'] === 'now', 'bg-bq-data' => $block['state'] === 'later']) style="left: {{ $block['left'] }}%; width: {{ $block['width'] }}%" title="{{ $block['label'] }}"></span>
                                     @endforeach
                                 </div>
                                 <p class="mt-1 flex justify-between text-bq-small text-bq-text-muted tabular-nums" aria-hidden="true"><span>{{ $unit['today']['from'] }}</span><span>Dipakai {{ $hours }} jam hari ini</span><span>{{ $unit['today']['to'] }}</span></p>

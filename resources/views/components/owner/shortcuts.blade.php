@@ -15,7 +15,7 @@
                         @foreach ($keys as $key => $does)
                             <div class="flex min-h-11 items-center justify-between gap-4 border-t border-bq-border first:border-0">
                                 <dt class="text-bq-text">{{ $does }}</dt>
-                                <dd class="flex shrink-0 gap-1">@foreach (explode(' ', str_replace(' – ', '–', (string) $key)) as $cap)<kbd class="bq-num grid h-8 min-w-8 place-items-center rounded-[9px] border border-bq-border-strong bg-bq-background px-2 font-sans font-bold text-bq-ink">{{ $cap }}</kbd>@endforeach</dd>
+                                <dd class="flex shrink-0 gap-1">@foreach (explode(' ', str_replace(' – ', '–', (string) $key)) as $cap)<kbd class="bq-num grid h-8 min-w-8 place-items-center rounded-bq-small border border-bq-border-strong bg-bq-background px-2 font-sans font-bold text-bq-ink">{{ $cap }}</kbd>@endforeach</dd>
                             </div>
                         @endforeach
                     </dl>

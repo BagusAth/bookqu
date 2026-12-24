@@ -107,7 +107,7 @@ final class BookingPaymentController extends StorefrontBookingController
         $this->drafts->clear();
 
         return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha)
-            ->with('info', 'Transaksi berhasil dibatalkan. Anda dapat memilih layanan atau jadwal baru.');
+            ->with('info', 'Transaksi dibatalkan. Anda dapat memilih layanan atau jadwal baru.');
     }
 
     public function checkPaymentStatus(string $slug_usaha, Payment $payment, PaymentOutcomeIntake $intake)
@@ -139,7 +139,7 @@ final class BookingPaymentController extends StorefrontBookingController
         return match ($status) {
             'sukses' => response()->json([
                 'status' => $status,
-                'message' => 'Pembayaran berhasil dikonfirmasi!',
+                'message' => 'Pembayaran sudah dikonfirmasi.',
                 'redirect' => CustomerBookingRoutes::url('customer.booking.invoice', [$slug_usaha, $payment]),
             ]),
             'gagal' => response()->json(array_filter([

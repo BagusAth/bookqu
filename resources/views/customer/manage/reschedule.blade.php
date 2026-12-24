@@ -7,7 +7,7 @@
 @php
     $manageUrl = route('booking.manage', ['booking_code' => $booking->booking_code]);
     $currentDate = $timeRange->start->toDateString();
-    $currentLabel = $timeRange->start->locale('id')->translatedFormat('l, d M Y');
+    $currentLabel = $timeRange->start->locale('id')->translatedFormat('l, j M Y');
     $config = [
         'dates' => $dates,
         'slotUrl' => route('booking.manage.reschedule.slots', ['booking_code' => $booking->booking_code]),

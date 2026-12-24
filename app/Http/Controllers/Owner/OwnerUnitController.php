@@ -36,21 +36,21 @@ class OwnerUnitController extends Controller
     {
         $action->execute($this->tenant(), $request->validated());
 
-        return back()->with('sukses', 'Unit berhasil disimpan.');
+        return back()->with('sukses', 'Unit disimpan.');
     }
 
     public function update(SaveUnitRequest $request, Unit $unit, SaveUnit $action): RedirectResponse
     {
         $action->execute($this->tenant(), $request->validated(), $unit);
 
-        return back()->with('sukses', 'Unit berhasil diperbarui.');
+        return back()->with('sukses', 'Unit diperbarui.');
     }
 
     public function destroy(Unit $unit, DeleteUnit $action): RedirectResponse
     {
         $action->execute($this->tenant(), $unit);
 
-        return back()->with('sukses', 'Unit berhasil dihapus.');
+        return back()->with('sukses', 'Unit dihapus.');
     }
 
     private function tenant(): Tenant

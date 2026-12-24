@@ -30,11 +30,11 @@
                                 $name = $map['days'][$day].' '.sprintf('%02d.00', $hour);
                             @endphp
                             @if ($rate !== null)
-                                <td @class(['bq-num h-9 rounded-lg font-semibold', $tone($rate), 'ring-2 ring-bq-primary ring-inset' => $map['quietest'] === [$day, $hour]]) title="{{ $name }}: {{ $rate }}% terisi, {{ $map['seats'][$day][$hour][0] }} dari {{ $map['seats'][$day][$hour][1] }} kursi">{{ $rate }}@if ($byDay)<span class="max-sm:sr-only">%</span>@endif</td>
+                                <td @class(['bq-num h-9 rounded-bq-small font-semibold', $tone($rate), 'ring-2 ring-bq-primary ring-inset' => $map['quietest'] === [$day, $hour]]) title="{{ $name }}: {{ $rate }}% terisi, {{ $map['seats'][$day][$hour][0] }} dari {{ $map['seats'][$day][$hour][1] }} kursi">{{ $rate }}@if ($byDay)<span class="max-sm:sr-only">%</span>@endif</td>
                             @elseif (isset($map['upcoming'][$day][$hour]))
-                                <td class="h-9 rounded-lg text-bq-text-muted" title="{{ $name }}: slotnya belum lewat"><span aria-hidden="true">–</span><span class="sr-only">Belum lewat</span></td>
+                                <td class="h-9 rounded-bq-small text-bq-text-muted" title="{{ $name }}: slotnya belum lewat"><span aria-hidden="true">–</span><span class="sr-only">Belum lewat</span></td>
                             @else
-                                <td class="h-9 rounded-lg text-bq-text-muted" title="{{ $name }}: tidak ada slot"><span class="sr-only">Tidak ada slot</span></td>
+                                <td class="h-9 rounded-bq-small text-bq-text-muted" title="{{ $name }}: tidak ada slot"><span class="sr-only">Tidak ada slot</span></td>
                             @endif
                         @endforeach
                     </tr>

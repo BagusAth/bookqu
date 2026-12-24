@@ -9,7 +9,7 @@ Owns what customers can book: services and their categories.
 | `owner.services*` (Layanan page, tabs Layanan and Kategori); the `/owner/programs` bookmark redirects permanently to `owner.services` with its query string | `Owner/OwnerServiceController` |
 | `owner.services?tab=staf` and `owner.services.staff.*` (Tab Staf, ability `services.manage`) | `Owner/OwnerStaffController` |
 | `owner.categories*` (`GET` renders the Layanan page on its Kategori tab) | `Owner/OwnerCategoryController` |
-| Storefront `customer.booking.*program` | `Customer/BookingController::showProgramSelection`, `selectProgram` |
+| Storefront `customer.booking.*program` | `Customer/BookingController::showServiceSelection`, `selectService` |
 
 ## Operations
 

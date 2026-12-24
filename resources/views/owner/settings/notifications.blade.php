@@ -4,7 +4,7 @@
     @if ($notificationEvents === [])
         <section class="bq-rows">
             <x-ui.empty icon="bell" title="Peran Anda belum menerima notifikasi" description="Kabar booking, uang, dan paket dikirim ke pemilik bisnis. Booking dan jadwal terbaru selalu ada di Kalender dan Booking.">
-                <x-slot:action><x-ui.button :href="route('owner.calendar')">Buka Kalender</x-ui.button></x-slot:action>
+                <x-slot:action><x-ui.button :href="route('owner.calendar')">Buka kalender</x-ui.button></x-slot:action>
             </x-ui.empty>
         </section>
     @else

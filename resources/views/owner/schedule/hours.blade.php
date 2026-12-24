@@ -22,9 +22,9 @@
                         <b class="text-bq-ink" :class="closed[{{ $day }}] && 'text-bq-text-muted'">{{ $label }}</b>
                         <span class="min-w-0">
                             <span class="block text-bq-text-muted" :class="closed[{{ $day }}] || '@2xl/page:sr-only'" x-text="summary({{ $day }})"></span>
-                            <span x-show="!closed[{{ $day }}]" aria-hidden="true" data-hours-bar class="relative mt-1 block h-3 overflow-clip rounded-md bg-bq-background @2xl/page:mt-0 @2xl/page:h-9 @2xl/page:rounded-lg">
+                            <span x-show="!closed[{{ $day }}]" aria-hidden="true" data-hours-bar class="relative mt-1 block h-3 overflow-clip rounded-bq-tiny bg-bq-background @2xl/page:mt-0 @2xl/page:h-9 @2xl/page:rounded-bq-small">
                                 <template x-for="segment in segments({{ $day }})" :key="segment.key">
-                                    <span class="absolute inset-y-0 flex items-center justify-between overflow-clip rounded-md bq-hours-segment bg-bq-primary-border px-2.5 text-bq-small font-bold text-bq-ink tabular-nums @2xl/page:rounded-lg" x-bind:style="'left:' + segment.left + '%;width:' + segment.width + '%'">
+                                    <span class="absolute inset-y-0 flex items-center justify-between overflow-clip rounded-bq-tiny bq-hours-segment bg-bq-primary-border px-2.5 text-bq-small font-bold text-bq-ink tabular-nums @2xl/page:rounded-bq-small" x-bind:style="'left:' + segment.left + '%;width:' + segment.width + '%'">
                                         <span class="bq-hours-grip left-0" x-on:pointerdown="drag($event, {{ $day }}, segment.key, 'opens_at')"></span><span class="bq-hours-grip right-0" x-on:pointerdown="drag($event, {{ $day }}, segment.key, 'closes_at')"></span>
                                         <span class="bq-hours-long" x-text="segment.from"></span><span class="bq-hours-long" x-text="segment.to"></span><span class="bq-hours-short" x-text="segment.short"></span>
                                     </span>
@@ -90,7 +90,7 @@
         @if ($priceExample = $daftarlayanan->firstWhere('is_active', true))
             <section class="bq-rows grid gap-4 p-4 sm:p-5" aria-labelledby="price-by-hour">
                 <div>
-                    <h2 id="price-by-hour" class="text-bq-section text-bq-ink">Harga per jam, {{ $exampleDate->locale('id')->translatedFormat('l j M') }}</h2>
+                    <h2 id="price-by-hour" class="text-bq-section text-bq-ink">Harga per jam, {{ $exampleDate->locale('id')->translatedFormat('l, j M') }}</h2>
                     <p class="text-bq-small text-bq-text-muted">{{ $priceExample->namalayanan }}, harga dasar {{ \App\Support\Rupiah::format($priceExample->harga) }}</p>
                 </div>
                 <form action="{{ route('owner.schedule.price-simulator') }}" x-data="schedulePriceSimulator(@js((string) $priceExample->id))" x-init="simulate($el)" class="grid gap-3" x-on:submit.prevent>

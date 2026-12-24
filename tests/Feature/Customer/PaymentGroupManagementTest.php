@@ -471,7 +471,7 @@ class PaymentGroupManagementTest extends TestCase
         ]);
 
         // Service harga is 100,000. Price label must be Rp 100.000, NOT Rp 300.000!
-        $this->assertEquals('Rp 100.000', $b1->priceLabel);
+        $this->assertEquals('Rp100.000', $b1->priceLabel);
     }
 
     public function test_owner_customer_spending_sums_distinct_payments(): void

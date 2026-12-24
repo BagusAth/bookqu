@@ -64,7 +64,7 @@
                                         <span
                                             title="{{ $item['badge']['label'] }}"
                                             @class([
-                                                'bq-num rounded-[7px] px-1 text-bq-phone-nav leading-4 font-bold owner-wide:px-1.5 owner-wide:text-bq-small owner-wide:leading-5',
+                                                'bq-num rounded-bq-tiny px-1 text-bq-phone-nav leading-4 font-bold owner-wide:px-1.5 owner-wide:text-bq-small owner-wide:leading-5',
                                                 'absolute top-1 left-1/2 ml-3 min-w-4 bg-bq-accent text-center text-bq-ink owner-wide:static owner-wide:ml-0' => $item['badge']['tone'] === 'warning',
                                                 'bg-bq-surface-2 text-bq-sidebar-muted' => $item['badge']['tone'] !== 'warning',
                                             ])

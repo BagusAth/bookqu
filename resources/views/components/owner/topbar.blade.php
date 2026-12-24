@@ -52,7 +52,7 @@
             >
                 <p x-show="loading" class="px-3 py-2 text-sm text-bq-text-muted" role="status">Mencari…</p>
                 <p x-show="!loading && failed" class="px-3 py-2 text-sm text-bq-danger" role="alert">Pencarian gagal. Coba lagi.</p>
-                <p x-show="!loading && !failed && results.bookings.length === 0 && results.customers.length === 0" class="px-3 py-2 text-sm text-bq-text-muted">Tidak ada yang cocok. Coba nama, nomor telepon atau kode booking.</p>
+                <p x-show="!loading && !failed && results.bookings.length === 0 && results.customers.length === 0" class="px-3 py-2 text-sm text-bq-text-muted">Tidak ada yang cocok. Coba nama, nomor HP atau kode booking.</p>
 
                 <template x-if="results.bookings.length">
                     <div role="group" aria-label="Booking">
@@ -61,7 +61,7 @@
                             <button type="button" role="option" tabindex="-1" :id="'owner-search-option-' + index"
                                 :aria-selected="activeIndex === index" :class="{ 'bg-bq-primary-light': activeIndex === index }"
                                 x-on:click="choose(booking, 'booking')" class="flex w-full items-center gap-3 rounded-bq-control px-2 py-1.5 text-left hover:bg-bq-background">
-                                <img x-bind:src="booking.picture" alt="" class="size-10 shrink-0 rounded-[10px] bg-bq-primary-light object-cover">
+                                <img x-bind:src="booking.picture" alt="" class="size-10 shrink-0 rounded-bq-small bg-bq-primary-light object-cover">
                                 <span class="min-w-0 flex-1">
                                     <span class="block font-bold text-bq-ink"><template x-for="(part, at) in marked(booking.customer)" x-bind:key="at"><span x-text="part" x-bind:class="at === 1 && 'rounded-[4px] bg-bq-primary-border'"></span></template></span>
                                     <span class="block truncate text-bq-small text-bq-text-muted" :title="booking.code"><span x-text="booking.date"></span> <span x-text="booking.time"></span></span>
@@ -79,7 +79,7 @@
                             <button type="button" role="option" tabindex="-1" :id="'owner-search-option-' + (results.bookings.length + index)"
                                 :aria-selected="activeIndex === results.bookings.length + index" :class="{ 'bg-bq-primary-light': activeIndex === results.bookings.length + index }"
                                 x-on:click="choose(customer, 'customer')" class="flex w-full items-center gap-3 rounded-bq-control px-2 py-1.5 text-left hover:bg-bq-background">
-                                <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-[10px] bg-bq-primary-light text-bq-small font-bold text-bq-primary" x-text="customer.name.split(' ').map((word) => word[0]).join('').slice(0, 2).toUpperCase()"></span>
+                                <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-bq-small bg-bq-primary-light text-bq-small font-bold text-bq-primary" x-text="customer.name.split(' ').map((word) => word[0]).join('').slice(0, 2).toUpperCase()"></span>
                                 <span class="min-w-0"><span class="block font-bold text-bq-ink"><template x-for="(part, at) in marked(customer.name)" x-bind:key="at"><span x-text="part" x-bind:class="at === 1 && 'rounded-[4px] bg-bq-primary-border'"></span></template></span>
                                 <span class="block text-bq-small text-bq-text-muted" x-text="customer.phone"></span></span>
                             </button>

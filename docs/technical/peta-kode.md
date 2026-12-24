@@ -53,7 +53,7 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 
 | Langkah | Controller | Action dan aturan | Tampilan |
 |---|---|---|---|
-| Halaman toko, pilih layanan | `Customer/BookingController` | `Actions/Tenant` | `customer/booking/program-selection` |
+| Halaman toko, pilih layanan | `Customer/BookingController` | `Actions/Tenant` | `customer/booking/service-selection` |
 | Pilih jadwal | `Customer/BookingScheduleController` | `Actions/Schedule/GetAvailableSchedules` | `customer/booking/schedule-selection` |
 | Isi data | `Customer/BookingCheckoutController` | `Actions/Booking/CreateBooking`, `QuoteBooking` | `customer/booking/checkout` |
 | Bayar, invoice | `Customer/BookingPaymentController` | `Actions/Payment` | `customer/booking/payment` |

@@ -50,14 +50,14 @@ class BookingLog extends Model
     public function getEventLabelAttribute(): string
     {
         return match ($this->event) {
-            'created' => 'Booking Dibuat',
-            'payment_pending' => 'Menunggu Pembayaran',
-            'payment_success' => 'Pembayaran Berhasil',
-            'payment_failed' => 'Pembayaran Gagal',
-            'cancelled' => 'Booking Dibatalkan',
-            'rescheduled' => 'Jadwal Diubah',
-            'viewed' => 'Booking Dilihat',
-            'reviewed' => 'Ulasan Diberikan',
+            'created' => 'Booking dibuat',
+            'payment_pending' => 'Menunggu pembayaran',
+            'payment_success' => 'Pembayaran berhasil',
+            'payment_failed' => 'Pembayaran gagal',
+            'cancelled' => 'Booking dibatalkan',
+            'rescheduled' => 'Jadwal diubah',
+            'viewed' => 'Booking dilihat',
+            'reviewed' => 'Ulasan diberikan',
             default => ucfirst($this->event),
         };
     }

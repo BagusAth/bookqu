@@ -297,7 +297,7 @@ class PriceRulesAndOpeningHoursTest extends TestCase
         $this->actingAs($this->owner)->putJson(route('owner.schedule.opening-hours'), [
             'days' => [1 => [['opens_at' => '09:00', 'closes_at' => '12:00'], ['opens_at' => '13:00', 'closes_at' => '17:00']]],
             'slot_open_days_ahead' => 14,
-        ])->assertOk()->assertExactJson(['success' => true])->assertSessionHas('sukses', 'Jam buka berhasil disimpan.');
+        ])->assertOk()->assertExactJson(['success' => true])->assertSessionHas('sukses', 'Jam buka disimpan.');
 
         $this->assertSame(2, OpeningHour::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->where('day_of_week', 1)->count());
         $this->assertSame(14, $this->tenant->fresh()->slot_open_days_ahead);
@@ -373,7 +373,7 @@ class PriceRulesAndOpeningHoursTest extends TestCase
         $second->update(['harga_override' => 5]);
 
         $labels = Booking::withoutGlobalScopes()->where('idpayment', $payment->id)->orderBy('jam')->get()->map->priceLabel->all();
-        $this->assertSame(['Rp 150.000', 'Rp 90.000'], $labels);
+        $this->assertSame(['Rp150.000', 'Rp90.000'], $labels);
     }
 
     public function test_checkout_fingerprint_changes_when_a_price_rule_changes(): void

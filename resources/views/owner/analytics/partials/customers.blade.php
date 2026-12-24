@@ -12,8 +12,8 @@
                 <p class="mt-1 text-bq-text-muted">Belum ada yang memesan di periode ini.</p>
             @else
                 <div class="mt-4 flex h-12 gap-1 text-bq-form font-bold" aria-hidden="true">
-                    @if ($customers['new'] > 0)<span class="bq-num grid min-w-10 place-items-center rounded-lg bg-bq-heat-2 text-bq-ink" style="flex: {{ $customers['new'] }} 1 0">{{ $number($customers['new']) }}</span>@endif
-                    @if ($customers['returning'] > 0)<span class="bq-num grid min-w-10 place-items-center rounded-lg bg-bq-data text-white" style="flex: {{ $customers['returning'] }} 1 0">{{ $number($customers['returning']) }}</span>@endif
+                    @if ($customers['new'] > 0)<span class="bq-num grid min-w-10 place-items-center rounded-bq-small bg-bq-heat-2 text-bq-ink" style="flex: {{ $customers['new'] }} 1 0">{{ $number($customers['new']) }}</span>@endif
+                    @if ($customers['returning'] > 0)<span class="bq-num grid min-w-10 place-items-center rounded-bq-small bg-bq-data text-white" style="flex: {{ $customers['returning'] }} 1 0">{{ $number($customers['returning']) }}</span>@endif
                 </div>
                 <dl class="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-2">
                     <div class="flex items-center gap-2"><span class="size-2.5 rounded-sm bg-bq-heat-2" aria-hidden="true"></span><dt>Baru pertama</dt><dd class="flex items-center gap-2 font-semibold text-bq-ink">{{ $number($customers['new']) }}@if ($newDelta !== null)<x-ui.delta :value="$newDelta" />@endif</dd></div>

@@ -101,7 +101,7 @@
                         <x-ui.service-image :src="$rows[$booking->id]['picture']" class="size-13 rounded-bq-control" />
                         <div class="min-w-0 flex-1 basis-48">
                             <h2 class="font-bold break-words text-bq-ink">{{ $booking->namapelanggan }} minta refund {{ $refunds[$booking->id]['amount'] }}</h2>
-                            <p class="text-bq-small text-bq-text-muted">{{ $booking->layanan?->namalayanan ?? 'Layanan dihapus' }}, {{ $booking->tanggalbooking?->locale('id')->translatedFormat('l j F') }} {{ str_replace(':', '.', $rows[$booking->id]['time']) }}</p>
+                            <p class="text-bq-small text-bq-text-muted">{{ $booking->layanan?->namalayanan ?? 'Layanan dihapus' }}, {{ $booking->tanggalbooking?->locale('id')->translatedFormat('l, j F') }} {{ str_replace(':', '.', $rows[$booking->id]['time']) }}</p>
                         </div>
                         <span class="bq-badge bg-bq-accent text-bq-ink">Menunggu keputusan Anda</span>
                     </div>
@@ -140,7 +140,7 @@
                 <section class="bq-entries">
                     @unless ($actionTab)
                         @php $groupDate = $bookingsOnDate->first()->tanggalbooking; @endphp
-                        <h2 class="bq-entries-title md:sr-only">{{ $groupDate?->isToday() ? 'Hari ini, ' : ($groupDate?->isTomorrow() ? 'Besok, ' : '') }}{{ $groupDate?->locale('id')->translatedFormat('l j M') }} <span class="font-normal text-bq-text-muted">{{ $bookingsOnDate->count() }} booking</span></h2>
+                        <h2 class="bq-entries-title md:sr-only">{{ $groupDate?->isToday() ? 'Hari ini, ' : ($groupDate?->isTomorrow() ? 'Besok, ' : '') }}{{ $groupDate?->locale('id')->translatedFormat('l, j M') }} <span class="font-normal text-bq-text-muted">{{ $bookingsOnDate->count() }} booking</span></h2>
                     @endunless
                     <ul>
                     @foreach ($bookingsOnDate as $booking)

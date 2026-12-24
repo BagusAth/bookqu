@@ -630,7 +630,7 @@ import './unsaved.js';
         // BQ-136 (AC-BRD-06): Beranda sections 2–4. Refreshed every 60 seconds only while the tab is
         // visible; the timer stops when it is hidden and the data refreshes once on return. The page
         // renders the data with x-text, never as HTML.
-        window.Alpine.data('ownerBeranda', (initial, url, calendarUrl, bookingUrl = '') => ({
+        window.Alpine.data('ownerDashboard', (initial, url, calendarUrl, bookingUrl = '') => ({
             live: initial,
             timer: null,
             clockTimer: null,

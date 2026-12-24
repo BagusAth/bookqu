@@ -72,7 +72,7 @@ class RequestOwnerPayout
             $maxAmount = config('payouts.max_amount_per_request');
             if ($maxAmount !== null && is_numeric($maxAmount) && $intAmount > (int) $maxAmount) {
                 throw ValidationException::withMessages([
-                    'jumlah' => 'Nominal melebihi batas Rp '.number_format((float) $maxAmount, 0, ',', '.').' per pengajuan.',
+                    'jumlah' => 'Nominal melebihi batas '.Rupiah::format($maxAmount).' per pengajuan.',
                 ]);
             }
 

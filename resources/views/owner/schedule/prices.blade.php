@@ -125,7 +125,7 @@
                     <template x-for="range in ranges" :key="range.from">
                         <li class="flex items-center gap-3 py-2.5">
                             <span class="min-w-0 flex-1"><b class="block text-bq-ink tabular-nums" x-text="range.from === range.to ? 'Mulai ' + range.from : 'Mulai ' + range.from + ' sampai ' + range.to"></b><span class="block text-bq-small text-bq-text-muted" x-text="range.label"></span></span>
-                            <span class="shrink-0 rounded-lg px-2.5 py-1 font-bold tabular-nums" x-bind:class="range.raised ? 'bg-bq-primary-light text-bq-primary' : 'text-bq-ink'" x-text="rupiah(range.price)"></span>
+                            <span class="shrink-0 rounded-bq-small px-2.5 py-1 font-bold tabular-nums" x-bind:class="range.raised ? 'bg-bq-primary-light text-bq-primary' : 'text-bq-ink'" x-text="rupiah(range.price)"></span>
                         </li>
                     </template>
                 </ul>

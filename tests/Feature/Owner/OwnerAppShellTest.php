@@ -202,7 +202,7 @@ class OwnerAppShellTest extends TestCase
         $slots = $this->actingAs($this->owner)->getJson(route('owner.bookings.walkin-slots', ['date' => $date]))->assertOk()->json('slots');
 
         $this->assertSame([$free->id], array_column($slots, 'id'));
-        $this->assertSame('Foto Keluarga · 10:00 – 11:00', $slots[0]['label']);
+        $this->assertSame('Foto Keluarga · 10.00 – 11.00', $slots[0]['label']);
         $this->getJson(route('owner.bookings.walkin-slots', ['date' => 'besok']))->assertUnprocessable();
     }
 

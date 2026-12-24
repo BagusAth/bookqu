@@ -19,7 +19,7 @@
                 <span class="bq-num absolute left-3 -translate-y-1/2 text-bq-small text-bq-text-muted" style="top: calc({{ $hour['offset'] }} * var(--bq-calendar-minute))">{{ str_replace(':', '.', $hour['label']) }}</span>
             @endforeach
             @if ($nowOffset !== null)
-                <span class="bq-num absolute left-1.5 z-10 -translate-y-1/2 rounded-[8px] bg-bq-accent px-1.5 py-0.5 text-bq-small font-bold text-bq-ink" style="top: calc({{ $nowOffset }} * var(--bq-calendar-minute))">{{ $nowLabel }}</span>
+                <span class="bq-num absolute left-1.5 z-10 -translate-y-1/2 rounded-bq-small bg-bq-accent px-1.5 py-0.5 text-bq-small font-bold text-bq-ink" style="top: calc({{ $nowOffset }} * var(--bq-calendar-minute))">{{ $nowLabel }}</span>
             @endif
         </div>
         @foreach ($columns as $column)

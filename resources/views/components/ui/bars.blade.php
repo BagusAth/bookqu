@@ -18,7 +18,7 @@
             <div class="group relative flex h-full min-w-0 flex-1 flex-col justify-end" title="{{ $item['label'] }}: {{ $item['text'] }}">
                 @if ($labels)<span @class(['bq-num mb-1.5 truncate text-center text-bq-small font-semibold text-bq-ink', 'max-sm:hidden' => $dense])>{{ $item['short'] ?? $item['text'] }}</span>@endif
                 <span style="height: {{ round($height * ($labels ? .84 : 1), 1) }}%" @class([
-                    'block shrink-0 group-hover:opacity-80', 'rounded-lg' => $labels, 'rounded-t-[3px] sm:rounded-md' => ! $labels,
+                    'block shrink-0 group-hover:opacity-80', 'rounded-bq-small' => $labels, 'rounded-t-[3px] sm:rounded-bq-tiny' => ! $labels,
                     'bg-bq-danger' => $item['value'] < 0,
                     'bg-bq-accent' => $item['value'] >= 0 && $item['now'] && ! $labels,
                     'border-2 border-dashed border-bq-data' => $item['value'] >= 0 && $item['now'] && $labels,

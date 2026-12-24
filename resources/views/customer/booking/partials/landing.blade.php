@@ -18,7 +18,7 @@
             <div @class(['p-6 md:p-12', 'md:col-span-2' => ! $landing['bannerUrl']])>
                 <p class="text-sm font-semibold text-sf-primary-text">{{ $tenant->namabisnis }}</p>
                 <h2 id="landing-headline" class="mt-2 text-[28px] font-bold leading-tight tracking-[-.02em] break-words md:text-[44px]">{{ $landing['headline'] }}</h2>
-                <a href="#booking-program-root" class="sf-btn mt-6">Pilih layanan</a>
+                <a href="#booking-services-root" class="sf-btn mt-6">Pilih layanan</a>
             </div>
         </div>
     @elseif ($template === 'clinic')
@@ -31,7 +31,7 @@
                     <h2 id="landing-headline" class="max-w-[24ch] text-2xl font-bold leading-snug break-words md:text-[34px]">{{ $landing['headline'] }}</h2>
                     <p class="mt-1.5 text-sm text-sf-muted">{{ $tenant->namabisnis }}</p>
                 </div>
-                <a href="#booking-program-root" class="sf-btn">Buat janji</a>
+                <a href="#booking-services-root" class="sf-btn">Buat janji</a>
             </div>
         </div>
     @else
@@ -43,7 +43,7 @@
                 <div @class(['w-full p-6 md:p-9', 'max-w-[560px] rounded-sf-area bg-sf-surface' => $landing['bannerUrl']])>
                     <p class="text-sm font-semibold text-sf-primary-text">{{ $tenant->namabisnis }}</p>
                     <h2 id="landing-headline" class="mt-1.5 text-[26px] font-bold leading-tight tracking-[-.02em] break-words md:text-[40px]">{{ $landing['headline'] }}</h2>
-                    <a href="#booking-program-root" class="sf-btn mt-5">Pilih layanan</a>
+                    <a href="#booking-services-root" class="sf-btn mt-5">Pilih layanan</a>
                 </div>
             </div>
         </div>

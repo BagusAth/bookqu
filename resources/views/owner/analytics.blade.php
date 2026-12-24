@@ -72,7 +72,7 @@
             {{-- An invented business: shapes only, so nobody reads a figure as theirs. --}}
             <x-slot:art>
                 <div class="rounded-bq-panel bg-bq-surface p-5"><x-ui.bars label="Contoh grafik" :items="collect([42, 58, 51, 77, 66, 90, 72])->map(fn (int $value): array => ['label' => '', 'value' => $value, 'text' => '', 'now' => false])->all()" /></div>
-                <div class="rounded-bq-panel bg-bq-surface p-5"><div class="grid grid-cols-7 gap-1.5">@foreach ([0, 1, 1, 2, 3, 4, 3, 1, 1, 2, 2, 4, 4, 2, 0, 1, 2, 1, 3, 4, 3, 1, 0, 1, 2, 2, 3, 1, 0, 1, 1, 1, 2, 3, 2] as $level)<span @class(['h-7 rounded-lg', ['bg-bq-surface-2', 'bg-bq-heat-1', 'bg-bq-heat-2', 'bg-bq-heat-3', 'bg-bq-heat-4'][$level]])></span>@endforeach</div></div>
+                <div class="rounded-bq-panel bg-bq-surface p-5"><div class="grid grid-cols-7 gap-1.5">@foreach ([0, 1, 1, 2, 3, 4, 3, 1, 1, 2, 2, 4, 4, 2, 0, 1, 2, 1, 3, 4, 3, 1, 0, 1, 2, 2, 3, 1, 0, 1, 1, 1, 2, 3, 2] as $level)<span @class(['h-7 rounded-bq-small', ['bg-bq-surface-2', 'bg-bq-heat-1', 'bg-bq-heat-2', 'bg-bq-heat-3', 'bg-bq-heat-4'][$level]])></span>@endforeach</div></div>
             </x-slot:art>
         </x-owner.upgrade-prompt>
     @elseif ($report['neverBooked'])

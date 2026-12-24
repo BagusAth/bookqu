@@ -35,7 +35,7 @@
             @if ($filter)
                 <input type="hidden" name="filter" value="{{ $filter }}">
             @endif
-            <x-ui.search id="customer-search" name="search" :value="$search" label="Cari nama, telepon atau email" />
+            <x-ui.search id="customer-search" name="search" :value="$search" label="Cari nama, nomor HP atau email" />
             <label class="sr-only" for="customer-sort">Urutkan pelanggan</label>
             <select id="customer-sort" name="sort" x-on:change="$el.form.requestSubmit()" class="bq-input max-md:w-full">
                 @foreach ($sortOptions as $key => $option)
@@ -47,7 +47,7 @@
         @if ($customers->total() === 0)
             <section class="bq-panel">
                 @if ($search !== '')
-                    <x-ui.empty icon="search" :title="'Tidak ada pelanggan bernama “'.$search.'”'" description="Periksa ejaannya, atau cari dengan nomor telepon.">
+                    <x-ui.empty icon="search" :title="'Tidak ada pelanggan bernama “'.$search.'”'" description="Periksa ejaannya, atau cari dengan nomor HP.">
                         <x-slot:action><x-ui.button :href="route('owner.customers', array_filter(['filter' => $filter]))">Hapus pencarian</x-ui.button></x-slot:action>
                     </x-ui.empty>
                 @elseif ($dormant)

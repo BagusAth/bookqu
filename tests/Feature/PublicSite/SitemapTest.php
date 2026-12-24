@@ -111,7 +111,7 @@ class SitemapTest extends TestCase
     public function test_sitemap_route_does_not_get_captured_by_slug_wildcard(): void
     {
         // If sitemap.xml were captured as a tenant slug, it would look for a Tenant with slug 'sitemap.xml'
-        // and abort 404 or render program-selection.
+        // and abort 404 or render service-selection.
         $response = $this->get('/sitemap.xml');
 
         $response->assertStatus(200);

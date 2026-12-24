@@ -100,7 +100,7 @@ final class ListWalkInSlots
                 $slots[] = [
                     'id' => (int) $slot['id'],
                     'service' => (int) $service->id,
-                    'label' => $service->namalayanan.' · '.$range->label(),
+                    'label' => $service->namalayanan.' · '.$range->displayLabel(),
                     'start' => $range->startTime(),
                     'end' => $range->endTime(),
                     'available' => $slot['is_available'],

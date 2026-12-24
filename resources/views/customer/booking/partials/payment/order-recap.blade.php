@@ -15,7 +15,7 @@
         @foreach ($displayBookings as $booking)
             <div class="flex justify-between gap-3">
                 <dt class="text-sf-muted">{{ $loop->count > 1 ? 'Sesi '.$loop->iteration : 'Jadwal' }}</dt>
-                <dd class="sf-num text-right font-semibold line-through decoration-sf-muted">{{ $sessionRanges[$booking->id]->start->locale('id')->translatedFormat('D, d M Y') }} · {{ $sessionRanges[$booking->id]->displayLabel() }} WIB</dd>
+                <dd class="sf-num text-right font-semibold line-through decoration-sf-muted">{{ $sessionRanges[$booking->id]->start->locale('id')->translatedFormat('D, j M Y') }} · {{ $sessionRanges[$booking->id]->displayLabel() }} WIB</dd>
             </div>
         @endforeach
         <div class="flex justify-between gap-3">

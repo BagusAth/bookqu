@@ -120,7 +120,7 @@ final class OwnerPageFiguresTest extends TestCase
         $this->assertSame(50, $result['load'][$busy->id]);
         $this->assertSame(0, $result['load'][$free->id]);
         $this->assertArrayNotHasKey($off->id, $result['load']);
-        $this->assertSame('Minggu 22 November', $result['closed']);
+        $this->assertSame('Minggu, 22 November', $result['closed']);
     }
 
     public function test_add_on_sales_count_pieces_ever_and_income_of_this_month(): void
@@ -164,7 +164,7 @@ final class OwnerPageFiguresTest extends TestCase
         $this->assertSame(['Apa kabar', 'Tawarkan promo', 'Kabari jam kosong'], array_keys($greetings));
         $this->assertStringContainsString('Halo Kak Rani,', $greetings['Apa kabar']);
         $this->assertStringContainsString('KEMBALI untuk potongan 10%', $greetings['Tawarkan promo']);
-        $this->assertStringContainsString('Foto Studio masih kosong Sabtu 21 Nov pukul 14.00', $greetings['Kabari jam kosong']);
+        $this->assertStringContainsString('Foto Studio masih kosong Sabtu, 21 Nov pukul 14.00', $greetings['Kabari jam kosong']);
     }
 
     public function test_the_customer_panel_counts_finished_visits_per_month(): void

@@ -6,7 +6,7 @@
 <div class="min-w-0 space-y-3.5">
     <section aria-labelledby="judul-data" class="sf-card-raised p-[18px] md:p-8">
         <h2 id="judul-data" class="text-xl font-bold tracking-[-0.3px] md:text-2xl">Data pemesan</h2>
-        <p class="mt-1 text-sm text-sf-muted">Bukti reservasi dan tautan kelola dikirim ke email ini.</p>
+        <p class="mt-1 text-sm text-sf-muted">Bukti reservasi dan link kelola dikirim ke email ini.</p>
         <div class="mt-5 grid gap-4 md:grid-cols-2">
             @foreach ([
                 ['id' => 'namapelanggan', 'label' => 'Nama lengkap', 'type' => 'text', 'model' => 'name', 'auto' => 'name', 'attrs' => 'minlength=2 maxlength=150'],

@@ -18,10 +18,10 @@
         </div>
         <p id="message" class="mt-3 text-sm text-sf-muted" role="status">Membuka reservasi Anda…</p>
         <div id="access-recovery" hidden class="mt-4 space-y-4">
-            <p class="text-sm text-sf-muted">Buka kembali tautan di email konfirmasi atau hubungi bisnis tempat Anda memesan.</p>
+            <p class="text-sm text-sf-muted">Buka kembali link di email konfirmasi atau hubungi bisnis tempat Anda memesan.</p>
             <a href="/" class="sf-btn">Kembali ke BookQu</a>
         </div>
-        <noscript><p class="mt-4 text-sm">Aktifkan JavaScript, lalu buka kembali tautan di email konfirmasi.</p></noscript>
+        <noscript><p class="mt-4 text-sm">Aktifkan JavaScript, lalu buka kembali link di email konfirmasi.</p></noscript>
     </section>
 @endsection
 
@@ -29,7 +29,7 @@
     <script>
         (() => {
             const showRecovery = () => {
-                document.getElementById('message').textContent = 'Tautan tidak berlaku atau sudah kedaluwarsa.';
+                document.getElementById('message').textContent = 'Link tidak berlaku atau sudah kedaluwarsa.';
                 document.getElementById('access-progress').hidden = true;
                 document.getElementById('access-recovery').hidden = false;
             };

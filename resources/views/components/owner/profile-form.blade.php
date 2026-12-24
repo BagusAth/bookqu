@@ -4,7 +4,7 @@
     $fields = [
         'namabisnis' => ['Nama bisnis', $tenant?->namabisnis, 'Contoh: Yoga Studio', 'Alamat halaman booking dibuat dari nama ini.'],
         'jenisbisnis' => ['Jenis bisnis', $tenant?->jenisbisnis, 'Contoh: studio foto', null],
-        'nomorhp' => ['Nomor telepon', $tenant?->nomorhp ?? auth()->user()?->nomorhp, '08xxxxxxxxxx', null],
+        'nomorhp' => ['Nomor HP', $tenant?->nomorhp ?? auth()->user()?->nomorhp, '08xxxxxxxxxx', null],
     ];
     $hasErrors = $errors->any() && old('_form') === 'complete-profile';
 @endphp

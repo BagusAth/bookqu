@@ -72,7 +72,7 @@ final class PrepareGreetings
             ->reject(fn (object $slot): bool => in_array(substr((string) $slot->tanggal, 0, 10), $blocked, true)
                 || AvailabilityRules::isSlotPast(substr((string) $slot->tanggal, 0, 10), (string) $slot->jam_mulai))
             ->unique('idlayanan')
-            ->mapWithKeys(fn (object $slot): array => [(int) $slot->idlayanan => Carbon::parse((string) $slot->tanggal)->locale('id')->translatedFormat('l j M').' pukul '.str_replace(':', '.', substr((string) $slot->jam_mulai, 0, 5))])
+            ->mapWithKeys(fn (object $slot): array => [(int) $slot->idlayanan => Carbon::parse((string) $slot->tanggal)->locale('id')->translatedFormat('l, j M').' pukul '.str_replace(':', '.', substr((string) $slot->jam_mulai, 0, 5))])
             ->all();
     }
 }

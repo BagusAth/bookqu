@@ -121,7 +121,7 @@ final class GetOwnerCalendarData
         $days = [];
         for ($day = $start->startOfDay(); $day->lte($end); $day = $day->addDay()) {
             $key = $day->toDateString();
-            $days[$key] = ['label' => $day->translatedFormat('l, d M'), 'number' => $day->day, 'slots' => [], 'bookings' => [], 'weekBookings' => [], 'occupied' => 0, 'occupancy' => 0,
+            $days[$key] = ['label' => $day->translatedFormat('l, j M'), 'number' => $day->day, 'slots' => [], 'bookings' => [], 'weekBookings' => [], 'occupied' => 0, 'occupancy' => 0,
                 'closed' => $closedDates->has($key) ? ($closedDates->get($key) ?: 'Tutup') : null];
         }
 

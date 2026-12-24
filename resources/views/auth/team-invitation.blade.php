@@ -26,7 +26,7 @@
             <button type="submit" class="bq-btn bq-btn-primary min-h-13 w-full text-base">Terima undangan</button>
         </form>
     @else
-        <p class="text-bq-form text-bq-text-muted">Tautan undangan tidak tersedia. Buka kembali email undangan, atau minta pemilik bisnis mengirim undangan baru.</p>
+        <p class="text-bq-form text-bq-text-muted">Link undangan tidak tersedia. Buka kembali email undangan, atau minta pemilik bisnis mengirim undangan baru.</p>
         <a href="{{ route('login') }}" class="bq-btn bq-btn-secondary mt-5 w-full">Ke halaman masuk</a>
     @endif
     <form id="invitation-exchange" method="POST" action="{{ route('team-invitation.exchange') }}" hidden>

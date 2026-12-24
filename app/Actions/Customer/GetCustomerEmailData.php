@@ -62,7 +62,7 @@ final class GetCustomerEmailData
                 return [
                     'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
                     'staff' => $row->staffName(),
-                    'date' => $range->start->locale('id')->translatedFormat('l, d M Y'),
+                    'date' => $range->start->locale('id')->translatedFormat('l, j M Y'),
                     'time' => $range->displayLabel().' WIB',
                 ];
             })->all();
@@ -75,7 +75,7 @@ final class GetCustomerEmailData
                 'idschedule' => $booking->rescheduled_from_schedule,
             ]);
             $range = $this->ranges->execute([$old])['timeRange'];
-            $previous = $range->start->locale('id')->translatedFormat('l, d M Y').' · '.$range->displayLabel().' WIB';
+            $previous = $range->start->locale('id')->translatedFormat('l, j M Y').' · '.$range->displayLabel().' WIB';
         }
         $refund = $booking->refund;
         $address = trim((string) $tenant->alamat);

@@ -51,7 +51,7 @@ class GetSlotWeek
         foreach ($slots as $slot) {
             $date = CarbonImmutable::parse($slot->tanggal)->toDateString();
             $day = CarbonImmutable::parse($date);
-            $time = str_replace(':', '.', BookingTimeRange::forSlot($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)->label());
+            $time = BookingTimeRange::forSlot($date, (string) $slot->jam_mulai, (string) $slot->jam_selesai)->displayLabel();
             $bookings = $slot->bookings->map(fn (Model $booking): array => ['customer' => (string) $booking->getAttribute('namapelanggan'), 'url' => route('owner.bookings.panel', $booking->getKey()), 'statusLabel' => ''])->values()->all();
             $state = match (true) {
                 (bool) $slot->getAttribute('occupied') => 'booked',

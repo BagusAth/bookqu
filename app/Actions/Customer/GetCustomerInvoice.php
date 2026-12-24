@@ -31,7 +31,7 @@ final class GetCustomerInvoice
         $booking = $bookings->first();
         $ranges = $this->ranges->execute($bookings);
         $amounts = $this->amounts->execute($payment);
-        $sessionDate = $ranges['timeRange']->start->locale('id')->translatedFormat('l, d M Y');
+        $sessionDate = $ranges['timeRange']->start->locale('id')->translatedFormat('l, j M Y');
         $sessions = $bookings->map(function (Booking $row) use ($ranges, $amounts): array {
             $range = $ranges['sessionRanges'][$row->id];
             $service = $row->layanan;
@@ -57,14 +57,14 @@ final class GetCustomerInvoice
             // Session times are WIB wall-clock times; without ctz Google reads them in the viewer's zone.
             'ctz' => 'Asia/Jakarta',
         ]).'&dates='.$ranges['timeRange']->googleCalendarDates();
-        $sharedTimes = collect($ranges['sessionRanges'])->map(fn ($range): string => $range->label(' - ').' WIB')->implode("\n");
+        $sharedTimes = collect($ranges['sessionRanges'])->map(fn ($range): string => $range->displayLabel().' WIB')->implode("\n");
         $shareText = "Reservasi di {$tenant->namabisnis}\n{$sessionDate}\n{$sharedTimes}\nNomor pesanan: {$payment->order_id}";
 
         return [
             'tenant' => $tenant,
             'invoice' => [
                 'number' => $payment->order_id,
-                'date' => Carbon::parse($payment->updated_at ?? $payment->created_at)->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, d M Y'),
+                'date' => Carbon::parse($payment->updated_at ?? $payment->created_at)->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, j M Y'),
                 'isCancelled' => $isCancelled,
                 'refund' => $refunds->isEmpty() ? null : [
                     'amount' => Rupiah::format($refunds->sum('jumlah')),

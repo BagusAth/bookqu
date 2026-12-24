@@ -158,7 +158,7 @@ class CustomerFrontendSpecificationTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Data pemesan');
-        $response->assertSee('Bukti reservasi dan tautan kelola dikirim ke email ini.'); // Design A §7.3
+        $response->assertSee('Bukti reservasi dan link kelola dikirim ke email ini.'); // Design A §7.3
         $response->assertSee('Ringkasan reservasi');
         $response->assertSee('Simpan nama, email dan nomor di perangkat ini untuk Studio Foto Bagus');
         $response->assertSee('Lanjut ke pembayaran');
@@ -217,8 +217,8 @@ class CustomerFrontendSpecificationTest extends TestCase
         $response->assertDontSee('action="http://'.$this->tenant->slug, false);
 
         // Back and new reservation links must point to slug program route
-        $expectedProgramUrl = route(CustomerBookingRoutes::name('customer.booking.program'), $this->tenant->slug);
-        $response->assertSee('href="'.$expectedProgramUrl.'"', false);
+        $expectedStorefrontUrl = route(CustomerBookingRoutes::name('customer.booking.program'), $this->tenant->slug);
+        $response->assertSee('href="'.$expectedStorefrontUrl.'"', false);
         $response->assertDontSee('href="http://'.$this->tenant->slug.'"', false);
     }
 
@@ -254,7 +254,7 @@ class CustomerFrontendSpecificationTest extends TestCase
         $response = $this->grantCustomerAccess($payment, AccessProfile::Checkout)->post($cancelUrl);
 
         $response->assertRedirect('/'.$this->tenant->slug);
-        $response->assertSessionHas('info', 'Transaksi berhasil dibatalkan. Anda dapat memilih layanan atau jadwal baru.');
+        $response->assertSessionHas('info', 'Transaksi dibatalkan. Anda dapat memilih layanan atau jadwal baru.');
 
         $this->assertEquals('gagal', $payment->fresh()->status);
         $this->assertEquals('cancelled', $booking->fresh()->status);

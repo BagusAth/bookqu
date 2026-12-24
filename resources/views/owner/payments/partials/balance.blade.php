@@ -100,8 +100,8 @@
         <section class="bq-rows p-4 sm:p-5" aria-labelledby="split-title">
             <h2 id="split-title" class="text-bq-section text-bq-ink">Dari Rp100.000 yang dibayar</h2>
             <div class="mt-3 flex h-6 gap-1" aria-hidden="true">
-                <span class="rounded-md bg-bq-data" style="flex: {{ (int) $example['net_amount'] }} 1 0"></span>
-                <span class="min-w-1.5 rounded-md bg-bq-heat-2" style="flex: {{ $example['provider_fee'] + $example['platform_fee'] }} 1 0"></span>
+                <span class="rounded-bq-tiny bg-bq-data" style="flex: {{ (int) $example['net_amount'] }} 1 0"></span>
+                <span class="min-w-1.5 rounded-bq-tiny bg-bq-heat-2" style="flex: {{ $example['provider_fee'] + $example['platform_fee'] }} 1 0"></span>
             </div>
             <dl class="mt-3 grid gap-1.5">
                 @foreach (['Masuk saldo Anda' => $example['net_amount'], 'Biaya SingaPay '.$explanation['providerFeePercent'].'%' => $example['provider_fee'], 'Biaya BookQu' => $example['platform_fee']] as $term => $value)

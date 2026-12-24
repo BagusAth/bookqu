@@ -398,7 +398,7 @@ Route::prefix('admin')
 
 // Shared booking sub-routes (no root GET /) — used by both custom-domain and slug groups.
 $bookingSubRoutes = function (string $namePrefix) {
-    Route::post('/booking/select-program', [BookingController::class, 'selectProgram'])
+    Route::post('/booking/select-program', [BookingController::class, 'selectService'])
         ->name($namePrefix.'select-program');
 
     Route::get('/booking/schedule', [BookingScheduleController::class, 'showScheduleSelection'])
@@ -463,20 +463,20 @@ Route::domain('{custom_domain}')
     ->where(['custom_domain' => CustomDomain::tenantHostPattern()])
     ->middleware(['tenant', 'no-store'])
     ->group(function () use ($bookingSubRoutes) {
-        Route::get('/', [BookingController::class, 'showProgramSelection'])
+        Route::get('/', [BookingController::class, 'showServiceSelection'])
             ->name('customer.booking.program');
         $bookingSubRoutes('customer.booking.');
     });
 
 // Subdirectory (slug-based) routing:
-// GET /{slug_usaha} → showProgramSelection($slug_usaha)
+// GET /{slug_usaha} → showServiceSelection($slug_usaha)
 // All /{slug_usaha}/booking/... routes follow.
 // bookqu.my.id/ is NOT included here — it stays as the welcome page (defined above at line 33).
 Route::prefix('{slug_usaha}')
     ->where(['slug_usaha' => '^(?!(sitemap\.xml|early-access|kebijakan-privasi|privacy-policy|syarat-ketentuan|terms-conditions)$)[^/]+$'])
     ->middleware(['tenant', 'no-store'])
     ->group(function () use ($bookingSubRoutes) {
-        Route::get('/', [BookingController::class, 'showProgramSelection'])
+        Route::get('/', [BookingController::class, 'showServiceSelection'])
             ->name('customer.booking.slug.program');
         $bookingSubRoutes('customer.booking.slug.');
     });

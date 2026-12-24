@@ -68,7 +68,7 @@ class UpdateBookingStatus
             }
             $holdEnd = BookingRules::onlinePaymentHoldEnd($booking, $payment);
             if ($holdEnd !== null) {
-                return ['success' => false, 'error' => 'Menunggu pembayaran online, berakhir '.$holdEnd->setTimezone('Asia/Jakarta')->format('H:i').' WIB.'];
+                return ['success' => false, 'error' => 'Menunggu pembayaran online, berakhir '.$holdEnd->setTimezone('Asia/Jakarta')->format('H.i').' WIB.'];
             }
             if (PaymentRules::hasProviderLink($payment)
                 && ($booking->status === BookingState::STATUS_PENDING || $payment->status !== PaymentState::STATUS_SUKSES)) {

@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
 
 final class BookingController extends StorefrontBookingController
 {
-    public function showProgramSelection(?string $slug_usaha = null)
+    public function showServiceSelection(?string $slug_usaha = null)
     {
         $tenant = $this->resolveTenant((string) ($slug_usaha ?? request()->route('slug_usaha')));
 
@@ -76,10 +76,10 @@ final class BookingController extends StorefrontBookingController
 
         $tracking = app(GetOwnerIntegrations::class)->storefront($tenant);
 
-        return view('customer.booking.program-selection', compact('tenant', 'services', 'servicesPayload', 'serviceImages', 'servicePrices', 'categories', 'pendingCheckout', 'acceptsOnlineBookings', 'nextOpenDays', 'landing', 'tracking'));
+        return view('customer.booking.service-selection', compact('tenant', 'services', 'servicesPayload', 'serviceImages', 'servicePrices', 'categories', 'pendingCheckout', 'acceptsOnlineBookings', 'nextOpenDays', 'landing', 'tracking'));
     }
 
-    public function selectProgram(Request $request, string $slug_usaha)
+    public function selectService(Request $request, string $slug_usaha)
     {
         $tenant = $this->resolveTenant($slug_usaha);
 

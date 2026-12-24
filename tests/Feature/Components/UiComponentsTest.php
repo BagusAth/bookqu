@@ -55,8 +55,8 @@ Isi
 
     public function test_stat_renders_a_hero_figure(): void
     {
-        $this->blade('<x-ui.stat label="Saldo tersedia" value="Rp 18.500.000" context="Bisa dicairkan" hero :supporting="$supporting" />', ['supporting' => ['Booking' => 12]])
-            ->assertSee('text-bq-figure', false)->assertSee('Rp 18.500.000')->assertSee('Bisa dicairkan')->assertSeeInOrder(['Booking', '12']);
+        $this->blade('<x-ui.stat label="Saldo tersedia" value="Rp18.500.000" context="Bisa dicairkan" hero :supporting="$supporting" />', ['supporting' => ['Booking' => 12]])
+            ->assertSee('text-bq-figure', false)->assertSee('Rp18.500.000')->assertSee('Bisa dicairkan')->assertSeeInOrder(['Booking', '12']);
 
     }
 

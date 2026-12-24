@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Rupiah;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -44,6 +45,6 @@ class Refund extends Model
 
     public function getJumlahFormattedAttribute(): string
     {
-        return 'Rp '.number_format((float) $this->jumlah, 0, ',', '.');
+        return Rupiah::format($this->jumlah);
     }
 }

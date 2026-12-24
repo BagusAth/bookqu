@@ -29,9 +29,6 @@
         outline-offset: 2px;
         border-radius: 0.75rem;
     }
-    .bq-owner .bq-on-dark :focus-visible {
-        outline-color: var(--color-bq-accent);
-    }
     .bq-owner ::selection {
         background: var(--color-bq-primary-light);
         color: var(--color-bq-ink);
@@ -102,9 +99,6 @@
     }
     .bq-btn-danger-solid {
         @apply bg-bq-danger text-white hover:bg-bq-danger/90;
-    }
-    .bq-btn-accent {
-        @apply bg-bq-accent text-bq-ink hover:bg-bq-accent/85;
     }
 
 
@@ -331,20 +325,11 @@
         }
     }
     .bq-swatch {
-        @apply relative size-11 cursor-pointer rounded-bq-control outline-offset-2 has-checked:outline-3 has-checked:outline-bq-primary has-focus-visible:outline-3 has-focus-visible:outline-bq-accent;
-    }
-    .bq-file {
-        @apply block w-full text-bq-small text-bq-text-muted file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-bq-control file:border file:border-solid file:border-bq-border-strong file:bg-bq-surface file:px-4 file:font-semibold file:text-bq-ink;
+        @apply relative size-11 cursor-pointer rounded-bq-control outline-offset-2 has-checked:outline-3 has-checked:outline-bq-primary has-focus-visible:outline-3 has-focus-visible:outline-bq-accent ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-bq-ink;
     }
     /* A look or layout to choose: a picture of it above its name. */
     .bq-look {
         @apply grid cursor-pointer content-start gap-2 rounded-bq-panel border-2 border-transparent bg-bq-surface p-2.5 text-left outline outline-bq-border hover:bg-bq-background has-checked:border-bq-primary has-checked:outline-0 has-focus-visible:outline-2 has-focus-visible:outline-bq-primary aria-pressed:border-bq-primary aria-pressed:outline-0;
-    }
-    .bq-look-art {
-        @apply block h-20 rounded-bq-control bg-bq-primary-light p-2.5;
-    }
-    .bq-swatch {
-        @apply size-11 cursor-pointer rounded-bq-control ring-offset-2 aria-pressed:ring-2 aria-pressed:ring-bq-ink;
     }
     /* Unsaved changes: stays in view above the phone navigation until saved or undone. */
     .bq-dirtybar {

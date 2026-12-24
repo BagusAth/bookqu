@@ -169,7 +169,7 @@ final class ListOwnerBookings
                 $range = $item->jam_mulai !== null && $item->jam_selesai !== null
                     ? BookingTimeRange::forSlot($date->toDateString(), $item->jam_mulai, $item->jam_selesai)
                     : BookingTimeRange::withoutSlot($date->toDateString(), (string) $item->jam);
-                $item->session = $date->format('d/m/Y').' · '.$range->label().' WIB';
+                $item->session = $date->locale('id')->translatedFormat('j M Y').' · '.$range->displayLabel().' WIB';
 
                 return $item;
             });

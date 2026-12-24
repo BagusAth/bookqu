@@ -56,7 +56,7 @@ final class GetStaffLoad
             }
         }
 
-        return ['load' => $load, 'closed' => $closed === [] ? null : CarbonImmutable::parse($closed[0])->locale('id')->translatedFormat('l j F')];
+        return ['load' => $load, 'closed' => $closed === [] ? null : CarbonImmutable::parse($closed[0])->locale('id')->translatedFormat('l, j F')];
     }
 
     private static function minutes(string $start, string $end): int

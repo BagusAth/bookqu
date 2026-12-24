@@ -23,7 +23,7 @@
                 @foreach ($daftarlayanan as $service)
                     <label class="bq-service-choice">
                         <input type="radio" name="idlayanan" value="{{ $service->id }}" class="sr-only" required @checked($service->id === $chosen) x-on:change="$refs.interval.value = {{ (int) $service->durasi }}">
-                        <x-ui.service-image :src="$service->picture_url" class="h-16 w-full rounded-lg" />
+                        <x-ui.service-image :src="$service->picture_url" class="h-16 w-full rounded-bq-small" />
                         <span class="block truncate px-1 text-bq-small font-semibold" title="{{ $service->namalayanan }}">{{ $service->namalayanan }}</span>
                     </label>
                 @endforeach

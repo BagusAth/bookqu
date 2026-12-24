@@ -81,7 +81,7 @@ final class GetDashboardActions
 
         return $booking === null ? [] : [
             'title' => $booking->namapelanggan.' minta refund',
-            'detail' => ($booking->layanan->namalayanan ?? 'Layanan dihapus').', '.Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('l j M').'.',
+            'detail' => ($booking->layanan->namalayanan ?? 'Layanan dihapus').', '.Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('l, j M').'.',
         ];
     }
 

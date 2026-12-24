@@ -194,7 +194,7 @@
                 <div class="mt-2">
                     @include('customer.manage.partials.refund-form')
                 </div>
-                <p class="mt-3 text-[13px] text-sf-muted">Buka reservasi ini lagi lewat tautan di email Anda.</p>
+                <p class="mt-3 text-[13px] text-sf-muted">Buka reservasi ini lagi lewat link di email Anda.</p>
             </section>
 
             </div>

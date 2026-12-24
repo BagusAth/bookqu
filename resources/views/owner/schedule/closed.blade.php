@@ -45,7 +45,7 @@
     <ul class="grid grid-cols-7 gap-1 sm:gap-1.5" aria-hidden="true">
         @foreach ($weekdays as $label)
             @php $off = in_array($label, $weeklyClosed, true); @endphp
-            <li @class(['grid justify-items-center rounded-lg py-1.5 text-bq-small', 'bg-bq-surface-2 font-semibold text-bq-ink' => $off, 'text-bq-text-muted outline outline-bq-border' => ! $off])>{{ mb_substr($label, 0, 3) }}<span class="text-bq-phone-nav font-normal text-bq-text-muted">{{ $off ? 'Libur' : 'Buka' }}</span></li>
+            <li @class(['grid justify-items-center rounded-bq-small py-1.5 text-bq-small', 'bg-bq-surface-2 font-semibold text-bq-ink' => $off, 'text-bq-text-muted outline outline-bq-border' => ! $off])>{{ mb_substr($label, 0, 3) }}<span class="text-bq-phone-nav font-normal text-bq-text-muted">{{ $off ? 'Libur' : 'Buka' }}</span></li>
         @endforeach
     </ul>
     <x-ui.button class="justify-self-start" :href="route('owner.schedule', ['tab' => 'hours'])">Atur jam buka</x-ui.button>

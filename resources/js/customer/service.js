@@ -1,5 +1,5 @@
 document.addEventListener('alpine:init', () => {
-    Alpine.data('bookingProgram', () => ({
+    Alpine.data('bookingServices', () => ({
         services: [],
         selectedServiceId: null,
         isSubmitting: false,

@@ -5,7 +5,7 @@
 
 {{--
     Owner preview of the halaman depan (BQ-154): the same hero and storefront partial as the public page
-    (customer/booking/program-selection), under a notice that customers do not see it until it is published.
+    (customer/booking/service-selection), under a notice that customers do not see it until it is published.
     The frame beside the form (resources/js/owner/booking-page.js) shows this page without the notice.
 --}}
 

@@ -27,7 +27,7 @@ final class GetScheduleSelection
             $sessionCount = $entry['available_slots'] ?? 0;
             $dates[] = [
                 'date' => $iso,
-                'label' => $day->locale('id')->translatedFormat('D, d M'),
+                'label' => $day->locale('id')->translatedFormat('D, j M'),
                 'is_available' => $sessionCount > 0,
                 'is_blocked' => $entry['is_blocked'] ?? false,
                 'session_count' => $sessionCount,
@@ -42,7 +42,7 @@ final class GetScheduleSelection
         $date = $selected['date'];
         $slots = $selected['is_blocked'] ? [] : $this->availability->getTimeSlots($tenant, $service, $date, $staffId);
         $groups = collect($slots)->groupBy('session');
-        $label = Carbon::parse($date, 'Asia/Jakarta')->locale('id')->translatedFormat('l, d M Y');
+        $label = Carbon::parse($date, 'Asia/Jakarta')->locale('id')->translatedFormat('l, j M Y');
         $priceLabel = Rupiah::format($service->harga);
         $weekendPrice = SlotPricing::weekendPrice(
             (float) $service->harga,

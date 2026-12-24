@@ -6,6 +6,7 @@ use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Team\FilterRevenueFigures;
 use App\Actions\Team\TeamNotificationAccess;
 use App\Models\Booking;
+use App\Support\Rupiah;
 use App\Traits\LoadsBookingInTenant;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -43,13 +44,13 @@ class NewBookingOwnerNotification extends Notification implements ShouldQueue
         $tenant = $booking->tenant;
         $payment = $booking->payment;
 
-        $namaLayanan = $layanan?->namalayanan ?? 'Layanan';
+        $serviceName = $layanan?->namalayanan ?? 'Layanan';
         $tanggal = $booking->tanggalbooking instanceof Carbon
-            ? $booking->tanggalbooking->translatedFormat('l, d F Y')
-            : ($booking->tanggalbooking ? Carbon::parse($booking->tanggalbooking)->translatedFormat('l, d F Y') : '-');
-        $jam = substr((string) $booking->jam, 0, 5);
+            ? $booking->tanggalbooking->translatedFormat('l, j F Y')
+            : ($booking->tanggalbooking ? Carbon::parse($booking->tanggalbooking)->translatedFormat('l, j F Y') : '-');
+        $jam = str_replace(':', '.', substr((string) $booking->jam, 0, 5));
         $nominal = $payment?->jumlah ?? ($layanan?->harga ?? 0);
-        $harga = $nominal > 0 ? 'Rp '.number_format($nominal, 0, ',', '.') : 'Gratis (Free)';
+        $harga = $nominal > 0 ? Rupiah::format($nominal) : 'Gratis';
 
         if (! app(TeamNotificationAccess::class)->maySeeRevenue($notifiable)) {
             $harga = 'Tidak ditampilkan';
@@ -58,15 +59,15 @@ class NewBookingOwnerNotification extends Notification implements ShouldQueue
         $dashboardUrl = app(CustomerAccessLinks::class)->canonical('/owner/bookings?katakunci='.urlencode($booking->booking_code ?? $booking->namapelanggan));
 
         $mail = (new MailMessage)
-            ->subject('📅 Booking Baru Masuk — '.($tenant->namabisnis ?? 'BookQu'))
-            ->greeting('Halo '.($notifiable->namalengkap ?? 'Owner').',')
+            ->subject('Booking baru masuk: '.($tenant->namabisnis ?? 'BookQu'))
+            ->greeting('Halo '.($notifiable->namalengkap ?? 'Pemilik').',')
             ->line('Ada booking baru yang telah **terkonfirmasi**. Berikut detail booking:')
-            ->line('**Kode Booking:** '.($booking->booking_code ?? '-'))
-            ->line("**Pelanggan   :** {$booking->namapelanggan}")
-            ->line("**Layanan     :** {$namaLayanan}")
-            ->line("**Tanggal     :** {$tanggal} pukul {$jam}")
-            ->line("**Total       :** {$harga}")
-            ->action('Lihat di Dashboard', $dashboardUrl)
+            ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
+            ->line("**Pelanggan:** {$booking->namapelanggan}")
+            ->line("**Layanan:** {$serviceName}")
+            ->line("**Tanggal:** {$tanggal} pukul {$jam}")
+            ->line("**Total:** {$harga}")
+            ->action('Buka booking', $dashboardUrl)
             ->line('Pastikan Anda siap menyambut pelanggan pada jadwal tersebut.')
             ->salutation('Salam, Tim BookQu');
 
@@ -84,23 +85,23 @@ class NewBookingOwnerNotification extends Notification implements ShouldQueue
         $layanan = $booking->layanan;
         $payment = $booking->payment;
 
-        $namaLayanan = $layanan?->namalayanan ?? 'Layanan';
+        $serviceName = $layanan?->namalayanan ?? 'Layanan';
         $tanggal = $booking->tanggalbooking instanceof Carbon
-            ? $booking->tanggalbooking->translatedFormat('d M Y')
-            : ($booking->tanggalbooking ? Carbon::parse($booking->tanggalbooking)->translatedFormat('d M Y') : '-');
+            ? $booking->tanggalbooking->translatedFormat('j M Y')
+            : ($booking->tanggalbooking ? Carbon::parse($booking->tanggalbooking)->translatedFormat('j M Y') : '-');
         $nominal = $payment?->jumlah ?? ($layanan?->harga ?? 0);
-        $harga = $nominal > 0 ? 'Rp '.number_format($nominal, 0, ',', '.') : 'Gratis';
+        $harga = $nominal > 0 ? Rupiah::format($nominal) : 'Gratis';
 
         $data = [
             'event_type' => 'new_booking',
             'title' => 'Booking baru masuk',
-            'message' => "{$booking->namapelanggan} memesan {$namaLayanan} untuk {$tanggal} pukul ".substr((string) $booking->jam, 0, 5),
+            'message' => "{$booking->namapelanggan} memesan {$serviceName} untuk {$tanggal} pukul ".str_replace(':', '.', substr((string) $booking->jam, 0, 5)),
             'booking_id' => $booking->id,
             'booking_code' => $booking->booking_code,
             'customer_name' => $booking->namapelanggan,
             'customer_email' => $booking->email,
             'customer_phone' => $booking->nomorhp,
-            'service_name' => $namaLayanan,
+            'service_name' => $serviceName,
             'tanggal' => $tanggal,
             'jam' => $booking->jam,
             'amount' => $harga,

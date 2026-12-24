@@ -50,53 +50,53 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
         $booking = $this->bookingWithRecords();
         $layanan = $booking->layanan;
         $tenant = $booking->tenant;
-        $namaLayanan = $layanan?->namalayanan ?? 'Layanan';
-        $bisnisName = $tenant->namabisnis ?? 'BookQu';
+        $serviceName = $layanan?->namalayanan ?? 'Layanan';
+        $businessName = $tenant->namabisnis ?? 'BookQu';
 
         $dashboardUrl = app(CustomerAccessLinks::class)->canonical('/owner/bookings?katakunci='.urlencode($booking->booking_code ?? $booking->namapelanggan));
 
-        $mail = (new MailMessage)->greeting('Halo '.($notifiable->namalengkap ?? 'Owner').',');
+        $mail = (new MailMessage)->greeting('Halo '.($notifiable->namalengkap ?? 'Pemilik').',');
 
         if ($this->action === 'cancelled') {
-            $mail->subject("⚠️ Booking Dibatalkan — {$bisnisName}")
-                ->line("Pemberitahuan: Booking oleh **{$booking->namapelanggan}** telah **dibatalkan**.")
-                ->line('**Kode Booking:** '.($booking->booking_code ?? '-'))
-                ->line("**Layanan     :** {$namaLayanan}")
-                ->line('**Jadwal Awal :** '.$this->formatDate($booking->tanggalbooking)." pukul {$this->clock($booking->jam)}");
+            $mail->subject("Booking dibatalkan: {$businessName}")
+                ->line("Booking oleh **{$booking->namapelanggan}** telah **dibatalkan**.")
+                ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
+                ->line("**Layanan:** {$serviceName}")
+                ->line('**Jadwal awal:** '.$this->formatDate($booking->tanggalbooking)." pukul {$this->clock($booking->jam)}");
 
             if ($booking->payment && $booking->payment->status === 'sukses') {
-                $mail->line('Status Refund: Otomatis diajukan (Pending verifikasi refund).');
+                $mail->line('Refund: otomatis diajukan, menunggu verifikasi.');
             }
 
-            $mail->line('Slot jadwal terkait kini telah otomatis tersedia kembali untuk pelanggan lain.');
+            $mail->line('Slotnya sudah bisa dipesan pelanggan lain.');
         } elseif ($this->action === 'rescheduled') {
             $oldDate = isset($this->extra['old_date']) ? $this->formatDate($this->extra['old_date']) : '-';
             $oldTime = $this->clock($this->extra['old_time'] ?? null);
             $newDate = isset($this->extra['new_date']) ? $this->formatDate($this->extra['new_date']) : $this->formatDate($booking->tanggalbooking);
             $newTime = $this->clock($this->extra['new_time'] ?? $booking->jam);
 
-            $mail->subject("🗓️ Jadwal Booking Diubah (Rescheduled) — {$bisnisName}")
+            $mail->subject("Jadwal booking diubah: {$businessName}")
                 ->line("Pelanggan **{$booking->namapelanggan}** telah mengubah jadwal booking:")
-                ->line('**Kode Booking:** '.($booking->booking_code ?? '-'))
-                ->line("**Layanan     :** {$namaLayanan}")
-                ->line("**Jadwal Lama :** {$oldDate} pukul {$oldTime}")
-                ->line("**Jadwal Baru :** {$newDate} pukul {$newTime}")
-                ->line('Slot lama telah dilepas dan slot baru telah berhasil dialokasikan.');
+                ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
+                ->line("**Layanan:** {$serviceName}")
+                ->line("**Jadwal lama:** {$oldDate} pukul {$oldTime}")
+                ->line("**Jadwal baru:** {$newDate} pukul {$newTime}")
+                ->line('Slot lama sudah bisa dipesan pelanggan lain.');
         } elseif ($this->action === 'completed') {
-            $mail->subject("✅ Booking Selesai — {$bisnisName}")
+            $mail->subject("Booking selesai: {$businessName}")
                 ->line("Booking atas nama **{$booking->namapelanggan}** telah ditandai sebagai **Selesai**.")
-                ->line('**Kode Booking:** '.($booking->booking_code ?? '-'))
-                ->line("**Layanan     :** {$namaLayanan}")
-                ->line('**Tanggal     :** '.$this->formatDate($booking->tanggalbooking)." pukul {$this->clock($booking->jam)}");
+                ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
+                ->line("**Layanan:** {$serviceName}")
+                ->line('**Tanggal:** '.$this->formatDate($booking->tanggalbooking)." pukul {$this->clock($booking->jam)}");
         } else {
-            $statusLabel = ucfirst($booking->status);
-            $mail->subject("🔔 Perubahan Status Booking — {$bisnisName}")
+            $statusLabel = BookingState::formatLabel((string) $booking->status);
+            $mail->subject("Status booking berubah: {$businessName}")
                 ->line("Status booking untuk **{$booking->namapelanggan}** telah diperbarui menjadi **{$statusLabel}**.")
-                ->line('**Kode Booking:** '.($booking->booking_code ?? '-'))
-                ->line("**Layanan     :** {$namaLayanan}");
+                ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
+                ->line("**Layanan:** {$serviceName}");
         }
 
-        return $mail->action('Buka di Dashboard', $dashboardUrl)
+        return $mail->action('Buka booking', $dashboardUrl)
             ->salutation('Salam, Tim BookQu');
     }
 
@@ -107,7 +107,7 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
     {
         $booking = $this->bookingWithRecords();
         $layanan = $booking->layanan;
-        $namaLayanan = $layanan?->namalayanan ?? 'Layanan';
+        $serviceName = $layanan?->namalayanan ?? 'Layanan';
         $tanggal = $this->formatDateShort($booking->tanggalbooking);
 
         $title = match ($this->action) {
@@ -118,10 +118,10 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
         };
 
         $message = match ($this->action) {
-            'cancelled' => "{$booking->namapelanggan} membatalkan reservasi {$namaLayanan} ({$tanggal})",
-            'rescheduled' => "{$booking->namapelanggan} menjadwalkan ulang {$namaLayanan} untuk {$tanggal} pukul {$this->clock($booking->jam)}",
-            'completed' => "Booking {$namaLayanan} atas nama {$booking->namapelanggan} telah selesai",
-            default => "Status booking {$booking->namapelanggan} ({$namaLayanan}) menjadi ".BookingState::formatLabel((string) $booking->status),
+            'cancelled' => "{$booking->namapelanggan} membatalkan reservasi {$serviceName} ({$tanggal})",
+            'rescheduled' => "{$booking->namapelanggan} menjadwalkan ulang {$serviceName} untuk {$tanggal} pukul {$this->clock($booking->jam)}",
+            'completed' => "Booking {$serviceName} atas nama {$booking->namapelanggan} telah selesai",
+            default => "Status booking {$booking->namapelanggan} ({$serviceName}) menjadi ".BookingState::formatLabel((string) $booking->status),
         };
 
         $badgeColor = match ($this->action) {
@@ -147,7 +147,7 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
             'customer_name' => $booking->namapelanggan,
             'customer_email' => $booking->email,
             'customer_phone' => $booking->nomorhp,
-            'service_name' => $namaLayanan,
+            'service_name' => $serviceName,
             'tanggal' => $tanggal,
             'jam' => $booking->jam,
             'status' => $booking->status,
@@ -161,11 +161,11 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
     private function formatDate(mixed $date): string
     {
         if ($date instanceof Carbon) {
-            return $date->translatedFormat('l, d F Y');
+            return $date->translatedFormat('l, j F Y');
         }
         if (is_string($date) && ! empty($date)) {
             try {
-                return Carbon::parse($date)->translatedFormat('l, d F Y');
+                return Carbon::parse($date)->translatedFormat('l, j F Y');
             } catch (\Exception) {
             }
         }
@@ -175,17 +175,17 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
 
     private function clock(mixed $time): string
     {
-        return $time === null || $time === '' ? '-' : substr((string) $time, 0, 5);
+        return $time === null || $time === '' ? '-' : str_replace(':', '.', substr((string) $time, 0, 5));
     }
 
     private function formatDateShort(mixed $date): string
     {
         if ($date instanceof Carbon) {
-            return $date->translatedFormat('d M Y');
+            return $date->translatedFormat('j M Y');
         }
         if (is_string($date) && ! empty($date)) {
             try {
-                return Carbon::parse($date)->translatedFormat('d M Y');
+                return Carbon::parse($date)->translatedFormat('j M Y');
             } catch (\Exception) {
             }
         }

@@ -15,8 +15,8 @@
             @foreach ($services as $service)
                 @php [$id, $name, $picture] = $service instanceof \App\Models\Service ? [$service->id, $service->namalayanan, $service->picture_url] : [$service['id'], $service['name'], $service['picture'] ?? null]; @endphp
                 <li class="min-w-0">
-                    <label class="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 font-semibold text-bq-ink hover:bg-bq-background has-checked:bg-bq-primary-light has-focus-visible:outline-2 has-focus-visible:outline-bq-primary">
-                        <x-ui.service-image :src="$picture" :name="$name" class="size-9 rounded-lg" />
+                    <label class="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-bq-small px-2 py-1.5 font-semibold text-bq-ink hover:bg-bq-background has-checked:bg-bq-primary-light has-focus-visible:outline-2 has-focus-visible:outline-bq-primary">
+                        <x-ui.service-image :src="$picture" :name="$name" class="size-9 rounded-bq-small" />
                         <span class="line-clamp-2 min-w-0 flex-1 leading-tight" title="{{ $name }}">{{ $name }}</span>
                         <input type="checkbox" name="service_ids[]" value="{{ $id }}" class="size-5 shrink-0 focus-visible:outline-none" @if ($model) x-model="{{ $model }}" @endif @checked(in_array((int) $id, $chosen, true))>
                     </label>
