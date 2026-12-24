@@ -4,7 +4,7 @@ Dokumen ini berisi keputusan yang perlu divalidasi Product Lead, dan catatan kep
 
 **Cara menjawab:** balas dengan nomor entri dan poinnya, misalnya "D-001 setuju semua" atau "D-001 setuju kecuali poin 3: …". Setelah disetujui, Tech Lead membuat pekerjaannya. Keputusan yang sudah diambil bisa dibuka lagi kapan saja dengan menyebut nomornya.
 
-Terakhir diperbarui: 7 Desember 2026
+Terakhir diperbarui: 24 Desember 2026
 
 ---
 
@@ -41,6 +41,8 @@ Admin platform masuk hanya dengan email dan password. Dari halaman admin, admin 
 6. Owner dan anggota tim tidak berubah. Verifikasi dua langkah untuk owner bisa diajukan terpisah nanti.
 
 *Jawaban Product Lead:* Disetujui sesuai usulan; Tech Lead juga menyetujui BQ-177 (dikonfirmasi melalui developer, 7 Des 2026).
+
+*Diubah 24 Des 2026:* Verifikasi dua langkah menjadi pilihan, menggantikan poin 1 dan 2. Admin masuk dengan password saja sampai ia mengaktifkannya sendiri di menu Keamanan; setelah aktif, poin 3 berlaku. Mengaktifkan meminta password, menonaktifkan meminta password dan kode, dan email poin 5 juga dikirim saat dinonaktifkan. Risiko yang diterima: selama belum aktif, password admin yang bocor membuka semua halaman admin. Disetujui Product Lead dan Tech Lead (dikonfirmasi melalui developer, BQ-193).
 
 ### D-028 · Template tampilan siap pakai di menu Tampilan
 

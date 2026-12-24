@@ -19,6 +19,8 @@ class AdminTwoFactorChangedNotification extends Notification implements ShouldQu
 
     public const ENABLED = 'enabled';
 
+    public const DISABLED = 'disabled';
+
     public const RESET = 'reset';
 
     public const RECOVERY_CODES_REGENERATED = 'recovery_codes_regenerated';
@@ -41,7 +43,8 @@ class AdminTwoFactorChangedNotification extends Notification implements ShouldQu
     {
         [$subject, $line] = match ($this->event) {
             self::ENABLED => ['Verifikasi Dua Langkah Admin Diaktifkan', 'Verifikasi dua langkah untuk akun admin BookQu Anda baru saja diaktifkan.'],
-            self::RESET => ['Verifikasi Dua Langkah Admin Direset', 'Verifikasi dua langkah untuk akun admin BookQu Anda baru saja direset. Saat masuk berikutnya, Anda perlu menghubungkan aplikasi authenticator lagi.'],
+            self::DISABLED => ['Verifikasi Dua Langkah Admin Dinonaktifkan', 'Verifikasi dua langkah untuk akun admin BookQu Anda baru saja dinonaktifkan. Akun ini sekarang hanya dilindungi password.'],
+            self::RESET => ['Verifikasi Dua Langkah Admin Direset', 'Verifikasi dua langkah untuk akun admin BookQu Anda baru saja direset. Akun ini sekarang hanya dilindungi password. Anda bisa mengaktifkannya lagi di menu Keamanan.'],
             default => ['Kode Cadangan Admin Diganti', 'Kode cadangan verifikasi dua langkah untuk akun admin BookQu Anda baru saja diganti. Kode cadangan lama tidak berlaku lagi.'],
         };
 

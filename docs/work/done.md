@@ -189,3 +189,4 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-179 | Restore both build folders when a deploy is rolled back | ops | staged-modules | selesai |
 | BQ-186 | Keep payment, refund and balance records consistent when slots, services, bookings and accounts change | bug-fix | payment | selesai |
 | BQ-187 | Tidy sign-in, sessions, business domains, team invitations and owner mail | bug-fix | auth | selesai |
+| BQ-193 | Make two-step verification optional for platform admins, switched on and off on the security page | product-change | auth | selesai |

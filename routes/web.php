@@ -7,8 +7,8 @@ use App\Http\Controllers\Admin\AdminPayoutController;
 use App\Http\Controllers\Admin\AdminRefundController;
 use App\Http\Controllers\Admin\AdminSecurityController;
 use App\Http\Controllers\Admin\AdminTrialCodeController;
+use App\Http\Controllers\Admin\AdminTwoFactorController;
 use App\Http\Controllers\Auth\AdminTwoFactorChallengeController;
-use App\Http\Controllers\Auth\AdminTwoFactorSetupController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -109,8 +109,6 @@ Route::middleware('guest')->group(function () {
     Route::prefix('admin/two-factor')->group(function () {
         Route::get('/challenge', [AdminTwoFactorChallengeController::class, 'create'])->name('admin.two-factor.challenge');
         Route::post('/challenge', [AdminTwoFactorChallengeController::class, 'store'])->middleware('throttle:10,1,admin-two-factor:')->name('admin.two-factor.challenge.store');
-        Route::get('/setup', [AdminTwoFactorSetupController::class, 'create'])->name('admin.two-factor.setup');
-        Route::post('/setup', [AdminTwoFactorSetupController::class, 'store'])->middleware('throttle:10,1,admin-two-factor:')->name('admin.two-factor.setup.store');
     });
 });
 
@@ -371,8 +369,11 @@ Route::prefix('admin')
     ->middleware(['auth', 'role:admin', 'admin.two-factor'])
     ->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
-        Route::get('/security', [AdminSecurityController::class, 'show'])->name('admin.security');
+        Route::get('/security', [AdminSecurityController::class, 'show'])->middleware('no-store')->name('admin.security');
         Route::post('/security/recovery-codes', [AdminSecurityController::class, 'regenerateRecoveryCodes'])->middleware('throttle:5,1,admin-two-factor:')->name('admin.security.recovery-codes');
+        Route::post('/security/two-factor', [AdminTwoFactorController::class, 'start'])->middleware('throttle:5,1,admin-two-factor-password:')->name('admin.security.two-factor.start');
+        Route::post('/security/two-factor/confirm', [AdminTwoFactorController::class, 'confirm'])->middleware('throttle:10,1,admin-two-factor:')->name('admin.security.two-factor.confirm');
+        Route::delete('/security/two-factor', [AdminTwoFactorController::class, 'destroy'])->middleware('throttle:5,1,admin-two-factor-password:')->name('admin.security.two-factor.destroy');
         Route::get('/early-access', [AdminEarlyAccessController::class, 'index'])->name('admin.early-access');
         Route::patch('/early-access/closing', [AdminEarlyAccessController::class, 'updateClosing'])->name('admin.early-access.closing');
         Route::patch('/early-access/{signup}/invited', [AdminEarlyAccessController::class, 'markInvited'])->whereNumber('signup')->name('admin.early-access.invited');

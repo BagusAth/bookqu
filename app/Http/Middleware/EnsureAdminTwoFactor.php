@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Admin pages need a session that passed the second factor (BQ-177, D-031). A signed-in admin
- * without it (remember-me cookie, session from before BQ-177) is signed out and sent through
- * the code or the setup. Fails closed: no user, no admin page.
+ * An admin who turned two-step verification on needs a session that passed it (BQ-177, BQ-193,
+ * D-031). A session without it (remember-me cookie, session from before it was turned on) is
+ * signed out and sent to the code. Fails closed: no user, no admin page.
  */
 class EnsureAdminTwoFactor
 {
@@ -25,7 +25,7 @@ class EnsureAdminTwoFactor
             return redirect()->route('login');
         }
 
-        if (! $user->isAdmin() || AdminTwoFactorSession::passed($request, $user)) {
+        if (! $user->isAdmin() || ! $user->hasTwoFactorEnabled() || AdminTwoFactorSession::passed($request, $user)) {
             return $next($request);
         }
 
