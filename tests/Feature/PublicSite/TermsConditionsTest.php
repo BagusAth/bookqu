@@ -18,7 +18,7 @@ class TermsConditionsTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Syarat &amp; Ketentuan', false);
         $response->assertSee('BookQu');
-        $response->assertSee('Terakhir diperbarui: 24 September 2026');
+        $response->assertSee('Terakhir diperbarui: 28 Desember 2026');
     }
 
     public function test_terms_conditions_page_contains_all_13_sections(): void

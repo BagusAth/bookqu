@@ -18,7 +18,7 @@ class PrivacyPolicyTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Kebijakan Privasi');
         $response->assertSee('BookQu');
-        $response->assertSee('Terakhir diperbarui: 24 September 2026');
+        $response->assertSee('Terakhir diperbarui: 28 Desember 2026');
     }
 
     public function test_privacy_policy_page_contains_all_policy_sections(): void
@@ -31,6 +31,7 @@ class PrivacyPolicyTest extends TestCase
         $response->assertSee('Informasi Pembayaran');
         $response->assertSee('Berbagi Informasi');
         $response->assertSee('Keamanan Data');
+        $response->assertSee('Penyimpanan dan Penghapusan Data');
         $response->assertSee('Hak Pengguna');
         $response->assertSee('Perubahan Kebijakan Privasi');
         $response->assertSee('Kontak');
