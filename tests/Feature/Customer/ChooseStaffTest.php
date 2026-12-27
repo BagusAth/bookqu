@@ -77,7 +77,6 @@ class ChooseStaffTest extends TestCase
             'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $this->slots[$time]->id, 'idpayment' => $payment->id,
             'idstaff' => $staff->id, 'tanggalbooking' => self::DATE, 'jam' => $time.':00', 'status' => 'paid', 'booking_code' => 'BKQ-'.$time[1].'STAF',
         ]);
-        $payment->update(['idbooking' => $booking->id]);
 
         return $booking;
     }

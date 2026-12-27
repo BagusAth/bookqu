@@ -193,7 +193,7 @@ class CancelCheckoutPaymentTest extends TestCase
         $this->gateway->shouldNotReceive('cancel');
 
         $this->withSession(['booking' => ['tenant_id' => $payment->idtenant, 'schedule_ids' => [$bookings[0]->idschedule]]])
-            ->postJson($this->path($payment), ['token' => $bookings[0]->cancellation_token])->assertNotFound();
+            ->postJson($this->path($payment), ['token' => 'former-token'])->assertNotFound();
 
         $this->assertSame('pending', $payment->fresh()->status);
         $this->assertSame('pending', $bookings[0]->fresh()->status);

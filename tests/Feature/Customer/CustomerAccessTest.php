@@ -54,7 +54,7 @@ class CustomerAccessTest extends TestCase
         ]);
         $payment = Payment::factory()->create([
             'idtenant' => $tenant->id, 'status' => $status, 'provider' => 'manual',
-            'expired_at' => now()->addHour(), 'manage_token' => bin2hex(random_bytes(32)),
+            'expired_at' => now()->addHour(),
         ]);
         $booking = Booking::factory()->create([
             'idtenant' => $tenant->id, 'idpayment' => $payment->id, 'idlayanan' => $service->id,
@@ -243,12 +243,11 @@ class CustomerAccessTest extends TestCase
         $this->assertNotSame($payment->email_pembayar, $stored->recipient);
         $this->assertStringNotContainsString($secret, json_encode(session()->all()));
         $this->assertStringNotContainsString('secret_hash', $issued->grant->toJson());
-        $this->assertStringNotContainsString('manage_token', $payment->toJson());
         foreach (['/manage/'.$booking->booking_code, '/manage/payment/'.$payment->order_id,
             '/manage/'.$booking->booking_code.'/invoice', '/manage/payment/'.$payment->order_id.'/invoice',
             '/'.$payment->tenant->slug.'/booking/payment/'.$payment->order_id.'/invoice'] as $path) {
             $html = $this->get($path)->assertOk()->getContent();
-            foreach ([$secret, $payment->manage_token, $booking->cancellation_token, $booking->reschedule_token, '?token=', 'name="token"'] as $forbidden) {
+            foreach ([$secret, '?token=', 'name="token"'] as $forbidden) {
                 $this->assertStringNotContainsString($forbidden, $html);
             }
             preg_match_all('/href="([^"<>]*(?:calendar.google.com|api.whatsapp.com)[^"<>]*)"/', $html, $urls);
@@ -261,13 +260,11 @@ class CustomerAccessTest extends TestCase
         }
     }
 
-    public function test_legacy_tokens_are_rejected_even_when_they_match_the_record(): void
+    public function test_a_token_in_the_url_or_as_credential_never_grants_access(): void
     {
         [$payment, $booking] = $this->reservation();
-        foreach ([$payment->manage_token, $booking->cancellation_token, $booking->reschedule_token] as $token) {
-            $this->get('/manage/'.$booking->booking_code.'?token='.$token)->assertNotFound();
-        }
-        $this->postJson('/access', ['credential' => $booking->cancellation_token])->assertNotFound();
+        $this->get('/manage/'.$booking->booking_code.'?token=former-token')->assertNotFound();
+        $this->postJson('/access', ['credential' => 'former-token'])->assertNotFound();
     }
 
     public function test_expiry_individual_revocation_family_replacement_and_membership_drift_invalidate_sessions(): void

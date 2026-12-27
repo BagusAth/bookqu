@@ -320,7 +320,7 @@ class BookingCompletionTest extends TestCase
 
     private function openRefund(Booking $booking): void
     {
-        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'idbooking' => $booking->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 100000]);
+        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 100000]);
         $booking->update(['idpayment' => $payment->id]);
         RefundRequest::create([
             'idtenant' => $this->tenant->id, 'idpayment' => $payment->id, 'booking_id' => $booking->id, 'reason' => 'Batal',

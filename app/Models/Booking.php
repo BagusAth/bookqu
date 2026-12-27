@@ -22,8 +22,6 @@ class Booking extends Model
 {
     use BelongsToTenant, HasFactory;
 
-    protected $hidden = ['cancellation_token', 'reschedule_token'];
-
     protected $fillable = [
         'idtenant',
         'idlayanan',
@@ -41,8 +39,6 @@ class Booking extends Model
         'catatan',
         // Management tokens
         'booking_code',
-        'cancellation_token',
-        'reschedule_token',
         // Reschedule history
         'rescheduled_from_date',
         'rescheduled_from_time',
@@ -157,14 +153,6 @@ class Booking extends Model
         }
 
         return $code;
-    }
-
-    /**
-     * Generate a cryptographically secure 64-char token.
-     */
-    public static function generateSecureToken(): string
-    {
-        return Str::random(64);
     }
 
     /** Assign only the public reference; credentials belong to CustomerAccess. */

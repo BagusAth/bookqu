@@ -23,7 +23,10 @@ class SentNoticesMigrationTest extends TestCase
     public function test_messages_sent_before_the_migration_are_not_sent_again(): void
     {
         $this->travelTo(now('Asia/Jakarta')->setTime(10, 0));
-        $migration = ['--path' => ['database/migrations/2026_12_27_130000_create_sent_notices_table.php']];
+        $migration = ['--path' => [
+            'database/migrations/2026_12_27_130000_create_sent_notices_table.php',
+            'database/migrations/2026_12_27_140000_drop_former_tables_and_columns.php',
+        ]];
         Artisan::call('migrate:rollback', $migration);
         $tenant = Tenant::factory()->create();
         $subscription = app(CreateTrialSubscription::class)->execute($tenant);

@@ -133,7 +133,6 @@ class PaymentGroupManagementTest extends TestCase
 
         $payment = Payment::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->latest()->first();
         $this->assertNotNull($payment);
-        $this->assertNull($payment->manage_token);
 
         $bookings = Booking::withoutGlobalScopes()->where('idpayment', $payment->id)->get();
         $this->assertCount(2, $bookings);
@@ -148,7 +147,6 @@ class PaymentGroupManagementTest extends TestCase
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
             'order_id' => 'BQ-GRP-'.time(),
-            'manage_token' => Booking::generateSecureToken(),
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'status' => 'sukses',
@@ -167,7 +165,6 @@ class PaymentGroupManagementTest extends TestCase
             'jam' => '10:00',
             'status' => 'paid',
             'booking_code' => Booking::generateBookingCode(),
-            'cancellation_token' => Booking::generateSecureToken(),
         ]);
 
         $b2 = Booking::withoutGlobalScopes()->create([
@@ -182,10 +179,9 @@ class PaymentGroupManagementTest extends TestCase
             'jam' => '11:00',
             'status' => 'paid',
             'booking_code' => Booking::generateBookingCode(),
-            'cancellation_token' => Booking::generateSecureToken(),
         ]);
 
-        $response = $this->grantCustomerAccess($payment)->get('/manage/payment/'.$payment->order_id.'?token='.$payment->manage_token);
+        $response = $this->grantCustomerAccess($payment)->get('/manage/payment/'.$payment->order_id.'?token=former-token');
         $response->assertStatus(200);
         $response->assertSee($payment->order_id);
         $response->assertSee('10.00 – 11.00');
@@ -198,7 +194,6 @@ class PaymentGroupManagementTest extends TestCase
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
             'order_id' => 'BQ-SEC-'.time(),
-            'manage_token' => Booking::generateSecureToken(),
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'status' => 'sukses',
@@ -241,7 +236,6 @@ class PaymentGroupManagementTest extends TestCase
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
             'order_id' => 'BQ-XTE-'.time(),
-            'manage_token' => Booking::generateSecureToken(),
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'status' => 'sukses',
@@ -262,7 +256,7 @@ class PaymentGroupManagementTest extends TestCase
             'status' => 'paid',
         ]);
 
-        $response = $this->get('/manage/payment/'.$payment->order_id.'?token='.$payment->manage_token);
+        $response = $this->get('/manage/payment/'.$payment->order_id.'?token=former-token');
         $response->assertNotFound();
     }
 
@@ -279,10 +273,9 @@ class PaymentGroupManagementTest extends TestCase
             'jam' => '10:00',
             'status' => 'paid',
             'booking_code' => Booking::generateBookingCode(),
-            'cancellation_token' => Booking::generateSecureToken(),
         ]);
 
-        $response = $this->get('/manage/'.$booking->booking_code.'?token='.$booking->cancellation_token);
+        $response = $this->get('/manage/'.$booking->booking_code.'?token=former-token');
         $response->assertNotFound();
         $response->assertDontSee($booking->booking_code);
     }
@@ -295,7 +288,6 @@ class PaymentGroupManagementTest extends TestCase
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
             'order_id' => 'BQ-EMAIL-'.time(),
-            'manage_token' => Booking::generateSecureToken(),
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'status' => 'pending',
@@ -347,7 +339,6 @@ class PaymentGroupManagementTest extends TestCase
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
             'order_id' => 'BQ-LATE-'.time(),
-            'manage_token' => Booking::generateSecureToken(),
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'status' => 'pending',
@@ -401,7 +392,6 @@ class PaymentGroupManagementTest extends TestCase
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
             'order_id' => 'BQ-FAIL-'.time(),
-            'manage_token' => Booking::generateSecureToken(),
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'status' => 'gagal',
@@ -420,7 +410,6 @@ class PaymentGroupManagementTest extends TestCase
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
             'order_id' => 'BQ-IDEM-'.time(),
-            'manage_token' => Booking::generateSecureToken(),
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'status' => 'sukses',
@@ -481,7 +470,6 @@ class PaymentGroupManagementTest extends TestCase
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
             'order_id' => 'BQ-SPEND-'.time(),
-            'manage_token' => Booking::generateSecureToken(),
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'status' => 'sukses',
@@ -528,7 +516,6 @@ class PaymentGroupManagementTest extends TestCase
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
             'order_id' => 'BQ-INV-TEST-'.time(),
-            'manage_token' => Booking::generateSecureToken(),
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'status' => 'sukses',
@@ -549,7 +536,7 @@ class PaymentGroupManagementTest extends TestCase
             'booking_code' => 'BKQ-INV-1',
         ]);
 
-        $response = $this->grantCustomerAccess($payment)->get('/manage/payment/'.$payment->order_id.'/invoice?token='.$payment->manage_token);
+        $response = $this->grantCustomerAccess($payment)->get('/manage/payment/'.$payment->order_id.'/invoice?token=former-token');
         $response->assertStatus(200);
         $response->assertSee('Invoice pembayaran');
         $response->assertSee($payment->order_id);

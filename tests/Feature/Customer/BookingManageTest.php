@@ -84,14 +84,12 @@ class BookingManageTest extends TestCase
             'tanggalbooking' => $this->schedule->tanggal,
             'jam' => $this->schedule->jam_mulai,
             'booking_code' => 'BKQ-TEST-12345',
-            'cancellation_token' => 'valid-cancel-token-123',
-            'reschedule_token' => 'valid-reschedule-token-123',
         ]);
     }
 
     public function test_customer_can_view_booking_with_valid_token(): void
     {
-        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'?token='.$this->booking->cancellation_token);
+        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'?token=former-token');
         $response->assertStatus(200);
         $response->assertSee($this->booking->booking_code);
     }
@@ -119,7 +117,7 @@ class BookingManageTest extends TestCase
 
     public function test_customer_can_view_invoice(): void
     {
-        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'/invoice?token='.$this->booking->cancellation_token);
+        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'/invoice?token=former-token');
         $response->assertStatus(200);
         $response->assertSee($this->booking->booking_code);
     }
@@ -186,7 +184,7 @@ class BookingManageTest extends TestCase
             'jam' => Carbon::now()->addHours(2)->format('H:i:s'),
         ]);
 
-        $response = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/cancel?token='.$this->booking->cancellation_token);
+        $response = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/cancel?token=former-token');
         $response->assertSessionHasErrors('cancel');
 
         $this->assertDatabaseHas('bookings', [
@@ -197,7 +195,7 @@ class BookingManageTest extends TestCase
 
     public function test_customer_can_view_reschedule_page_and_get_slots(): void
     {
-        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'/reschedule?token='.$this->booking->reschedule_token);
+        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'/reschedule?token=former-token');
         $response->assertOk()->assertSee('aria-current="date"', false)
             ->assertSeeText('Jadwal saat ini')->assertSeeText('Selisih ke harga yang lebih rendah tidak dikembalikan.');
 
@@ -212,7 +210,7 @@ class BookingManageTest extends TestCase
             'status' => 'tersedia',
         ]);
 
-        $ajaxResponse = $this->getJson('/manage/'.$this->booking->booking_code.'/reschedule/slots?token='.$this->booking->reschedule_token.'&tanggal='.$newDate);
+        $ajaxResponse = $this->getJson('/manage/'.$this->booking->booking_code.'/reschedule/slots?token=former-token&tanggal='.$newDate);
         $ajaxResponse->assertStatus(200);
         $ajaxResponse->assertJsonPath('slots.0.display_time', '10.00 – 11.00');
         $this->getJson('/manage/'.$this->booking->booking_code.'/reschedule/slots?tanggal=invalid')
@@ -235,7 +233,7 @@ class BookingManageTest extends TestCase
         }
         OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => $closedDate, 'alasan' => 'Libur']);
 
-        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'/reschedule?token='.$this->booking->reschedule_token);
+        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'/reschedule?token=former-token');
 
         $response->assertOk();
         $offered = collect($response->viewData('availabilityPayload'))->pluck('date')->all();
@@ -286,7 +284,7 @@ class BookingManageTest extends TestCase
         OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => $closedDate, 'alasan' => 'Libur']);
         $originalSchedule = $this->booking->idschedule;
 
-        $response = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/reschedule?token='.$this->booking->reschedule_token, [
+        $response = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/reschedule?token=former-token', [
             'tanggal' => $closedDate,
             'schedule_id' => $slot->id,
         ]);
@@ -359,7 +357,7 @@ class BookingManageTest extends TestCase
             'status' => 'tersedia',
         ]);
 
-        $response = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/reschedule?token='.$this->booking->reschedule_token, [
+        $response = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/reschedule?token=former-token', [
             'tanggal' => $newSchedule->tanggal,
             'schedule_id' => $newSchedule->id,
         ]);

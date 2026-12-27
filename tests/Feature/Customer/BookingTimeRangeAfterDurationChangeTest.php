@@ -62,7 +62,7 @@ class BookingTimeRangeAfterDurationChangeTest extends TestCase
         $booking->update(['jam' => '17:32:00']);
         $this->service->update(['durasi' => 90]);
 
-        $show = $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code.'?token='.$booking->cancellation_token)->assertOk();
+        $show = $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code.'?token=former-token')->assertOk();
         $show->assertSee('14.00 – 15.00', false)
             ->assertSee(str_replace('-', '', $this->date).'T140000/'.str_replace('-', '', $this->date).'T150000', false)
             ->assertSee('60 menit')
@@ -71,7 +71,7 @@ class BookingTimeRangeAfterDurationChangeTest extends TestCase
             ->assertDontSee('15:30')
             ->assertDontSee('90 menit');
 
-        $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code.'/invoice?token='.$booking->cancellation_token)
+        $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code.'/invoice?token=former-token')
             ->assertOk()
             ->assertSee('14.00 – 15.00', false)
             ->assertSee('60 menit')
@@ -238,8 +238,6 @@ class BookingTimeRangeAfterDurationChangeTest extends TestCase
                 'tanggalbooking' => $this->date,
                 'jam' => $start,
                 'booking_code' => 'BKQ-RANGE-'.$index,
-                'cancellation_token' => 'cancel-token-'.$index,
-                'reschedule_token' => 'reschedule-token-'.$index,
             ]);
         }
 

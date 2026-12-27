@@ -37,8 +37,6 @@ class Tenant extends Model
         static::created(fn (Tenant $tenant) => app(CreateOwnerMembership::class)->execute($tenant));
     }
 
-    protected $hidden = ['midtrans_sandbox_client_key', 'midtrans_sandbox_server_key', 'midtrans_prod_client_key', 'midtrans_prod_server_key'];
-
     protected $fillable = [
         'iduser',
         'namabisnis',
@@ -53,14 +51,6 @@ class Tenant extends Model
         'banner_path',
         'nomorhp',
         'payment_mode',
-        'midtrans_status',
-        'midtrans_environment',
-        'midtrans_sandbox_merchant_id',
-        'midtrans_sandbox_client_key',
-        'midtrans_sandbox_server_key',
-        'midtrans_prod_merchant_id',
-        'midtrans_prod_client_key',
-        'midtrans_prod_server_key',
         'saldo_platform',
         'weekend_price_type',
         'weekend_price_value',
@@ -90,10 +80,6 @@ class Tenant extends Model
             'booking_max_days_ahead' => 'integer',
             'slot_open_days_ahead' => 'integer',
             'booking_buffer_minutes' => 'integer',
-            'midtrans_sandbox_client_key' => 'encrypted',
-            'midtrans_sandbox_server_key' => 'encrypted',
-            'midtrans_prod_client_key' => 'encrypted',
-            'midtrans_prod_server_key' => 'encrypted',
             'booking_link_shared_at' => 'datetime',
             'owner_guide_completed_at' => 'datetime',
             'custom_domain_checked_at' => 'datetime',

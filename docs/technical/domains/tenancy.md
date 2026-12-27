@@ -25,11 +25,11 @@ Registration derives the slug from the business name and appends a numeric suffi
 - `App\Traits\ResolvesOwnerTenant::resolveTenant()` — controllers get the owner's tenant and re-check `iduser`.
 - `App\Support\CustomerBookingRoutes` — builds storefront URLs for slug vs custom domain. `customer.booking.program` is the booking page on both; `storefront()` returns the public address of the business, the home of its connected domain or its BookQu address.
 - `App\Domain\Tenant\CustomDomain` — shares the host rule across route matching, tenant lookup, storefront URLs and domain registration. Platform hosts come from `custom-domains.platform_hosts` and the host in `app.url`. Their subdomains stay on platform routing. `isTenantHost()` is any other host except an IP address.
-- Models without the scope: `Tenant`, `User`, `Plan`, `Refund`, `BookingLog`, `UsageLog` (reach them through an owned parent).
+- Models without the scope: `Tenant`, `User`, `Plan`, `Refund`, `BookingLog` (reach them through an owned parent).
 
 ## Data
 
-`tenants`: `iduser`, `namabisnis`, `slug` (unique), `custom_domain`, `jenisbisnis`, `alamat`, `deskripsi`, `nomorhp`, `logo_path`, `banner_path`, `cancel_before_hours`, `reschedule_before_hours`, `weekend_price_type/value`, `saldo_platform`, appearance fields, direct-gateway fields (`payment_mode`, `midtrans_*`).
+`tenants`: `iduser`, `namabisnis`, `slug` (unique), `custom_domain`, `jenisbisnis`, `alamat`, `deskripsi`, `nomorhp`, `logo_path`, `banner_path`, `cancel_before_hours`, `reschedule_before_hours`, `weekend_price_type/value`, `saldo_platform`, appearance fields, `payment_mode` (always `platform`, D-016).
 
 The four Midtrans sandbox/production client/server key columns use encrypted casts and nullable TEXT storage; all four are hidden from model array/JSON serialization. Gateway code reads decrypted attributes explicitly. The BQ-004 migration handles legacy backfill and reversible decryption; rollback order and APP_KEY retention are mandatory in `docs/operations/operations.md` §3/§6.
 
@@ -44,7 +44,7 @@ The four Midtrans sandbox/production client/server key columns use encrypted cas
 
 `tests/Feature/Security/TenantIsolationAndWebhookSecurityTest.php`, `Security/BookingAndPaymentHardeningTest.php`, `Customer/CustomDomainBookingTest.php`, `Customer/OwnDomainLandingPageTest.php`, `Owner/SettingsTest.php`, `Actions/OwnerApplicationActionsTest.php`.
 
-BQ-004: `Tenancy/TenantGatewayCredentialsTest.php` (storage, serialization, gateway reads, key rotation, public cache), `Tenancy/TenantCredentialMigrationTest.php` (MySQL backfill/down/cache purge), and `Operations/TenantCredentialRollbackTest.php` (automatic rollback ordering and fail-closed behavior).
+BQ-004: `Tenancy/StorefrontTenantCacheTest.php` (public cache), `Tenancy/TenantCredentialMigrationTest.php` (MySQL backfill/down/cache purge), and `Operations/TenantCredentialRollbackTest.php` (automatic rollback ordering and fail-closed behavior).
 
 ## Status
 

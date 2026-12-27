@@ -17,7 +17,6 @@ use App\Models\Tenant;
 use App\Models\Voucher;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -170,23 +169,6 @@ class LandingPageContentTest extends TestCase
         foreach (['brosur.pdf', 'asing.jpg', 'Layanan asing'] as $text) {
             $this->assertStringNotContainsString($text, $html);
         }
-    }
-
-    public function test_the_former_landing_page_becomes_a_design(): void
-    {
-        $migration = require database_path('migrations/2026_12_24_230000_add_designs_to_tenant_landing_pages.php');
-        $migration->down();
-        DB::table('tenant_landing_pages')->insert([
-            'idtenant' => $this->tenant->id, 'template' => 'clinic', 'headline' => 'Rapi tiap hari', 'sections' => json_encode(['layanan']),
-            'published_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $migration->up();
-
-        $row = DB::table('tenant_landing_pages')->where('idtenant', $this->tenant->id)->first();
-        $design = LandingDesign::normalize(json_decode($row->published, true));
-        $this->assertSame($row->draft, $row->published);
-        $this->assertSame(['teduh', 'Rapi tiap hari'], [$design['template'], $design['sections'][0]['content']['title']]);
-        $this->assertSame(['hero', 'services', 'closing'], array_column(array_values(array_filter($design['sections'], fn (array $section): bool => $section['visible'])), 'id'));
     }
 
     /**

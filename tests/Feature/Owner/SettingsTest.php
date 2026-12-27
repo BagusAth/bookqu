@@ -96,7 +96,6 @@ class SettingsTest extends TestCase
         ])->assertNotFound();
 
         $this->assertSame($before, $this->tenant->fresh()->payment_mode);
-        $this->assertDatabaseMissing('tenants', ['id' => $this->tenant->id, 'midtrans_sandbox_merchant_id' => 'G123456789']);
     }
 
     public function test_owner_can_request_payout(): void

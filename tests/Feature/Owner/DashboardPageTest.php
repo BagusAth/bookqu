@@ -141,7 +141,8 @@ class DashboardPageTest extends TestCase
     {
         $this->finishGuide();
         $paid = $this->booking('2026-11-20', '09:00:00', '09:59:00');
-        Payment::factory()->create(['idtenant' => $this->tenant->id, 'idbooking' => $paid->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 85000]);
+        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 85000]);
+        $paid->update(['idpayment' => $payment->id]);
         Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 40000]);
         Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'gagal', 'jumlah' => 99000]);
         Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 77000, 'created_at' => now()->subDay()]);
@@ -163,7 +164,8 @@ class DashboardPageTest extends TestCase
     {
         $this->finishGuide();
         $paid = $this->booking('2026-11-20', '09:00:00', '09:59:00');
-        Payment::factory()->create(['idtenant' => $this->tenant->id, 'idbooking' => $paid->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 85000]);
+        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 85000]);
+        $paid->update(['idpayment' => $payment->id]);
         $kasir = $this->member('kasir');
 
         $this->actingAs($kasir)->get(route('owner.dashboard'))
@@ -185,7 +187,8 @@ class DashboardPageTest extends TestCase
             'idtenant' => $this->tenant->id, 'booking_id' => $ended->id, 'reason' => 'Pelanggan sakit', 'status' => 'pending', 'created_at' => now(),
         ]);
         $review = Review::create(['idtenant' => $this->tenant->id, 'idbooking' => $ended->id, 'rating' => 2, 'komentar' => 'Kurang', 'is_hidden' => false]);
-        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'idbooking' => $ended->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 100000]);
+        $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 100000]);
+        $ended->update(['idpayment' => $payment->id]);
         $refund = RefundRequest::create([
             'idtenant' => $this->tenant->id, 'idpayment' => $payment->id, 'booking_id' => $ended->id, 'reason' => 'Batal',
             'bank_nama' => 'BCA', 'nomor_rekening' => '123', 'nama_pemilik_rekening' => 'Rani', 'status' => 'open',

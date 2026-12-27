@@ -82,14 +82,12 @@ class CustomerDirectoryTest extends TestCase
         $only = $this->book(['email' => 'budi@example.com', 'namapelanggan' => 'Budi']);
         DB::table('bookings')->whereIn('id', [$old->id, $only->id])->update(['idcustomer' => null]);
         DB::table('customers')->where('identity', 'budi@example.com')->delete();
-        DB::table('customer_notes')->insert(['idtenant' => $old->idtenant, 'customer_identifier' => 'rani@example.com', 'notes' => 'Catatan lama']);
 
         $this->artisan('customers:link')->expectsOutput('2 booking dikaitkan ke pelanggannya.')->assertSuccessful();
         $this->artisan('customers:link')->expectsOutput('0 booking dikaitkan ke pelanggannya.')->assertSuccessful();
 
         $this->assertSame((int) $new->idcustomer, (int) $old->fresh()->idcustomer);
         $this->assertSame(['budi@example.com' => 'Budi', 'rani@example.com' => 'Rani Baru'], $this->listed());
-        $this->assertSame('Catatan lama', DB::table('customers')->where('id', $new->idcustomer)->value('notes'));
     }
 
     /** @return array<string, string> identity => name */

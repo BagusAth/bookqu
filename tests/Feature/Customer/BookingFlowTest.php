@@ -346,7 +346,6 @@ class BookingFlowTest extends TestCase
             'jam' => '10:00',
             'status' => 'paid',
             'booking_code' => 'BKQ-INV-001',
-            'cancellation_token' => 'token123',
         ]);
 
         $response = $this->grantCustomerAccess($payment, AccessProfile::Checkout)->get('/my-business/booking/payment/'.$payment->order_id.'/invoice');
@@ -386,7 +385,6 @@ class BookingFlowTest extends TestCase
             'jam' => '10:00',
             'status' => 'paid',
             'booking_code' => null, // Initially null as reported by user
-            'cancellation_token' => null,
         ]);
 
         $response = $this->grantCustomerAccess($payment, AccessProfile::Checkout)->get('/my-business/booking/payment/'.$payment->order_id.'/invoice');
@@ -395,7 +393,6 @@ class BookingFlowTest extends TestCase
 
         $booking->refresh();
         $this->assertNull($booking->booking_code);
-        $this->assertNull($booking->cancellation_token);
     }
 
     public function test_customer_can_cancel_pending_payment_and_release_booking_slot(): void

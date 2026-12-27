@@ -179,7 +179,6 @@ class CustomerFrontendSpecificationTest extends TestCase
             'tipe' => 'booking',
             'metode' => 'midtrans',
             'snap_token' => 'mock_snap_token_'.Str::random(16),
-            'manage_token' => Str::random(32),
             'expired_at' => now()->addMinutes(15),
         ]);
 
@@ -232,7 +231,6 @@ class CustomerFrontendSpecificationTest extends TestCase
             'status' => 'pending',
             'tipe' => 'booking',
             'metode' => 'midtrans',
-            'manage_token' => Str::random(32),
             'expired_at' => now()->addMinutes(15),
         ]);
 
@@ -302,7 +300,6 @@ class CustomerFrontendSpecificationTest extends TestCase
             'status' => 'sukses',
             'tipe' => 'booking',
             'metode' => 'midtrans',
-            'manage_token' => $manageToken,
             'expired_at' => now()->addMinutes(15),
         ]);
 
@@ -371,7 +368,6 @@ class CustomerFrontendSpecificationTest extends TestCase
             'status' => 'sukses',
             'tipe' => 'booking',
             'metode' => 'midtrans',
-            'manage_token' => $manageToken,
             'expired_at' => now()->addMinutes(15),
         ]);
 
@@ -427,7 +423,6 @@ class CustomerFrontendSpecificationTest extends TestCase
             'status' => 'sukses',
             'tipe' => 'booking',
             'metode' => 'midtrans',
-            'manage_token' => $manageToken,
             'expired_at' => now()->addMinutes(15),
         ]);
 

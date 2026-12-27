@@ -118,7 +118,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'metode' => 'midtrans',
             'status' => 'pending',
             'snap_token' => 'fake-snap-token',
-            'manage_token' => Booking::generateSecureToken(),
             'expired_at' => Carbon::now('Asia/Jakarta')->subMinute(),
         ]);
 
@@ -134,8 +133,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $this->schedule->jam_mulai,
             'status' => 'pending',
             'booking_code' => 'BK-EXP-001',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
         ]);
 
         $this->assertFalse($this->schedule->isAvailable());
@@ -189,16 +186,14 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $this->schedule->jam_mulai,
             'status' => 'paid',
             'booking_code' => 'BK-TOKEN-001',
-            'cancellation_token' => 'cancel-token-xyz',
-            'reschedule_token' => 'resched-token-xyz',
         ]);
 
         // 1. Cancellation token cannot be used to reschedule
-        $rescheduleAttempt = $this->get('/manage/'.$booking->booking_code.'/reschedule?token='.$booking->cancellation_token);
+        $rescheduleAttempt = $this->get('/manage/'.$booking->booking_code.'/reschedule?token=cancel-token-xyz');
         $rescheduleAttempt->assertNotFound();
 
         // 2. Reschedule token cannot be used to cancel
-        $cancelAttempt = $this->post('/manage/'.$booking->booking_code.'/cancel?token='.$booking->reschedule_token);
+        $cancelAttempt = $this->post('/manage/'.$booking->booking_code.'/cancel?token=resched-token-xyz');
         $cancelAttempt->assertNotFound();
 
         // 3. Invalid token returns 403 on all actions
@@ -229,15 +224,13 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $otherSchedule->jam_mulai,
             'status' => 'paid',
             'booking_code' => 'BK-TOKEN-002',
-            'cancellation_token' => 'other-cancel-token',
-            'reschedule_token' => 'other-resched-token',
         ]);
 
-        $crossTokenAttempt = $this->get('/manage/'.$booking->booking_code.'/reschedule?token='.$otherBooking->reschedule_token);
+        $crossTokenAttempt = $this->get('/manage/'.$booking->booking_code.'/reschedule?token=other-resched-token');
         $crossTokenAttempt->assertNotFound();
 
         // 5. Valid token allows view
-        $viewAllowed = $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code.'?token='.$booking->cancellation_token);
+        $viewAllowed = $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code);
         $viewAllowed->assertStatus(200);
     }
 
@@ -254,7 +247,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'metode' => 'midtrans',
             'status' => 'sukses',
             'snap_token' => 'fake-snap-token',
-            'manage_token' => Booking::generateSecureToken(),
         ]);
 
         $booking = Booking::create([
@@ -269,8 +261,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $this->schedule->jam_mulai,
             'status' => 'paid',
             'booking_code' => 'BK-CANCEL-OWNER',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
         ]);
 
         $cancelAction = app(CancelBooking::class);
@@ -300,7 +290,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'metode' => 'midtrans',
             'status' => 'sukses',
             'snap_token' => 'fake-snap-token',
-            'manage_token' => Booking::generateSecureToken(),
         ]);
 
         // Booking 3 days in the future (within cancellation policy)
@@ -326,8 +315,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $futureSchedule->jam_mulai,
             'status' => 'paid',
             'booking_code' => 'BK-CANCEL-CUST',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
         ]);
 
         $cancelAction = app(CancelBooking::class);
@@ -430,7 +417,7 @@ class BookingAndPaymentHardeningTest extends TestCase
         $this->assertSame(AvailabilityRules::STATUS_BOOKED, $this->schedule->getAvailabilityStatus());
 
         // 10. Customer management page works with token
-        $resManage = $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code.'?token='.$booking->cancellation_token);
+        $resManage = $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code);
         $resManage->assertStatus(200);
         $resManage->assertSee('Eko Prasetyo');
 
@@ -439,7 +426,7 @@ class BookingAndPaymentHardeningTest extends TestCase
         $booking->update(['status' => 'paid']);
 
         // 12. Customer views invoice
-        $resInvoice = $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code.'/invoice?token='.$booking->cancellation_token);
+        $resInvoice = $this->grantCustomerAccess($booking)->get('/manage/'.$booking->booking_code.'/invoice');
         $resInvoice->assertStatus(200);
     }
 
@@ -468,7 +455,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'metode' => 'midtrans',
             'status' => 'pending',
             'snap_token' => 'snap-token-stale',
-            'manage_token' => Booking::generateSecureToken(),
             'created_at' => Carbon::now('Asia/Jakarta')->subMinutes(25),
         ]);
 
@@ -484,8 +470,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $slot->jam_mulai,
             'status' => BookingState::STATUS_PENDING,
             'booking_code' => 'BK-STALE-001',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
             'created_at' => Carbon::now('Asia/Jakarta')->subMinutes(25),
         ]);
 
@@ -714,7 +698,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'metode' => 'midtrans',
             'status' => 'sukses',
             'snap_token' => 'fake-snap-token',
-            'manage_token' => Booking::generateSecureToken(),
         ]);
 
         $booking = Booking::create([
@@ -729,8 +712,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $slot1->jam_mulai,
             'status' => BookingState::STATUS_PAID,
             'booking_code' => 'BK-OWN-RES-01',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
         ]);
 
         $this->assertTrue(BookingRules::isSlotOccupied($slot1->id));
@@ -798,8 +779,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $slot1->jam_mulai,
             'status' => BookingState::STATUS_PAID,
             'booking_code' => 'BK-OWN-RES-02A',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
         ]);
 
         $booking2 = Booking::create([
@@ -813,8 +792,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $slot2->jam_mulai,
             'status' => BookingState::STATUS_PAID,
             'booking_code' => 'BK-OWN-RES-02B',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
         ]);
 
         // Case B: Owner tries to reschedule booking1 to already occupied slot2
@@ -864,8 +841,6 @@ class BookingAndPaymentHardeningTest extends TestCase
             'jam' => $slot1->jam_mulai,
             'status' => BookingState::STATUS_CANCELLED,
             'booking_code' => 'BK-OWN-RES-03',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
         ]);
 
         // Case C: Owner tries to reschedule a cancelled booking.

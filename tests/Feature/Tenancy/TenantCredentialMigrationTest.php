@@ -6,7 +6,8 @@ use App\Models\Tenant;
 use Carbon\Carbon;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -16,13 +17,21 @@ use Tests\TestCase;
 #[Group('mysql')]
 class TenantCredentialMigrationTest extends TestCase
 {
-    use DatabaseTruncation;
+    use DatabaseMigrations;
+
+    private const DROP = ['--path' => ['database/migrations/2026_12_27_140000_drop_former_tables_and_columns.php']];
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->travelTo(Carbon::parse('2026-11-01 08:00:00', 'Asia/Jakarta'));
-        $this->beforeApplicationDestroyed(fn () => $this->truncateTablesForAllConnections());
+        Artisan::call('migrate:rollback', self::DROP);
+    }
+
+    protected function tearDown(): void
+    {
+        Artisan::call('migrate', self::DROP);
+        parent::tearDown();
     }
 
     private function migration(): Migration
@@ -78,7 +87,7 @@ class TenantCredentialMigrationTest extends TestCase
 
     public function test_wrong_app_key_refuses_decryption_and_does_not_partially_restore_plaintext(): void
     {
-        $tenant = Tenant::factory()->create(['midtrans_sandbox_server_key' => 'fixture-server']);
+        $tenant = Tenant::factory()->create(['midtrans_sandbox_server_key' => Crypt::encryptString('fixture-server')]);
         $cipher = $tenant->getRawOriginal('midtrans_sandbox_server_key');
         $originalKey = config('app.key');
         $originalPrevious = config('app.previous_keys');

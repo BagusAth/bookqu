@@ -195,7 +195,9 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-195 | Give a business's own domain its landing page and keep booking on /booking | product-change | public-site | selesai |
 | BQ-196 | Four landing page templates with an editor, draft and publish | product-change | public-site | selesai |
 | BQ-197 | Keep pages fast and schedules fair when many customers use BookQu | improvement | booking | selesai |
+| BQ-198 | Drop the unread columns of tenant_landing_pages | refactor | public-site | selesai |
 | BQ-199 | Index the business lists and rewrite the queries that read whole tables | improvement | booking | selesai |
 | BQ-200 | Let the database refuse duplicate slots and duplicate reviews | improvement | schedule | selesai |
 | BQ-201 | Give customers rows of their own and payments one link to their bookings | improvement | customers-reviews | selesai |
 | BQ-202 | Keep scheduled work within a minute, prune expired records and merge the sent-notice tables | improvement | payment | selesai |
+| BQ-203 | Drop the tables and columns that nothing reads any more | refactor | staged-modules | selesai |

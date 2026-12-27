@@ -10,7 +10,7 @@ use App\Support\TenantContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-/** Repairs what the previous release wrote after a rollback: bookings without a customer and notes in the former table. */
+/** Repairs bookings that a release from before the customers table wrote after a rollback. */
 class LinkCustomers extends Command
 {
     protected $signature = 'customers:link';
@@ -25,10 +25,6 @@ class LinkCustomers extends Command
             $linked++;
         }
 
-        DB::table('customer_notes')->orderBy('id')->each(function (object $note): void {
-            DB::table('customers')->where('idtenant', $note->idtenant)->where('identity', $note->customer_identifier)
-                ->whereNull('notes')->update(['notes' => $note->notes]);
-        });
         $this->info("{$linked} booking dikaitkan ke pelanggannya.");
 
         return self::SUCCESS;

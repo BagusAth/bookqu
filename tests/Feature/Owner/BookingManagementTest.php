@@ -282,7 +282,6 @@ class BookingManagementTest extends TestCase
             'status' => 'sukses',
             'metode' => 'midtrans',
             'order_id' => 'BKG-OWNER-CANCEL-GRP',
-            'manage_token' => Booking::generateSecureToken(),
             'nama_pembayar' => 'Multi Slot Customer',
             'email_pembayar' => 'customer@example.com',
             'hp_pembayar' => '081234567890',
@@ -306,8 +305,6 @@ class BookingManagementTest extends TestCase
             'jam' => $this->schedule->jam_mulai,
             'status' => 'paid',
             'booking_code' => 'BK-MULTI-OWNER-1',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
         ]);
 
         $b2 = Booking::create([
@@ -322,8 +319,6 @@ class BookingManagementTest extends TestCase
             'jam' => $schedule2->jam_mulai,
             'status' => 'paid',
             'booking_code' => 'BK-MULTI-OWNER-2',
-            'cancellation_token' => Booking::generateSecureToken(),
-            'reschedule_token' => Booking::generateSecureToken(),
         ]);
 
         $this->assertTrue($b1->isMultiSlot());
@@ -402,7 +397,6 @@ class BookingManagementTest extends TestCase
             fn (): ?Booking => Booking::with('payment')->where('namapelanggan', 'Walkin Guest')->first());
         $this->assertNotNull($booking);
         $this->assertNotNull($booking->payment);
-        $this->assertNull($booking->payment->manage_token);
         $this->assertSame('manual', $booking->payment->provider);
         $this->assertDatabaseHas('customer_access_deliveries', ['payment_id' => $booking->idpayment]);
     }
@@ -428,29 +422,6 @@ class BookingManagementTest extends TestCase
 
         $this->assertDatabaseHas('bookings', ['idschedule' => $openSchedule->id, 'status' => 'paid']);
         $this->assertSame(1, SubscriptionUsage::countOnlineBookings((int) $this->tenant->id), 'A walk-in uses no quota.');
-    }
-
-    public function test_owner_bookings_page_does_not_expose_customer_credentials(): void
-    {
-        $booking = Booking::create([
-            'idtenant' => $this->tenant->id,
-            'idlayanan' => $this->service->id,
-            'idschedule' => $this->schedule->id,
-            'namapelanggan' => 'Secure Token Test',
-            'nomorhp' => '081234567890',
-            'email' => 'token@example.com',
-            'tanggalbooking' => $this->schedule->tanggal,
-            'jam' => $this->schedule->jam_mulai,
-            'status' => 'paid',
-            'booking_code' => 'BK-SECURE-TOKEN',
-            'cancellation_token' => 'my-secret-cancel-token',
-            'reschedule_token' => 'my-secret-reschedule-token',
-        ]);
-
-        $response = $this->actingAs($this->user)->get('/owner/bookings');
-        $response->assertStatus(200);
-        $response->assertDontSee('my-secret-cancel-token');
-        $response->assertDontSee('my-secret-reschedule-token');
     }
 
     public function test_owner_walk_in_booking_continues_on_basic_after_the_plan_ends(): void

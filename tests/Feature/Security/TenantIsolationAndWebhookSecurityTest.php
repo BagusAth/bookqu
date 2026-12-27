@@ -90,7 +90,6 @@ class TenantIsolationAndWebhookSecurityTest extends TestCase
         $booking = Booking::factory()->create([
             'idtenant' => $tenant->id,
             'booking_code' => 'BKQ-123456',
-            'cancellation_token' => 'secure-token-123',
             'status' => 'paid',
         ]);
 

@@ -3,12 +3,27 @@
 namespace Tests\Feature\Payment;
 
 use App\Models\Tenant;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
 
 class PlatformPaymentModeMigrationTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseMigrations;
+
+    private const DROP = ['--path' => ['database/migrations/2026_12_27_140000_drop_former_tables_and_columns.php']];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Artisan::call('migrate:rollback', self::DROP);
+    }
+
+    protected function tearDown(): void
+    {
+        Artisan::call('migrate', self::DROP);
+        parent::tearDown();
+    }
 
     public function test_owner_mode_tenants_move_to_platform_and_keep_their_keys(): void
     {

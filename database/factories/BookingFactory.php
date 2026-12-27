@@ -28,9 +28,7 @@ class BookingFactory extends Factory
             'tanggalbooking' => now()->addDays(2)->format('Y-m-d'),
             'jam' => '10:00:00',
             'status' => 'pending',
-            'booking_code' => 'BKQ-' . now()->format('Ymd') . '-' . strtoupper(Str::random(8)),
-            'cancellation_token' => Str::random(64),
-            'reschedule_token' => Str::random(64),
+            'booking_code' => 'BKQ-'.now()->format('Ymd').'-'.strtoupper(Str::random(8)),
         ];
     }
 }

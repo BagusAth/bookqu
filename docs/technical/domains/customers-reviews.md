@@ -16,7 +16,7 @@ Spending (rule 8, AC-PLG-02) is `Actions/Customer/SumCustomerPayments`: successf
 
 ## Data
 
-`customers`: `idtenant`, `identity` (unique together), `name`, `email`, `phone`, `notes` (internal); `bookings.idcustomer` points at it and `bookings_tenant_customer_idx` holds every column the list counts. `customers:link` repairs bookings written without a customer. `customer_notes` is unused and dropped by BQ-203. `reviews`: `idtenant`, `idbooking`, `rating`, `komentar`, `balasan`, `dibalas_pada`, `is_hidden`; one review per booking (unique index on `idbooking`, BQ-200).
+`customers`: `idtenant`, `identity` (unique together), `name`, `email`, `phone`, `notes` (internal); `bookings.idcustomer` points at it and `bookings_tenant_customer_idx` holds every column the list counts. `customers:link` repairs bookings written without a customer. `reviews`: `idtenant`, `idbooking`, `rating`, `komentar`, `balasan`, `dibalas_pada`, `is_hidden`; one review per booking (unique index on `idbooking`, BQ-200).
 
 ## Evidence
 

@@ -25,7 +25,7 @@ Canonical BookQu terms and the legacy names that still appear in the code.
 | **Capacity** / **Participants** | Capacity: how many participants one slot of a service takes. Participants: how many people one booking covers (D-014, FR-BOOKING-021). | `services.kapasitas` (stored, not yet enforced) | Seats, Quota (for capacity) |
 | **Booking policy** | The tenant's rules for refunds, cancellation and reschedule deadlines and the booking window (FR-TENANT-008). | `tenants.cancel_before_hours`, `tenants.reschedule_before_hours` | separate policy entities per rule |
 | **Refund request** | A customer's request to cancel a paid booking and get money back, decided by the owner (100%, 50% or rejected) (D-001, FR-REFUND). | not implemented yet | Refund claim |
-| **Payment group** | All bookings paid by one payment (multi-slot). | `payments.id` ↔ `bookings.idpayment`; `payments.idbooking` = first booking (legacy, deprecated) | — |
+| **Payment group** | All bookings paid by one payment (multi-slot). | `payments.id` ↔ `bookings.idpayment` | — |
 | **Payment** | A money transaction: booking payment or subscription payment. | `payments` table; `tipe` (`booking`, `subscription`), `jumlah`, `metode`, `provider`, `order_id`, `external_id` | generic Transaction |
 | **Refund** | Money owed back after an eligible cancellation or a late payment success. Recorded `pending`, returned manually. | `refunds` table; `jumlah` | — |
 | **Payment lifecycle module** | The one module that changes a payment's status (provider outcome, expiry, payer cancel, owner settlement, free/walk-in); fans out booking-group and subscription consequences (ADR-0004). | `App\Actions\Payment\PaymentLifecycle` with `Lifecycle/*Consequences` adapters; `PaymentTransition`, `PaymentTransitionOutcome` | writing `payments.status` anywhere else |
@@ -50,7 +50,7 @@ Canonical BookQu terms and the legacy names that still appear in the code.
 | **Public business page** | Tenant storefront at `/{slug}` or a custom domain. | `slug_usaha`, `custom_domain`, `customer.booking.*` routes | "subdomain" for `/{slug}` |
 | **Access grant** | Revocable authorization for one booking or payment group and an explicit set of customer operations (profile). | `customer_access_grants`; `IssueCustomerAccess`, `ResolveCustomerAccess`, `CustomerAccessSession` (ADR-0006) | a customer account or wildcard permission |
 | **Access credential** | Secret proving possession of an access grant; stored only as a hash; distinct from a public booking or payment reference. | `/access#<credential>` fragment exchanged by `POST /access` | treating an order ID as a secret |
-| **Access link** / **Management link** | Customer link carrying access to the named management operations for one reservation, without an account. | Management profile; `/manage/...` routes. Legacy `payments.manage_token`, `bookings.cancellation_token`, `bookings.reschedule_token` remain in the schema and never authorize | "token link"; a read-only link that implicitly gains other rights |
+| **Access link** / **Management link** | Customer link carrying access to the named management operations for one reservation, without an account. | Management profile; `/manage/...` routes. The former token columns are gone (BQ-203) | "token link"; a read-only link that implicitly gains other rights |
 | **Checkout link** | Customer access to one booking payment and its invoice, without booking cancellation or reschedule authority. | Checkout profile, issued at checkout | an owner or subscription checkout credential |
 
 ## Team and process terms
@@ -73,7 +73,7 @@ Canonical BookQu terms and the legacy names that still appear in the code.
 | `schedules.status` | `tersedia` (open), `tidak_tersedia` (closed) | DB enum. Date blocks are stored in `owner_blocked_dates`. |
 | `owner_payouts.status` | `pending`, `approved`, `success`, `failed`, `rejected` | Transitions in `App\Domain\Payout\PayoutState`: pending → approved/rejected, approved → success/failed. |
 | `users.role` | `owner`, `admin` | Migrations also allow `superadmin`/`customer`; neither is used. Team roles (Manajer, Kasir) are added by D-011; their storage is decided in ADR-0016. |
-| `tenants.payment_mode` | `platform` (default), `owner` | `owner` = tenant's own Midtrans keys; withdrawn by D-016 together with the stored `midtrans_*` credentials. |
+| `tenants.payment_mode` | `platform` (default), `owner` | `owner` = tenant's own Midtrans keys; withdrawn by D-016; the `midtrans_*` columns are gone (BQ-203). |
 
 ## Owner menu names
 

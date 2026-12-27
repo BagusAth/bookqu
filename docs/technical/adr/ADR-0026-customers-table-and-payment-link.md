@@ -27,7 +27,7 @@ Option 3.
 4. The owner's internal note lives in `customers.notes`.
 5. A customer is listed only while it has a booking.
 6. `bookings.idpayment` is the only link between a payment and its bookings.
-7. `customer_notes` and `payments.idbooking` stay unused for one release (ADR-0015) and are dropped by BQ-203. After a rollback and a new release, `customers:link` links the bookings and notes written in between.
+7. `customer_notes` and `payments.idbooking` stay unused for one release (ADR-0015) and are dropped by BQ-203. After a rollback and a new release, `customers:link` links the bookings written in between; the BQ-203 migration carries over notes and payment links before it drops them.
 
 ## Consequences
 

@@ -97,8 +97,6 @@ class BramaStudioSeeder extends Seeder
                 'deskripsi' => 'Studio kreatif terpadu untuk fotografi profesional, rekaman podcast, videografi 4K green screen, dan live streaming broadcast.',
                 'nomorhp' => '081299887766',
                 'payment_mode' => 'platform',
-                'midtrans_status' => 'approved',
-                'midtrans_environment' => 'sandbox',
                 'weekend_price_type' => 'multiplier',
                 'weekend_price_value' => 1.10,
                 'cancel_before_hours' => 24,
@@ -141,8 +139,6 @@ class BramaStudioSeeder extends Seeder
                 'deskripsi' => 'Studio kreatif terpadu untuk fotografi komersial, rekaman podcast, dan live streaming broadcast.',
                 'nomorhp' => '081299887766',
                 'payment_mode' => 'platform',
-                'midtrans_status' => 'approved',
-                'midtrans_environment' => 'sandbox',
                 'weekend_price_type' => 'multiplier',
                 'weekend_price_value' => 1.10,
                 'cancel_before_hours' => 24,
@@ -823,8 +819,6 @@ class BramaStudioSeeder extends Seeder
                     'idpayment' => $payId,
                     'catatan' => 'Booking operasional hari ini.',
                     'booking_code' => 'BKG-'.strtoupper(Str::random(8)),
-                    'cancellation_token' => Str::random(32),
-                    'reschedule_token' => Str::random(32),
                 ]);
 
                 if ($payId) {
@@ -906,8 +900,6 @@ class BramaStudioSeeder extends Seeder
                     'idpayment' => $payId,
                     'catatan' => null,
                     'booking_code' => 'BKG-'.strtoupper(Str::random(8)),
-                    'cancellation_token' => Str::random(32),
-                    'reschedule_token' => Str::random(32),
                 ]);
                 $booking->created_at = $currentDay;
                 $booking->save();
@@ -976,8 +968,6 @@ class BramaStudioSeeder extends Seeder
                         'idpayment' => $payId,
                         'catatan' => 'Pemesanan di muka (advance booking).',
                         'booking_code' => 'BKG-'.strtoupper(Str::random(8)),
-                        'cancellation_token' => Str::random(32),
-                        'reschedule_token' => Str::random(32),
                     ]);
 
                     if ($payId) {
@@ -1059,8 +1049,6 @@ class BramaStudioSeeder extends Seeder
                     'idpayment' => $payId,
                     'catatan' => null,
                     'booking_code' => 'BKG-'.strtoupper(Str::random(8)),
-                    'cancellation_token' => Str::random(32),
-                    'reschedule_token' => Str::random(32),
                     'created_at' => $randDate,
                     'updated_at' => $randDate,
                 ]);

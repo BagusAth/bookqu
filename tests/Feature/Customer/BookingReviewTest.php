@@ -76,15 +76,13 @@ class BookingReviewTest extends TestCase
             'tanggalbooking' => $this->schedule->tanggal,
             'jam' => $this->schedule->jam_mulai,
             'booking_code' => 'BKQ-REV-12345',
-            'cancellation_token' => 'valid-cancel-token-rev',
-            'reschedule_token' => 'valid-reschedule-token-rev',
         ]);
         $this->givePlan($this->tenant);
     }
 
     public function test_customer_can_see_review_form_when_booking_is_completed(): void
     {
-        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'?token='.$this->booking->cancellation_token);
+        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'?token=former-token');
 
         $response->assertStatus(200);
         $response->assertSee('Berikan ulasan layanan');
@@ -95,7 +93,7 @@ class BookingReviewTest extends TestCase
     {
         $this->booking->update(['status' => 'paid']);
 
-        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'?token='.$this->booking->cancellation_token);
+        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'?token=former-token');
 
         $response->assertStatus(200);
         $response->assertDontSee('Berikan ulasan layanan');
@@ -104,7 +102,7 @@ class BookingReviewTest extends TestCase
     public function test_customer_can_submit_review_for_completed_booking(): void
     {
         $response = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/review', [
-            'token' => $this->booking->cancellation_token,
+            'token' => 'former-token',
             'rating' => 5,
             'komentar' => 'Pelayanan sangat ramah dan tempatnya bersih!',
         ]);
@@ -131,7 +129,7 @@ class BookingReviewTest extends TestCase
         $this->booking->update(['status' => 'paid']);
 
         $response = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/review', [
-            'token' => $this->booking->cancellation_token,
+            'token' => 'former-token',
             'rating' => 5,
             'komentar' => 'Bagus',
         ]);
@@ -162,7 +160,7 @@ class BookingReviewTest extends TestCase
         ]);
 
         $response = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/review', [
-            'token' => $this->booking->cancellation_token,
+            'token' => 'former-token',
             'rating' => 5,
             'komentar' => 'Mau review lagi',
         ]);
@@ -174,19 +172,19 @@ class BookingReviewTest extends TestCase
     public function test_rating_must_be_between_1_and_5(): void
     {
         $responseZero = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/review', [
-            'token' => $this->booking->cancellation_token,
+            'token' => 'former-token',
             'rating' => 0,
         ]);
         $responseZero->assertSessionHasErrors('rating');
 
         $responseSix = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/review', [
-            'token' => $this->booking->cancellation_token,
+            'token' => 'former-token',
             'rating' => 6,
         ]);
         $responseSix->assertSessionHasErrors('rating');
 
         $responseEmpty = $this->grantCustomerAccess($this->booking)->post('/manage/'.$this->booking->booking_code.'/review', [
-            'token' => $this->booking->cancellation_token,
+            'token' => 'former-token',
             'rating' => '',
         ]);
         $responseEmpty->assertSessionHasErrors('rating');
@@ -203,7 +201,7 @@ class BookingReviewTest extends TestCase
             'dibalas_pada' => now(),
         ]);
 
-        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'?token='.$this->booking->cancellation_token);
+        $response = $this->grantCustomerAccess($this->booking)->get('/manage/'.$this->booking->booking_code.'?token=former-token');
 
         $response->assertStatus(200);
         $response->assertSee('Ulasan Anda');

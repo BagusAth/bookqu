@@ -21,7 +21,10 @@ class CustomersMigrationTest extends TestCase
 
     public function test_existing_bookings_notes_and_payment_links_are_carried_over(): void
     {
-        $migration = ['--path' => ['database/migrations/2026_12_27_120000_create_customers_table.php']];
+        $migration = ['--path' => [
+            'database/migrations/2026_12_27_120000_create_customers_table.php',
+            'database/migrations/2026_12_27_140000_drop_former_tables_and_columns.php',
+        ]];
         Artisan::call('migrate:rollback', $migration);
 
         $service = Service::factory()->create();
