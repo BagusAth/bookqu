@@ -43,6 +43,7 @@ use App\Models\Voucher;
 use App\Observers\BookingIntegrationObserver;
 use App\Policies\TenantResourcePolicy;
 use App\Support\CustomerBookingRoutes;
+use App\Support\RequestMemo;
 use App\Support\StorefrontBranding;
 use App\Support\TenantActor;
 use App\Support\TenantContext;
@@ -51,6 +52,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
@@ -92,6 +94,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(RequestHandled::class, fn (RequestHandled $event) => RequestMemo::close($event->request));
         $this->configurePasswordPolicy();
 
         // Values placed in a mail are plain text: names typed by customers never become links or images.

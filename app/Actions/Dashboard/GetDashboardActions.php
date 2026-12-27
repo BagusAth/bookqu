@@ -14,6 +14,7 @@ use App\Models\Review;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\OwnerPayoutStatusChangedNotification;
+use App\Support\DateIs;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ final class GetDashboardActions
 
         if (TenantPermission::allowsRole($role, 'bookings.complete')) {
             $endedEarlier = Booking::where('idtenant', $tenant->id)->where('status', BookingState::STATUS_PAID)
-                ->whereDate('tanggalbooking', '<', Carbon::today())->count();
+                ->where(DateIs::before('tanggalbooking', Carbon::today()))->count();
             $endedToday = $todayBookings->filter(fn (Booking $booking): bool => $booking->status === BookingState::STATUS_PAID
                 && $this->hasEnded($ranges[(int) $booking->id] ?? null, $now))->count();
             $items[] = ['key' => 'ended', 'label' => 'Booking selesai yang belum ditandai', 'url' => route('owner.bookings', ['tab' => 'action']),

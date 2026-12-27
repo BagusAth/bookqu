@@ -28,7 +28,7 @@ class GetServiceForm
      */
     public function execute(Tenant $tenant, ?Service $service = null): array
     {
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         $has = fn (string $module): bool => ModuleRelease::state($module) === 'released'
             && EntitlementRules::canAccessFeature($subscription, $module)['allowed'];
         $gallery = Asset::where('idtenant', $tenant->id)->latest()->latest('id')->get();

@@ -52,7 +52,7 @@ final class GetOwnerShell
     /** @return array<string, mixed> */
     private function forMember(User $user, Tenant $tenant, string $role, ?string $currentRoute): array
     {
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
 
         $items = $this->navigation->execute($user);
         $activeId = $this->activeItem($items, (string) $currentRoute);
@@ -139,7 +139,7 @@ final class GetOwnerShell
         if (in_array('bookings', $visible, true)) {
             // The tab "Perlu tindakan" and its badge count the same bookings.
             $list = app(ListOwnerBookings::class);
-            $count = $list->tab($list->query($tenant, []), 'action', TenantPermission::allowsRole($role, 'bookings.cancel'))->count();
+            $count = $list->tab($list->query($tenant, []), $tenant, 'action', TenantPermission::allowsRole($role, 'bookings.cancel'))->count();
             if ($count > 0) {
                 $badges['bookings'] = ['text' => (string) $count, 'tone' => 'warning', 'label' => $count.' booking perlu tindakan'];
             }

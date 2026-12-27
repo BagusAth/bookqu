@@ -16,6 +16,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Support\CategoryColor;
+use App\Support\DateIs;
 use App\Support\Rupiah;
 use App\Support\TenantContext;
 use Carbon\Carbon;
@@ -64,8 +65,8 @@ class GetServicesPage
             ->with(['category', 'units:units.id,units.name'])
             ->withCount(['bookings', 'bookings as future_booking_count' => fn ($query) => $query
                 ->whereIn('status', [BookingState::STATUS_PAID, BookingState::STATUS_PENDING])
-                ->where(fn ($dates) => $dates->whereDate('tanggalbooking', '>', $now->toDateString())
-                    ->orWhere(fn ($today) => $today->whereDate('tanggalbooking', $now->toDateString())->where('jam', '>=', $now->format('H:i:s'))))])
+                ->where(fn ($dates) => $dates->where(DateIs::after('tanggalbooking', $now->toDateString()))
+                    ->orWhere(fn ($today) => $today->where(DateIs::on('tanggalbooking', $now->toDateString()))->where('jam', '>=', $now->format('H:i:s'))))])
             ->when($katakunci !== '', fn ($query) => $query->where('namalayanan', 'like', '%'.$katakunci.'%'))
             ->when($categoryFilter !== null, fn ($query) => $query->where('idcategory', $categoryFilter))
             ->orderByDesc('is_active')
@@ -192,7 +193,7 @@ class GetServicesPage
      */
     private function usage(Tenant $tenant): array
     {
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         $used = Service::where('idtenant', $tenant->id)->count();
         $quota = EntitlementRules::canCreateService($subscription, $used);
 

@@ -102,7 +102,7 @@ class GetLandingPage
             return null;
         }
 
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
 
         return EntitlementRules::canAccessFeature($subscription, PlanCapability::FEATURE_LANDING_PAGE)['allowed'] ? $landing : null;
     }

@@ -25,6 +25,7 @@ use App\Models\Staff;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\BookingStatusChangedOwnerNotification;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Exception;
@@ -237,7 +238,7 @@ class RescheduleBooking
             $open = Schedule::query()->where('idtenant', $tenant->id)->where('idlayanan', $group->firstOrFail()->idlayanan)->where('status', 'tersedia');
             $start = (clone $open)->find($startId);
 
-            return $start === null ? collect() : $open->whereDate('tanggal', Carbon::parse($start->tanggal)->toDateString())->orderBy('jam_mulai')->get()->toBase();
+            return $start === null ? collect() : $open->where(DateIs::on('tanggal', Carbon::parse($start->tanggal)->toDateString()))->orderBy('jam_mulai')->get()->toBase();
         });
         $run = SlotRun::all($slots, $group->count(), SlotRun::minutes($group->map(fn (Booking $member) => $member->schedule)))[$startId]
             ?? throw new Exception($slots->isEmpty() ? 'SLOT_NOT_FOUND' : 'RUN_TOO_SHORT');

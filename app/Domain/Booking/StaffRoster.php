@@ -131,7 +131,7 @@ final class StaffRoster
     {
         return app(TenantContext::class)->run($tenantId, function () use ($tenantId): array {
             $active = Staff::query()->where('idtenant', $tenantId)->where('is_active', true)->orderBy('position')->orderBy('id')->get()->all();
-            $subscription = Subscription::with('plan')->where('idtenant', $tenantId)->latest('id')->first();
+            $subscription = Subscription::currentFor((int) $tenantId);
 
             return array_slice(array_values($active), 0, EntitlementRules::bookableStaff($subscription, count($active)));
         });

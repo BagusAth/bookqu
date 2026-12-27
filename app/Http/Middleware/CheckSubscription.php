@@ -24,7 +24,7 @@ class CheckSubscription
         abort_if($tenantId === null, 403);
 
         /** @var Subscription|null $subscription */
-        $subscription = Subscription::with('plan')->where('idtenant', $tenantId)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenantId);
 
         // Feature gating via centralized EntitlementRules
         if (! empty($features)) {

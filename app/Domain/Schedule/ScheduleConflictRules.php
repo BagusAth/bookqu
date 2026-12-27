@@ -10,6 +10,7 @@ use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Service;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -96,7 +97,7 @@ class ScheduleConflictRules
     {
         return app(TenantContext::class)->run($tenantId, fn (): Collection => Booking::with('layanan')
             ->where('bookings.idtenant', $tenantId)
-            ->whereDate('bookings.tanggalbooking', $date)
+            ->where(DateIs::on('bookings.tanggalbooking', $date))
             ->where(fn ($query) => BookingRules::applyOccupiesSlotCondition($query, 'bookings.'))
             ->orderBy('bookings.jam')
             ->orderBy('bookings.id')

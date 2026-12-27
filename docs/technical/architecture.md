@@ -108,6 +108,8 @@ Public identifiers never authorize access (FR-MANAGE-008). Finite expiry, revoca
 
 - Every schema change is a new migration. Critical invariants also live in the database (FKs, unique indexes, NOT NULL).
 - Transactions wrap multi-record changes and contain no external calls.
+- Lists of a business read through indexes that start with `idtenant`. Filter dates with `App\Support\DateIs`, never `whereDate()`: a function on the column hides it from the index (BQ-199). Collect ids with a union instead of `OR EXISTS`.
+- `App\Support\RequestMemo` may remember a lookup while one page is built (membership, plan, slot runway). Writes, commands and jobs always read again.
 - Cache is derived state, never the source of truth for bookings, payments, authorization or tenant identity. Keys contain every isolating dimension (`tenant:{id}:service:{id}:…`); availability is never cached; secrets are never cached.
 
 ## 11. Errors, logging and security

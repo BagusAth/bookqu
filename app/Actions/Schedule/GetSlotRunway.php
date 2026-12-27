@@ -6,6 +6,7 @@ namespace App\Actions\Schedule;
 
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\RequestMemo;
 use Carbon\Carbon;
 
 /**
@@ -33,6 +34,14 @@ class GetSlotRunway
      * @return list<array{service_id: int, service: string, open_until: ?string, warning: bool, reason: ?string, next_open: ?string, auto_open: bool}>
      */
     public function execute(Tenant $tenant): array
+    {
+        return RequestMemo::remember('slot-runway:'.$tenant->id, fn (): array => $this->read($tenant));
+    }
+
+    /**
+     * @return list<array{service_id: int, service: string, open_until: ?string, warning: bool, reason: ?string, next_open: ?string, auto_open: bool}>
+     */
+    private function read(Tenant $tenant): array
     {
         $today = Carbon::today('Asia/Jakarta');
         $weekEnd = $today->copy()->addDays(self::WARNING_DAYS - 1)->toDateString();

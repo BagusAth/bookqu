@@ -169,7 +169,7 @@ class GetReport
 
     private static function subscription(Tenant $tenant): ?Subscription
     {
-        return Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        return Subscription::currentFor((int) $tenant->id);
     }
 
     /**

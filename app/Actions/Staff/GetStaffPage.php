@@ -63,7 +63,7 @@ final class GetStaffPage
                 ];
             })->values()->all(),
             'usage' => ['active' => $active, 'bookable' => count($bookable)]
-                + EntitlementRules::canActivateStaff(Subscription::with('plan')->where('idtenant', $tenantId)->latest('id')->first(), $active),
+                + EntitlementRules::canActivateStaff(Subscription::currentFor((int) $tenantId), $active),
             'notices' => $this->notices($services->all(), $staff->all(), $bookable),
             'closed' => $load['closed'],
             'days' => self::DAYS,

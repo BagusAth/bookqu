@@ -31,7 +31,7 @@ class CreateService
     {
         app(TenantContext::class)->setTenantId($tenant->id);
 
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         $currentServices = Service::where('idtenant', $tenant->id)->count();
         $serviceQuota = EntitlementRules::canCreateService($subscription, $currentServices);
         if (! $serviceQuota['allowed'] && $serviceQuota['message']) {

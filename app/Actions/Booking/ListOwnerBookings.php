@@ -10,6 +10,7 @@ use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -70,8 +71,8 @@ final class ListOwnerBookings
                     $search->orWhereLike($column, '%'.$keyword.'%');
                 }
             }))
-            ->when($filters['from'] ?? null, fn (Builder $rows, string $from) => $rows->whereDate('tanggalbooking', '>=', $from))
-            ->when($filters['to'] ?? null, fn (Builder $rows, string $to) => $rows->whereDate('tanggalbooking', '<=', $to))
+            ->when($filters['from'] ?? null, fn (Builder $rows, string $from) => $rows->where(DateIs::from('tanggalbooking', $from)))
+            ->when($filters['to'] ?? null, fn (Builder $rows, string $to) => $rows->where(DateIs::until('tanggalbooking', $to)))
             ->when($filters['service'] ?? null, fn (Builder $rows, int $service) => $rows->where('idlayanan', $service))
             ->when(($filters['source'] ?? null) === 'walkin', fn (Builder $rows) => $rows->whereHas('payment', fn (Builder $payment) => $payment->where('payments.idtenant', $tenant->id)->whereLike('order_id', 'WLK-%')))
             ->when(($filters['source'] ?? null) === 'online', fn (Builder $rows) => $rows->whereDoesntHave('payment', fn (Builder $payment) => $payment->where('payments.idtenant', $tenant->id)->whereLike('order_id', 'WLK-%')));
@@ -80,22 +81,19 @@ final class ListOwnerBookings
     /** @param Builder<Booking> $query
      * @return Builder<Booking>
      */
-    public function tab(Builder $query, string $tab, bool $canReview): Builder
+    public function tab(Builder $query, ?Tenant $tenant, string $tab, bool $canReview): Builder
     {
         $now = Carbon::now('Asia/Jakarta');
         $date = $now->toDateString();
         $time = $now->format('H:i:s');
 
         return match ($tab) {
-            'action' => $query->where(function (Builder $rows) use ($canReview): void {
-                foreach ($this->actionQueries($canReview) as $reason) {
-                    $rows->orWhereExists($reason);
-                }
-            }),
-            'upcoming' => $query->where('status', 'paid')->where(fn (Builder $rows) => $rows->whereDate('tanggalbooking', '>', $date)
-                ->orWhere(fn (Builder $today) => $today->whereDate('tanggalbooking', $date)->where('jam', '>=', $time))),
+            'action' => $tenant === null ? $query->whereRaw('1 = 0') : $query->whereIn('bookings.id', self::idList(array_reduce($this->actionIds($tenant, $canReview),
+                fn (?QueryBuilder $all, QueryBuilder $ids): QueryBuilder => $all === null ? $ids : $all->unionAll($ids)))),
+            'upcoming' => $query->where('status', 'paid')->where(fn (Builder $rows) => $rows->where(DateIs::after('tanggalbooking', $date))
+                ->orWhere(fn (Builder $today) => $today->where(DateIs::on('tanggalbooking', $date))->where('jam', '>=', $time))),
             'completed' => $query->whereIn('status', ['completed', 'no_show']),
-            'today' => $query->whereDate('tanggalbooking', $date),
+            'today' => $query->where(DateIs::on('tanggalbooking', $date)),
             // T-38: "Menunggu bayar" lists what can still be paid, the same pending bookings whose slot is
             // held that Beranda counts; an expired hold waits for bookings:expire-payments under "Semua".
             'pending' => BookingRules::applyOccupiesSlotCondition($query->where('bookings.status', BookingState::STATUS_PENDING)),
@@ -104,46 +102,55 @@ final class ListOwnerBookings
         };
     }
 
-    /** @return array<string, QueryBuilder> */
-    private function actionQueries(bool $canReview): array
+    /**
+     * The bookings behind each reason of "Perlu tindakan", as id lists: a few index lookups instead of one check
+     * per booking of the business (BQ-199).
+     *
+     * @return array<string, QueryBuilder>
+     */
+    private function actionIds(Tenant $tenant, bool $canReview): array
     {
         $now = Carbon::now('Asia/Jakarta');
         $date = $now->toDateString();
-        $time = $now->format('H:i:s');
-        $ended = DB::query()->selectRaw('1')->from('bookings', 'ended')
-            ->whereColumn('ended.id', 'bookings.id')->where('ended.status', 'paid')
-            ->where(function (QueryBuilder $past) use ($date, $time): void {
-                $past->whereDate('ended.tanggalbooking', '<', $date)
-                    ->orWhere(fn (QueryBuilder $sameDay) => $sameDay->whereDate('ended.tanggalbooking', $date)
-                        ->whereExists(DB::table('schedules')->selectRaw('1')
-                            ->whereColumn('schedules.idtenant', 'ended.idtenant')->whereColumn('schedules.id', 'ended.idschedule')
-                            // A session that runs past midnight has not ended on its own date
-                            ->whereColumn('jam_selesai', '>=', 'jam_mulai')
-                            ->where('jam_selesai', '<', $time)));
-            });
-        $queries = ['needs_outcome' => $ended];
+        $paid = fn (): QueryBuilder => DB::table('bookings as ended')->select('ended.id')
+            ->where('ended.idtenant', $tenant->id)->where('ended.status', BookingState::STATUS_PAID);
+        $endedToday = $paid()->where(DateIs::on('ended.tanggalbooking', $date))
+            ->join('schedules', fn ($join) => $join->on('schedules.id', '=', 'ended.idschedule')->on('schedules.idtenant', '=', 'ended.idtenant'))
+            // A session that runs past midnight has not ended on its own date
+            ->whereColumn('schedules.jam_selesai', '>=', 'schedules.jam_mulai')
+            ->where('schedules.jam_selesai', '<', $now->format('H:i:s'));
+
+        $ids = ['needs_outcome' => $paid()->where(DateIs::before('ended.tanggalbooking', $date))->unionAll($endedToday)];
         if ($canReview) {
-            $queries['needs_refund'] = DB::table('refund_requests')->selectRaw('1')
-                ->whereColumn('refund_requests.idtenant', 'bookings.idtenant')
-                ->whereColumn('refund_requests.idpayment', 'bookings.idpayment')->where('refund_requests.status', 'open');
-            $queries['needs_cancellation'] = DB::table('booking_cancellation_requests')->selectRaw('1')
-                ->whereColumn('booking_cancellation_requests.idtenant', 'bookings.idtenant')
-                ->whereColumn('booking_cancellation_requests.booking_id', 'bookings.id')->where('booking_cancellation_requests.status', 'pending');
+            $ids['needs_refund'] = DB::table('refund_requests')->select('refunded.id')
+                ->join('bookings as refunded', fn ($join) => $join->on('refunded.idpayment', '=', 'refund_requests.idpayment')->on('refunded.idtenant', '=', 'refund_requests.idtenant'))
+                ->where('refund_requests.idtenant', $tenant->id)->where('refund_requests.status', 'open');
+            $ids['needs_cancellation'] = DB::table('booking_cancellation_requests')->select('booking_id as id')
+                ->where('idtenant', $tenant->id)->where('status', 'pending');
         }
 
-        return $queries;
+        return $ids;
+    }
+
+    /** A derived table is read once; a bare union inside IN would run again for every booking. */
+    private static function idList(QueryBuilder $ids): QueryBuilder
+    {
+        return DB::query()->fromSub($ids, 'action_bookings')->select('id');
     }
 
     /**
      * @param  Builder<Booking>  $query
      * @return Builder<Booking>
      */
-    public function withActionReasons(Builder $query, bool $canReview): Builder
+    public function withActionReasons(Builder $query, ?Tenant $tenant, bool $canReview): Builder
     {
-        return $query->select('bookings.*')->addSelect(array_map(
-            fn (QueryBuilder $reason): QueryBuilder => $reason->limit(1),
-            $this->actionQueries($canReview),
-        ));
+        $query->select('bookings.*');
+        foreach ($tenant === null ? [] : $this->actionIds($tenant, $canReview) as $reason => $ids) {
+            $ids = self::idList($ids);
+            $query->selectRaw('bookings.id IN ('.$ids->toSql().') AS '.$reason, $ids->getBindings());
+        }
+
+        return $query;
     }
 
     /** @return list<string> */

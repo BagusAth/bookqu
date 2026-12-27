@@ -16,6 +16,7 @@ use App\Models\Refund;
 use App\Models\RefundRequest;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -103,7 +104,7 @@ class DeleteOwnerAccount
             Booking::query()
                 ->where('idtenant', $tenant->id)
                 ->whereIn('status', [BookingState::STATUS_PENDING, BookingState::STATUS_PAID])
-                ->whereDate('tanggalbooking', '>=', Carbon::today('Asia/Jakarta')->toDateString())
+                ->where(DateIs::from('tanggalbooking', Carbon::today('Asia/Jakarta')->toDateString()))
                 ->exists() => 'Masih ada booking hari ini atau nanti. Selesaikan atau batalkan dulu supaya pelanggan mendapat kabar.',
             // A provider link cannot be withdrawn (BQ-049): money may still arrive for an open payment, or
             // shortly after it closed, and needs its payment row to become a booking or a refund.

@@ -45,7 +45,7 @@ class GetBookingPageData
         $name = (string) ($tenant->namabisnis ?: 'kami');
         $assets = Asset::where('idtenant', $tenant->id)->latest()->latest('id')->get();
         $branding = StorefrontBranding::for($tenant);
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         $isPro = EntitlementRules::canAccessFeature($subscription, PlanCapability::FEATURE_LANDING_PAGE)['allowed'];
 
         return [

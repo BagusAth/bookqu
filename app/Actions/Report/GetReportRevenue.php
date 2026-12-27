@@ -31,11 +31,10 @@ final class GetReportRevenue
         $bucket = $this->bucketExpression($period);
 
         [$payments, $refunds] = $this->revenueRows($tenantId, $period);
-        $services = $this->paymentServices($tenantId);
-        $payments->leftJoinSub($services, 'payment_services', 'payment_services.idpayment', '=', 'payments.id')
-            ->selectRaw("'gross' AS kind, payment_services.idlayanan AS idlayanan, CASE WHEN payments.provider = 'manual' THEN 1 ELSE 0 END AS walk_in, {$bucket('payments.created_at')} AS bucket, payments.jumlah AS amount");
-        $refunds->leftJoinSub($services, 'payment_services', 'payment_services.idpayment', '=', 'payments.id')
-            ->selectRaw("'refunds' AS kind, payment_services.idlayanan AS idlayanan, 0 AS walk_in, {$bucket('refunds.created_at')} AS bucket, refunds.jumlah AS amount");
+        $payments->selectSub($this->ofPaymentBookings('idlayanan'), 'idlayanan')
+            ->selectRaw("'gross' AS kind, CASE WHEN payments.provider = 'manual' THEN 1 ELSE 0 END AS walk_in, {$bucket('payments.created_at')} AS bucket, payments.jumlah AS amount");
+        $refunds->selectSub($this->ofPaymentBookings('idlayanan'), 'idlayanan')
+            ->selectRaw("'refunds' AS kind, 0 AS walk_in, {$bucket('refunds.created_at')} AS bucket, refunds.jumlah AS amount");
 
         $series = [];
         foreach ($this->buckets($period) as $key => $label) {
@@ -120,16 +119,12 @@ final class GetReportRevenue
     public function netPerStaff(int $tenantId, ReportPeriod $period): array
     {
         [$payments, $refunds] = $this->revenueRows($tenantId, $period);
-        $staff = DB::table('bookings')->select('idpayment')->selectRaw('MIN(idstaff) AS idstaff')
-            ->where('idtenant', $tenantId)->whereNotNull('idpayment')->groupBy('idpayment');
-        $payments->leftJoinSub($staff, 'payment_staff', 'payment_staff.idpayment', '=', 'payments.id')
-            ->selectRaw('COALESCE(payment_staff.idstaff, 0) AS staff_id, payments.jumlah AS amount');
-        $refunds->leftJoinSub(clone $staff, 'payment_staff', 'payment_staff.idpayment', '=', 'payments.id')
-            ->selectRaw('COALESCE(payment_staff.idstaff, 0) AS staff_id, -refunds.jumlah AS amount');
+        $payments->selectSub($this->ofPaymentBookings('idstaff'), 'idstaff')->selectRaw('payments.jumlah AS amount');
+        $refunds->selectSub($this->ofPaymentBookings('idstaff'), 'idstaff')->selectRaw('-refunds.jumlah AS amount');
 
         return DB::query()->fromSub($payments->unionAll($refunds), 'money')
-            ->selectRaw('staff_id, SUM(amount) AS total')->groupBy('staff_id')->pluck('total', 'staff_id')
-            ->map(fn (mixed $total): float => round((float) $total, 2))->all();
+            ->selectRaw('idstaff, SUM(amount) AS total')->groupBy('idstaff')->get()
+            ->mapWithKeys(fn (object $row): array => [(int) $row->idstaff => $row->total])->map(fn (mixed $total): float => round((float) $total, 2))->all();
     }
 
     /**
@@ -164,7 +159,7 @@ final class GetReportRevenue
             ->select('idpayment')
             ->selectRaw('MIN(idlayanan) AS idlayanan, MIN(booking_code) AS booking_code, MAX(namapelanggan) AS customer, COUNT(*) AS slots')
             ->where('idtenant', $tenantId)
-            ->whereNotNull('idpayment')
+            ->whereIn('idpayment', $this->revenueRows($tenantId, $period)[0]->select('payments.id'))
             ->groupBy('idpayment');
 
         $rows = DB::table('payments')
@@ -213,16 +208,15 @@ final class GetReportRevenue
     }
 
     /**
-     * The service of each payment's booking (the slots of one checkout share a service).
+     * The service or person of a payment's booking (the slots of one checkout share both), looked up only for the
+     * payments of the period.
+     *
+     * @param  'idlayanan'|'idstaff'  $column
      */
-    private function paymentServices(int $tenantId): Builder
+    private function ofPaymentBookings(string $column): Builder
     {
-        return DB::table('bookings')
-            ->select('idpayment')
-            ->selectRaw('MIN(idlayanan) AS idlayanan')
-            ->where('idtenant', $tenantId)
-            ->whereNotNull('idpayment')
-            ->groupBy('idpayment');
+        return DB::table('bookings')->selectRaw('MIN(bookings.'.$column.')')
+            ->whereColumn('bookings.idpayment', 'payments.id')->whereColumn('bookings.idtenant', 'payments.idtenant');
     }
 
     /**

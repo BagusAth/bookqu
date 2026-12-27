@@ -10,6 +10,7 @@ use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
 use App\Models\Booking;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -121,7 +122,7 @@ final class CompleteBookings
         return Booking::query()
             ->where('idtenant', $tenant->id)
             ->where('status', BookingState::STATUS_PAID)
-            ->whereDate('tanggalbooking', '<=', $endedBefore->toDateString())
+            ->where(DateIs::until('tanggalbooking', $endedBefore->toDateString()))
             ->whereExists(fn ($slots) => $slots->selectRaw('1')->from('schedules')
                 ->whereColumn('schedules.id', 'bookings.idschedule')
                 ->whereColumn('schedules.idtenant', 'bookings.idtenant')

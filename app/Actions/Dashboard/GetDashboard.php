@@ -16,6 +16,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\CustomerBookingRoutes;
+use App\Support\DateIs;
 use App\Support\ServiceArtwork;
 use App\Support\TenantContext;
 use Carbon\Carbon;
@@ -58,7 +59,7 @@ class GetDashboard
         app(TenantContext::class)->setTenantId($tenant->id);
 
         $role = $this->role($user);
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         $guide = $this->guide->execute($tenant, $user);
         $navigation = collect($this->getOwnerNavigation->execute($user));
         $storefront = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
@@ -98,7 +99,7 @@ class GetDashboard
 
         $allToday = Booking::where('idtenant', $tenant->id)
             ->with(['layanan:id,namalayanan,image_url', 'payment', 'schedule', 'staff:id,name'])
-            ->whereDate('tanggalbooking', $today)
+            ->where(DateIs::on('tanggalbooking', $today))
             ->orderBy('jam')
             ->get();
         $todayBookings = $allToday->where('status', '!=', BookingState::STATUS_CANCELLED);

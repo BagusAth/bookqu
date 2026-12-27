@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\Tenant;
 use App\Support\ReportPeriod;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -60,14 +61,16 @@ final class GetReportCustomers
     /** @return list<array{customer: string, code: string, uses: int, discount: int}> */
     public function promoUsage(int $tenantId, ReportPeriod $period): array
     {
-        $customers = DB::table('bookings')->where('idtenant', $tenantId)->whereNotNull('idpayment')
+        $used = fn (Builder $payments): Builder => $payments->where('payments.idtenant', $tenantId)->where('payments.tipe', PaymentState::TIPE_BOOKING)
+            ->where('payments.status', PaymentState::STATUS_SUKSES)->whereBetween('payments.created_at', $period->dateTimeBounds())
+            ->whereNotNull('payments.price_breakdown');
+        $customers = DB::table('bookings')->where('idtenant', $tenantId)
+            ->whereIn('idpayment', $used(DB::table('payments')->select('payments.id')))
             ->select('idpayment')->selectRaw('MAX(namapelanggan) AS name')
             ->selectRaw('MIN('.CustomerIdentity::sql().') AS identifier')->groupBy('idpayment');
         $payments = Payment::query()
             ->leftJoinSub($customers, 'payment_customers', 'payment_customers.idpayment', '=', 'payments.id')
-            ->where('payments.idtenant', $tenantId)->where('payments.tipe', PaymentState::TIPE_BOOKING)
-            ->where('payments.status', PaymentState::STATUS_SUKSES)->whereBetween('payments.created_at', $period->dateTimeBounds())
-            ->whereNotNull('payments.price_breakdown')
+            ->tap(fn (EloquentBuilder $payments) => $used($payments->getQuery()))
             ->select(['payments.id', 'payments.nama_pembayar', 'payments.price_breakdown', 'payment_customers.name AS customer_name', 'payment_customers.identifier AS customer_identifier'])
             ->lazyById(column: 'payments.id', alias: 'id');
         $promos = [];

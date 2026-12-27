@@ -51,11 +51,11 @@ final class GetOwnerBookingPage
         $all = $this->list->query($tenant, []);
         $tabCounts = [];
         foreach (array_keys(ListOwnerBookings::TABS) as $key) {
-            $tabCounts[$key] = $this->list->tab(clone $all, $key, $canReview)->count();
+            $tabCounts[$key] = $this->list->tab(clone $all, $tenant, $key, $canReview)->count();
         }
-        $selection = $this->list->tab($this->list->query($tenant, $filters), $tab, $canReview);
+        $selection = $this->list->tab($this->list->query($tenant, $filters), $tenant, $tab, $canReview);
         if ($tab === 'action') {
-            $this->list->withActionReasons($selection, $canReview);
+            $this->list->withActionReasons($selection, $tenant, $canReview);
         }
         // FR-BOOKING-025: ended sessions the team may close at once from "Perlu tindakan".
         $endedCount = $tab === 'action' && $canComplete && $tenant !== null && $this->hasFeature->execute($tenant, 'automation-basic')

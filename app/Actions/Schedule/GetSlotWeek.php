@@ -9,6 +9,7 @@ use App\Domain\Booking\BookingTimeRange;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\Rupiah;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,14 +37,14 @@ class GetSlotWeek
         $service = $services->firstWhere('id', $serviceId) ?? $services->where('is_active', true)->whereIn('id', $this->withSlots($tenant, $from, $to))->first() ?? $services->firstWhere('is_active', true) ?? $services->first();
 
         $slots = Schedule::query()->where('idtenant', $tenant->id)->where('idlayanan', $service?->id)
-            ->whereDate('tanggal', '>=', $from->toDateString())->whereDate('tanggal', '<=', $to->toDateString())
+            ->where(DateIs::from('tanggal', $from->toDateString()))->where(DateIs::until('tanggal', $to->toDateString()))
             ->with('layanan')
             ->withExists(['bookings as occupied' => fn (Builder $query) => BookingRules::applyOccupiesSlotCondition($query)])
             ->with(['bookings' => fn ($query) => BookingRules::applyOccupiesSlotCondition($query->getQuery())->select(['id', 'idschedule', 'namapelanggan'])])
             ->orderBy('tanggal')->orderBy('jam_mulai')->get();
         $prices = $this->prices->explain($tenant, $slots);
         $closed = $tenant->blockedDates()
-            ->whereDate('tanggal', '>=', $from->toDateString())->whereDate('tanggal', '<=', $to->toDateString())->get()
+            ->where(DateIs::from('tanggal', $from->toDateString()))->where(DateIs::until('tanggal', $to->toDateString()))->get()
             ->mapWithKeys(fn (Model $blocked): array => [CarbonImmutable::parse($blocked->getAttribute('tanggal'))->toDateString() => (string) ($blocked->getAttribute('alasan') ?: 'Tanpa alasan')])->all();
 
         $view = [];
@@ -146,7 +147,7 @@ class GetSlotWeek
     private function withSlots(Tenant $tenant, CarbonImmutable $from, CarbonImmutable $to): array
     {
         return Schedule::query()->where('idtenant', $tenant->id)
-            ->whereDate('tanggal', '>=', $from->toDateString())->whereDate('tanggal', '<=', $to->toDateString())
+            ->where(DateIs::from('tanggal', $from->toDateString()))->where(DateIs::until('tanggal', $to->toDateString()))
             ->distinct()->pluck('idlayanan')->map(fn ($id): int => (int) $id)->values()->all();
     }
 }

@@ -13,6 +13,7 @@ use App\Domain\Schedule\SlotRefusal;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -161,7 +162,7 @@ final class PlanRecurringBooking
      */
     private function slotsOn(int $tenantId, Service $service, string $date, Collection $first): array
     {
-        $existing = Schedule::query()->where('idtenant', $tenantId)->where('idlayanan', $service->id)->whereDate('tanggal', $date)->orderBy('id')->get();
+        $existing = Schedule::query()->where('idtenant', $tenantId)->where('idlayanan', $service->id)->where(DateIs::on('tanggal', $date))->orderBy('id')->get();
 
         return array_values($first->map(function (Schedule $template) use ($existing, $tenantId, $service, $date): Schedule {
             $wanted = BookingTimeRange::forSlot($date, (string) $template->jam_mulai, (string) $template->jam_selesai);

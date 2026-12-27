@@ -17,6 +17,7 @@ use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\Rupiah;
 use App\Support\TenantContext;
 use Carbon\Carbon;
@@ -148,7 +149,7 @@ class GetAvailableSchedules
             ->where('schedules.idtenant', $tenant->id)
             ->where('schedules.idlayanan', $service->id)
             ->where('schedules.status', 'tersedia')
-            ->whereDate('schedules.tanggal', $date)
+            ->where(DateIs::on('schedules.tanggal', $date))
             ->whereRaw($hasRoom, $roomBindings);
 
         if ($isToday) {
@@ -174,7 +175,7 @@ class GetAvailableSchedules
             ->where('schedules.idtenant', $tenant->id)
             ->where('schedules.idlayanan', $service->id)
             ->where('schedules.status', 'tersedia')
-            ->whereDate('schedules.tanggal', $dateStr)
+            ->where(DateIs::on('schedules.tanggal', $dateStr))
             ->orderBy('schedules.jam_mulai')
             ->select([
                 'schedules.id',
@@ -282,7 +283,7 @@ class GetAvailableSchedules
             ->withExists(['bookings as current_booking' => fn ($query) => $query->whereIn('id', (array) $excludeBookingId)])
             ->where('idtenant', $tenant->id)
             ->where('idlayanan', $serviceId)
-            ->whereDate('tanggal', $date)
+            ->where(DateIs::on('tanggal', $date))
             ->where('status', 'tersedia')
             ->orderBy('jam_mulai')
             ->get());
@@ -380,8 +381,8 @@ class GetAvailableSchedules
             ->where('schedules.idtenant', $tenantId)
             ->where('schedules.idlayanan', $serviceId)
             ->where('schedules.status', 'tersedia')
-            ->whereDate('schedules.tanggal', '>=', $from)
-            ->whereDate('schedules.tanggal', '<=', $through)
+            ->where(DateIs::from('schedules.tanggal', $from))
+            ->where(DateIs::until('schedules.tanggal', $through))
             ->whereNotExists(function ($closed) use ($tenantId) {
                 $closed->selectRaw('1')->from('owner_blocked_dates')
                     ->where('owner_blocked_dates.idtenant', $tenantId)

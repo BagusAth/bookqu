@@ -9,6 +9,7 @@ use App\Domain\Subscription\SubscriptionUsage;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -30,7 +31,7 @@ final class ValidateBookingDate
         if ($simulate) {
             return $selected->toDateString();
         }
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         if (! EntitlementRules::isUnlimitedBooking($subscription)) {
             $count = SubscriptionUsage::countOnlineBookings((int) $tenant->id, withHolds: true);
             $quota = EntitlementRules::canCreateBooking($subscription, $count, 1);
@@ -39,7 +40,7 @@ final class ValidateBookingDate
             }
         }
         $iso = $selected->toDateString();
-        if (DB::table('owner_blocked_dates')->where('idtenant', $tenant->id)->whereDate('tanggal', $iso)->exists()) {
+        if (DB::table('owner_blocked_dates')->where('idtenant', $tenant->id)->where(DateIs::on('tanggal', $iso))->exists()) {
             throw ValidationException::withMessages(['tanggal' => 'Tanggal ini sedang ditutup oleh pemilik bisnis.']);
         }
         if ($this->availability->countAvailableSlotsOnDate($tenant, $service, $iso, $staffId) < 1) {

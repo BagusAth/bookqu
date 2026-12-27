@@ -37,7 +37,7 @@ final class SaveStaff
             $staff?->refresh();
 
             if ($data['is_active'] && ! $staff?->is_active) {
-                $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+                $subscription = Subscription::currentFor((int) $tenant->id);
                 $decision = EntitlementRules::canActivateStaff($subscription, Staff::where('idtenant', $tenant->id)->where('is_active', true)->count());
                 if (! $decision['allowed']) {
                     throw ValidationException::withMessages(['is_active' => (string) $decision['message']]);

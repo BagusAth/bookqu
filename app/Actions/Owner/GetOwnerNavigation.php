@@ -24,7 +24,7 @@ final class GetOwnerNavigation
         $previous = $context->getTenantId();
         try {
             $context->setTenantId((int) $member->idtenant);
-            $subscription = Subscription::with('plan')->where('idtenant', $member->idtenant)->latest('id')->first();
+            $subscription = Subscription::currentFor((int) $member->idtenant);
         } finally {
             $context->setTenantId($previous);
         }

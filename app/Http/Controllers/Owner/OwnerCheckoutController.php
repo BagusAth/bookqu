@@ -50,7 +50,7 @@ class OwnerCheckoutController extends Controller
             ->where('expired_at', '>', now())
             ->first();
 
-        $current = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $current = Subscription::currentFor((int) $tenant->id);
         $paidAt = now();
         $periodEnd = SubscriptionState::paidPeriodEnd($current, (int) $plan->id, $paidAt);
 

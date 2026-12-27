@@ -195,3 +195,4 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-195 | Give a business's own domain its landing page and keep booking on /booking | product-change | public-site | selesai |
 | BQ-196 | Four landing page templates with an editor, draft and publish | product-change | public-site | selesai |
 | BQ-197 | Keep pages fast and schedules fair when many customers use BookQu | improvement | booking | selesai |
+| BQ-199 | Index the business lists and rewrite the queries that read whole tables | improvement | booking | selesai |

@@ -10,6 +10,7 @@ use App\Models\Booking;
 use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
 use App\Models\Service;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use DateTimeInterface;
@@ -149,7 +150,7 @@ class AvailabilityRules
     {
         return app(TenantContext::class)->run($tenantId, fn (): bool => OwnerBlockedDate::query()
             ->where('idtenant', $tenantId)
-            ->whereDate('tanggal', $date)
+            ->where(DateIs::on('tanggal', $date))
             ->exists());
     }
 

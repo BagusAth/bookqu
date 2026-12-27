@@ -16,6 +16,7 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\ServiceArtwork;
 use App\Support\StatusBadge;
 use Carbon\Carbon;
@@ -139,7 +140,7 @@ final class GetDashboardAgenda
      */
     public function board(Tenant $tenant, Collection $bookings, array $ranges, Carbon $today): array
     {
-        $schedules = Schedule::where('idtenant', $tenant->id)->whereDate('tanggal', $today)->toBase()
+        $schedules = Schedule::where('idtenant', $tenant->id)->where(DateIs::on('tanggal', $today))->toBase()
             ->get(['idlayanan', 'jam_mulai', 'jam_selesai']);
         $minutes = static fn (string $time): int => (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
         $starts = $schedules->map(fn (object $slot): int => $minutes((string) $slot->jam_mulai))->all();
@@ -175,7 +176,7 @@ final class GetDashboardAgenda
     {
         $date = Carbon::tomorrow('Asia/Jakarta');
         $bookings = Booking::where('idtenant', $tenant->id)
-            ->whereDate('tanggalbooking', $date)
+            ->where(DateIs::on('tanggalbooking', $date))
             ->where('status', '!=', BookingState::STATUS_CANCELLED)
             ->with('layanan:id,namalayanan,image_url')
             ->orderBy('jam')
@@ -206,7 +207,7 @@ final class GetDashboardAgenda
     public function nextBooking(Tenant $tenant): ?array
     {
         $next = Booking::where('idtenant', $tenant->id)
-            ->whereDate('tanggalbooking', '>', Carbon::today())
+            ->where(DateIs::after('tanggalbooking', Carbon::today()))
             ->where('status', '!=', BookingState::STATUS_CANCELLED)
             ->orderBy('tanggalbooking')
             ->orderBy('jam')

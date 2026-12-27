@@ -238,7 +238,7 @@ final class OwnerPageFiguresTest extends TestCase
 
         $this->actingAs($this->tenant->user);
         $list = app(ListOwnerBookings::class);
-        $this->assertSame(2, $list->tab($list->query($this->tenant, []), 'action', true)->count());
+        $this->assertSame(2, $list->tab($list->query($this->tenant, []), $this->tenant, 'action', true)->count());
         $this->get(route('owner.bookings'))->assertOk()->assertSee('2 booking perlu tindakan');
     }
 

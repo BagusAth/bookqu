@@ -26,6 +26,7 @@ use App\Models\PeakHourRule;
 use App\Models\Service;
 use App\Models\SpecialDatePrice;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\Rupiah;
 use App\Support\ServiceCache;
 use App\Support\WeekdayRange;
@@ -68,7 +69,7 @@ class OwnerScheduleController extends Controller
             $data['nextClosed'] = array_slice($getClosedDates->execute($tenant)['upcoming'], 0, 3);
         } elseif ($tab === 'prices') {
             $data['peakRules'] = PeakHourRule::where('idtenant', $tenant->id)->with('services')->orderBy('name')->get();
-            $data['specialDates'] = SpecialDatePrice::where('idtenant', $tenant->id)->with('service')->whereDate('tanggal', '>=', Carbon::today('Asia/Jakarta')->toDateString())->orderBy('tanggal')->get();
+            $data['specialDates'] = SpecialDatePrice::where('idtenant', $tenant->id)->with('service')->where(DateIs::from('tanggal', Carbon::today('Asia/Jakarta')->toDateString()))->orderBy('tanggal')->get();
             $data['peakRows'] = $data['peakRules']->map(fn (PeakHourRule $rule): array => [
                 'rule' => $rule,
                 'days' => WeekdayRange::label((array) $rule->days),

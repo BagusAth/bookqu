@@ -10,6 +10,7 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\Rupiah;
 use Carbon\Carbon;
 
@@ -33,7 +34,7 @@ final class GetDashboardFigures
             Booking::where('idtenant', $tenant->id)->where('status', BookingState::STATUS_PENDING),
         )->count();
 
-        $slotsToday = Schedule::where('idtenant', $tenant->id)->whereDate('tanggal', Carbon::today());
+        $slotsToday = Schedule::where('idtenant', $tenant->id)->where(DateIs::on('tanggal', Carbon::today()));
         $totalSlots = (clone $slotsToday)->count();
         $occupiedSlots = (clone $slotsToday)->whereExists(function ($bookings): void {
             $bookings->selectRaw('1')->from('bookings')->whereColumn('bookings.idschedule', 'schedules.id');

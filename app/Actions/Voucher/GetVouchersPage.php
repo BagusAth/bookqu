@@ -9,6 +9,7 @@ use App\Actions\Report\GetReport;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\Voucher;
+use App\Support\DateIs;
 use App\Support\ReportPeriod;
 use App\Support\Rupiah;
 use Carbon\Carbon;
@@ -36,11 +37,11 @@ class GetVouchersPage
         $tab = isset($promoTabs[$requestedTab]) ? $requestedTab : 'active';
         $allVouchers = Voucher::where('idtenant', $tenant->id);
         $active = (clone $allVouchers)->where('is_active', true)
-            ->where(fn ($query) => $query->whereNull('start_date')->orWhereDate('start_date', '<=', $today))
-            ->where(fn ($query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', $today));
+            ->where(fn ($query) => $query->whereNull('start_date')->orWhere(DateIs::until('start_date', $today)))
+            ->where(fn ($query) => $query->whereNull('end_date')->orWhere(DateIs::from('end_date', $today)));
         $promoFigures = $this->promoFigures->execute($tenant) + ['active' => $active->count()];
-        $scheduled = (clone $allVouchers)->where('is_active', true)->whereDate('start_date', '>', $today);
-        $expired = (clone $allVouchers)->whereDate('end_date', '<', $today);
+        $scheduled = (clone $allVouchers)->where('is_active', true)->where(DateIs::after('start_date', $today));
+        $expired = (clone $allVouchers)->where(DateIs::before('end_date', $today));
         $tabCounts = ['active' => (clone $active)->count(), 'scheduled' => (clone $scheduled)->count(), 'expired' => (clone $expired)->count(), 'all' => (clone $allVouchers)->count()];
         $vouchers = match ($tab) {
             'active' => $active,

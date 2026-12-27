@@ -252,7 +252,7 @@ class BookingRules
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenantId)
             ->whereIn('bookings.idlayanan', array_unique(array_merge(...array_values($servicesOf))))
-            ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
+            ->where('schedules.idtenant', $tenantId)->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
             ->when($excludeBookingId !== null, fn ($q) => $q->whereNotIn('bookings.id', (array) $excludeBookingId));
 
         $busyOf = [];
@@ -286,7 +286,7 @@ class BookingRules
 
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenantId)->whereIn('bookings.idstaff', $staffIds)
-            ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
+            ->where('schedules.idtenant', $tenantId)->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
             ->when($excludeBookingId !== null, fn ($q) => $q->whereNotIn('bookings.id', (array) $excludeBookingId));
 
         $busy = [];
@@ -310,7 +310,7 @@ class BookingRules
     {
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenantId)->whereNull('bookings.idstaff')->whereIn('bookings.idlayanan', $serviceIds)
-            ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
+            ->where('schedules.idtenant', $tenantId)->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
             ->when($excludeBookingId !== null, fn ($q) => $q->whereNotIn('bookings.id', (array) $excludeBookingId));
 
         return array_values(self::applyOccupiesSlotCondition($query)
@@ -369,6 +369,7 @@ class BookingRules
 
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenantId)
+            ->where('schedules.idtenant', $tenantId)
             ->whereIn('bookings.idlayanan', $serviceIds)
             ->when($fromDate !== null, fn ($q) => $q->where('schedules.tanggal', '>=', $fromDate))
             ->orderBy('schedules.tanggal')->orderBy('schedules.jam_mulai');

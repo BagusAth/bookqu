@@ -23,6 +23,7 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Support\CustomerBookingRoutes;
+use App\Support\DateIs;
 use App\Support\Rupiah;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -74,13 +75,13 @@ final class BookingCheckoutController extends StorefrontBookingController
             if ($sid) {
                 $schedule = Schedule::where('idtenant', $tenant->id)
                     ->where('idlayanan', $service->id)
-                    ->whereDate('tanggal', $selectedDate)
+                    ->where(DateIs::on('tanggal', $selectedDate))
                     ->find($sid);
             }
             if (! $schedule) {
                 $schedule = Schedule::where('idtenant', $tenant->id)
                     ->where('idlayanan', $service->id)
-                    ->whereDate('tanggal', $selectedDate)
+                    ->where(DateIs::on('tanggal', $selectedDate))
                     ->where(function ($q) use ($time) {
                         $q->where('jam_mulai', $time)
                             ->orWhere('jam_mulai', $time.':00');
@@ -184,7 +185,7 @@ final class BookingCheckoutController extends StorefrontBookingController
                 $foundSchedule = DB::table('schedules')
                     ->where('idtenant', $tenant->id)
                     ->where('idlayanan', (int) $serviceId)
-                    ->whereDate('tanggal', $selectedDate)
+                    ->where(DateIs::on('tanggal', $selectedDate))
                     ->where(function ($q) use ($time) {
                         $q->where('jam_mulai', $time)
                             ->orWhere('jam_mulai', $time.':00');
@@ -298,7 +299,7 @@ final class BookingCheckoutController extends StorefrontBookingController
             throw ValidationException::withMessages(['checkout' => 'Pilih layanan dan jadwal terlebih dahulu.']);
         }
         $schedules = Schedule::where('idtenant', $tenant->id)->where('idlayanan', $service->id)
-            ->whereDate('tanggal', $draft->date)->whereIn('id', $ids)->orderBy('jam_mulai')->get();
+            ->where(DateIs::on('tanggal', $draft->date))->whereIn('id', $ids)->orderBy('jam_mulai')->get();
         if ($schedules->count() !== count($ids)) {
             throw ValidationException::withMessages(['checkout' => 'Pilihan jadwal tidak tersedia.']);
         }

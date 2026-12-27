@@ -7,6 +7,7 @@ namespace App\Domain\Schedule;
 use App\Models\PeakHourRule;
 use App\Models\SpecialDatePrice;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 
@@ -55,9 +56,9 @@ final class PriceRules
                 'service_ids' => $rule->services->pluck('id')->map(fn ($id): int => (int) $id)->values()->all(),
             ])->values()->all();
 
-        $special = SpecialDatePrice::where('idtenant', $tenant->id)->whereDate('tanggal', '>=', $from);
+        $special = SpecialDatePrice::where('idtenant', $tenant->id)->where(DateIs::from('tanggal', $from));
         if ($toDate !== null) {
-            $special->whereDate('tanggal', '<=', Carbon::parse($toDate)->toDateString());
+            $special->where(DateIs::until('tanggal', Carbon::parse($toDate)->toDateString()));
         }
         $specialPrices = [];
         foreach ($special->get(['service_id', 'tanggal', 'price']) as $row) {

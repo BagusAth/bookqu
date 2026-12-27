@@ -16,7 +16,7 @@ final class AcceptsOnlineBookings
 {
     public function execute(Tenant $tenant): bool
     {
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
 
         return EntitlementRules::isUnlimitedBooking($subscription)
             || EntitlementRules::canCreateBooking($subscription, SubscriptionUsage::countOnlineBookings((int) $tenant->id, withHolds: true))['allowed'];

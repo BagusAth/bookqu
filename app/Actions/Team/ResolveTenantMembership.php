@@ -7,13 +7,20 @@ use App\Domain\Team\TenantPermission;
 use App\Models\Subscription;
 use App\Models\TenantMember;
 use App\Models\User;
+use App\Support\RequestMemo;
 use App\Support\TenantContext;
 
 final class ResolveTenantMembership
 {
     public function __construct(private TenantContext $tenantContext) {}
 
+    /** The one active membership of the user, read once per page (RequestMemo). */
     public function execute(User $user): ?TenantMember
+    {
+        return RequestMemo::remember('membership:'.$user->id, fn (): ?TenantMember => $this->resolve($user));
+    }
+
+    private function resolve(User $user): ?TenantMember
     {
         // scope-bypass: authentication resolves tenancy from the trusted signed-in user, before tenant context exists.
         $members = TenantMember::withoutGlobalScopes()->with('tenant')->where('iduser', $user->id)
@@ -39,7 +46,7 @@ final class ResolveTenantMembership
         }
 
         return $this->tenantContext->run((int) $member->idtenant, function () use ($member): bool {
-            $subscription = Subscription::with('plan')->latest('id')->first();
+            $subscription = Subscription::currentFor((int) $member->idtenant);
             $limit = EntitlementRules::roleLimit($subscription, (string) $member->role);
             if ($limit === null || EntitlementRules::hasSharedTeamLimit($subscription)) {
                 return true;

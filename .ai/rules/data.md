@@ -20,3 +20,6 @@ Existing tables and columns keep their legacy names until a dedicated migration 
 
 ## Cache is derived
 Never treat cache as the source of truth for bookings, payments, authorization or tenant identity. Cache keys include tenant and every other isolating dimension (`tenant:{id}:service:{id}:…`); availability is not cached. Do not cache secrets.
+
+## Queries can use an index
+Tenant tables are indexed with `idtenant` first. Filter dates with `App\Support\DateIs`, not `whereDate()`, and look up what a page asks for repeatedly through `RequestMemo` (`Subscription::currentFor()`, BQ-199).

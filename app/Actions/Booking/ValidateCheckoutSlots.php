@@ -7,6 +7,7 @@ use App\Domain\Booking\CheckoutLimits;
 use App\Domain\Booking\StaffRoster;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -40,7 +41,7 @@ final class ValidateCheckoutSlots
                     ->where('id', $scheduleId)
                     ->where('idtenant', $tenant->id)
                     ->where('idlayanan', $service->id)
-                    ->whereDate('tanggal', $selectedDate)
+                    ->where(DateIs::on('tanggal', $selectedDate))
                     ->where('status', 'tersedia')
                     ->lockForUpdate()
                     ->first();

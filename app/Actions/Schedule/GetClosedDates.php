@@ -7,6 +7,7 @@ namespace App\Actions\Schedule;
 use App\Domain\Booking\BookingRules;
 use App\Models\Booking;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -42,7 +43,7 @@ class GetClosedDates
     public function bookedDates(Tenant $tenant): array
     {
         return Booking::query()->where('bookings.idtenant', $tenant->id)
-            ->whereDate('bookings.tanggalbooking', '>=', CarbonImmutable::today('Asia/Jakarta')->toDateString())
+            ->where(DateIs::from('bookings.tanggalbooking', CarbonImmutable::today('Asia/Jakarta')->toDateString()))
             ->where(fn ($query) => BookingRules::applyOccupiesSlotCondition($query, 'bookings.'))
             ->pluck('bookings.tanggalbooking')
             ->countBy(fn ($date): string => CarbonImmutable::parse($date)->toDateString())->all();

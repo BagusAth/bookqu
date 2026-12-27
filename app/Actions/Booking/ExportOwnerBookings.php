@@ -18,7 +18,7 @@ final class ExportOwnerBookings
     {
         // An export without a tab keeps exporting every booking; only the page opens on Perlu tindakan.
         $filters['tab'] ??= $filters['status'] ?? 'all';
-        $query = $this->bookings->tab($this->bookings->query($tenant, $filters), $this->bookings->selectedTab($filters), $canReview)
+        $query = $this->bookings->tab($this->bookings->query($tenant, $filters), $tenant, $this->bookings->selectedTab($filters), $canReview)
             ->orderBy('tanggalbooking', $filters['sort'] ?? 'desc')
             ->orderBy('jam', $filters['sort'] ?? 'desc')->orderBy('bookings.id');
 

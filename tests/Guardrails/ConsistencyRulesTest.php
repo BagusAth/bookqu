@@ -22,6 +22,7 @@ class ConsistencyRulesTest extends TestCase
             'success messages end calmly' => [['app'], "/with\('(?:sukses|success|status|info)',[^;]*(?:\bberhasil di|![\"'])/"],
             'one word for link' => [$screens, '/\btautan\b/i'],
             'one word for password' => [['resources/views', 'lang/id'], '/>[^<{]*\bpassword\b/i'],
+            'date filters can use an index (DateIs)' => [['app'], '/[wW]here(?:Date|Month|Year|Day)\(/'],
             'views have English file references' => [['app', 'resources/views'], "/(?:view|@include|@extends)\('[\w.-]*(?:beranda|layanan|kalender|pelanggan|laporan|ulasan|program-)/"],
         ];
     }

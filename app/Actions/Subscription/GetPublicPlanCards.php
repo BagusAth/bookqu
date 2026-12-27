@@ -28,7 +28,7 @@ final class GetPublicPlanCards
             $previous = $context->getTenantId();
             try {
                 $context->setTenantId((int) $currentTenant->id);
-                $currentSubscription = Subscription::with('plan')->where('idtenant', $currentTenant->id)->latest('id')->first();
+                $currentSubscription = Subscription::currentFor((int) $currentTenant->id);
             } finally {
                 $context->setTenantId($previous);
             }

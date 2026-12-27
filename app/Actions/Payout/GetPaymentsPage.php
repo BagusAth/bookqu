@@ -18,6 +18,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantPayoutAccount;
 use App\Models\User;
+use App\Support\DateIs;
 use App\Support\PaymentFeeLines;
 use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
@@ -26,7 +27,9 @@ use App\Support\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -142,16 +145,16 @@ class GetPaymentsPage
         $payments = Payment::where('idtenant', $tenant->id)
             ->where('tipe', PaymentState::TIPE_BOOKING)
             ->when($filters['status'] ?? '', fn (Builder $query, string $status) => $query->where('status', $status))
-            ->when($filters['from'] ?? null, fn (Builder $query, string $from) => $query->whereDate('created_at', '>=', $from))
-            ->when($filters['to'] ?? null, fn (Builder $query, string $to) => $query->whereDate('created_at', '<=', $to))
-            ->when($filters['search'] ?? '', function (Builder $query, string $search): void {
+            ->when($filters['from'] ?? null, fn (Builder $query, string $from) => $query->where(DateIs::from('created_at', $from)))
+            ->when($filters['to'] ?? null, fn (Builder $query, string $to) => $query->where(DateIs::until('created_at', $to)))
+            ->when($filters['search'] ?? '', function (Builder $query, string $search) use ($tenant): void {
                 $term = '%'.$search.'%';
-                $matchBooking = fn (Builder $bookings): Builder => $bookings->where(fn (Builder $details) => $details
-                    ->whereLike('booking_code', $term)->orWhereLike('namapelanggan', $term));
+                $matchBooking = fn (string $id): QueryBuilder => DB::table('bookings')->select($id)->where('bookings.idtenant', $tenant->id)
+                    ->where(fn (QueryBuilder $details) => $details->whereLike('booking_code', $term)->orWhereLike('namapelanggan', $term));
                 $query->where(fn (Builder $matching) => $matching->whereLike('order_id', $term)
                     ->orWhereLike('nama_pembayar', $term)
-                    ->orWhereHas('bookings', $matchBooking)
-                    ->orWhereHas('booking', $matchBooking));
+                    ->orWhereIn('id', $matchBooking('bookings.idpayment')->whereNotNull('bookings.idpayment'))
+                    ->orWhereIn('idbooking', $matchBooking('bookings.id')));
             })
             ->with(['bookings:id,idpayment,idlayanan,booking_code,namapelanggan', 'bookings.layanan:id,namalayanan,image_url', 'booking:id,idlayanan,booking_code,namapelanggan', 'booking.layanan:id,namalayanan,image_url'])
             ->latest('created_at')
@@ -291,7 +294,7 @@ class GetPaymentsPage
      */
     private function explanation(Tenant $tenant): array
     {
-        $platformFee = EntitlementRules::platformFee(Subscription::where('idtenant', $tenant->id)->with('plan')->latest('id')->first());
+        $platformFee = EntitlementRules::platformFee(Subscription::currentFor((int) $tenant->id));
 
         return [
             'providerFeePercent' => str_replace('.', ',', (string) config('payment.provider_fee_percent')),

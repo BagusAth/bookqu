@@ -12,6 +12,7 @@ use App\Models\OwnerBlockedDate;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use Carbon\Carbon;
 
 /**
@@ -43,7 +44,7 @@ class SimulateSlotPrices
         }
 
         $day = Carbon::parse($date)->toDateString();
-        $closedDate = OwnerBlockedDate::query()->where('idtenant', $tenant->id)->whereDate('tanggal', $day)->first(['alasan']);
+        $closedDate = OwnerBlockedDate::query()->where('idtenant', $tenant->id)->where(DateIs::on('tanggal', $day))->first(['alasan']);
         if ($closedDate !== null) {
             $reason = trim((string) $closedDate->alasan, ' .');
 
@@ -60,7 +61,7 @@ class SimulateSlotPrices
             return $interval->day_of_week === $isoDay
                 ? [$from, min($to, ShiftHours::DAY_MINUTES)] : [0, $to - ShiftHours::DAY_MINUTES];
         })->filter(fn (array $interval): bool => $interval[1] > $interval[0]);
-        $slots = Schedule::where('idtenant', $tenant->id)->where('idlayanan', $service->id)->whereDate('tanggal', $day)
+        $slots = Schedule::where('idtenant', $tenant->id)->where('idlayanan', $service->id)->where(DateIs::on('tanggal', $day))
             ->orderBy('jam_mulai')->get(['jam_mulai', 'harga_override', 'status']);
         $weekday = Carbon::parse($day)->locale('id')->translatedFormat('l');
         $rules = PriceRules::forTenant($tenant, $day, $day);

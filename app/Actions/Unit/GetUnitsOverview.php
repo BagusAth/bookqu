@@ -15,6 +15,7 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\Unit;
+use App\Support\DateIs;
 use Carbon\Carbon;
 
 /**
@@ -34,7 +35,7 @@ class GetUnitsOverview
         [$seats, $bindings] = BookingRules::seatsTakenSql();
         $slotsByService = Schedule::where('idtenant', $tenant->id)
             ->whereIn('idlayanan', $units->flatMap(fn (Unit $unit) => $unit->services->modelKeys())->unique()->all())
-            ->whereDate('tanggal', today())->select('schedules.*')->selectRaw($seats.' AS seats_taken', $bindings)
+            ->where(DateIs::on('tanggal', today()))->select('schedules.*')->selectRaw($seats.' AS seats_taken', $bindings)
             ->get()->groupBy('idlayanan');
 
         $assets = Asset::where('idtenant', $tenant->id)->latest('id')->get()->keyBy('file_path');
