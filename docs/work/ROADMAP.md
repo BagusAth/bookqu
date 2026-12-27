@@ -24,12 +24,13 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 
 ## Branches until the next two releases
 
-| Release | Branch | Contains | New work for it |
-|---|---|---|---|
-| First | `integration` (PR #108 is merged) | Everything finished, up to BQ-208; **not** BQ-203 | Start a new branch from `integration` |
-| Second, once the first is stable | `agathan` | BQ-199 to BQ-203 | Only work that may wait for this release |
+| Branch | Contains | New work |
+|---|---|---|
+| `integration` | The first release: everything finished, up to BQ-210; **not** BQ-203 | Start a new branch from here |
+| `agathan-rilis-kedua` | The second release: BQ-203 (with BQ-198) on top of BQ-199 to BQ-202 | None; it waits until the first release has been stable in production |
+| `agathan` | A free workspace, equal to `integration` when it was set up on 2026-12-28 | Exploration; nothing depends on it |
 
-Never merge `agathan` into the first release: the previous code still uses columns that BQ-203 drops, so a rollback would fail (ADR-0015). When `agathan` follows, keep every row of `docs/work/done.md` and run the whole suite, because the two branches have not been tested together. Remove this section after the second release.
+The releases never go out together: the code of the first release is the way back when the second goes wrong, and it still uses columns that BQ-203 drops (ADR-0015). When the second release follows, merge `integration` into `agathan-rilis-kedua` first, keep every row of `docs/work/done.md` and run the whole suite. Remove this section after the second release.
 
 ## Phases
 
