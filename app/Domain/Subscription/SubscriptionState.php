@@ -41,7 +41,9 @@ final class SubscriptionState
         }
 
         if ($subscription->status === self::STATUS_ACTIVE) {
-            if ($subscription->langganan_berakhir !== null && $subscription->langganan_berakhir->lessThanOrEqualTo($now)) {
+            // The same end the owner sees: without a paid end date, the end of the trial counts.
+            $end = self::periodEnd($subscription);
+            if ($end !== null && $end->lessThanOrEqualTo($now)) {
                 return true;
             }
         }
@@ -105,6 +107,14 @@ final class SubscriptionState
         return $subscription->langganan_berakhir ?? $subscription->trial_berakhir;
     }
 
+    /** Calendar days until the plan ends, 0 on the last day; null when it has no end date. */
+    public static function daysUntilEnd(Subscription $subscription): ?int
+    {
+        $end = self::periodEnd($subscription);
+
+        return $end === null ? null : max(0, (int) now()->startOfDay()->diffInDays($end->copy()->startOfDay(), false));
+    }
+
     /**
      * End of the period a paid plan gets when its payment settles at $paidAt (D-002): renewing the
      * same active plan extends from its current end date; a new or different plan starts at $paidAt.
@@ -112,9 +122,9 @@ final class SubscriptionState
     public static function paidPeriodEnd(?Subscription $current, int $planId, Carbon $paidAt): Carbon
     {
         $start = $paidAt->copy();
-        if ($current && $current->status === self::STATUS_ACTIVE && self::continuesPlan($current, $planId)
-            && $current->langganan_berakhir !== null && $current->langganan_berakhir->greaterThan($paidAt)) {
-            $start = $current->langganan_berakhir->copy();
+        $end = $current === null ? null : self::periodEnd($current);
+        if ($end !== null && $current->status === self::STATUS_ACTIVE && self::continuesPlan($current, $planId) && $end->greaterThan($paidAt)) {
+            $start = $end->copy();
         }
 
         return $start->addMonthNoOverflow();

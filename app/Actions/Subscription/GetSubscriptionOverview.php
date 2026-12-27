@@ -67,6 +67,7 @@ class GetSubscriptionOverview
                 'sisahari' => 0,
                 'riwayatpembayaran' => collect(),
                 'canRedeemCode' => false,
+                'earlyAccessOffer' => false,
                 'statusLabel' => 'Gratis',
                 'endDate' => null,
                 'daysRemaining' => 0,
@@ -127,8 +128,8 @@ class GetSubscriptionOverview
             'langgananaktif' => $langgananaktif,
             'statusLabel' => $this->statusLabel($langgananaktif),
             'endDate' => $periodEnd?->locale('id')->translatedFormat($periodEnd->isCurrentYear() ? 'j M' : 'j M Y'),
-            'daysRemaining' => $periodEnd !== null && EntitlementRules::hasPaidPlan($langgananaktif)
-                ? (int) max(0, ceil(now()->diffInDays($periodEnd, false)))
+            'daysRemaining' => $langgananaktif !== null && EntitlementRules::hasPaidPlan($langgananaktif)
+                ? SubscriptionState::daysUntilEnd($langgananaktif) ?? 0
                 : 0,
             'isFree' => ! EntitlementRules::hasPaidPlan($langgananaktif),
             'usage' => [
@@ -141,6 +142,7 @@ class GetSubscriptionOverview
             'comparison' => $this->comparison($tenant, $langgananaktif, ['staff' => $activeStaff, 'services' => $jumlahlayanan]),
             'planLabel' => EntitlementRules::planLabel($langgananaktif),
             'canRedeemCode' => ! EntitlementRules::hasPaidPlan($langgananaktif) && $tenant->user?->trial_used_at === null,
+            'earlyAccessOffer' => app(StartEarlyAccessTrial::class)->isOffered($tenant),
             'jumlahlayanan' => $jumlahlayanan,
             'jumlahbookingbulanini' => $jumlahbookingbulanini,
             'maxlayanan' => $maxlayanan,

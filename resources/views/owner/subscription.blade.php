@@ -14,12 +14,14 @@
     $running = collect($comparison)->firstWhere(fn (array $plan): bool => $plan['action'] !== null && ! $plan['isUpgrade'] && (str_starts_with($plan['action'], 'Perpanjang') || str_starts_with($plan['action'], 'Lanjutkan')));
     $upgrade = collect($comparison)->firstWhere('isUpgrade', true);
     // One main action: renewing from 30 days before the end, otherwise the next plan up.
-    $renewSoon = $running && $daysRemaining <= 30;
-    $endsSoon = ! $isFree && $daysRemaining <= 7;
+    $renewSoon = $running && $endDate !== null && $daysRemaining <= 30;
+    $endsSoon = ! $isFree && $endDate !== null && $daysRemaining <= 7;
     $mainPlan = $renewSoon || session('locked_feature') ? null : ($upgrade['key'] ?? null);
     $purpose = match (true) {
         $isFree && $endDate !== null => 'Paket sebelumnya berakhir '.$endDate.'. Semua data dan pengaturan tetap tersimpan.',
         $isFree => 'Tanpa batas waktu. '.($left !== null ? $quota['used'].' dari '.$quota['limit'].' booking online bulan ini terpakai.' : ''),
+        $endDate === null => 'Paket Anda aktif.',
+        $daysRemaining === 0 => 'Berakhir hari ini, '.$endDate.'.',
         default => 'Tersisa '.$daysRemaining.' hari, sampai '.$endDate.'.',
     };
 @endphp
@@ -33,7 +35,7 @@
     </x-owner.page-header>
 
     @if ($endsSoon)
-        <x-ui.banner tone="warning" :title="$planLabel.' berakhir '.$endDate.', '.($daysRemaining <= 1 ? 'tinggal 1 hari' : 'tinggal '.$daysRemaining.' hari')" description="Perpanjang sebelum itu supaya fiturnya tidak berhenti. Setelah lewat, bisnis Anda memakai Basic dan semua data tetap tersimpan." />
+        <x-ui.banner tone="warning" :title="$planLabel.' berakhir '.($daysRemaining === 0 ? 'hari ini' : $endDate.', tinggal '.$daysRemaining.' hari')" description="Perpanjang sebelum itu supaya fiturnya tidak berhenti. Setelah lewat, bisnis Anda memakai Basic dan semua data tetap tersimpan." />
     @endif
 
     @if (session('locked_feature'))
@@ -65,6 +67,13 @@
             </div>
         @endforeach
     </dl>
+
+    @if ($earlyAccessOffer)
+        <section class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-labelledby="early-access-title">
+            <div class="min-w-0 flex-1 basis-72"><h2 id="early-access-title" class="text-bq-section text-bq-ink">Premium gratis 30 hari untuk Anda</h2><p class="text-bq-text-muted">Anda terdaftar di early access. Bisa dipakai satu kali; setelah itu bisnis Anda kembali ke Basic dan semua data tetap tersimpan.</p></div>
+            <form method="POST" action="{{ route('owner.subscription.early-access') }}">@csrf<x-ui.button type="submit">Mulai Premium gratis</x-ui.button></form>
+        </section>
+    @endif
 
     @if ($canRedeemCode)
         <section class="bq-rows flex flex-wrap items-end gap-x-6 gap-y-3 p-4 sm:p-5" aria-labelledby="code-title">
