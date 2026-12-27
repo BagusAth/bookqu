@@ -34,6 +34,7 @@ class EarlyAccessSignupNotification extends Notification implements ShouldQueue
             ->line('Pendaftaran early access Anda sudah kami terima. Buat akun dengan email ini supaya Premium aktif '.CreateTrialSubscription::DAYS.' hari, tanpa kartu kredit.')
             ->action('Buat akun', route('register'))
             ->line('Buat akun paling lambat '.EarlyAccessWindow::label(EarlyAccessWindow::closesAt()).'. Setelah masa Premium selesai, bisnis Anda lanjut di Basic yang gratis.')
-            ->line('Tidak merasa mendaftar? Abaikan email ini, tidak ada akun yang dibuat.');
+            ->line('Tidak merasa mendaftar? Abaikan email ini, tidak ada akun yang dibuat.')
+            ->salutation('Salam, tim BookQu');
     }
 }

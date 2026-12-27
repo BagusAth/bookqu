@@ -11,6 +11,7 @@ use App\Notifications\AccountEmailChangedNotification;
 use App\Notifications\AccountSecurityNotification;
 use App\Notifications\AdminTwoFactorChangedNotification;
 use App\Notifications\ConfirmNewEmailNotification;
+use App\Notifications\EarlyAccessSignupNotification;
 use App\Notifications\NewPayoutRequestNotification;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,6 +33,7 @@ class TeamNotificationDeliveryTest extends TestCase
         AccountEmailChangedNotification::class,
         AccountSecurityNotification::class,
         ConfirmNewEmailNotification::class,
+        EarlyAccessSignupNotification::class, // to the visitor who signed up, before an account exists
         AdminTwoFactorChangedNotification::class,
         NewPayoutRequestNotification::class,
     ];
