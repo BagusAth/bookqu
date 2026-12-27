@@ -22,10 +22,22 @@
     aside="Mulai gratis. Link booking Anda siap dibagikan hari ini juga.">
     <x-auth.messages title="Pendaftaran belum berhasil" :fields="['name', 'email', 'password', 'password_confirmation', ...$businessFields]" />
 
-    @if ($planLabel !== null)
+    @if ($earlyAccessEmail)
+        <div class="mb-5 rounded-bq-control bg-bq-primary-light px-4 py-3 text-bq-body break-words">
+            @if ($earlyAccessIsForOtherEmail ?? false)
+                <p>Premium gratis {{ $trialDays }} hari berlaku untuk {{ $earlyAccessEmail }}, bukan untuk akun Google ini.</p>
+            @else
+                <p class="font-bold">Premium gratis {{ $trialDays }} hari menunggu Anda</p>
+                <p class="mt-0.5">Buat akun dengan email yang Anda daftarkan, {{ $earlyAccessEmail }}, supaya Premium langsung aktif.</p>
+            @endif
+        </div>
+    @elseif ($planLabel !== null)
         <div class="mb-5 rounded-bq-control bg-bq-primary-light px-4 py-3 text-bq-body">
             <p class="font-bold">Paket Terpilih: {{ $planLabel }}</p>
             <p class="mt-0.5">Akun Anda mulai di paket Basic yang gratis. Paket lain bisa dipilih kapan saja di Paket &amp; Tagihan.</p>
+            @if ($offersEarlyAccess ?? false)
+                <p class="mt-0.5">Ingin mencoba Premium gratis {{ $trialDays }} hari dulu? <a href="{{ route('early-access') }}#daftar" class="bq-link underline">Daftar early access</a></p>
+            @endif
         </div>
     @endif
 
@@ -75,8 +87,8 @@
                     @include('auth.partials.google-button', ['label' => 'Daftar dengan Google', 'origin' => 'daftar'])
                 @endif
                 <div class="grid gap-4">
-                    <x-auth.text-field name="name" label="Nama lengkap" autocomplete="name" maxlength="100" />
-                    <x-auth.text-field name="email" label="Email" type="email" autocomplete="username" inputmode="email" placeholder="nama@email.com" />
+                    <x-auth.text-field name="name" label="Nama lengkap" autocomplete="name" maxlength="100" :value="$prefill['name'] ?? null" />
+                    <x-auth.text-field name="email" label="Email" type="email" autocomplete="username" inputmode="email" placeholder="nama@email.com" :value="$prefill['email'] ?? null" />
                     <x-auth.password name="password" label="Kata sandi" autocomplete="new-password" minlength="8" hint="Minimal 8 karakter." />
                     <x-auth.password name="password_confirmation" label="Ulangi kata sandi" autocomplete="new-password" x-on:input="mismatch = false" x-bind:aria-invalid="mismatch" />
                     <p x-show="mismatch" x-cloak role="alert" class="-mt-2 text-bq-small font-semibold text-bq-danger">Kata sandi belum sama. Ketik ulang kata sandi Anda.</p>
@@ -101,15 +113,15 @@
                         <input id="email" type="email" value="{{ $googleProfile['email'] ?? '' }}" readonly class="bq-input min-h-13 w-full bg-bq-background">
                     </div>
                 @endif
-                <x-auth.text-field name="nama_bisnis" label="Nama bisnis" autocomplete="organization" placeholder="Contoh: Studio Yoga Sehat" />
-                <x-auth.text-field name="jenis_bisnis" label="Jenis bisnis" list="jenis-bisnis" autocomplete="off" placeholder="Contoh: salon" />
+                <x-auth.text-field name="nama_bisnis" label="Nama bisnis" autocomplete="organization" placeholder="Contoh: Studio Yoga Sehat" :value="$prefill['nama_bisnis'] ?? null" />
+                <x-auth.text-field name="jenis_bisnis" label="Jenis bisnis" list="jenis-bisnis" autocomplete="off" placeholder="Contoh: salon" :value="$prefill['jenis_bisnis'] ?? null" />
                 <datalist id="jenis-bisnis">
                     @foreach (['Salon', 'Barbershop', 'Studio foto', 'Studio musik', 'Klinik kecantikan', 'Lapangan olahraga', 'Kursus', 'Rental kendaraan', 'Ruang rapat'] as $businessType)
                         <option value="{{ $businessType }}"></option>
                     @endforeach
                 </datalist>
                 <x-auth.text-field name="alamat" label="Alamat bisnis" autocomplete="street-address" placeholder="Jl. Contoh No. 1, Kota" />
-                <x-auth.text-field name="nomorhp" label="Nomor WhatsApp" type="tel" autocomplete="tel" inputmode="tel" placeholder="0812 3456 7890" maxlength="20" pattern="\+?([0-9][ \-]?){9,14}[0-9]" title="Isi 10 sampai 15 angka, misalnya 0812 3456 7890" />
+                <x-auth.text-field name="nomorhp" label="Nomor WhatsApp" type="tel" autocomplete="tel" inputmode="tel" placeholder="0812 3456 7890" maxlength="20" pattern="\+?([0-9][ \-]?){9,14}[0-9]" title="Isi 10 sampai 15 angka, misalnya 0812 3456 7890" :value="$prefill['nomorhp'] ?? null" />
                 <div>
                     <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-bq-form">
                         <input type="checkbox" name="terms" class="size-5 shrink-0 rounded" @checked(old('terms')) required @error('terms') aria-invalid="true" @enderror>

@@ -51,7 +51,7 @@ class SubscriptionPresentationTest extends TestCase
         };
 
         $landing = $this->get('/')->assertOk()->getContent();
-        $this->assertContains('Halaman booking dengan logo dan warna bisnis', $labels($landing, 'basic'));
+        $this->assertContains('Halaman booking dengan logo dan warna sendiri', $labels($landing, 'basic'));
         $this->assertContains('Laporan jam ramai dan pelanggan setia', $labels($landing, 'basic-plus'));
         $this->assertContains('Domain sendiri', $labels($landing, 'premium'));
 

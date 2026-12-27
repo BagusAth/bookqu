@@ -56,6 +56,7 @@ use App\Http\Controllers\Owner\OwnerSubscriptionController;
 use App\Http\Controllers\Owner\OwnerTeamController;
 use App\Http\Controllers\Owner\OwnerUnitController;
 use App\Http\Controllers\Owner\OwnerVoucherController;
+use App\Http\Controllers\PublicCountController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Webhook\MidtransWebhookController;
 use App\Http\Controllers\Webhook\SingaPayWebhookController;
@@ -86,9 +87,15 @@ Route::permanentRedirect('/terms-conditions', '/syarat-ketentuan');
 
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 
+// Demo of the public home as a page of its own, to share as a link (FR-PUBLIC-005).
+Route::view('/demo', 'public.demo')->name('demo');
+
 // Early access sign-up page (BQ-175, FR-PUBLIC-009); declared before the `/{slug_usaha}` storefront.
 Route::get('/early-access', [EarlyAccessController::class, 'show'])->name('early-access');
 Route::post('/early-access', [EarlyAccessController::class, 'store'])->middleware('throttle:5,1,early-access:')->name('early-access.store');
+
+// Totals per day of BookQu's own public pages; nothing about the visitor is stored.
+Route::post('/hitung', [PublicCountController::class, 'store'])->middleware('throttle:30,1,public-count:')->name('public.count');
 
 // ── Authentication Routes ──
 Route::middleware('guest')->group(function () {

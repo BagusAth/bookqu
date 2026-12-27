@@ -1,15 +1,16 @@
-<section aria-labelledby="cta-title" class="mx-auto max-w-[1296px] px-4 pb-20 pt-14 md:px-8 md:pb-28 md:pt-20 xl:px-12">
-    <div class="relative grid items-center gap-8 overflow-hidden rounded-[28px] bg-bq-primary-light p-7 md:p-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:p-14">
-        <x-public.landing.orbit class="-bottom-64 -right-40 size-[560px]" />
-        <div class="relative">
-            <h2 id="cta-title" class="text-[28px] font-bold leading-tight tracking-[-.02em] md:text-[40px]">Siap menerima booking pertama?</h2>
-            <p class="mt-3 max-w-[520px] text-base">Isi layanan dan jam buka, lalu bagikan satu link ke pelanggan Anda. Paket Basic gratis tanpa batas waktu.</p>
-            <x-public.landing.account-action class="bq-btn-primary mt-7 min-h-14 px-7 text-base" />
-        </div>
-        <div class="relative hidden justify-end gap-4 lg:flex" aria-hidden="true">
-            @foreach (['salon' => '-rotate-6', 'lapangan' => 'mt-10', 'kelas' => 'rotate-6'] as $picture => $place)
-                <img src="{{ asset('images/layanan/'.$picture.'.svg') }}" alt="" loading="lazy" class="size-28 rounded-[24px] border-4 border-bq-surface object-cover xl:size-36 {{ $place }}">
-            @endforeach
+{{-- Closing: the visitor writes the name of their business and sees the link they would share. A real link is made from the same name (RegisterOwner). --}}
+<section aria-labelledby="cta-title" class="lp-band bg-bq-primary text-white">
+    <div class="mx-auto max-w-[1296px] px-4 py-20 md:px-8 md:py-24 xl:px-12" x-data>
+        <h2 id="cta-title" class="max-w-[14ch] text-[38px] leading-[1.02] font-bold tracking-[-.04em] text-balance md:text-[68px]">Siapkan link booking Anda</h2>
+        <label class="lp-address" x-bind:style="{ '--letters': 15 + $store.business.slug.length }">
+            <span class="text-bq-form font-semibold text-bq-text-muted">Tulis nama usaha Anda, lihat contoh link Anda</span>
+            <input type="text" maxlength="40" autocomplete="off" placeholder="Contoh: Arena Juara" x-bind:value="$store.business.typed" x-on:input="$store.business.rename($event.target.value)" class="mt-2 h-12 w-full border-b-2 border-bq-border-strong text-lg font-semibold outline-none placeholder:text-bq-text-muted focus:border-bq-primary">
+            <span class="lp-address-line mt-3"><span>bookqu.my.id/</span><output x-text="$store.business.slug">arena-juara</output></span>
+        </label>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+            <x-public.landing.account-action class="min-h-14 bg-bq-accent px-8 text-base text-bq-ink hover:bg-bq-surface" />
+            <x-public.landing.whatsapp-link class="bq-btn min-h-14 border-2 border-white px-6 text-base text-white hover:bg-white/15" />
+            <p class="text-base md:ml-3">Paket Basic gratis tanpa batas waktu.</p>
         </div>
     </div>
 </section>

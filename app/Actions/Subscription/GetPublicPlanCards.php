@@ -115,9 +115,10 @@ final class GetPublicPlanCards
             'platform_fee' => (int) config('plans.'.$key.'.platform_fee', 0),
             // 0 means unlimited.
             'bookings' => (int) config('plans.'.$key.'.limits.bookings', 0),
+            'staff' => (int) config('plans.'.$key.'.limits.staff', 0),
             'services' => (int) config('plans.'.$key.'.limits.services', 0),
             'recommended' => (bool) config('plans.'.$key.'.recommended', false),
-            'action' => $resolvePlanAction($key, $key === PlanCapability::BASIC ? 'Mulai gratis' : 'Pilih '.PlanCapability::label($key)),
+            'action' => $resolvePlanAction($key, $key === PlanCapability::BASIC ? 'Buat akun gratis' : 'Pilih '.PlanCapability::label($key)),
         ], PlanCapability::sold());
 
         return ['planCards' => $cards];

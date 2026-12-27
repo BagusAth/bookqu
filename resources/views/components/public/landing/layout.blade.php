@@ -4,12 +4,15 @@
     'description' => null,
     'canonical' => null,
     'ogImage' => null,
+    // Event name of App\Domain page counting (resources/js/public/landing/count.js); null counts nothing.
+    'visit' => null,
 ])
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth scroll-pt-20">
+<html lang="id" class="scroll-smooth scroll-pt-16 md:scroll-pt-[76px]" @if ($visit) data-visit="{{ $visit }}" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#EEECFD">
     <title>{{ $title }}</title>
     @if ($description)
@@ -44,7 +47,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    @vite(['resources/css/public/app.css', 'resources/js/public/app.js'])
+    {{-- Parts that appear on scroll may hide only when JavaScript runs; resources/css/public/landing/landing.css --}}
+    <script>document.documentElement.classList.add('js');</script>
+    @vite(['resources/css/public/app.css', 'resources/js/public/landing/index.js', 'resources/js/public/app.js'])
 
     {{ $head ?? '' }}
 </head>

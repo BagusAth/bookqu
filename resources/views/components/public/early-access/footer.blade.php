@@ -1,11 +1,11 @@
-{{-- Footer of the early access page (BQ-175). --}}
-<footer class="border-t border-bq-border bg-white">
-    <div class="mx-auto flex max-w-[1120px] flex-col gap-2 px-4 md:px-8 py-6 text-bq-body text-bq-text-muted md:flex-row md:items-center md:justify-between">
-        <p><a href="{{ url('/') }}" class="font-semibold text-bq-primary">BookQu</a> · Booking rapi untuk bisnis Anda.</p>
-        <address class="not-italic">
-            <a href="{{ url('/') }}" class="hover:text-bq-ink">bookqu.my.id</a>
-            · @bookqu.app
-            · <a href="mailto:bookquind@gmail.com" class="hover:text-bq-ink">bookquind@gmail.com</a>
-        </address>
+{{-- Short footer of the early access page (BQ-175). --}}
+<footer class="border-t border-bq-border bg-bq-surface">
+    <div class="mx-auto flex max-w-[1296px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-7 text-bq-body md:px-8 xl:px-12">
+        <p class="font-bold">BookQu, Semarang</p>
+        <nav aria-label="Link kaki halaman" class="flex flex-wrap gap-x-6">
+            <a href="{{ url('/') }}" class="inline-flex min-h-11 items-center hover:underline">Halaman utama</a>
+            <a href="{{ route('privacy-policy') }}" class="inline-flex min-h-11 items-center hover:underline">Kebijakan Privasi</a>
+            <a href="{{ route('terms-conditions') }}" class="inline-flex min-h-11 items-center hover:underline">Syarat &amp; Ketentuan</a>
+        </nav>
     </div>
 </footer>

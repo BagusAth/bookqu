@@ -1,0 +1,176 @@
+/* ── One day: a clock, a phone and the hours of the day in one row ── */
+.lp-day { --bar: 76px; --light: var(--color-bq-accent-bg); position: relative; background: var(--color-bq-surface); }
+.lp-day[data-moment='1'] { --light: var(--color-bq-info-bg); }
+.lp-day[data-moment='2'] { --light: var(--color-bq-success-bg); }
+.lp-day[data-moment='3'] { --light: #3B2FA3; }
+.lp-day[data-moment='4'] { --light: var(--color-bq-ink); }
+
+.lp-day-stage { position: relative; overflow: hidden; background: var(--light); }
+.js .lp-day-track { height: calc(100svh - var(--bar) + 4 * 75svh); }
+.js .lp-day-stage { position: sticky; top: var(--bar); display: flex; height: calc(100svh - var(--bar)); flex-direction: column; }
+.js .lp-day[data-dark='true'] .lp-day-stage { color: #FFF; }
+
+.lp-day-inner {
+    display: grid;
+    width: 100%;
+    max-width: 1296px;
+    min-height: 0;
+    flex: 1;
+    margin-inline: auto;
+    padding-inline: 48px;
+    column-gap: 40px;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.lp-day-text { position: relative; z-index: 2; max-width: 560px; align-self: center; }
+.lp-day-clock { font-family: var(--font-bq-display); font-size: clamp(72px, 19svh, 176px); font-weight: 700; letter-spacing: -.02em; line-height: .86; }
+.lp-day-moments { margin-top: 24px; }
+html:not(.js) .lp-day-moments { padding-block: 40px; }
+html:not(.js) .lp-day-moments li + li { margin-top: 32px; }
+
+.js .lp-day-moments { display: grid; }
+.js .lp-day-moments li { grid-area: 1 / 1; opacity: 0; transform: translateY(28px); }
+.js .lp-day-moments li[data-on='true'] { opacity: 1; transform: none; }
+
+.js .lp-day-time { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+
+.lp-day-rail { display: flex; flex-wrap: wrap; align-items: center; margin: 20px 0 0 -12px; font-size: 15px; font-weight: 600; }
+html:not(.js) :is(.lp-day-rail, .lp-day-clock, .lp-day-side, .lp-row-now) { display: none; }
+
+.lp-day-rail button,
+.lp-day-rail a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 12px; border-radius: 12px; cursor: pointer; }
+.lp-day-rail button[aria-pressed='true'] { background: var(--color-bq-ink); color: #FFF; }
+[data-dark='true'] .lp-day-rail button[aria-pressed='true'] { background: var(--color-bq-accent); color: var(--color-bq-ink); }
+.lp-day-rail a { text-decoration: underline; text-underline-offset: 4px; }
+.lp-day-rail :focus-visible { outline: 3px solid currentcolor; outline-offset: 2px; }
+
+/* The phone stands behind the row, so its lower edge is out of view. */
+.lp-phone { width: 300px; height: 620px; padding: 11px; border-radius: 48px; background: var(--color-bq-ink); }
+.lp-phone-screen { position: relative; overflow: hidden; height: 100%; border-radius: 38px; background: var(--color-bq-surface); color: var(--color-bq-ink); }
+.lp-day-side { display: flex; height: 100%; min-height: 0; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: clamp(14px, 4svh, 56px); }
+.lp-day-side .lp-phone { flex: none; }
+
+.lp-screen-cover, .lp-screen-list { display: none; }
+.lp-screen-list { margin-top: 26px; font-size: 15px; }
+.lp-screen-list p { display: flex; justify-content: space-between; padding: 11px 0; border-top: 1px solid var(--color-bq-border); font-weight: 600; }
+.lp-screen-list b { display: block; padding-bottom: 9px; }
+.lp-screen-list span { color: var(--color-bq-text-muted); font-weight: 500; }
+
+@media (min-width: 1024px) {
+    .lp-day-side { padding-right: 5vw; }
+    .lp-screen-cover { display: block; width: calc(100% + 52px); max-width: none; height: 128px; margin: -34px -26px 18px; object-fit: cover; object-position: 50% 70%; }
+    .lp-screen-list { display: block; }
+    .lp-day-side .lp-phone { width: 350px; height: 720px; }
+    .lp-day-side .lp-screen { padding: 34px 26px; }
+    .lp-day-side .lp-choice { margin-top: 22px; gap: 9px; font-size: 17px; }
+    .lp-day-side .lp-choice span { padding: 15px 0; }
+    .lp-day-side .lp-screen-button { margin-top: 22px; padding: 17px; font-size: 16px; }
+}
+.lp-day[data-dark='true'] .lp-phone { background: #0E0B26; }
+
+.lp-day-whose { display: grid; margin-bottom: 10px; font-size: 15px; font-weight: 700; justify-items: center; }
+.lp-day-whose span { grid-area: 1 / 1; }
+.lp-day-whose span:not([data-on='true']) { opacity: 0; }
+
+.lp-screen { position: absolute; inset: 0; padding: 26px 20px; background: var(--color-bq-surface); }
+.lp-screen:not([data-on='true']) { visibility: hidden; transform: translateX(100%); }
+.lp-choice { display: grid; margin-top: 16px; gap: 7px; font-size: 15px; font-weight: 700; grid-template-columns: repeat(3, 1fr); text-align: center; }
+.lp-choice span { padding: 11px 0; border-radius: 11px; box-shadow: inset 0 0 0 1.5px var(--color-bq-border-strong); }
+.lp-choice [data-state='full'] { background: var(--color-bq-surface-2); box-shadow: none; color: var(--color-bq-text-muted); font-weight: 500; text-decoration: line-through; }
+.lp-choice [data-state='chosen'] { background: var(--color-bq-accent); box-shadow: none; }
+.lp-screen-button { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--color-bq-primary); color: #FFF; font-size: 15px; font-weight: 700; text-align: center; }
+.lp-screen-done { display: flex; align-items: center; justify-content: center; margin-top: 10px; padding: 12px; gap: 8px; border-radius: 14px; background: var(--color-bq-success-bg); color: var(--color-bq-success); font-size: 15px; font-weight: 700; }
+.lp-screen-field { margin-top: 10px; padding: 8px 14px; border-radius: 12px; background: var(--color-bq-surface-2); font-size: 16px; font-weight: 700; }
+.lp-screen-field small { display: block; color: var(--color-bq-text-muted); font-size: 13px; font-weight: 500; }
+
+/* The row: fourteen hours, the bookings on top of them and the hand of the dial as a line */
+.lp-row-frame { position: relative; z-index: 2; padding: 20px 48px 26px; background: var(--light); }
+.lp-row { position: relative; height: 104px; max-width: 1200px; margin-inline: auto; --hours: 14; }
+.lp-row-hour,
+.lp-row-booking { position: absolute; left: calc((var(--at) - 7) / var(--hours) * 100% + 3px); width: calc(100% / var(--hours) - 6px); }
+.lp-row-hour { top: 0; bottom: 0; font-size: 14px; }
+.lp-row-hour i { font-style: normal; font-weight: 700; }
+.lp-row-hour::after { position: absolute; inset: 26px 0 0; border: 2px dashed currentcolor; border-radius: 14px; content: ''; opacity: .28; }
+
+.lp-row-booking {
+    top: 26px;
+    bottom: 0;
+    display: grid;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--color-bq-heat-2);
+    color: var(--color-bq-ink);
+    font-size: 15px;
+    place-items: center;
+}
+
+.lp-row-booking[data-state='now'] { background: var(--color-bq-accent); }
+.lp-row-booking[data-state='done'] { background: color-mix(in srgb, var(--color-bq-heat-2) 36%, var(--light)); }
+.js .lp-day[data-dark='true'] .lp-row-booking[data-state='done'] { color: #FFF; }
+.js .lp-row-booking:not([data-on='true']) { opacity: 0; transform: translateY(-90px) rotate(-6deg); }
+
+.lp-row-now { position: absolute; top: 26px; bottom: -8px; left: calc((min(var(--now), 21) - 7) / var(--hours) * 100%); width: 5px; margin-left: -2.5px; border-radius: 3px; background: #F0705A; }
+.lp-row-now::before { position: absolute; bottom: -6px; left: -5px; width: 15px; height: 15px; border-radius: 50%; background: inherit; content: ''; }
+
+@media (max-width: 1023.98px) {
+    .js .lp-day-track { height: calc(100svh - var(--bar) + 4 * 48svh); }
+    .lp-day-inner { padding-inline: 16px; align-content: start; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .lp-day-text { padding-top: 22px; align-self: start; }
+    .lp-day-clock { font-size: clamp(46px, 9svh, 104px); }
+    .lp-day-moments { margin-top: 12px; }
+    .lp-day-moments h3 + p { margin-top: 8px; line-height: 1.5; }
+    .lp-day-rail { margin-top: 8px; font-size: 14px; }
+    .lp-day-rail button { padding: 0 9px; }
+    .lp-day-rail a { display: none; }
+    .lp-day-side { padding-top: 8px; }
+    .lp-day-whose { margin-bottom: 6px; font-size: 13px; }
+    .lp-screen { padding: 16px; }
+    .lp-choice { margin-top: 10px; gap: 6px; }
+    .lp-choice span { padding: 7px 0; }
+    .lp-screen-button, .lp-screen-done { margin-top: 10px; padding: 10px; }
+    .lp-screen-field { display: flex; justify-content: space-between; align-items: baseline; margin-top: 7px; padding: 6px 12px; }
+
+    /* Too narrow for the whole day: the row slides so the hour of this moment is in the middle. */
+    .lp-row-frame { overflow: hidden; padding: 10px 0 14px; }
+    .lp-row { width: 1120px; height: 74px; margin-inline: 0; transform: translateX(calc(50vw - (var(--focus, 19.5) - 7) / 14 * 1120px)); }
+    html:not(.js) .lp-row { transform: translateX(16px); }
+}
+
+@media (max-width: 767.98px) {
+    .lp-day { --bar: 64px; }
+}
+
+@media (max-width: 1023.98px) and (min-height: 900px) {
+    .lp-screen-cover { display: block; width: calc(100% + 32px); max-width: none; height: 110px; margin: -16px -16px 14px; object-fit: cover; object-position: 50% 70%; }
+    .lp-screen-list { display: block; }
+}
+
+@media (max-width: 1023.98px) and (max-height: 639.98px) {
+    .lp-day-side { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lp-day-stage,
+    .lp-row-frame { transition: background-color 900ms ease, color 500ms ease; }
+    .js .lp-day-moments li { transition: opacity 180ms ease, transform 180ms ease; }
+    .js .lp-day-moments li[data-on='true'] { transition: opacity 400ms ease 180ms, transform 600ms var(--ease-spring) 180ms; }
+    .lp-day-whose span { transition: opacity 300ms ease; }
+    .lp-screen { transition: transform 200ms ease, visibility 0s 550ms; z-index: 0; }
+    .lp-screen[data-on='true'] { z-index: 1; transition: transform 600ms var(--ease-spring); }
+    .lp-screen[data-on='true'] :is(.lp-screen-done, .lp-choice [data-state='chosen']) { animation: lp-pop 500ms cubic-bezier(.3, 1.5, .5, 1) 700ms backwards; }
+    .lp-row { transition: transform 800ms var(--ease-spring); }
+    .lp-row-booking { transition: left 900ms var(--ease-spring) 500ms, opacity 200ms ease, transform 200ms ease, background-color 300ms ease; }
+    .lp-row-booking[data-on='true'] { transition: left 900ms var(--ease-spring) 500ms, opacity 200ms ease 700ms, transform 650ms cubic-bezier(.3, 1.35, .5, 1) 700ms, background-color 300ms ease; }
+
+    @supports (animation-timeline: view()) {
+        /* The hours come from the curve of the dial and lie down in a row. */
+        @media (min-width: 1024px) {
+            .lp-day-track { view-timeline: --track; }
+            .js :is(.lp-row-hour, .lp-row-booking) { animation: lp-straighten linear both; animation-timeline: --track; animation-range: entry 0% entry calc(100svh - 76px); }
+        }
+    }
+}
+
+@keyframes lp-straighten {
+    from { transform: translateY(calc(var(--from) * var(--from) * 1.3px - 55px)) rotate(calc(var(--from) * 5deg)); }
+}

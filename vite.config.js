@@ -27,6 +27,7 @@ export default defineConfig({
                 'resources/js/customer/reschedule.js',
                 'resources/js/admin/app.js',
                 'resources/js/auth/app.js',
+                'resources/js/public/landing/index.js',
                 'resources/js/public/app.js',
             ],
             refresh: true,

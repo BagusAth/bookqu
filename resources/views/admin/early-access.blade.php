@@ -31,6 +31,49 @@
         @error('closes_at')<p role="alert" class="mt-2 text-bq-small text-bq-danger">{{ $message }}</p>@enderror
     </x-ui.panel>
 
+    <x-ui.panel title="Pengunjung 30 hari terakhir" description="Dihitung per tab browser, jadi angkanya perkiraan. Tidak ada data pribadi yang disimpan.">
+        @if (! $visitors['hasVisits'])
+            <x-ui.empty icon="chart" title="Belum ada kunjungan yang tercatat." />
+        @else
+            @php $most = max([1, ...array_column($visitors['steps'], 'total')]); @endphp
+            <div class="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <div class="min-w-0">
+                    <ol class="grid gap-3" aria-label="Dari halaman depan sampai membuat akun">
+                        @foreach ($visitors['steps'] as $step)
+                            <li>
+                                <div class="flex items-baseline justify-between gap-3 text-bq-body">
+                                    <span class="min-w-0">{{ $step['label'] }}</span>
+                                    <span class="bq-num font-bold">{{ number_format($step['total'], 0, ',', '.') }}</span>
+                                </div>
+                                <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-bq-surface-2" aria-hidden="true">
+                                    <div class="h-full rounded-full bg-bq-data" style="width: {{ round($step['total'] / $most * 100, 1) }}%"></div>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                    <p class="mt-4 flex items-baseline justify-between gap-3 border-t border-bq-border pt-3 text-bq-body text-bq-text-muted">
+                        <span class="min-w-0">Membuka halaman demo</span>
+                        <span class="bq-num font-bold">{{ number_format($visitors['demoPage'], 0, ',', '.') }}</span>
+                    </p>
+                </div>
+                @if ($visitors['sources'] !== [])
+                    <div class="min-w-0">
+                        <h3 class="text-bq-body font-bold">Asal kunjungan</h3>
+                        <p class="text-bq-small text-bq-text-muted">Gabungan halaman depan, demo, dan early access.</p>
+                        <dl class="mt-2 divide-y divide-bq-border text-bq-body">
+                            @foreach ($visitors['sources'] as $source)
+                                <div class="flex items-baseline justify-between gap-3 py-2">
+                                    <dt class="min-w-0">{{ $source['label'] }}</dt>
+                                    <dd class="bq-num font-bold">{{ number_format($source['total'], 0, ',', '.') }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    </div>
+                @endif
+            </div>
+        @endif
+    </x-ui.panel>
+
     <section class="bq-panel min-w-0" aria-labelledby="signups-title">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-bq-border px-4 py-4 sm:px-5">
             <div class="min-w-0">

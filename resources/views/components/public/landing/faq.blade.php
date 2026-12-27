@@ -1,34 +1,50 @@
-{{-- Questions before signing up. Every answer follows product.md §5-§7; the figures of Basic come from the plan cards. --}}
+{{-- Questions before signing up, and the people to ask: a question opens WhatsApp with its text. Names and photos come from config/support.php and stay away while that list is empty. Every answer follows product.md §5-§7; the figures of Basic come from the plan cards. --}}
 @php
     $basic = collect($planCards)->firstWhere('key', 'basic');
     $fee = \App\Support\Rupiah::format($basic['platform_fee']);
-    $faqs = [
-        ['Apakah paket Basic benar-benar gratis?', "Ya, tanpa biaya langganan dan tanpa batas waktu. Basic mencakup {$basic['bookings']} booking online per bulan dan {$basic['services']} layanan. Untuk setiap pembayaran online ada biaya platform {$fee}, dipotong dari uang yang Anda terima. Pelanggan tetap membayar sesuai harga layanan."],
+    $payoutTime = config('support.payout_time');
+    $team = config('support.team');
+    $openers = ['Apakah BookQu cocok untuk usaha saya?', 'Berapa lama uang booking cair ke rekening?', 'Apa bedanya Basic+ dan Premium?'];
+    $providerFee = str_replace('.', ',', (string) config('payment.provider_fee_percent')).'%';
+    $faqs = array_values(array_filter([
+        ['Apakah paket Basic benar-benar gratis?', "Ya, tanpa biaya langganan dan tanpa batas waktu. Anda mendapat {$basic['bookings']} booking online per bulan dan {$basic['services']} layanan. Tiap pembayaran online dipotong biaya platform {$fee} dan biaya pembayaran {$providerFee}. Halaman booking memuat tulisan \"Dibuat dengan BookQu\"."],
         ['Apakah pelanggan harus mengunduh aplikasi atau membuat akun?', 'Tidak. Pelanggan membuka link Anda di browser, memilih layanan dan jam, mengisi nama dan kontak, lalu membayar.'],
-        ['Bagaimana uang pembayaran sampai ke saya?', 'Pembayaran online masuk ke saldo BookQu Anda setelah dipotong biaya penyedia pembayaran 0,7%. Anda mengajukan pencairan ke rekening bank, lalu tim BookQu memeriksa dan mentransfernya.'],
+        ['Bagaimana uang pembayaran sampai ke saya?', "Pembayaran online masuk ke saldo BookQu Anda setelah dipotong biaya pembayaran {$providerFee}. Di paket Basic ada juga biaya platform {$fee}. ".'Anda mengajukan pencairan ke rekening bank, lalu tim BookQu memeriksa dan mentransfernya.'],
+        $payoutTime ? ['Kapan uang saya cair?', 'Dalam '.$payoutTime.' setelah Anda mengajukan pencairan, dengan jumlah minimal '.\App\Support\Rupiah::format(config('payouts.min_amount', 10000)).'.'] : null,
         ['Bagaimana kalau pelanggan datang langsung atau membayar tunai?', 'Catat bookingnya dari portal Anda. Jam itu ikut tertutup di halaman booking, dan booking yang Anda catat sendiri tidak mengurangi jatah booking online.'],
         ['Bisakah dua orang memesan jam yang sama?', 'Tidak, kecuali Anda memang mengizinkannya. Untuk kelas atau sewa ruang, isi kapasitas layanan, dan jam itu tertutup saat tempatnya habis.'],
-        ['Bisakah pelanggan memindahkan jadwal atau meminta uang kembali?', 'Jadwal bisa dipindahkan lewat link di email pelanggan sebelum batas waktu yang Anda tentukan. Permintaan uang kembali hanya tersedia bila Anda mengaktifkannya, dan Anda yang memutuskan.'],
-        ['Apa yang terjadi kalau paket berbayar saya berakhir?', 'Bisnis Anda lanjut di paket Basic dan tidak ada data yang dihapus. Fitur di luar Basic terkunci, lalu kembali seperti semula saat Anda berlangganan lagi.'],
-    ];
+        ['Bisakah pelanggan memindahkan jadwal atau meminta uang kembali?', 'Jadwal bisa dipindah lewat link di email pelanggan, sebelum batas waktu Anda dan ke jam yang harganya sama atau lebih murah. Permintaan uang kembali hanya ada kalau Anda mengaktifkannya, dan Anda yang memutuskan.'],
+        ['Apa yang terjadi kalau paket berbayar saya berakhir?', 'Usaha Anda lanjut di paket Basic dan tidak ada data yang dihapus. Fitur di luar Basic terkunci, lalu kembali seperti semula saat Anda berlangganan lagi.'],
+    ]));
 @endphp
 
-<section id="tanya-jawab" aria-labelledby="faq-title" class="relative mx-auto max-w-[1296px] scroll-mt-20 px-4 pt-20 md:px-8 md:pt-28 xl:px-12">
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:gap-14">
-        <div class="lg:sticky lg:top-28 lg:self-start">
-            <h2 id="faq-title" class="text-[28px] font-bold leading-tight tracking-[-.02em] text-balance md:text-[40px]">Yang sering ditanyakan</h2>
-            <p class="mt-3 text-base text-bq-text-muted">Belum menemukan jawabannya? <a href="#about" class="font-bold text-bq-primary underline underline-offset-4">Hubungi kami</a></p>
-            <img src="{{ asset('images/layanan/pelanggan.svg') }}" alt="" loading="lazy" class="mt-8 hidden aspect-[4/3] w-full max-w-[340px] rounded-[24px] object-cover lg:block">
+<section id="tanya-jawab" aria-labelledby="faq-title" class="mt-20 bg-bq-surface md:mt-24">
+    <div class="mx-auto grid max-w-[1296px] gap-6 px-4 py-20 md:px-8 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:gap-14 xl:px-12">
+        <div class="max-lg:contents lg:sticky lg:top-28 lg:self-start">
+            <x-public.landing.heading id="faq-title">Pertanyaan sebelum mulai</x-public.landing.heading>
+            <p class="max-w-[440px] max-lg:order-2 max-lg:mt-6 lg:mt-4 text-base text-bq-text-muted">Belum terjawab? Tanya langsung ke tim kami di Semarang. Pilih pertanyaan, dan WhatsApp terbuka dengan pesannya. Kami membalas {{ config('support.hours') }}.</p>
+            <ul data-reveal class="grid max-lg:order-2 lg:mt-7 justify-items-start gap-3">
+                @foreach ($openers as $opener)
+                    <li class="lp-bubble-row" style="--order: {{ $loop->index }}"><x-public.landing.whatsapp-link :message="'Halo BookQu. '.$opener" class="lp-opener">{{ $opener }}</x-public.landing.whatsapp-link></li>
+                @endforeach
+            </ul>
+            @if ($team !== [])
+                <ul class="mt-8 grid grid-cols-3 gap-3 ">
+                    @foreach ($team as $person)
+                        <li>
+                            @if ($person['photo'])
+                                <img src="{{ asset($person['photo']) }}" alt="" loading="lazy" class="aspect-square w-full rounded-[20px] object-cover">
+                            @endif
+                            <p class="mt-3 text-bq-form font-bold">{{ $person['name'] }}</p>
+                            <p class="text-bq-small text-bq-text-muted">{{ $person['role'] }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
         </div>
-        <div class="grid divide-y divide-bq-border overflow-hidden rounded-[22px] bg-bq-surface shadow-bq-card">
+        <div class="border-b border-bq-border-strong">
             @foreach ($faqs as [$question, $answer])
-                <details class="group" @if ($loop->first) open @endif>
-                    <summary class="flex min-h-16 cursor-pointer list-none items-center gap-4 px-5 py-4 text-base font-bold hover:bg-bq-primary-light focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-bq-primary md:px-7 [&::-webkit-details-marker]:hidden">
-                        <span class="min-w-0 grow">{{ $question }}</span>
-                        <x-owner.icon name="chevron-down" class="size-5 shrink-0 text-bq-primary group-open:rotate-180 motion-safe:transition-transform" />
-                    </summary>
-                    <p class="max-w-[68ch] px-5 pb-5 text-bq-form text-bq-text-muted md:px-7 md:pb-6">{{ $answer }}</p>
-                </details>
+                <x-public.landing.question :question="$question" :open="$loop->first">{{ $answer }}</x-public.landing.question>
             @endforeach
         </div>
     </div>

@@ -67,7 +67,7 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 | Notifikasi dari SingaPay dan Midtrans | `Webhook/` | `Actions/Payment/ProcessSingaPayWebhook`, `ProcessMidtransWebhook`, `PaymentLifecycle` | [payment](domains/payment.md) |
 | Daftar, masuk, lupa password | `Auth/` | `Actions/Auth`, `Actions/Auth/RegisterOwner` | [auth](domains/auth.md) |
 | Admin platform | `Admin/` | `Actions/Admin`, `Actions/Payment` | [admin](domains/admin.md) |
-| Halaman depan, early access | `EarlyAccessController`, `SitemapController` | `Actions/EarlyAccess` | [public-site](domains/public-site.md) |
+| Halaman depan, demo, early access | `EarlyAccessController`, `PublicCountController`, `SitemapController` | `Actions/EarlyAccess`, `Actions/PublicSite` | [public-site](domains/public-site.md) |
 | Tugas terjadwal | `app/Console/Commands`, [routes/console.php](../../routes/console.php) | Memanggil Action | [operations](../operations/operations.md) §4 |
 
 ## Folder lain di `app/`

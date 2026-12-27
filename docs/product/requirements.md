@@ -264,6 +264,8 @@ BookQu's own landing page presents the product and the subscription plans with t
 
 Amended 2026-12-24: the page also shows an example of a customer booking page marked "Contoh tampilan", how BookQu works, and answers to common questions. Every statement follows `product.md`.
 
+Amended 2026-12-27: the example is a demo in which the visitor books, pays, moves and gives back a booking as a customer, and works with the owner's calendar, bookings, customers, page colours, promo, balance and report; it also has its own address, `/demo`. The page also tells one example day at the visitor's business, from before opening until closing; every step in it is a released feature. While early access is open, pricing tells guests about the free Premium period.
+
 ### FR-PUBLIC-006 — Booking Link Sharing (Accepted 2026-11-04, D-010)
 
 Every tenant can copy, open and share its booking link (including a WhatsApp share), download a QR code that encodes the current link, print a poster with the QR code and business name, and copy ready-made text for an Instagram bio and a WhatsApp message. All plans.
@@ -287,6 +289,8 @@ Replaced 2026-12-22 (D-032 points 12 and 16): an ended plan becomes Basic, so th
 BookQu's page `/early-access` invites businesses to early access and is indexable (one heading, description, canonical URL, structured FAQ). Its form requires full name, business name, business type (free text), email and WhatsApp number. Every field is validated on the server: an email can sign up once, and the WhatsApp number must be an Indonesian mobile number, stored as `08…`. Submissions are rate-limited and a hidden honeypot field rejects bots. The data is used only to contact the person about early access.
 
 Amended 2026-12-22 (D-032 point 19): sign-ups close by themselves on 31 January 2027 at 23.59 WIB. The page announces that time; afterwards it shows that sign-ups are closed and the server refuses the form. The platform admin can change the time or close earlier, on the Product Lead's decision.
+
+Amended 2026-12-27: while sign-ups are open, the BookQu landing page shows visitors without an account the offer (30 days of Premium, then the free Basic) with a link to `/early-access`. The section disappears by itself at the closing time.
 
 ## Service Requirements
 
@@ -1329,6 +1333,8 @@ The platform admin sees refunds to transfer (amount, customer bank account, book
 ### FR-ADMIN-006 — Early Access Sign-ups (Accepted 2026-11-23, D-030)
 
 The platform admin sees early access sign-ups (FR-PUBLIC-009), newest first, can search them by name, business or email, and opens a WhatsApp chat from each row. The admin dashboard shows the total and the sign-ups of the last 7 days. The same page sets when sign-ups close (FR-PUBLIC-009).
+
+Amended 2026-12-27: the page also shows, for the last 30 days, how many visits BookQu's own public pages had, how often the demo was used, how many people signed up and created an account, and where visits came from. Only totals per day are stored, no data about the visitor.
 
 ## Integration and API Requirements
 

@@ -9,7 +9,7 @@ use App\Support\Rupiah;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
-/** What one plan contains, from config/plans.php (FR-SUB-014). A sold plan lists what it adds to the plan before it. `feeApart`: the page shows the platform fee next to the price. */
+/** What one plan contains, from config/plans.php (FR-SUB-014). A sold plan lists what it adds to the plan before it. `feeApart`: the page shows the platform fee next to the price. `phoneShort`: fewer features before the fold on a phone. */
 class PlanFeatures extends Component
 {
     /** @var list<string> */
@@ -20,7 +20,7 @@ class PlanFeatures extends Component
 
     public string $key;
 
-    public function __construct(public ?Plan $plan = null, public string $planKey = '', public ?int $short = null, public bool $feeApart = false)
+    public function __construct(public ?Plan $plan = null, public string $planKey = '', public ?int $short = null, public bool $feeApart = false, public ?int $phoneShort = null)
     {
         $this->key = strtolower(trim((string) ($plan->namapaket ?? $planKey)));
         $bookings = PlanCapability::limit($this->key, 'bookings', $plan);

@@ -98,11 +98,11 @@
             <div class="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 md:px-8 lg:px-14">
                 <span><a href="{{ $storefrontUrl ?? url('/') }}" class="font-semibold text-sf-text hover:underline">{{ $tenant->namabisnis ?? 'BookQu' }}</a>@if (filled($tenant->alamat ?? null)) · {{ $tenant->alamat }}@endif</span>
                 @if ($showBadge && isset($tenant))
-                    <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>
+                    <a href="{{ config('app.url') }}/?dari=badge" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>
                 @endif
             </div>
         @else
-            © {{ date('Y') }} {{ $tenant->namabisnis ?? 'BookQu' }}@if ($showBadge && isset($tenant)) · <a href="{{ config('app.url') }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>@endif
+            © {{ date('Y') }} {{ $tenant->namabisnis ?? 'BookQu' }}@if ($showBadge && isset($tenant)) · <a href="{{ config('app.url') }}/?dari=badge" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center font-medium hover:underline" data-bookqu-badge>Dibuat dengan BookQu</a>@endif
         @endif
     </footer>
 

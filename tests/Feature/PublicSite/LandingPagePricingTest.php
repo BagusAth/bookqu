@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PublicSite;
 
+use App\Actions\Payout\GetPayoutExamples;
 use App\Domain\Subscription\SubscriptionState;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\ReservedTenantSlugs;
+use Carbon\CarbonImmutable;
 use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -29,9 +32,53 @@ class LandingPagePricingTest extends TestCase
         config(['plans.basic.platform_fee' => 1500, 'plans.basic.limits.bookings' => 40]);
 
         $this->get('/')->assertOk()
-            ->assertSeeInOrder(['id="features"', 'id="contoh"', 'Contoh tampilan', 'id="cara-kerja"', 'id="pricing"', 'id="tanya-jawab"'], false)
-            ->assertSee('Basic mencakup 40 booking online per bulan dan 5 layanan')
+            ->assertSeeInOrder(['Contoh tampilan', 'id="sehari"', 'id="demo"', 'id="contoh"', 'id="cara-kerja"', 'id="features"', 'id="pricing"', 'id="tanya-jawab"'], false)
+            ->assertSee('Anda mendapat 40 booking online per bulan dan 5 layanan')
             ->assertSee('biaya platform Rp1.500');
+    }
+
+    public function test_landing_page_payout_examples_follow_the_real_fees(): void
+    {
+        config(['payment.provider_fee_percent' => 0.7, 'plans.basic.platform_fee' => 1500]);
+
+        $example = app(GetPayoutExamples::class)->execute()[5];
+
+        $this->assertSame('Rp150.000', $example['price']);
+        $this->assertSame(['net' => 147450, 'provider_fee' => 'Rp1.050', 'platform_fee' => 'Rp1.500'], $example['basic']);
+        $this->assertSame(148950, $example['paid']['net']);
+        $this->get('/')->assertOk()->assertSee('Rp147.450');
+    }
+
+    public function test_pricing_mentions_the_premium_trial_only_to_guests_while_early_access_is_open(): void
+    {
+        $offer = 'Gratis 30 hari</a>';
+        $this->travelTo(CarbonImmutable::parse('2027-01-10 10:00', 'Asia/Jakarta'));
+        $this->get('/')->assertOk()->assertSee($offer, false);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/')->assertOk()->assertDontSee($offer, false);
+        auth()->logout();
+
+        $this->travelTo(CarbonImmutable::parse('2027-02-01 00:00', 'Asia/Jakarta'));
+        $this->get('/')->assertOk()->assertDontSee($offer, false);
+    }
+
+    public function test_demo_has_a_page_of_its_own_that_no_business_can_take(): void
+    {
+        $response = $this->get('/demo')->assertOk()
+            ->assertSee('<link rel="canonical" href="'.route('demo').'">', false)
+            ->assertSee('id="demo"', false);
+
+        $this->assertSame(1, substr_count((string) $response->getContent(), '<h1'));
+        $this->assertTrue(ReservedTenantSlugs::contains('demo'));
+        $this->get('/sitemap.xml')->assertSee('<loc>'.route('demo').'</loc>', false);
+    }
+
+    public function test_payout_time_is_mentioned_only_when_it_is_known(): void
+    {
+        config(['support.payout_time' => null]);
+        $this->get('/')->assertOk()->assertDontSee('Kapan uang saya cair?');
+
+        config(['support.payout_time' => '2 hari kerja']);
+        $this->get('/')->assertOk()->assertSee('Kapan uang saya cair?')->assertSee('sampai dalam 2 hari kerja');
     }
 
     public function test_guest_sees_plan_registration_links_and_login_links_on_landing_page(): void
@@ -46,7 +93,7 @@ class LandingPagePricingTest extends TestCase
         $response->assertSee(route('register', ['plan' => 'premium']), false);
 
         // Assert button labels
-        $response->assertSee('Mulai gratis');
+        $response->assertSee('Buat akun gratis');
         $response->assertSee('Pilih Basic+');
         $response->assertSee('Pilih Premium');
 

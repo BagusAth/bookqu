@@ -1,52 +1,54 @@
 /**
- * Early access success popup (BQ-175): the server renders `<dialog data-early-access-dialog>` only
- * after a successful sign-up. Opened as a modal (focus moves inside, Esc closes, the page behind is
- * inert); closing plays the exit animation first.
+ * The early access form and the phone beside it are one: the name and the kind of business appear on the booking page,
+ * and every field that is filled in adds a part of it. The form also takes over what was chosen in the demo, until the
+ * visitor types their own.
  */
-const initSuccessDialog = () => {
-    const dialog = document.querySelector('[data-early-access-dialog]');
-    if (!(dialog instanceof HTMLDialogElement) || typeof dialog.showModal !== 'function') {
-        return;
-    }
+const FIELDS = ['full_name', 'business_name', 'business_type', 'email', 'whatsapp_number'];
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('earlyAccessForm', () => ({
+        init() {
+            const business = this.$store.business;
+            const { business_name: name, business_type: kind } = this.$root.elements;
+            if (name.value !== '') {
+                business.rename(name.value);
+            }
+            if (kind.value !== '') {
+                business.describe(kind.value);
+            }
+            let ownKind = kind.value !== '';
+            name.addEventListener('input', () => business.rename(name.value));
+            kind.addEventListener('input', () => {
+                ownKind = kind.value !== '';
+                business.describe(kind.value);
+            });
+            this.$root.addEventListener('input', () => this.measure());
+            this.$watch('$store.business.typed', () => {
+                if (name.value !== business.typed) {
+                    name.value = business.typed;
+                }
+                this.measure();
+            });
+            const followKind = () => {
+                if (! ownKind && business.picked) {
+                    kind.value = business.kind;
+                }
+                this.measure();
+            };
+            this.$watch('$store.business.type', followKind);
+            if (business.named) {
+                name.value = business.name;
+            }
+            followKind();
+        },
+        /** Only what the browser accepts counts, so the page is complete when the form can be sent. */
+        measure() {
+            const done = FIELDS.filter((field) => {
+                const input = this.$root.elements[field];
 
-    const close = () => {
-        if (!dialog.open || dialog.classList.contains('is-closing')) {
-            return;
-        }
-        if (prefersReducedMotion) {
-            dialog.close();
-            return;
-        }
-        dialog.classList.add('is-closing');
-        dialog.addEventListener(
-            'animationend',
-            () => {
-                dialog.classList.remove('is-closing');
-                dialog.close();
-            },
-            { once: true },
-        );
-    };
-
-    dialog.addEventListener('cancel', (event) => {
-        event.preventDefault();
-        close();
-    });
-    dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) {
-            close();
-        }
-    });
-    dialog.querySelectorAll('[data-dialog-close]').forEach((button) => button.addEventListener('click', close));
-
-    dialog.showModal();
-    dialog.querySelector('[autofocus]')?.focus({ preventScroll: true });
-};
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSuccessDialog);
-} else {
-    initSuccessDialog();
-}
+                return input.value.trim() !== '' && input.checkValidity();
+            }).length;
+            this.$store.business.filled = done / FIELDS.length;
+        },
+    }));
+});

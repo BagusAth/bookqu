@@ -7,9 +7,12 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\GoogleSignInRejected;
 use App\Actions\Auth\RegisterOwnerWithGoogle;
 use App\Actions\Auth\ResolveGoogleSignIn;
+use App\Actions\Subscription\CreateTrialSubscription;
+use App\Actions\Subscription\StartAccountPlan;
 use App\Actions\Team\ManageTeam;
 use App\Http\Controllers\Concerns\FinishesSignIn;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\EarlyAccessController;
 use App\Http\Controllers\Owner\OwnerSignInMethodController;
 use App\Http\Requests\Auth\CompleteGoogleRegistrationRequest;
 use App\Models\User;
@@ -144,7 +147,21 @@ class GoogleAuthController extends Controller
             return $this->failed();
         }
 
-        return view('auth.register', ['googleProfile' => $pending]);
+        // The name and email of this account come from Google; an early access sign-up only fills the business.
+        $signup = $request->session()->get(EarlyAccessController::PREFILL_KEY);
+        $hasEarlyAccess = $signup !== null && StartAccountPlan::hasEarlyAccess($signup['email']);
+
+        return view('auth.register', [
+            'googleProfile' => $pending,
+            'prefill' => $signup === null ? [] : [
+                'nama_bisnis' => $signup['business_name'],
+                'jenis_bisnis' => $signup['business_type'],
+                'nomorhp' => $signup['whatsapp_number'],
+            ],
+            'earlyAccessEmail' => $hasEarlyAccess ? $signup['email'] : null,
+            'earlyAccessIsForOtherEmail' => $hasEarlyAccess && mb_strtolower($signup['email']) !== mb_strtolower(trim($pending['email'])),
+            'trialDays' => CreateTrialSubscription::DAYS,
+        ]);
     }
 
     public function store(CompleteGoogleRegistrationRequest $request, RegisterOwnerWithGoogle $registerOwnerWithGoogle): RedirectResponse
@@ -164,6 +181,7 @@ class GoogleAuthController extends Controller
         PendingGoogleRegistration::forget($request);
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->forget(EarlyAccessController::PREFILL_KEY);
         $request->session()->put('current_tenant_id', $tenant->id);
 
         return redirect()->route('owner.dashboard');

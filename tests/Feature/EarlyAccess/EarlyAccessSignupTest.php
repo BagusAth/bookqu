@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\EarlyAccess;
 
 use App\Models\EarlyAccessSignup;
+use App\Models\User;
 use App\Support\ReservedTenantSlugs;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,7 +44,7 @@ class EarlyAccessSignupTest extends TestCase
             ->assertSee('<meta property="og:title"', false)
             ->assertSee('"@type":"FAQPage"', false)
             ->assertSee('action="'.route('early-access.store').'"', false)
-            ->assertSeeInOrder(['id="hero-title"', 'id="langkah-title"', 'id="benefit-title"', 'id="daftar-title"', 'id="faq-title"', 'id="cta-title"'], false);
+            ->assertSeeInOrder(['id="hero-title"', 'id="daftar"', 'id="benefit-title"', 'id="langkah-title"', 'id="demo"', 'id="faq-title"'], false);
 
         $this->assertSame(1, substr_count($response->getContent(), '<h1'));
     }
@@ -67,31 +68,14 @@ class EarlyAccessSignupTest extends TestCase
         ]);
 
         $this->get('/early-access')
-            ->assertSee('<dialog data-early-access-dialog', false)
             ->assertSee('Pendaftaran early access Anda sudah kami terima')
+            ->assertSeeInOrder(['Bowo Barbershop', 'bowo@example.com', 'href="'.route('register').'"'], false)
+            ->assertDontSee('action="'.route('early-access.store').'"', false);
+
+        // The confirmation belongs to this one visit; afterwards the page offers the form again.
+        $this->get('/early-access')
+            ->assertDontSee('bowo@example.com')
             ->assertSee('action="'.route('early-access.store').'"', false);
-    }
-
-    public function test_success_popup_is_not_rendered_without_a_sign_up(): void
-    {
-        $this->get('/early-access')->assertOk()->assertDontSee('data-early-access-dialog', false);
-    }
-
-    public function test_sections_and_each_form_field_carry_their_own_scroll_animation(): void
-    {
-        $content = $this->get('/early-access')->assertOk()->getContent();
-
-        $this->assertStringContainsString("document.documentElement.classList.add('js-aos')", $content);
-        $this->assertGreaterThanOrEqual(25, substr_count($content, 'data-aos="'));
-
-        $fields = ['full_name', 'business_name', 'business_type', 'email', 'whatsapp_number'];
-        foreach ($fields as $index => $field) {
-            $this->assertMatchesRegularExpression(
-                '/<div class="grid gap-1\.5"\s+data-aos="fade-up" data-aos-delay="'.($index * 100).'"\s*>\s*<label for="early-access-'.str_replace('_', '-', $field).'"/',
-                $content,
-                "Field {$field} animates on its own",
-            );
-        }
     }
 
     public function test_every_field_is_required(): void
@@ -170,13 +154,34 @@ class EarlyAccessSignupTest extends TestCase
         $this->assertTrue(ReservedTenantSlugs::contains('early-access'));
     }
 
+    public function test_landing_page_offers_early_access_to_guests_until_sign_ups_close(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-01-31 23:58:59', 'Asia/Jakarta'));
+        $this->get('/')->assertOk()
+            ->assertSee('id="early-access"', false)
+            ->assertSee('href="'.route('early-access').'"', false)
+            ->assertSee('31 Januari 2027 pukul 23.59 WIB');
+
+        $this->travelTo(CarbonImmutable::parse('2027-01-31 23:59:00', 'Asia/Jakarta'));
+        $this->get('/')->assertOk()->assertDontSee('id="early-access"', false);
+    }
+
+    public function test_landing_page_hides_the_early_access_offer_from_someone_with_an_account(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2027-01-15 10:00:00', 'Asia/Jakarta'));
+
+        $this->actingAs(User::factory()->create())->get('/')->assertOk()->assertDontSee('id="early-access"', false);
+    }
+
     public function test_sign_ups_close_by_themselves_at_the_announced_time(): void
     {
         $this->travelTo(CarbonImmutable::parse('2027-01-31 23:58:59', 'Asia/Jakarta'));
-        $this->get('/early-access')->assertOk()->assertSee('Pendaftaran ditutup 31 Januari 2027 pukul 23.59 WIB')->assertSee('name="full_name"', false);
+        $this->get('/early-access')->assertOk()->assertSee('Early access, sampai 31 Januari 2027 pukul 23.59 WIB')->assertSee('name="full_name"', false);
         $this->post('/early-access', $this->validPayload())->assertSessionHasNoErrors();
 
         $this->travelTo(CarbonImmutable::parse('2027-01-31 23:59:00', 'Asia/Jakarta'));
+        // The last sign-up still sees the next step; every later visitor sees that sign-ups are closed.
+        $this->get('/early-access')->assertOk()->assertSee('Tinggal buat akun');
         $this->get('/early-access')->assertOk()->assertSee('Pendaftaran early access sudah ditutup')->assertDontSee('name="full_name"', false)->assertDontSee('href="#daftar"', false);
         $this->post('/early-access', $this->validPayload(['email' => 'telat@example.com']))->assertSessionHasErrors('email');
         $this->assertDatabaseMissing('early_access_signups', ['email' => 'telat@example.com']);

@@ -7,7 +7,7 @@ Owns owner registration, login, email verification, password reset, roles and ac
 | Route | Controller |
 |---|---|
 | `login`, `login.store`, `logout` | `Auth/AuthenticatedSessionController` |
-| `register`, `register.store` | `Auth/RegisteredUserController` → `Actions/Auth/RegisterOwner`: creates `User` (role `owner`), `Tenant`, and a 7-day trial (`CreateTrialSubscription`) in one transaction (BQ-112); login and the verification mail follow the commit |
+| `register`, `register.store` | `Auth/RegisteredUserController` → `Actions/Auth/RegisterOwner`: creates `User` (role `owner`), `Tenant`, and the starting plan (`StartAccountPlan`, FR-SUB-015) in one transaction (BQ-112); login and the verification mail follow the commit |
 | `auth.google.redirect`, `auth.google.callback`, `auth.google.complete(.store)` | `Auth/GoogleAuthController` → `Actions/Auth/ResolveGoogleSignIn`, `RegisterOwnerWithGoogle` (BQ-172) |
 | `owner.settings.account.password-link` | `Owner/OwnerPasswordSetupController`: mails the FR-AUTH-007 link to the signed-in member, who stays signed in |
 | `owner.settings.account.google-confirm`, `.password`, `.google` | `Owner/OwnerSignInMethodController` → `Actions/Auth/SetFirstPassword`, `DisconnectGoogle` (BQ-205) |
@@ -27,7 +27,9 @@ FR-AUTH-001…006; FR-AUTH-007 (password reset) and FR-AUTH-008 (rate limiting) 
 
 ## Evidence
 
-`tests/Feature/Auth/AuthTest.php`, `Auth/PasswordResetTest.php`, `Owner/SettingsTest.php`, `Owner/AccountChangeRequiresCurrentPasswordTest.php`, `Auth/AtomicOwnerRegistrationTest.php`, `Auth/GoogleSignInTest.php`, `Auth/AdminTwoFactorTest.php`, `Unit/Domain/TotpTest.php`, `Auth/SignInMethodsTest.php`, `Auth/AccountSecurityTest.php`, `Team/GoogleInvitationTest.php`.
+`tests/Feature/Auth/AuthTest.php`, `Auth/PasswordResetTest.php`, `Owner/SettingsTest.php`, `Owner/AccountChangeRequiresCurrentPasswordTest.php`, `Auth/AtomicOwnerRegistrationTest.php`, `Auth/GoogleSignInTest.php`, `Auth/AdminTwoFactorTest.php`, `Unit/Domain/TotpTest.php`, `Auth/SignInMethodsTest.php`, `Auth/AccountSecurityTest.php`, `Team/GoogleInvitationTest.php`, `Auth/EarlyAccessRegistrationTest.php`.
+
+Early access sign-up to registration (FR-PUBLIC-009, FR-SUB-015): a valid `/early-access` sign-up stays in the visitor's session (`EarlyAccessController::PREFILL_KEY`) and fills `register`; on the Google completion form it fills only the business fields. Both forms look up early access only for that session's own email, never for an email typed or passed in the URL. Creating an account forgets the key, and signing out invalidates the whole session.
 
 BQ-205 (FR-AUTH-009, D-038): Google's redirect and callback are open to signed-in users, because Google accepts one registered address. The callback of a signed-in user never signs in or links: it answers only an open request in the session (`GoogleConfirmation`, one user, 10 minutes, used once) and requires the same `google_id`. `SetFirstPassword` locks the user, refuses an account that has a password, rotates the remember token and ends the other sessions. `password.reset` and `password.store` also work while signed in; a reset signs out everywhere. `TenantPermission` maps every `settings.account.*` route except the deletion to `account.manage`, so each role manages its own sign-in. The payout account page shows the way to a password instead of forms that need one.
 

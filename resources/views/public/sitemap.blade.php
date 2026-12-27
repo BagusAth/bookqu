@@ -11,6 +11,11 @@
         <priority>0.9</priority>
     </url>
     <url>
+        <loc>{{ route('demo') }}</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>{{ url('/kebijakan-privasi') }}</loc>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>

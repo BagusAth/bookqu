@@ -5,11 +5,14 @@ namespace App\Providers;
 use App\Actions\Customer\GetCustomerPanel;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Owner\GetOwnerShell;
+use App\Actions\Payout\GetPayoutExamples;
+use App\Actions\Subscription\CreateTrialSubscription;
 use App\Actions\Subscription\GetPublicPlanCards;
 use App\Actions\Subscription\TenantHasFeature;
 use App\Actions\Team\TeamNotificationAccess;
 use App\Actions\Tenant\GetStorefrontTenant;
 use App\Contracts\Payments\PaymentGatewayInterface;
+use App\Domain\EarlyAccess\EarlyAccessWindow;
 use App\Domain\Integrations\BookingIntegrationEvent;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Notifications\NotificationPreferences;
@@ -154,6 +157,12 @@ class AppServiceProvider extends ServiceProvider
         }
 
         View::composer(['components.public.landing.pricing', 'components.public.landing.faq'], fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
+        View::composer(['components.public.landing.early-access', 'components.public.landing.navbar', 'components.public.landing.demo', 'components.public.landing.pricing'], fn ($view) => $view->with([
+            'isOpen' => EarlyAccessWindow::isOpen(),
+            'closesAtLabel' => EarlyAccessWindow::label(EarlyAccessWindow::closesAt()),
+            'trialDays' => CreateTrialSubscription::DAYS,
+        ]));
+        View::composer('components.public.landing.payout', fn ($view) => $view->with('examples', app(GetPayoutExamples::class)->execute()));
 
         // Design A pages (BQ-165) draw the business hero themselves, so they get the same display data as the shell.
         View::composer(['customer.layouts.booking-shell', 'customer.booking.service-selection', 'customer.booking.schedule-selection', 'customer.booking.checkout', 'customer.booking.payment', 'customer.booking.invoice', 'customer.manage.details', 'customer.manage.reschedule', 'customer.landing'], function (\Illuminate\View\View $view): void {

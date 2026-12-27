@@ -2,7 +2,7 @@
     The next step for this visitor: sign up, verify the email, or open the dashboard.
     `guestLabel` is the text for a visitor without an account; the classes style the link.
 --}}
-@props(['guestLabel' => 'Mulai gratis'])
+@props(['guestLabel' => 'Buat akun gratis'])
 
 @php
     $visitor = auth()->user();

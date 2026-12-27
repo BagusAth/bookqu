@@ -2,11 +2,12 @@
     <div class="mx-auto grid max-w-[1296px] gap-8 px-4 py-10 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] md:px-8 md:py-12 xl:px-12">
         <div>
             <a href="{{ url('/') }}" class="inline-flex min-h-11 items-center gap-2.5 text-lg font-bold"><img src="{{ asset('images/logo-icon.png') }}" alt="" class="size-8 object-contain">BookQu</a>
-            <p class="mt-2 max-w-xs text-bq-body text-bq-text-muted">Booking online untuk bisnis jasa: jadwal, pembayaran, dan data pelanggan di satu tempat.</p>
+            <p class="mt-2 max-w-xs text-bq-body text-bq-text-muted">Booking online untuk usaha jasa: jadwal, pembayaran, dan data pelanggan di satu tempat.</p>
         </div>
         <nav aria-label="Link kaki halaman">
             <h2 class="text-bq-body font-bold">Jelajahi</h2>
             <ul class="mt-1 text-bq-body text-bq-text-muted">
+                <li><a href="{{ route('demo') }}" class="inline-flex min-h-11 items-center hover:text-bq-ink hover:underline md:min-h-9">Demo</a></li>
                 <li><a href="{{ url('/#features') }}" class="inline-flex min-h-11 items-center hover:text-bq-ink hover:underline md:min-h-9">Fitur</a></li>
                 <li><a href="{{ url('/#pricing') }}" class="inline-flex min-h-11 items-center hover:text-bq-ink hover:underline md:min-h-9">Harga</a></li>
                 <li><a href="{{ route('privacy-policy') }}" class="inline-flex min-h-11 items-center hover:text-bq-ink hover:underline md:min-h-9">Kebijakan Privasi</a></li>
