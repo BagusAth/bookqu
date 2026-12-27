@@ -1,183 +1,41 @@
-@extends('layouts.owner-layout')
+@extends('owner.layouts.app')
 
-@section('title', 'Checkout — Pembayaran')
+@section('title', 'Bayar paket')
+
+@php $isSingaPay = ($provider ?? '') === 'singapay' || ! empty($paymentUrl); @endphp
 
 @section('content')
-<div class="mx-auto max-w-5xl space-y-6" x-data="paymentPage()">
+<div class="bq-page" x-data="paymentPage()">
+    @include('owner.checkout.partials.checkout-steps', ['step' => 2])
 
-    @include('owner.partials.checkout-steps', ['step' => 2])
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section class="bq-rows grid justify-items-center gap-4 px-4 py-8 text-center sm:px-8 sm:py-10" aria-labelledby="pay-title">
+            <h1 id="pay-title" class="text-bq-form font-semibold text-bq-text-muted" x-text="countdown > 0 ? 'Bayar dalam' : 'Waktu habis'">Bayar dalam</h1>
+            <p class="bq-num -my-2 text-6xl font-bold sm:text-7xl" role="timer" x-bind:class="countdown <= 300 ? 'text-bq-danger' : 'text-bq-ink'" x-text="countdownDisplay">--.--</p>
+            <span class="h-2.5 w-full max-w-80 overflow-hidden rounded-full bg-bq-background" aria-hidden="true"><span class="block h-full rounded-full bg-bq-accent" x-bind:style="'width: ' + Math.min(100, countdown / total * 100) + '%'"></span></span>
+            <p x-show="countdown <= 300 && countdown > 0" x-cloak class="font-semibold text-bq-danger">Waktu hampir habis. Selesaikan pembayaran sekarang.</p>
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
-
-        {{-- Left Column: Payment Area --}}
-        <div class="lg:col-span-3 space-y-5">
-
-            <div>
-                <h1 class="text-bq-title font-semibold text-bq-ink">Selesaikan Pembayaran</h1>
-                <p class="mt-1 text-sm text-bq-text-muted">Klik tombol di bawah untuk membuka metode pembayaran.</p>
+            <div class="grid w-full max-w-80 gap-2" x-show="countdown > 0">
+                @if ($isSingaPay)
+                    <a href="{{ $paymentUrl ?? $payment->payment_url }}" id="btn-pay-now" x-on:click="paymentOpened = true" target="_blank" rel="noopener noreferrer" class="bq-btn bq-btn-primary w-full"><x-owner.icon name="external" class="size-5" /><span x-text="paymentOpened ? 'Buka lagi halaman pembayaran' : 'Buka halaman pembayaran'">Buka halaman pembayaran</span></a>
+                @else
+                    <button type="button" id="btn-pay-now" x-on:click="openPayment()" class="bq-btn bq-btn-primary w-full"><span x-text="paymentOpened ? 'Buka lagi pembayaran' : 'Buka pembayaran'">Buka pembayaran</span></button>
+                @endif
+                <x-ui.button id="btn-check-status" x-on:click="checkStatus(false)" x-bind:disabled="isChecking && manual"><span x-text="isChecking && manual ? 'Memeriksa…' : 'Saya sudah bayar'">Saya sudah bayar</span></x-ui.button>
             </div>
+            <x-ui.button variant="primary" x-show="countdown <= 0" x-cloak :href="route('owner.subscription')">Buat pesanan baru</x-ui.button>
 
-            {{-- Payment Card --}}
-            <div class="bq-panel p-4 sm:p-6 space-y-5">
+            <p x-show="statusMessage" x-cloak role="status" class="w-full max-w-md rounded-bq-control px-4 py-3 font-semibold" x-bind:class="{ 'bg-bq-success-bg text-bq-success': statusType === 'sukses', 'bg-bq-warning-bg text-bq-warning-copy': statusType === 'pending', 'bg-bq-danger-bg text-bq-danger': statusType === 'gagal' || statusType === 'error' }" x-text="statusMessage"></p>
+            <p class="max-w-md text-bq-text-muted">QRIS, virtual account, atau e-wallet lewat {{ $isSingaPay ? 'SingaPay' : 'Midtrans' }}. Halaman ini berganti sendiri begitu pembayaran masuk.</p>
+        </section>
 
-                {{-- Status Indicator --}}
-                <div class="flex items-center justify-between gap-3 rounded-xl border border-bq-warning bg-bq-warning-bg/80 p-4">
-                    <div class="flex min-w-0 items-center gap-3">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-bq-warning-bg shrink-0">
-                            <svg class="h-5 w-5 text-bq-warning animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-sm font-semibold text-bq-warning">Menunggu Pembayaran</p>
-                            <p class="text-xs text-bq-warning break-all">Nomor pesanan: <span class="font-mono font-bold">{{ $payment->order_id }}</span></p>
-                        </div>
-                    </div>
-                    <div class="hidden sm:flex items-center gap-1.5 text-xs font-medium text-bq-success bg-bq-success-bg border border-bq-success px-3 py-1.5 rounded-full">
-                        <span class="relative flex h-2 w-2">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-bq-success opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-bq-success"></span>
-                        </span>
-                        Auto-detect aktif
-                    </div>
-                </div>
-
-                {{-- Payment Actions --}}
-                <div class="space-y-3">
-                    @if(($provider ?? '') === 'singapay' || !empty($paymentUrl))
-                        {{-- Open SingaPay Payment URL --}}
-                        <a href="{{ $paymentUrl ?? $payment->payment_url }}" id="btn-pay-now" x-show="!paymentOpened" @click="paymentOpened = true" target="_blank" rel="noopener noreferrer"
-                            class="bq-btn bq-btn-primary w-full">
-
-                            Bayar Sekarang
-                        </a>
-
-                        {{-- Reopen Payment --}}
-                        <a href="{{ $paymentUrl ?? $payment->payment_url }}" id="btn-reopen-payment" x-show="paymentOpened" x-cloak target="_blank" rel="noopener noreferrer"
-                            class="w-full rounded-xl border border-bq-border bg-bq-background py-3.5 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface hover:border-bq-primary hover:text-bq-primary flex items-center justify-center gap-2">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-                            Buka Ulang Halaman Pembayaran SingaPay
-                        </a>
-                    @else
-                        {{-- Open Midtrans Snap --}}
-                        <button type="button" id="btn-pay-now" x-show="!paymentOpened"
-                            @click="openPayment()"
-                            class="bq-btn bq-btn-primary w-full">
-                            Bayar Sekarang
-                        </button>
-
-                        {{-- Reopen Payment --}}
-                        <button type="button" id="btn-reopen-payment" x-show="paymentOpened" x-cloak
-                            @click="openPayment()"
-                            class="w-full rounded-xl border border-bq-border bg-bq-background py-3.5 text-sm font-semibold text-bq-text transition-all hover:bg-bq-surface hover:border-bq-primary hover:text-bq-primary flex items-center justify-center gap-2">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                            Buka Ulang Pembayaran
-                        </button>
-                    @endif
-
-                    {{-- Check Status Manual --}}
-                    <button type="button" id="btn-check-status"
-                        @click="checkStatus(false)"
-                        :disabled="isChecking"
-                        class="w-full rounded-xl border border-bq-success bg-bq-success-bg py-3 text-sm font-semibold text-bq-success transition-all hover:bg-bq-success-bg hover:border-bq-success flex items-center justify-center gap-2 disabled:opacity-50">
-                        <template x-if="!isChecking">
-                            <span class="flex items-center gap-2">
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                Cek Status Pembayaran Manual
-                            </span>
-                        </template>
-                        <template x-if="isChecking">
-                            <span class="flex items-center gap-2">
-                                <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                Memeriksa...
-                            </span>
-                        </template>
-                    </button>
-                </div>
-
-                {{-- Status Message --}}
-                <div x-show="statusMessage" x-transition
-                    :class="{ 'bg-bq-success-bg border-bq-success text-bq-success': statusType === 'sukses', 'bg-bq-warning-bg border-bq-warning text-bq-warning': statusType === 'pending', 'bg-bq-danger-bg border-bq-danger text-bq-danger': statusType === 'gagal' || statusType === 'error' }"
-                    class="rounded-lg border p-3.5 text-sm font-medium flex items-center gap-2">
-                    <template x-if="statusType === 'sukses'">
-                        <svg class="h-5 w-5 text-bq-success shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    </template>
-                    <span x-text="statusMessage"></span>
-                </div>
-
-                {{-- Info --}}
-                <div class="rounded-lg bg-bq-background p-4 space-y-2">
-                    <p class="text-xs font-semibold text-bq-text uppercase tracking-wider">Instruksi Pembayaran</p>
-                    <ul class="space-y-1.5 text-xs text-bq-text-muted">
-                        <li class="flex items-start gap-2">
-                            <span class="text-bq-primary font-bold mt-0.5">1.</span>
-                            <span>Klik <strong>"Bayar Sekarang"</strong> untuk {{ ($provider ?? '') === 'singapay' ? 'menuju halaman pembayaran SingaPay' : 'membuka jendela pembayaran Midtrans' }}.</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <span class="text-bq-primary font-bold mt-0.5">2.</span>
-                            <span>Pilih metode pembayaran (QRIS, VA Transfer, E-Wallet) dan selesaikan transaksi.</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <span class="text-bq-primary font-bold mt-0.5">3.</span>
-                            <span>Website akan <strong>otomatis mendeteksi</strong> pembayaran selesai dan mengarahkan ke halaman invoice.</span>
-                        </li>
-                    </ul>
-                </div>
-
-                {{-- Supported Payments --}}
-                <div class="pt-2 border-t border-bq-border">
-                    <p class="text-xs text-bq-text-subtle text-center">Didukung oleh {{ ($provider ?? '') === 'singapay' ? 'SingaPay' : 'Midtrans' }} — QRIS, Virtual Account BCA/BNI/Mandiri/BRI, E-Wallet, dan lainnya.</p>
-                </div>
-            </div>
-        </div>
-
-        {{-- Right Column: Summary --}}
-        <div class="lg:col-span-2 space-y-4">
-
-            {{-- Countdown Timer --}}
-            <div class="rounded-xl border border-bq-warning bg-gradient-to-r from-bq-warning-bg to-bq-warning-bg p-4">
-                <div class="flex items-center gap-2">
-                    <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-bq-warning/20">
-                        <svg class="h-4 w-4 text-bq-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-bq-warning">Batas waktu pembayaran</p>
-                        <p class="text-lg font-bold bq-num" :class="countdown <= 300 ? 'text-bq-danger' : 'text-bq-warning'" x-text="countdownDisplay">--:--</p>
-                    </div>
-                </div>
-                <p x-show="countdown <= 300 && countdown > 0" class="mt-2 text-xs font-medium text-bq-danger animate-pulse">⚠️ Waktu hampir habis! Segera selesaikan pembayaran.</p>
-            </div>
-
-            {{-- Order Summary --}}
-            <div class="bq-panel p-5 space-y-4">
-                <div class="border-b border-bq-border pb-3">
-                    <h2 class="text-base font-semibold text-bq-text">Ringkasan Pesanan</h2>
-                </div>
-
-                <div class="space-y-3">
-                    <div class="flex justify-between gap-3 text-sm">
-                        <span class="shrink-0 text-bq-text-muted">Order ID</span>
-                        <span class="min-w-0 break-all text-right font-mono text-xs font-bold text-bq-text">{{ $payment->order_id }}</span>
-                    </div>
-                    <div class="flex justify-between text-sm">
-                        <span class="text-bq-text-muted">Paket</span>
-                        <span class="font-semibold text-bq-text capitalize">{{ \App\Domain\Subscription\PlanCapability::label($plan->namapaket) }}</span>
-                    </div>
-                    <div class="flex justify-between text-sm">
-                        <span class="text-bq-text-muted">Pembayar</span>
-                        <span class="font-medium text-bq-text">{{ $payment->nama_pembayar }}</span>
-                    </div>
-                    <div class="border-t border-dashed border-bq-border pt-3 flex justify-between">
-                        <span class="text-sm font-bold text-bq-text">Total</span>
-                        <span class="text-lg font-bold text-bq-primary">Rp {{ number_format($payment->jumlah, 0, ',', '.') }}</span>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Back Link --}}
-            <a href="{{ route('owner.subscription') }}" class="flex items-center gap-1.5 text-sm font-medium text-bq-text-muted transition-colors hover:text-bq-primary" id="btn-back-subscription">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-                Kembali ke Paket &amp; Tagihan
-            </a>
-        </div>
+        <aside class="grid gap-3">
+            <section class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Ringkasan pesanan">
+                @include('owner.checkout.partials.checkout-summary', ['lines' => [], 'total' => $payment->jumlah])
+            </section>
+            <p class="px-1 text-bq-text-muted">Nomor pesanan <span class="font-semibold break-all text-bq-text">{{ $payment->order_id }}</span>, atas nama {{ $payment->nama_pembayar }}.</p>
+            <a href="{{ route('owner.subscription') }}" id="btn-back-subscription" class="bq-link inline-flex min-h-11 items-center gap-2 px-1 font-semibold"><x-owner.icon name="chevron-left" class="size-4.5" />Bayar nanti, kembali ke Paket & Tagihan</a>
+        </aside>
     </div>
 </div>
 
@@ -190,11 +48,13 @@
 function paymentPage() {
     return {
         isChecking: false,
+        manual: false,
         statusMessage: '',
         statusType: '',
         countdown: {{ $payment->expired_at ? (int) max(0, now()->diffInSeconds($payment->expired_at, false)) : 0 }},
         paymentOpened: false,
-        countdownDisplay: '--:--',
+        total: {{ $payment->expired_at && $payment->created_at ? (int) max(1, $payment->created_at->diffInSeconds($payment->expired_at, false)) : 3600 }},
+        countdownDisplay: '--.--',
         timer: null,
         pollTimer: null,
         isSuccessRedirecting: false,
@@ -229,8 +89,8 @@ function paymentPage() {
                 if (this.countdown <= 0) {
                     clearInterval(this.timer);
                     this.stopPolling();
-                    this.countdownDisplay = '00:00';
-                    this.statusMessage = 'Waktu pembayaran telah habis. Silakan buat pesanan baru.';
+                    this.countdownDisplay = '00.00';
+                    this.statusMessage = 'Waktu pembayaran habis. Buat pesanan baru dari Paket & Tagihan.';
                     this.statusType = 'gagal';
                 }
             }, 1000);
@@ -238,12 +98,12 @@ function paymentPage() {
 
         updateDisplay() {
             if (this.countdown <= 0) {
-                this.countdownDisplay = '00:00';
+                this.countdownDisplay = '00.00';
                 return;
             }
             const mins = Math.floor(this.countdown / 60);
             const secs = this.countdown % 60;
-            this.countdownDisplay = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            this.countdownDisplay = String(mins).padStart(2, '0') + '.' + String(secs).padStart(2, '0');
         },
 
         startAutoPolling() {
@@ -281,7 +141,7 @@ function paymentPage() {
             this.paymentOpened = true;
             window.snap.pay(@js($snapToken), {
                 onSuccess: function(result) {
-                    self.statusMessage = 'Pembayaran berhasil! Mengarahkan ke halaman invoice...';
+                    self.statusMessage = 'Pembayaran berhasil. Membuka invoice…';
                     self.statusType = 'sukses';
                     self.sendCallback(result);
                 },
@@ -328,8 +188,9 @@ function paymentPage() {
         },
 
         async checkStatus(isSilent = false) {
-            if (this.isSuccessRedirecting || this.isChecking) return;
+            if (this.isSuccessRedirecting || (this.isChecking && isSilent)) return;
             this.isChecking = true;
+            this.manual = ! isSilent;
 
             try {
                 const response = await fetch(this.checkStatusUrl, {
@@ -353,7 +214,7 @@ function paymentPage() {
                 }
             } catch (e) {
                 if (!isSilent) {
-                    this.statusMessage = 'Gagal memeriksa status. Coba lagi.';
+                    this.statusMessage = 'Belum bisa memeriksa. Periksa koneksi lalu coba lagi.';
                     this.statusType = 'error';
                 }
             } finally {
@@ -366,7 +227,7 @@ function paymentPage() {
             this.isSuccessRedirecting = true;
             this.stopPolling();
 
-            this.statusMessage = '✓ Pembayaran Berhasil Dikonfirmasi! Mengarahkan ke invoice...';
+            this.statusMessage = 'Pembayaran berhasil. Membuka invoice…';
             this.statusType = 'sukses';
 
             setTimeout(() => {

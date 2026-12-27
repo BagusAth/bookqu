@@ -6,12 +6,12 @@ namespace Tests\Feature\Payment;
 
 use App\Actions\Booking\CancelBooking;
 use App\Actions\Booking\CreateWalkInBooking;
-use App\Actions\Owner\GetBalanceLedger;
-use App\Actions\Owner\TenantBalanceLedger;
 use App\Actions\Payment\CreateBookingPayment;
 use App\Actions\Payment\PaymentLifecycle;
 use App\Actions\Payment\PaymentOutcomeIntake;
 use App\Actions\Payment\ProcessRefundTransfer;
+use App\Actions\Payout\GetBalanceLedger;
+use App\Actions\Payout\TenantBalanceLedger;
 use App\Domain\Payment\PaymentState;
 use App\Domain\Payment\PaymentTransition;
 use App\Domain\Payment\PaymentTransitionOutcome;

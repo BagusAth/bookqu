@@ -17,6 +17,7 @@ use App\Notifications\SubscriptionReminderNotification;
 use App\Notifications\TrialExpiringNotification;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
 
 /**
@@ -34,10 +35,41 @@ final class GetNotificationsPage
         'paket' => ['label' => 'Paket', 'types' => [TrialExpiringNotification::class, SubscriptionReminderNotification::class, BookingQuotaNotification::class, PlanChangeNotification::class]],
     ];
 
+    /** What the page offers above the list: one word for several categories. */
+    private const GROUPS = [
+        'perlu' => ['label' => 'Perlu Anda', 'categories' => ['refund', 'paket']],
+        'booking' => ['label' => 'Booking', 'categories' => ['booking']],
+        'uang' => ['label' => 'Uang', 'categories' => ['refund', 'pencairan']],
+    ];
+
+    /** Events that wait for someone, per notification type; null means every event of that type. */
+    private const NEEDS_YOU = [
+        RefundTeamNotification::class => ['refund_request', 'refund_reminder', 'refund_failed'],
+        PaymentRefundOwedOwnerNotification::class => null,
+        TrialExpiringNotification::class => null,
+        SubscriptionReminderNotification::class => null,
+        BookingQuotaNotification::class => null,
+    ];
+
+    /** The word on the button, per category. */
+    private const ACTIONS = ['refund' => 'Lihat refund', 'paket' => 'Lihat paket', 'pencairan' => 'Lihat saldo', 'booking' => 'Buka booking'];
+
+    /** The category of a notification type, or null for one without a filter of its own. */
+    public static function category(string $type): ?string
+    {
+        foreach (self::CATEGORIES as $key => $category) {
+            if (in_array($type, $category['types'], true)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
     public function __construct(private GetVisibleNotifications $getVisibleNotifications) {}
 
     /**
-     * @return array{notifications: LengthAwarePaginator<int, array<string, mixed>>, filter: string, type: string|null, typeFilters: array<string, string>, unreadCount: int}
+     * @return array{notifications: LengthAwarePaginator<int, array<string, mixed>>, filter: string, type: string|null, typeFilters: array<string, string>, groups: array<string, string>, unreadCount: int, needsYouCount: int}
      */
     public function execute(User $user, ?string $filter, ?string $type): array
     {
@@ -52,12 +84,20 @@ final class GetNotificationsPage
             }
         }
 
+        $groups = [];
+        foreach (self::GROUPS as $key => $group) {
+            if (array_intersect($group['categories'], array_keys($typeFilters)) !== []) {
+                $groups[$key] = $group['label'];
+            }
+        }
+
         $filter = $filter === 'unread' ? 'unread' : 'all';
-        $type = array_key_exists((string) $type, $typeFilters) ? (string) $type : null;
+        $type = array_key_exists((string) $type, $typeFilters + $groups) ? (string) $type : null;
 
         $notifications = $this->getVisibleNotifications->execute($user)
             ->when($filter === 'unread', fn ($query) => $query->whereNull('read_at'))
-            ->when($type !== null, fn ($query) => $query->whereIn('type', self::CATEGORIES[$type]['types']))
+            ->when($type === 'perlu', $this->whereNeedsYou(...))
+            ->when($type !== null && $type !== 'perlu', fn ($query) => $query->whereIn('type', self::typesOf((string) $type)))
             ->latest()
             ->paginate(15)
             ->withQueryString()
@@ -68,8 +108,33 @@ final class GetNotificationsPage
             'filter' => $filter,
             'type' => $type,
             'typeFilters' => $typeFilters,
+            'groups' => $groups,
+            'needsYouCount' => $this->getVisibleNotifications->execute($user)->whereNull('read_at')->tap($this->whereNeedsYou(...))->count(),
             'unreadCount' => $this->getVisibleNotifications->execute($user)->whereNull('read_at')->count(),
         ];
+    }
+
+    /** @return list<class-string> the notification types of a group, or of one category */
+    private static function typesOf(string $type): array
+    {
+        return array_merge(...array_map(fn (string $category): array => self::CATEGORIES[$category]['types'], self::GROUPS[$type]['categories'] ?? [$type]));
+    }
+
+    /** @param  Builder<DatabaseNotification>  $query */
+    private function whereNeedsYou(Builder $query): void
+    {
+        $query->where(function (Builder $query): void {
+            foreach (self::NEEDS_YOU as $type => $events) {
+                $query->orWhere(fn (Builder $query) => $query->where('type', $type)
+                    ->when($events !== null, fn (Builder $query) => $query->whereIn('data->event_type', $events)));
+            }
+        });
+    }
+
+    private static function needsYou(string $type, string $event): bool
+    {
+        return array_key_exists($type, self::NEEDS_YOU)
+            && (self::NEEDS_YOU[$type] === null || in_array($event, self::NEEDS_YOU[$type], true));
     }
 
     /**
@@ -79,7 +144,7 @@ final class GetNotificationsPage
     {
         /** @var array<string, mixed> $data */
         $data = (array) $notification->data;
-        $category = collect(self::CATEGORIES)->search(fn (array $item): bool => in_array($notification->type, $item['types'], true));
+        $category = self::category((string) $notification->type);
         $createdAt = $notification->created_at?->copy()->timezone('Asia/Jakarta')->locale('id');
         $day = match (true) {
             $createdAt === null => 'Tanpa tanggal',
@@ -104,6 +169,8 @@ final class GetNotificationsPage
                 'paket' => 'tag',
                 default => 'bell',
             },
+            'needsYou' => self::needsYou((string) $notification->type, (string) ($data['event_type'] ?? '')),
+            'actionLabel' => self::ACTIONS[$category] ?? 'Lihat',
             'unread' => $notification->read_at === null,
             'readUrl' => route('owner.notifications.read', $notification->id),
             'destroyUrl' => route('owner.notifications.destroy', $notification->id),

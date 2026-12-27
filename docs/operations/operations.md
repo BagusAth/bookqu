@@ -99,6 +99,17 @@ Prerequisite: `mysqldump` on the server. Run the manual `test-ssh.yml` workflow 
 
 Migrations must stay backward compatible with the previous release's code (expand → migrate data → contract in a later release), because a rollback restores code, not schema.
 
+### BQ-200: duplicate slots before the release
+
+The migration of the unique slot index stops the deployment while duplicates are left. Production does not have the check command before that release, so run these read-only queries there first. Both must return no rows:
+
+```sql
+SELECT idtenant, idlayanan, tanggal, jam_mulai, COUNT(*) FROM schedules GROUP BY idtenant, idlayanan, tanggal, jam_mulai HAVING COUNT(*) > 1;
+SELECT idbooking, COUNT(*) FROM reviews GROUP BY idbooking HAVING COUNT(*) > 1;
+```
+
+Elsewhere, `php artisan data:find-duplicates` lists the same rows and `--remove-empty` deletes duplicate slots that have no booking to keep. When both slots have one, the Tech Lead decides; bookings are never moved automatically.
+
 ### BQ-004: tenant credential encryption release
 
 Tech Lead-approved exception to ADR-0015: migration `2026_11_01_001033_encrypt_tenant_gateway_credentials` encrypts four tenant Midtrans client/server keys in place. Previous code expects plaintext and cannot run against these encrypted rows. Before releasing, verify the database dump, preserve the matching `APP_KEY`, pause queue/scheduler entry points and let running workers finish. Keep requests in maintenance mode during the migration and any reversal. Never print tenant keys or dump their model attributes into logs.
@@ -129,7 +140,9 @@ Other workflows: `validate-deploy.yml` (manual: build and transfer test), `test-
 
 | Command | Schedule (`routes/console.php`) | Purpose |
 |---|---|---|
-| `bookings:expire-payments` | every minute | Reclaim booking and subscription payments past `expired_at` + settlement margin. It asks the payment's provider first: a success is applied, anything else expires the payment and cancels its bookings (`--dry-run` available) |
+| `bookings:expire-payments` | every minute | Reclaim booking and subscription payments past `expired_at` + settlement margin. It asks the payment's provider first: a success is applied, anything else expires the payment and cancels its bookings (`--dry-run` available). Oldest first, at most 45 seconds per run; a payment that could not be checked waits 5 minutes (BQ-202) |
+| `bookings:remind-tomorrow` | hourly 09:00–16:00 | Email customers about their paid sessions of tomorrow, once per payment and day (BQ-207). The first run sends almost all; later runs pick up what failed, was moved to tomorrow or did not fit in the 45 seconds per run (`--dry-run` counts only) |
+| `data:prune` | daily 02:30 | Delete expired cache entries, customer access that expired over 90 days ago and failed jobs older than 30 days, 1,000 rows at a time. Booking logs, payments, refunds, activity logs and notifications are kept |
 | `app:check-expired-subscriptions` | daily | Expire trials and subscriptions; warn trials about to end |
 | `ops:scheduler-heartbeat` | every minute | Record a timestamp in shared cache for the `/up` health check (retained for one day) |
 
@@ -193,7 +206,7 @@ Protect data integrity first, then restore service. Never "fix" an incident by c
 | Queue not processing | `QUEUE_CONNECTION` → `jobs` / `failed_jobs` tables → worker cron → logs |
 | Stale availability | cache keys `tenant:{id}:service:{id}:…` → missing invalidation → source query; clearing cache is diagnosis, not the fix |
 | Suspected unauthorized access | endpoint and tenant → preserve logs → contain the path → rotate exposed tokens/credentials → fix → regression test → review related endpoints |
-| Admin lost the authenticator and the recovery codes | confirm the request with the admin outside email (call or in person) → `php artisan admin:two-factor-reset <email>` → the admin sets up a new authenticator at the next sign-in (BQ-177) |
+| Admin lost the authenticator and the recovery codes | confirm the request with the admin outside email (call or in person) → `php artisan admin:two-factor-reset <email>` → the password alone signs in until the admin turns two-step verification on again under Keamanan (BQ-177, BQ-193) |
 
 ## 8. Launch checklist
 
@@ -207,11 +220,13 @@ All must be checked before the first real customer (gate G5 in `docs/work/ROADMA
 - [ ] Production mail and error alerting working (BQ-021)
 - [ ] Production payment credentials set, webhooks registered and tested end-to-end (BQ-022)
 - [ ] `APP_DEBUG=false`, HTTPS enforced, `storage:link` present
-- [ ] Every platform admin finished the two-step setup right after the BQ-177 deploy (until then the password alone reaches the setup page) and stored the recovery codes
+- [ ] Every platform admin has a strong, unique password. Two-step verification is optional (D-031, BQ-193) and recommended: turn it on under Keamanan and store the recovery codes
 - [ ] Security headers present (BQ-176): `curl -sI https://bookqu.my.id/` shows `Strict-Transport-Security`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`, and the server does not add a second copy of them
 - [ ] Sessions are encrypted (SEC-8): `php artisan config:show session.encrypt` prints `true`
 - [ ] The server answers only its own hosts: `curl -sk -o /dev/null -w '%{http_code}' --resolve evil.example:443:<SERVER_IP> https://evil.example/forgot-password` must not return 200. Mailed auth links are built from `APP_URL` (BQ-173), but other pages would still render on a foreign host
 - [ ] Client IPs are real: rate limits are per IP, so `laravel.log` and the `sessions` table must show different visitor IPs, not one proxy address (`TRUSTED_PROXIES`, §2)
+- [ ] The hosting's bot check lets machines through. On 2026-12-25 `https://bookqu.my.id` answered non-browser clients with a "One moment, please…" page and status 200, which would swallow payment webhooks. Exempt `/midtrans/webhook`, `/api/*`, `/up`, `/robots.txt`, `/sitemap.xml` and `/build/*`, then prove it with `curl -s https://bookqu.my.id/robots.txt` (must print the real file) and one sandbox webhook
+- [ ] The uptime monitor and the post-deploy check look for a text of the page, not only for status 200, because the bot check page also answers 200
 - [ ] Own domains (BQ-154): `CUSTOM_DOMAIN_CNAME_TARGET` and/or `CUSTOM_DOMAIN_A_RECORDS` set, TLS certificates issued by the server for custom domains (for example on-demand certificates), and `php artisan domains:check` run right after the migration, because domains saved before BQ-154 do not resolve until a check connects them and their owners have added the `_bookqu` TXT record
 - [ ] Smoke test: public page, booking with payment, management link (view/cancel/reschedule), owner portal, subscription checkout
 - [ ] Legal pages reviewed

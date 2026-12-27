@@ -9,14 +9,21 @@ use App\Models\Booking;
 use App\Models\CustomerAccessDelivery;
 use App\Models\Payment;
 use App\Support\TenantContext;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 final class RequestManagementDelivery
 {
-    public function execute(Payment|Booking $subject, string $reason, ?AccessContext $source = null): bool
+    /** The reminder of tomorrow's sessions (BQ-207). */
+    public const REMINDER = 'reminder';
+
+    /**
+     * @param  (Closure(): void)|null  $onQueueFailure  runs after commit when the job could not be queued
+     */
+    public function execute(Payment|Booking $subject, string $reason, ?AccessContext $source = null, ?Closure $onQueueFailure = null): bool
     {
-        return app(TenantContext::class)->run((int) $subject->idtenant, fn (): bool => DB::transaction(function () use ($subject, $reason, $source): bool {
+        return app(TenantContext::class)->run((int) $subject->idtenant, fn (): bool => DB::transaction(function () use ($subject, $reason, $source, $onQueueFailure): bool {
             $tenantId = (int) $subject->idtenant;
             ClaimSlots::lockTenant($tenantId);
             $subject->refresh();
@@ -44,11 +51,14 @@ final class RequestManagementDelivery
                 'recipient' => $recipient,
                 'reason' => $reason,
             ]);
-            DB::afterCommit(function () use ($delivery): void {
+            DB::afterCommit(function () use ($delivery, $onQueueFailure): void {
                 try {
                     SendManagementAccess::dispatch((int) $delivery->id);
                 } catch (\Throwable) {
                     Log::warning('Customer access delivery failed after commit', ['delivery_id' => $delivery->id]);
+                    if ($onQueueFailure !== null) {
+                        $onQueueFailure();
+                    }
                 }
             });
 

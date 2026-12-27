@@ -221,7 +221,7 @@ class BookingFlowHardeningTest extends TestCase
             'tenant_id' => $this->tenant->id,
             'service_id' => $this->service->id,
             'tanggal' => $this->tomorrow,
-            'jam' => ['10:00'],
+            'jam' => [substr((string) $this->schedule->jam_mulai, 0, 5)],
             'schedule_ids' => [$this->schedule->id],
         ]]);
     }
@@ -257,7 +257,7 @@ class BookingFlowHardeningTest extends TestCase
         $this->selectSlot();
         $first = $this->fingerprintFromCheckoutPage();
         $this->post('/my-business/booking/checkout', ['checkout_fingerprint' => $first] + $this->customer())->assertRedirect();
-        $this->schedule = Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => $this->tomorrow, 'jam_mulai' => '10:00:00', 'jam_selesai' => '11:00:00']);
+        $this->schedule = Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => $this->tomorrow, 'jam_mulai' => '11:00:00', 'jam_selesai' => '12:00:00']);
         $this->selectSlot();
         $next = $this->fingerprintFromCheckoutPage();
         $this->assertNotSame($first, $next);

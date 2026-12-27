@@ -137,15 +137,16 @@ class GoogleSignInTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_google_only_owner_requests_password_link_and_is_signed_out(): void
+    public function test_google_only_owner_requests_password_link_and_stays_signed_in(): void
     {
         Notification::fake();
         $user = User::factory()->create(['role' => 'owner', 'password' => null]);
         Tenant::factory()->create(['iduser' => $user->id]);
 
-        $this->actingAs($user)->post(route('owner.settings.account.password-link'))->assertRedirect(route('login'));
+        $this->actingAs($user)->post(route('owner.settings.account.password-link'))
+            ->assertRedirect(route('owner.settings', ['tab' => 'account']).'#cara-masuk')->assertSessionHas('sukses');
 
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($user);
         Notification::assertSentTo($user, ResetPassword::class);
     }
 

@@ -13,9 +13,11 @@ Owns bookable time slots, blocked dates, slot pricing, and the definition of "av
 
 ## Operations
 
-`Actions/Schedule/BulkCreateSchedules` (`execute`, `preview`), `OpenAutomaticSlots`, `SaveOpeningHours`, `SavePriceRules`, `SimulateSlotPrices`, `ApplyBasePriceToOpenSlots`, `GetSlotRunway`, `PriceSlots`, `DeleteSchedule`, `UpdateScheduleAvailability`, `DeleteBlockedDate`, `GetAvailableSchedules` (`getDateAvailability`, `countAvailableSlotsOnDate`, `getTimeSlots`, `getSlotsForReschedule`, `getCustomerRescheduleSlots`).
+`Actions/Schedule/BulkCreateSchedules` (`execute`, `preview`, `openDays`), `OpenAutomaticSlots`, `SaveOpeningHours`, `SavePriceRules`, `SimulateSlotPrices`, `ApplyBasePriceToOpenSlots`, `GetSlotRunway`, `PriceSlots`, `DeleteSchedule`, `UpdateScheduleAvailability`, `DeleteBlockedDate`, `GetAvailableSchedules` (`getDateAvailability`, `countAvailableSlotsOnDate`, `getTimeSlots`, `getSlotsForReschedule`, `getCustomerRescheduleSlots`).
 
-Automatic slots (FR-SCHEDULE-015, BQ-162): the nightly `slots:open-automatic` command (01:00) runs `OpenAutomaticSlots` for every tenant with an effective plan (`EntitlementRules::hasEffectivePlan`), under that tenant's context. For each active service with `services.auto_open_slots` it calls `BulkCreateSchedules` per day and per opening-hour interval, with the service duration as interval, up to min(30, `slot_open_days_ahead`, the maximum days ahead). Closed dates are compared by day, existing slots are kept, and closed slots are not reopened.
+Automatic slots (FR-SCHEDULE-015, BQ-162, BQ-191): `OpenAutomaticSlots` runs every night for every tenant (`slots:open-automatic`, 01:00) and right after `SaveOpeningHours` and after a service is created, switched on or reactivated with automatic opening (`afterSaving`, outside the transaction of the save; a failure is reported and left to the nightly run). Every plan includes it, also Basic after a paid plan ends. For each active service with `services.auto_open_slots` it calls `BulkCreateSchedules::openDays` once: one tenant lock, one read of the existing slots and batched inserts for all days, with the service duration as interval, from tomorrow up to min(30, `slot_open_days_ahead`, the maximum days ahead). Closed dates are compared by day, existing slots are kept, and closed slots are not reopened.
+
+`SimulateSlotPrices` answers `status` (`open`, `closed`, `closed_date`, `no_hours`), `message` and `hours` (FR-SCHEDULE-012); a closed weekday lists only open slots that really exist.
 
 ## Rules (authoritative)
 
@@ -24,12 +26,15 @@ Automatic slots (FR-SCHEDULE-015, BQ-162): the nightly `slots:open-automatic` co
 | `App\Domain\Schedule\AvailabilityRules` | Slot status `AVAILABLE` / `BOOKED` / `BLOCKED` / `UNAVAILABLE`; blocked dates; past slots |
 | `App\Domain\Schedule\ScheduleConflictRules` | Overlap detection, deletability |
 | `App\Domain\Schedule\SlotPricing` (with `PriceRules`) | A slot's price: override, else special-date price, else base with the weekend rule; plus matching peak-hour extras; whole rupiah (FR-SCHEDULE-012) |
+| `SlotPricing::starting`, read through `Actions/Schedule/GetStartingPrices` | The lowest price of a service and whether a slot can cost more, for public pages before a day is chosen; counts the prices set on single future slots |
 | `App\Domain\Booking\BookingRules::isSlotOccupied` | Occupancy (see `booking.md`, INV-BOOK-03) |
 | `App\Domain\Booking\BookingRules::hasRoomFor` / `hasRoomSql` / `unitBusyRanges` | Room for the participants against `services.kapasitas`, and unit conflicts; listings show `seats_left` (ADR-0017 decision 7) |
 
 ## Data
 
 `schedules`: `idtenant`, `idlayanan`, `tanggal`, `jam_mulai`, `jam_selesai`, `harga_override`, `status` (`tersedia` / `tidak_tersedia`). `owner_blocked_dates`: `idtenant`, `tanggal`, `alasan`. `opening_hours`: `idtenant`, `day_of_week` (ISO), `opens_at`, `closes_at` (several rows per day = breaks). `peak_hour_rules` (+ `peak_hour_rule_service`; no services = all), `special_date_prices` (unique per tenant, service and date). `tenants.slot_open_days_ahead` caps bulk creation; `tenants.weekend_price_*` holds the weekend rule. `harga_override` is only an explicit per-slot price: bulk creation no longer writes the weekend price into it. Times are `Asia/Jakarta` (also `config('app.timezone')`).
+
+BQ-194: a closing time may be 24.00 (stored as `24:00`) or earlier than the opening time, which means the next day; `App\Domain\Schedule\ShiftHours` is the one reading of these times, also for staff hours. A slot belongs to the date on which it starts. One checkout cannot cross midnight. Evidence: `Schedule/LateNightSlotsTest`.
 
 ## Cache
 
@@ -39,6 +44,7 @@ None. Free slots depend on the clock and on holds that expire by themselves, so 
 
 - **INV-SCH-01** — bookable only if `tersedia`, in the future, not blocked, service active with active fulfillment, with room for the participants, no shared unit busy at that time, and a free staff member when the service has staff (`StaffRoster`).
 - **INV-SCH-02** — deleting a slot never erases money history: `DeleteSchedule` (single and bulk) refuses, under the tenant lock and after eviction, a slot with a booking whose payment group has a settled payment, a refund or a refund request (`ScheduleConflictRules::hasRecordsToKeep`). The owner is told to close the slot instead. Slots with only unpaid expired or cancelled bookings stay deletable.
+- **INV-SCH-03** — a service has at most one slot per date and start time. Writers check overlaps under the tenant lock; the unique index `schedules_service_start_unique` is the final guard (BQ-200).
 
 ## Evidence
 
@@ -68,6 +74,6 @@ BQ-163: owner reschedule and walk-in listings preload occupancy counts, the curr
 
 BQ-133 backend (AC-JBH-01, 02, 04, 05): `SlotPricing` is the one price rule; the simulator, storefront slot lists, owner calendar and schedule page, the export, the checkout quote and walk-ins read it. Bulk interval is 5–480 minutes in steps of 5 and may differ from the service duration (FR-SCHEDULE-014; the page defaults it to the duration). `BulkCreateSchedules::preview` counts new and existing slots without saving; writes re-read the day's slots inside the tenant lock. Price-rule writes take the tenant lock. `GetSlotRunway` reads `GetAvailableSchedules::getDateAvailability`. Tests: `SlotPricingTest`, `PriceRulesAndOpeningHoursTest`.
 
-BQ-134: Kalender renders day, week and month from the same booking and slot queries. Slot occupancy and unit conflicts use BookingRules. The calendar reuses the BQ-129 booking panel and walk-in form, and the BQ-133 slot update route. KalenderPageTest covers month boundaries, capacity, and the shared panel targets.
+BQ-134: Kalender renders day, week and month from the same booking and slot queries. Slot occupancy and unit conflicts use BookingRules. The calendar reuses the BQ-129 booking panel and walk-in form, and the BQ-133 slot update route. CalendarPageTest covers month boundaries, capacity, and the shared panel targets.
 
 BQ-182: `PeakHourRulePolicy` and `SpecialDatePricePolicy` (`schedule.manage`) let a Pemilik or Manajer change and delete saved price rules. Every model bound to an `owner.*` route needs a policy. Evidence: `Team/PriceRulePermissionTest`.

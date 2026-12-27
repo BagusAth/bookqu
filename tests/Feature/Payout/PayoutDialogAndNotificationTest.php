@@ -266,22 +266,21 @@ class PayoutDialogAndNotificationTest extends TestCase
         );
     }
 
-    public function test_owner_balance_view_renders_accessibility_attributes_and_dialog(): void
+    public function test_owner_balance_view_asks_for_a_payout_on_the_page(): void
     {
         $response = $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']));
         $response->assertOk();
 
-        // Check WCAG dialog accessibility attributes
-        $response->assertSee('role="dialog"', false);
-        $response->assertSee('aria-modal="true"', false);
+        // The request opens in its place on the page and names itself for screen readers.
+        $response->assertSee('aria-labelledby="cairkan-title"', false);
 
         // Check header and the Saldo & Pencairan tab in Indonesian (BQ-141, owner-portal.md §8.12)
         $response->assertSee('Pembayaran');
         $response->assertSee('Uang yang masuk, saldo Anda, dan kapan bisa dicairkan.');
-        $response->assertSee('Saldo tersedia');
-        $response->assertSee('Mutasi saldo');
+        $response->assertSee('Bisa dicairkan sekarang');
+        $response->assertSee('Uang pertama akan tercatat di sini');
 
-        // Check dialog triggers and form
+        // Check the trigger and the form
         $response->assertSee('Cairkan saldo');
         $response->assertSee('id="withdraw-form"', false);
         $response->assertSee('Ajukan pencairan');

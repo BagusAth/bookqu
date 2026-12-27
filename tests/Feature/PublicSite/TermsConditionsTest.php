@@ -57,7 +57,7 @@ class TermsConditionsTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee(route('terms-conditions'));
-        $response->assertSee('Syarat & Ketentuan', false);
+        $response->assertSee('Syarat & Ketentuan');
     }
 
     public function test_sitemap_includes_terms_conditions_url(): void

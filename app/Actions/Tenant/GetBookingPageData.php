@@ -14,6 +14,8 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantLandingPage;
+use App\Support\HeaderPattern;
+use App\Support\Rupiah;
 use App\Support\StorefrontBranding;
 use App\Support\TenantContext;
 
@@ -43,7 +45,7 @@ class GetBookingPageData
         $name = (string) ($tenant->namabisnis ?: 'kami');
         $assets = Asset::where('idtenant', $tenant->id)->latest()->latest('id')->get();
         $branding = StorefrontBranding::for($tenant);
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         $isPro = EntitlementRules::canAccessFeature($subscription, PlanCapability::FEATURE_LANDING_PAGE)['allowed'];
 
         return [
@@ -61,6 +63,7 @@ class GetBookingPageData
                 'button_style' => $branding['buttonStyle'],
                 'card_style' => $branding['cardStyle'],
                 'font_family' => $branding['font'],
+                'header_pattern' => array_key_exists((string) $tenant->header_pattern, HeaderPattern::PATTERNS) ? $tenant->header_pattern : HeaderPattern::AUTOMATIC,
                 'deskripsi' => (string) ($tenant->deskripsi ?? ''),
                 'logo_asset_id' => $assets->firstWhere('file_path', $tenant->logo_path)?->id,
                 'cover_asset_id' => $assets->firstWhere('file_path', $tenant->banner_path)?->id,
@@ -75,11 +78,14 @@ class GetBookingPageData
                 'usage' => $this->deleteMediaAsset->usage($tenant, $asset),
             ])->values()->all(),
             'branding' => [
-                'colors' => ['#4F46E5', '#382186', '#0F766E', '#B45309', '#BE123C', '#0369A1', '#111827'],
+                'colors' => ['#5746D9', '#4D7C0F', '#0F766E', '#B45309', '#BE123C', '#0369A1', '#111827'],
                 'buttons' => StorefrontBranding::BUTTON_STYLES,
                 'cards' => StorefrontBranding::CARD_STYLES,
                 'fonts' => StorefrontBranding::FONTS,
+                'patterns' => HeaderPattern::PATTERNS,
+                'automaticPattern' => HeaderPattern::forBusiness($tenant->jenisbisnis, $tenant->namabisnis),
             ],
+            'colors' => ['style' => StorefrontBranding::colorStyle($branding), 'note' => StorefrontBranding::colorNote($branding['color'])],
             'categories' => StoreMediaAsset::CATEGORIES,
             'isPro' => $isPro,
             'landing' => $this->landing($tenant),
@@ -87,7 +93,7 @@ class GetBookingPageData
         ];
     }
 
-    /** @return list<array{name: string, price: string, priceUnit: string, duration: int}> */
+    /** @return list<array{name: string, price: string, picture: string, priceUnit: string, duration: int}> */
     private function previewServices(Tenant $tenant): array
     {
         return Service::query()
@@ -100,30 +106,23 @@ class GetBookingPageData
             ->get()
             ->map(fn (Service $service): array => [
                 'name' => (string) $service->namalayanan,
-                'price' => 'Rp '.number_format((float) $service->harga, 0, ',', '.'),
+                'price' => Rupiah::format($service->harga),
+                'picture' => (string) $service->picture_url,
                 'priceUnit' => (string) ($service->satuan_harga ?: 'sesi'),
                 'duration' => (int) $service->durasi,
             ])->all();
     }
 
     /**
-     * The saved landing page form values (BQ-154).
+     * Whether the landing page exists and is published (BQ-154, D-036); its settings live in the editor.
      *
-     * @return array{template: string, headline: string, sections: list<string>, banner_asset_id: ?int, published: bool, templates: array<string, string>, sectionLabels: array<string, string>}
+     * @return array{started: bool, published: bool}
      */
     private function landing(Tenant $tenant): array
     {
         $landing = TenantLandingPage::query()->where('idtenant', $tenant->id)->first();
 
-        return [
-            'template' => $landing->template ?? 'modern',
-            'headline' => (string) ($landing->headline ?? ''),
-            'sections' => $landing->sections ?? array_keys(TenantLandingPage::SECTIONS),
-            'banner_asset_id' => $landing?->banner_asset_id,
-            'published' => $landing?->published_at !== null,
-            'templates' => TenantLandingPage::TEMPLATES,
-            'sectionLabels' => TenantLandingPage::SECTIONS,
-        ];
+        return ['started' => $landing !== null, 'published' => $landing?->published_at !== null];
     }
 
     /**
@@ -144,7 +143,7 @@ class GetBookingPageData
                 CustomDomain::STATUS_PENDING => 'Menunggu pengecekan',
                 default => null,
             },
-            'checkedAt' => $tenant->custom_domain_checked_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y, H:i'),
+            'checkedAt' => $tenant->custom_domain_checked_at?->timezone('Asia/Jakarta')->translatedFormat('j M Y, H.i'),
             'cnameTarget' => $this->checkCustomDomain->target(),
             'addresses' => $this->checkCustomDomain->addresses(),
             'configured' => $this->checkCustomDomain->configured(),

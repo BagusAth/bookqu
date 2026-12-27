@@ -106,7 +106,7 @@ class AuthTest extends TestCase
         $this->assertNotSame($sessionId, session()->getId());
     }
 
-    public function test_user_can_verify_email_via_signed_url_even_when_unauthenticated(): void
+    public function test_verification_link_asks_a_guest_to_sign_in_and_then_activates_the_account(): void
     {
         $user = User::factory()->create([
             'email_verified_at' => null,
@@ -122,7 +122,10 @@ class AuthTest extends TestCase
         $response = $this->get($verificationUrl);
 
         $response->assertRedirect('/login');
-        $response->assertSessionHas('status', 'Akun berhasil diaktivasi. Silakan login.');
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect($verificationUrl);
+        $this->get($verificationUrl)->assertRedirect(route('owner.dashboard'));
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
 

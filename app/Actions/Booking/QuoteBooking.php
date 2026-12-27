@@ -2,6 +2,7 @@
 
 namespace App\Actions\Booking;
 
+use App\Domain\Booking\BookingMode;
 use App\Domain\Booking\BookingPricing;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Schedule\PriceRules;
@@ -25,6 +26,11 @@ final class QuoteBooking
      */
     public function execute(Tenant $tenant, Service $service, string $date, iterable $schedules, int $participants = 1, ?string $code = null, array $selection = []): array
     {
+        // BQ-194: every booking is priced here, so one party cannot be charged or seated as several people.
+        if ($service->booking_mode === BookingMode::Private && $participants > BookingMode::participantLimit($service->booking_mode, $service->kapasitas)) {
+            throw ValidationException::withMessages(['peserta' => 'Layanan ini disewa satu pihak per slot, jadi jumlah peserta tidak perlu diisi.']);
+        }
+
         $voucher = null;
         $items = [];
         if (filled($code) || $selection !== []) {

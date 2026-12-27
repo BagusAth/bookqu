@@ -44,7 +44,7 @@ class AssignServiceUnits
             return;
         }
 
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         if ($unitIds !== [] && ! EntitlementRules::canAccessFeature($subscription, 'units')['allowed']) {
             throw ValidationException::withMessages(['unit_ids' => 'Unit bersama tersedia mulai paket Basic+.']);
         }

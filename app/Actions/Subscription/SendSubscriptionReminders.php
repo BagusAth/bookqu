@@ -8,6 +8,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\SubscriptionReminderNotification;
+use App\Support\SentNotice;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -42,15 +43,15 @@ final class SendSubscriptionReminders
                     if (! $owner instanceof User) {
                         return false;
                     }
-                    $receipt = ['idtenant' => $current->idtenant, 'subscription_id' => $current->id, 'period_end_at' => $end->toDateTimeString(), 'days_before' => $days];
-                    if (! DB::table('subscription_reminders')->insertOrIgnore($receipt + ['created_at' => now(), 'updated_at' => now()])) {
+                    $receipt = [(int) $current->idtenant, SentNotice::SUBSCRIPTION_REMINDER, $current->id.':'.$end->toDateTimeString().':'.$days];
+                    if (! SentNotice::claim(...$receipt)) {
                         return false;
                     }
                     DB::afterCommit(function () use ($owner, $current, $days, $end, $receipt): void {
                         try {
                             $owner->notify(new SubscriptionReminderNotification($current, $days, $end->toDateTimeString()));
                         } catch (\Throwable $exception) {
-                            DB::table('subscription_reminders')->where($receipt)->delete();
+                            SentNotice::release(...$receipt);
                             Log::warning('Subscription reminder queue failed', ['subscription_id' => $current->id, 'exception_type' => $exception::class]);
                         }
                     });

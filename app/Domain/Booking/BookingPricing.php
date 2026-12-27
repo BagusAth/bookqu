@@ -89,7 +89,8 @@ final class BookingPricing
 
     /**
      * The frozen amount of one slot of a booking group, or null when the payment predates the
-     * stored breakdown.
+     * stored breakdown. `moved_slots` (new slot => priced slot) follows a group that moved to other slots;
+     * the priced lines themselves never change.
      */
     public static function frozenSlotAmount(?Payment $payment, int $scheduleId): ?int
     {
@@ -98,6 +99,7 @@ final class BookingPricing
             return null;
         }
 
+        $scheduleId = (int) ($breakdown['moved_slots'][$scheduleId] ?? $scheduleId);
         foreach ($breakdown['lines'] as $line) {
             if ((int) ($line['schedule_id'] ?? 0) === $scheduleId) {
                 return (int) $line['amount'];

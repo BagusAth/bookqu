@@ -12,7 +12,7 @@ Kolom **Jalur** mengikuti `docs/operations/workflow.md` §3. "Berat" berarti men
 
 | ID | Butir | Layar prototipe | Data | Jalur | Sesi |
 |---|---|---|---|---|---|
-| B-01 | Beranda: "Perlu Anda" di atas, satu angka utama + pendukung, panduan menjadi kartu, banner dengan satu prioritas | `#/beranda` | Ada (`GetBeranda`) | Ringan | 3 |
+| B-01 | Beranda: "Perlu Anda" di atas, satu angka utama + pendukung, panduan menjadi kartu, banner dengan satu prioritas | `#/beranda` | Ada (`GetDashboard`) | Ringan | 3 |
 | B-02 | Kalender: slot kosong mendatang sebagai ajakan "+ Catat" | `#/kalender/hari` | Ada | Ringan | 3 |
 | B-03 | Booking: satu status per baris (titik + teks, lencana hanya untuk yang perlu perhatian), kolom Dibayar berisi jumlah | `#/booking` | Ada | Ringan | 3 |
 | B-04 | Pelanggan: segmen "Lama tidak datang"; kartu ringkasan dihapus, hitungan di tab (K8) | `#/pelanggan`, `#/pelanggan/lama` | Ada (dari booking) | Ringan | 3 |

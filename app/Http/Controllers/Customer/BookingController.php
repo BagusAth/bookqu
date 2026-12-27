@@ -2,22 +2,22 @@
 
 namespace App\Http\Controllers\Customer;
 
+use App\Actions\Booking\AcceptsOnlineBookings;
+use App\Actions\Booking\GetNextOpenDays;
 use App\Actions\Booking\StorefrontCheckoutState;
 use App\Actions\Integrations\GetOwnerIntegrations;
-use App\Actions\Tenant\GetLandingPage;
-use App\Domain\Subscription\EntitlementRules;
-use App\Domain\Subscription\SubscriptionUsage;
+use App\Actions\Schedule\GetStartingPrices;
 use App\Models\Service;
-use App\Models\Subscription;
 use App\Support\CustomerBookingRoutes;
 use App\Support\Rupiah;
 use App\Support\ServiceCache;
+use App\Support\ShareImage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
 final class BookingController extends StorefrontBookingController
 {
-    public function showProgramSelection(?string $slug_usaha = null)
+    public function showServiceSelection(?string $slug_usaha = null)
     {
         $tenant = $this->resolveTenant((string) ($slug_usaha ?? request()->route('slug_usaha')));
 
@@ -56,26 +56,28 @@ final class BookingController extends StorefrontBookingController
             ];
         })->values();
 
-        $serviceImages = $services->mapWithKeys(fn (Service $service) => [$service->id => $service->cover_image_url])->all();
-        $servicePrices = $servicesPayload->pluck('price_label', 'id')->all();
+        $serviceImages = $services->mapWithKeys(fn (Service $service) => [$service->id => $service->picture_url])->all();
+        $servicePrices = array_map(
+            fn (array $starting): string => ($starting['varies'] ? 'Mulai ' : '').Rupiah::format($starting['price']),
+            app(GetStartingPrices::class)->execute($tenant, $services),
+        );
 
         // FR-CATEGORY-006: the public page follows the owner's display order.
         $categories = $services->pluck('category')->filter(fn ($cat) => $cat && $cat->is_active)->unique('id')
             ->sortBy([['sort_order', 'asc'], ['name', 'asc']])->values();
         $pendingCheckout = app(StorefrontCheckoutState::class)->pending($tenant);
 
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
-        $acceptsOnlineBookings = EntitlementRules::isUnlimitedBooking($subscription)
-            || EntitlementRules::canCreateBooking($subscription, SubscriptionUsage::countOnlineBookings((int) $tenant->id, withHolds: true))['allowed'];
-        // BQ-154: a published landing page of a Pro business opens the storefront home.
-        $landing = app(GetLandingPage::class)->published($tenant, $subscription);
-
+        $acceptsOnlineBookings = app(AcceptsOnlineBookings::class)->execute($tenant);
+        $nextOpenDays = $acceptsOnlineBookings
+            ? app(GetNextOpenDays::class)->execute($tenant, array_values(array_map('intval', $services->modelKeys())))
+            : [];
         $tracking = app(GetOwnerIntegrations::class)->storefront($tenant);
+        $shareImage = ShareImage::for($tenant);
 
-        return view('customer.booking.program-selection', compact('tenant', 'services', 'servicesPayload', 'serviceImages', 'servicePrices', 'categories', 'pendingCheckout', 'acceptsOnlineBookings', 'landing', 'tracking'));
+        return view('customer.booking.service-selection', compact('tenant', 'services', 'servicesPayload', 'serviceImages', 'servicePrices', 'categories', 'pendingCheckout', 'acceptsOnlineBookings', 'nextOpenDays', 'tracking', 'shareImage'));
     }
 
-    public function selectProgram(Request $request, string $slug_usaha)
+    public function selectService(Request $request, string $slug_usaha)
     {
         $tenant = $this->resolveTenant($slug_usaha);
 
@@ -91,7 +93,7 @@ final class BookingController extends StorefrontBookingController
 
         if (! $service || ! $service->hasActiveFulfillment()) {
             return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha)
-                ->withErrors(['service' => 'Layanan ini sedang tidak tersedia karena staf atau sumber daya tidak aktif.']);
+                ->withErrors(['service' => 'Layanan ini sedang tidak tersedia karena staf atau unitnya tidak aktif.']);
         }
 
         $this->drafts->start($tenant->id, $service->id);

@@ -21,7 +21,7 @@ class OwnerStaffController extends Controller
 {
     use ResolvesOwnerTenant;
 
-    /** Rendered by OwnerProgramController for the staff tab of Layanan. */
+    /** Rendered by OwnerServiceController for the staff tab of Layanan. */
     public function index(bool $showAddOns): View
     {
         return view('owner.staff', app(GetStaffPage::class)->execute($this->tenant()) + ['showAddOns' => $showAddOns]);

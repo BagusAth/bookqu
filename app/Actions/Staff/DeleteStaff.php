@@ -23,7 +23,10 @@ final class DeleteStaff
             if ($staff->bookings()->exists()) {
                 throw ValidationException::withMessages(['staff' => $staff->name.' sudah punya booking dan tidak bisa dihapus. Nonaktifkan saja supaya tidak bisa dipilih lagi.']);
             }
+            $serviceIds = $staff->services()->pluck('services.id')->all();
+            $staff->services()->detach();
             $staff->delete();
+            app(ResetUnstaffedCapacity::class)->execute($tenant, $serviceIds);
         });
     }
 }

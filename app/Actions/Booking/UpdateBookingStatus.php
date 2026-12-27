@@ -27,15 +27,17 @@ class UpdateBookingStatus
     ) {}
 
     /**
-     * Update booking status (used primarily by owner).
+     * Update booking status (used primarily by owner). `completed` and `no_show` also apply to the
+     * other sessions of the same run of hours (`BookingRules::outcomeFollowers`).
      *
      * @param  string  $newStatus  'paid'|'completed'|'cancelled'|'no_show'
      * @param  string  $actor  'owner'
      * @param  bool  $notify  false for bulk and automatic completion (FR-BOOKING-024/025), which report one result instead of one mail per booking
      * @param  string  $settlementMethod  how the customer paid at the business, one of PaymentState::SETTLEMENT_METHODS
+     * @param  bool  $wholeRun  false when the caller decides itself which other sessions of the run are completed (CompleteBookings)
      * @return array{success: bool, error?: string, booking?: Booking}
      */
-    public function execute(Booking $booking, string $newStatus, string $actor = 'owner', ?string $reason = null, bool $notify = true, string $settlementMethod = PaymentState::METODE_CASH): array
+    public function execute(Booking $booking, string $newStatus, string $actor = 'owner', ?string $reason = null, bool $notify = true, string $settlementMethod = PaymentState::METODE_CASH, bool $wholeRun = true): array
     {
         if ($newStatus === BookingState::STATUS_CANCELLED) {
             return $this->cancelBooking->execute($booking, $actor, $reason);
@@ -44,20 +46,21 @@ class UpdateBookingStatus
             return $this->markBookingNoShow->execute($booking);
         }
 
-        return app(TenantContext::class)->run((int) $booking->idtenant, fn (): array => DB::transaction(function () use ($booking, $newStatus, $actor, $notify, $settlementMethod): array {
+        return app(TenantContext::class)->run((int) $booking->idtenant, fn (): array => DB::transaction(function () use ($booking, $newStatus, $actor, $notify, $settlementMethod, $wholeRun): array {
             ClaimSlots::lockTenant((int) $booking->idtenant);
             $booking->refresh();
 
-            return $this->updateLocked($booking, $newStatus, $actor, $notify, $settlementMethod);
+            return $this->updateLocked($booking, $newStatus, $actor, $notify, $settlementMethod, $wholeRun);
         }));
     }
 
     /** @return array{success: bool, error?: string, booking?: Booking} */
-    private function updateLocked(Booking $booking, string $newStatus, string $actor, bool $notify, string $settlementMethod): array
+    private function updateLocked(Booking $booking, string $newStatus, string $actor, bool $notify, string $settlementMethod, bool $wholeRun): array
     {
         if (! BookingState::canTransition($booking->status, $newStatus)) {
             return ['success' => false, 'error' => "Status tidak dapat diubah dari '{$booking->status}' ke '{$newStatus}'."];
         }
+        $changes = $booking->status !== $newStatus;
         $payment = $booking->payment;
         if ($booking->idpayment !== null && ! $payment instanceof Payment) {
             return ['success' => false, 'error' => 'Pembayaran booking tidak tersedia.'];
@@ -68,7 +71,7 @@ class UpdateBookingStatus
             }
             $holdEnd = BookingRules::onlinePaymentHoldEnd($booking, $payment);
             if ($holdEnd !== null) {
-                return ['success' => false, 'error' => 'Menunggu pembayaran online, berakhir '.$holdEnd->setTimezone('Asia/Jakarta')->format('H:i').' WIB.'];
+                return ['success' => false, 'error' => 'Menunggu pembayaran online, berakhir '.$holdEnd->setTimezone('Asia/Jakarta')->format('H.i').' WIB.'];
             }
             if (PaymentRules::hasProviderLink($payment)
                 && ($booking->status === BookingState::STATUS_PENDING || $payment->status !== PaymentState::STATUS_SUKSES)) {
@@ -115,8 +118,17 @@ class UpdateBookingStatus
             $booking->assignBookingCode();
         }
 
-        DB::afterCommit(function () use ($booking, $newStatus, $actor, $notify): void {
-            if (! $notify) {
+        // The checks above on the payment and on undecided requests hold for every booking of the payment.
+        if ($wholeRun && $changes && $newStatus === BookingState::STATUS_COMPLETED) {
+            foreach (BookingRules::outcomeFollowers($booking, $booking->paymentGroup(), $newStatus) as $follower) {
+                $follower->update(['status' => $newStatus]);
+                BookingLog::record($follower->id, $newStatus, 'Status booking diperbarui.', ['follows_group' => true]);
+                $follower->assignBookingCode();
+            }
+        }
+
+        DB::afterCommit(function () use ($booking, $newStatus, $actor, $notify, $changes): void {
+            if (! $notify || ! $changes) {
                 return;
             }
 

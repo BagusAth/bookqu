@@ -107,6 +107,8 @@ The system shall support email verification where required by the authentication
 
 An account requiring verification shall not be treated as fully verified before the verification requirement is satisfied.
 
+Amended 2026-12-27 (D-038): the verification link activates the account only while its owner is signed in; anyone else signs in first. A new email address replaces the present one only after the signed-in owner opens the link mailed to the new address. Until then the present address stays valid, and the owner can cancel the change. Both addresses are told. Applying it ends every other session.
+
 ### FR-AUTH-005 — Role-Based Access
 
 The system shall distinguish at least:
@@ -125,21 +127,29 @@ Passwords shall never be stored as plaintext.
 
 Passwords shall use a secure password hashing mechanism.
 
+Amended 2026-12-27 (D-038): the account's address receives an email when its password is set, changed or reset, and when a Google account is first linked or disconnected.
+
 ### FR-AUTH-007 — Password Reset (Accepted 2026-11-04, D-022)
 
 An owner who forgot the password can request a reset link by e-mail and set a new password with a valid, expiring token. Implemented in commit `ab24193`.
+
+Amended 2026-12-25 (BQ-197): the request form answers the same for every e-mail address, whether or not it belongs to an account.
 
 ### FR-AUTH-008 — Authentication Rate Limiting (Accepted 2026-11-04, D-022)
 
 Login, registration, password-reset requests and other public state-changing endpoints are rate limited per account and per IP. Tracked in BQ-007.
 
+Amended 2026-12-27 (D-038): after 10 password attempts for one email within 10 minutes, further attempts are refused until that time has passed, also with the correct password and from any IP. A successful sign-in or a password reset clears the count. The answer is the same for an unknown email.
+
 ### FR-AUTH-009 — Sign in and register with Google (Accepted 2026-11-22, D-029)
 
 An owner or team member (Manajer, Kasir) can sign in with a Google account whose email Google reports as verified. A platform admin cannot. The first Google sign-in links an existing account with the same email. A new owner who registers through Google still completes the business data and terms of FR-AUTH-001, receives the normal trial, and is treated as email-verified. An account without a password must set one through FR-AUTH-007 before any action that requires the current password. Tracked in BQ-172.
 
+Amended 2026-12-27 (D-038): an account without a password can set its first one in Pengaturan → Akun after confirming with the linked Google account in the last 10 minutes, or through a link mailed to its address. The Google account stays linked and both ways work. Until a password exists, name and phone can be saved, and the pages that need the password say how to set one. Google can be disconnected with the password; signing in with Google and the same email links it again. Registering with Google with an email that already has an account signs in to that account and says so.
+
 ### FR-AUTH-010 — Two-step verification for platform admins (Accepted 2026-12-07, D-031)
 
-A platform admin signs in with the password and then a 6-digit code from an authenticator app; the password alone signs nobody in. The code is asked at every new sign-in, also with "Ingat saya". At the first sign-in the admin connects the app by QR code and receives 8 single-use recovery codes, which the admin can replace from the admin portal with a fresh code. A code is accepted once, wrong codes are rate limited, and the secret and recovery codes are stored encrypted. When the device and the recovery codes are both lost, the Tech Lead resets the admin on the server. The admin receives an email when the verification is enabled, reset or the recovery codes are replaced. Owners and team members are unchanged. Tracked in BQ-177.
+A platform admin may turn on two-step verification on the security page of the admin portal; until then the password alone signs the admin in. Turning it on asks for the password, connects an authenticator app by QR code and gives 8 single-use recovery codes, which the admin can replace with a fresh code. While it is on, every new sign-in needs the password and then a 6-digit code, also with "Ingat saya". Turning it off asks for the password and a code. A code is accepted once, wrong codes are rate limited, and the secret and recovery codes are stored encrypted. When the device and the recovery codes are both lost, the Tech Lead resets the admin on the server. The admin receives an email when the verification is enabled, disabled or reset, or when the recovery codes are replaced. Owners and team members are unchanged. Amended 2026-12-24 (D-031): optional instead of required. Tracked in BQ-177 and BQ-193.
 
 ## Tenant and Business Requirements
 
@@ -209,6 +219,8 @@ The custom domain must resolve to the correct tenant.
 
 Amended 2026-11-04 (D-005): the custom domain is a Pro feature, set on the Halaman Booking page with DNS instructions and an automatic check that reports whether the domain is connected. A domain can belong to only one tenant. Until it is connected, every public link uses the BookQu address.
 
+Amended 2026-12-24 (D-035): on a connected custom domain `/` is the business's landing page (FR-PUBLIC-007) and `/booking` is its booking page. While there is no landing page to show, `/` redirects temporarily to `/booking`. The BookQu address `/{slug}` is always the booking page, for every plan. A custom domain never opens a page by business slug, nor BookQu's early access page.
+
 ### FR-TENANT-008 — Booking Policy (Accepted 2026-11-04, D-001, D-020)
 
 The tenant has one booking policy: refunds on or off (FR-REFUND-001), the cancellation and refund-request deadline, the reschedule deadline (both in hours before the session), and the booking window rules (FR-BOOKING-022). Customers see a summary of the policy before paying. The deadlines set here are the ones the booking rules enforce.
@@ -240,6 +252,8 @@ Branding may include:
 
 Amended 2026-11-04 (D-009): branding is available to every plan. It also covers button style, card style, font and description, with a live phone-sized preview. Images come from the tenant's media gallery (FR-ASSET-005).
 
+Amended 2026-12-24 (D-034): the header carries a line pattern that follows the business type until the owner chooses one.
+
 ### FR-PUBLIC-004 — Booking Entry Point
 
 The public page shall provide a clear entry point into the customer booking flow.
@@ -248,6 +262,10 @@ The public page shall provide a clear entry point into the customer booking flow
 
 BookQu's own landing page presents the product and the subscription plans with their prices, and links to registration. Implemented in commit `fbe1539`.
 
+Amended 2026-12-24: the page also shows an example of a customer booking page marked "Contoh tampilan", how BookQu works, and answers to common questions. Every statement follows `product.md`.
+
+Amended 2026-12-27: the example is a demo in which the visitor books, pays, moves and gives back a booking as a customer, and works with the owner's calendar, bookings, customers, page colours, promo, balance and report; it also has its own address, `/demo`. The page also tells one example day at the visitor's business, from before opening until closing; every step in it is a released feature. While early access is open, pricing tells guests about the free Premium period.
+
 ### FR-PUBLIC-006 — Booking Link Sharing (Accepted 2026-11-04, D-010)
 
 Every tenant can copy, open and share its booking link (including a WhatsApp share), download a QR code that encodes the current link, print a poster with the QR code and business name, and copy ready-made text for an Instagram bio and a WhatsApp message. All plans.
@@ -255,6 +273,10 @@ Every tenant can copy, open and share its booking link (including a WhatsApp sha
 ### FR-PUBLIC-007 — Landing Page (Accepted 2026-11-04, D-009, D-017)
 
 A tenant whose plan includes the landing page (`product.md` §7) can publish one built from a template (Modern Business, Creative Studio, Minimalist Clinic), with selected sections, a headline and a banner from the media gallery, after a preview. Without that plan the feature is refused on the server.
+
+Amended 2026-12-24 (D-035): the landing page is separate from the booking page. Customers see it only on the home of the business's connected custom domain (FR-TENANT-007), while it is published and the plan includes it. Without a connected domain it stays saved and only the owner's preview shows it. It links to the booking page, and its footer reads "© {year} {business} · Didukung oleh BookQu". The badge rule of booking pages (FR-PUBLIC-008) does not change.
+
+Amended 2026-12-24 (D-036): the templates are Arena, Etalase, Teduh and Bingkai. The page starts filled with the business's own data; the owner changes the template, colours, font, corners, buttons and background, and the order, visibility, layout, texts and pictures of its sections, and can add up to three free sections. Changes are kept as a draft; customers keep seeing the published version until the owner publishes again. The page shows only real data of the business: a section without data is left out, reviews are the three newest visible ones with a shortened name while the average counts all, and a promo appears only when chosen and still valid. Text stays readable (4.5:1) on any colour the owner picks. Changing the template keeps the content and the choices of the owner. A service on the page opens the schedule of that service, or the booking page while the business takes no online booking. Today's status follows the clock: open now, opens later, or closed. A shared link of the landing page or the booking page shows a photo of the business, or a picture that fits its kind.
 
 ### FR-PUBLIC-008 — Ended Subscription Storefront (Accepted 2026-11-04, D-002)
 
@@ -267,6 +289,10 @@ Replaced 2026-12-22 (D-032 points 12 and 16): an ended plan becomes Basic, so th
 BookQu's page `/early-access` invites businesses to early access and is indexable (one heading, description, canonical URL, structured FAQ). Its form requires full name, business name, business type (free text), email and WhatsApp number. Every field is validated on the server: an email can sign up once, and the WhatsApp number must be an Indonesian mobile number, stored as `08…`. Submissions are rate-limited and a hidden honeypot field rejects bots. The data is used only to contact the person about early access.
 
 Amended 2026-12-22 (D-032 point 19): sign-ups close by themselves on 31 January 2027 at 23.59 WIB. The page announces that time; afterwards it shows that sign-ups are closed and the server refuses the form. The platform admin can change the time or close earlier, on the Product Lead's decision.
+
+Amended 2026-12-27: while sign-ups are open, the BookQu landing page shows visitors without an account the offer (30 days of Premium, then the free Basic) with a link to `/early-access`. The section disappears by itself at the closing time. Someone who signed up keeps seeing the next step, creating the account, also after a refresh. An email that signed up before is told so, with links to create the account or sign in.
+
+Amended 2026-12-28 (D-039): a new sign-up receives one confirmation email with the closing time and a link to create the account. It repeats nothing the visitor typed, and a sign-up counts even when the email cannot be sent. While sign-ups are open, the main button of the public pages reads "Mulai gratis" and leads to this form; afterwards it reads "Buat akun gratis" and leads to registration. The buttons of the plan cards always lead to registration.
 
 ## Service Requirements
 
@@ -413,6 +439,10 @@ The price of a slot is the service's base price, changed by the tenant's price r
 
 A price simulator shows the resulting price per hour for a service and date. "Apply base price" sets the base price on existing future free slots of a service only.
 
+Amended 2026-12-24 (BQ-191): the price simulator answers "Tutup" without prices on a closed date and on a weekday without opening hours. Open slots that exist on such a weekday are still shown with their price. While the business has not filled in any opening hours, the simulator prices the whole day and says so.
+
+Amended 2026-12-25 (BQ-197): a public page that names a price before a day is chosen shows the lowest price of the service, preceded by "Mulai" when another day or hour can cost more. The schedule page shows the price of the chosen day, and of each hour when the hours differ.
+
 ### FR-SCHEDULE-013 — Closed Date Conflicts (Accepted 2026-11-04, D-007 Revisi 1)
 
 Adding a closed date that has active bookings lists those bookings and is refused until each is rescheduled or cancelled.
@@ -423,7 +453,9 @@ Bulk creation (one date or a capped date range, start and end time, interval of 
 
 ### FR-SCHEDULE-015 — Automatic Slot Opening (Accepted 2026-11-17, D-025, D-026)
 
-The owner can switch on automatic slot opening per service; it is off by default and available on every plan. Every night the system opens the missing slots of each such service from its opening hours and breaks (FR-SCHEDULE-011), at the service duration, from the next day up to 30 days ahead and never beyond the days-ahead limits of FR-SCHEDULE-011 and FR-BOOKING-022. It skips closed dates, times already in the past and slots that already exist, so running it twice creates nothing new (same rule as FR-SCHEDULE-014). Slot prices follow FR-SCHEDULE-012. The system never changes, reopens or deletes an existing slot: a slot the owner closed stays closed. Nothing is opened while the subscription has ended (FR-SUB-012).
+The owner can switch on automatic slot opening per service; it is off by default and available on every plan. Every night the system opens the missing slots of each such service from its opening hours and breaks (FR-SCHEDULE-011), at the service duration, from the next day up to 30 days ahead and never beyond the days-ahead limits of FR-SCHEDULE-011 and FR-BOOKING-022. It skips closed dates, times already in the past and slots that already exist, so running it twice creates nothing new (same rule as FR-SCHEDULE-014). Slot prices follow FR-SCHEDULE-012. The system never changes, reopens or deletes an existing slot: a slot the owner closed stays closed. A business whose paid plan has ended continues on Basic, which includes automatic opening (FR-SUB-012).
+
+Amended 2026-12-24 (BQ-191): saving the opening hours, and creating, switching on or reactivating a service with automatic opening, opens the missing slots at once by the same rules, for this business only and still from the next day. The success message names the number of slots opened. If opening fails, the saved settings stay and the nightly run opens the slots.
 
 ## Customer Booking Requirements
 
@@ -434,6 +466,8 @@ A customer shall be able to select an eligible service from the tenant's public 
 ### FR-BOOKING-002 — Date Selection
 
 A customer shall be able to select an eligible booking date on the combined Jadwal page (step 2 of Layanan → Jadwal → Data & Pembayaran). Changing the date loads its time slots without reloading the page; full or owner-closed dates cannot be selected.
+
+Amended 2026-12-25 (BQ-197): a date closed by the business says so and shows the reason the owner wrote. The owner form states that customers read it.
 
 ### FR-BOOKING-003 — Time Selection
 
@@ -449,6 +483,8 @@ This may include:
 * phone number;
 * email;
 * booking notes where applicable.
+
+Amended 2026-12-24 (BQ-191): a WhatsApp or phone number has 10 to 15 digits and may contain a leading "+", spaces and dashes. The rule holds for every form that saves the number of a customer, a business or an account (booking, walk-in, registration, team invitation, business profile, account). Numbers saved earlier are checked only when a form with them is saved.
 
 ### FR-BOOKING-005 — Booking Creation
 
@@ -485,6 +521,8 @@ Booking details shall provide relevant customer, service, schedule, payment, and
 The owner shall be able to perform supported booking status transitions.
 
 Invalid state transitions shall be rejected.
+
+Amended 2026-12-28 (BQ-171, Tech Lead): marking one hour of a booking of several consecutive hours as completed or no-show also applies to its other confirmed hours. An hour that has not started stays confirmed when the booking is completed; a no-show waits until the last hour has ended. Other meetings of the same payment keep their own status.
 
 ### FR-BOOKING-010 — Walk-In Booking
 
@@ -569,6 +607,16 @@ Amended 2026-11-19 (D-027): automatic completion includes only sessions ending a
 A Pemilik, Manajer or Kasir can complete several bookings at once: selected rows, or every ended session that is still `paid`. Each booking passes the same rules as a single completion; bookings that cannot be completed (not ended, refund or cancellation request, other state) are skipped, and the result states how many were completed and how many were skipped. Only bookings of the current tenant are affected.
 
 Amended 2026-11-19 (T-13, Tech Lead approval confirmed through the developer): manual bulk submissions process at most 500 candidates. When the limit is reached the response directs the user to review the remaining list and continue as needed.
+
+### FR-BOOKING-026 — Checkout Limits (Accepted 2026-12-25, BQ-197)
+
+A visitor cannot hold an unreasonable part of a business's schedule without paying. The storefront enforces, per business:
+
+* at most 24 sessions in one checkout;
+* at most 3 unpaid online orders at the same time for one phone number, however the number is written;
+* at most 48 sessions per hour from one internet address.
+
+A refused customer sees which limit applies and what to do. Bookings recorded by the business itself are not limited.
 
 ## Multi-Slot Booking Requirements
 
@@ -718,6 +766,8 @@ Amended 2026-11-04 (D-004), matching BQ-123 to BQ-125:
 * a tenant saves up to `payouts.max_accounts` (3) payout accounts, one of them primary; adding, changing and deleting an account require the current password and send an email to the owner; an account used by a payout in progress cannot be deleted;
 * a payout is refused unless the owner's email is verified, the business profile is complete, the tenant uses the platform payment mode, the balance is positive, open payouts are below `payouts.max_open` and a payout account exists; an optional daily request cap applies;
 * the payout keeps a snapshot of the destination account.
+
+Amended 2026-12-24 (BQ-191): payout accounts can be added, changed or deleted three times per 10 minutes per user. Three wrong passwords within 10 minutes pause these changes too. Other form mistakes do not count. At the limit the page says when to try again.
 
 ### FR-PAYOUT-003 — Payout Processing (Accepted 2026-11-01)
 
@@ -889,6 +939,8 @@ Customers never choose a unit while booking. Amended 2026-12-22 (D-032 points 5,
 The Pemilik can invite a person by email with a role (Manajer or Kasir), change the role, and revoke access at any time. A revoked member loses access at their next request. The number of team accounts is limited by plan (FR-SUB-010, `docs/product/product.md` §7).
 
 Amended 2026-12-22 (D-032 point 13): the plan decides which roles exist and how many accounts each may have. An account outside the plan keeps its membership but cannot open the portal until the plan includes it again; when a role is above its limit, the accounts that joined first stay active.
+
+Amended 2026-12-27 (D-038): the invitation can be accepted with a Google account of the invited email. A new member then needs no password and opens no business.
 
 ### FR-TEAM-002 — Role Permissions (Accepted 2026-11-04, D-011)
 
@@ -1123,6 +1175,8 @@ Eligible assets may be used by the tenant's public-facing pages.
 
 Every image of a tenant (logo, cover, service, unit, landing page) lives in one media gallery with a title and a category (`logo`, `cover`, `service`, `gallery`, `other`). Every image field picks from or uploads into the gallery. Deleting an image that is in use asks for confirmation and clears the reference.
 
+Amended 2026-12-25: a photo larger than 1600 px or 300 KB is made smaller on upload, so customers never load the original from the camera. A picture that cannot be made smaller is stored as it came.
+
 ## Notification Requirements
 
 ### FR-NOTIFICATION-001 — Booking Notification
@@ -1154,6 +1208,10 @@ Each user chooses per event (new booking, payment success, cancellation, resched
 The Pemilik is reminded 3 days and 1 day before the trial or subscription ends, and on the day it ends, in-app and by email.
 
 Amended 2026-12-22 (D-032 point 12): the reminders are sent 7, 3 and 1 days before the end and say what changes on Basic. On Basic the Pemilik is told when 40 of the 50 online bookings are used, and when all are.
+
+### FR-NOTIFICATION-009 — Booking Reminder by Email (Accepted 2026-12-28, D-039)
+
+One day before their session, a customer with a paid booking and an email address receives one reminder with the business, service, date, hours and the link to manage the booking. Several sessions of one payment on the same day are one email. A booking made on or after the day before needs no reminder. A booking moved to another day is reminded for its new day, and nobody is reminded twice for the same day. It applies to every plan. Automatic WhatsApp reminders stay deferred (D-021).
 
 ### FR-NOTIFICATION-008 — Weekly Summary (Accepted 2026-11-17, D-025, D-026)
 
@@ -1230,6 +1288,8 @@ When the trial or subscription has ended, the owner and team can still sign in, 
 
 Replaced 2026-12-22 (D-032 point 12): when a trial or paid plan ends, the business continues on Basic the same moment. Features outside Basic are refused on the server and their content is kept; the owner chooses the one staff member who stays bookable. Buying a plan again brings everything back as it was.
 
+Amended 2026-12-27 (D-038): an active subscription without its own end date ends when its trial ended. The remaining time is shown in calendar days (WIB).
+
 ### FR-SUB-013 — Renewal and Plan Change (Accepted 2026-11-04, D-002)
 
 Buying a plan during the trial starts the paid period that day and ends the trial. Renewing the same plan extends from the current end date, so no paid day is lost. Changing to another plan starts on the payment date.
@@ -1243,6 +1303,8 @@ Amended 2026-12-22 (D-032 points 7 and 14): planned features may be listed with 
 ### FR-SUB-015 — Trial Eligibility (Accepted 2026-12-15, D-032)
 
 A new account gets one 30-day Premium trial, counted from the creation of the account, when its email signed up for early access before sign-ups closed and the account is created while early access is open or within 14 days after the invitation was sent. Every other new account starts on Basic. The platform admin can create promo codes that give a trial of a chosen length; a code has an expiry date and a maximum number of uses, and an account that already had a trial cannot use one. Codes are not mentioned on public pages.
+
+Amended 2026-12-27 (D-038): an account that already existed when its email signed up for early access can start the 30-day Premium trial once from the subscription page, under the same dates, also when it used the trial of a former plan. It is not offered while a paid period is running, or after a Premium trial or promo code.
 
 ### FR-SUB-016 — Retired Plans (Accepted 2026-12-15, D-032)
 
@@ -1279,6 +1341,8 @@ The platform admin sees refunds to transfer (amount, customer bank account, book
 ### FR-ADMIN-006 — Early Access Sign-ups (Accepted 2026-11-23, D-030)
 
 The platform admin sees early access sign-ups (FR-PUBLIC-009), newest first, can search them by name, business or email, and opens a WhatsApp chat from each row. The admin dashboard shows the total and the sign-ups of the last 7 days. The same page sets when sign-ups close (FR-PUBLIC-009).
+
+Amended 2026-12-27: the page also shows, for the last 30 days, how many visits BookQu's own public pages had, how often the demo was used, how many people signed up and created an account, and where visits came from. Only totals per day are stored, no data about the visitor.
 
 ## Integration and API Requirements
 

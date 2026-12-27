@@ -10,6 +10,7 @@ use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
 use App\Models\Booking;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,44 +34,58 @@ final class CompleteBookings
     public function __construct(private UpdateBookingStatus $updateBookingStatus) {}
 
     /**
+     * Completes the selected sessions, each with the other ended sessions of its run of hours. Every
+     * completed session is counted once; only selected sessions count as skipped.
+     *
      * @param  list<int>  $bookingIds  ids from the request; anything outside the tenant is skipped
      * @return array{completed: int, skipped: int}
      */
     public function execute(Tenant $tenant, array $bookingIds, string $actor, ?Carbon $endedBefore = null): array
     {
-        return app(TenantContext::class)->run((int) $tenant->id, fn (): array => $this->completeIds($tenant, $bookingIds, $actor, $endedBefore));
+        return app(TenantContext::class)->run((int) $tenant->id, fn (): array => $this->completeIds($tenant, $bookingIds, $actor, $endedBefore, wholeRun: true));
     }
 
     /**
      * @param  list<int>  $bookingIds
      * @return array{completed: int, skipped: int}
      */
-    private function completeIds(Tenant $tenant, array $bookingIds, string $actor, ?Carbon $endedBefore): array
+    private function completeIds(Tenant $tenant, array $bookingIds, string $actor, ?Carbon $endedBefore, bool $wholeRun): array
     {
         $endedBefore ??= Carbon::now('Asia/Jakarta');
         $ids = array_values(array_unique(array_map('intval', $bookingIds)));
-        $completed = 0;
+        $completed = [];
 
         $bookings = Booking::query()->where('idtenant', $tenant->id)->whereIn('id', $ids)->get();
 
         foreach ($bookings as $booking) {
-            $done = DB::transaction(function () use ($tenant, $booking, $actor, $endedBefore): bool {
+            if (in_array((int) $booking->id, $completed, true)) {
+                continue;
+            }
+
+            $done = DB::transaction(function () use ($tenant, $booking, $actor, $endedBefore, $wholeRun): array {
                 ClaimSlots::lockTenant((int) $tenant->id);
                 $booking->refresh();
                 $booking->load('schedule');
 
                 if (! $this->isEligible($booking, $endedBefore)) {
-                    return false;
+                    return [];
                 }
 
-                return $this->updateBookingStatus
-                    ->execute($booking, BookingState::STATUS_COMPLETED, $actor, notify: false)['success'];
+                $followers = $wholeRun ? BookingRules::outcomeFollowers($booking, $booking->paymentGroup(), BookingState::STATUS_COMPLETED) : [];
+                $done = [];
+                foreach ([$booking, ...array_filter($followers, fn (Booking $follower): bool => $this->isEligible($follower, $endedBefore))] as $session) {
+                    if ($this->updateBookingStatus->execute($session, BookingState::STATUS_COMPLETED, $actor, notify: false, wholeRun: false)['success']) {
+                        $done[] = (int) $session->id;
+                    }
+                }
+
+                return $done;
             });
 
-            $completed += $done ? 1 : 0;
+            $completed = [...$completed, ...$done];
         }
 
-        return ['completed' => $completed, 'skipped' => count($ids) - $completed];
+        return ['completed' => count($completed), 'skipped' => count(array_diff($ids, $completed))];
     }
 
     /**
@@ -105,7 +120,8 @@ final class CompleteBookings
         $query->where('id', '<=', $lastId ?? 0)->select('bookings.id')
             ->when($limit !== null, fn (Builder $query) => $query->limit($limit))
             ->chunkById(self::BATCH_SIZE, function ($bookings) use ($tenant, $actor, $endedBefore, &$result): void {
-                $batch = $this->execute($tenant, $bookings->modelKeys(), $actor, $endedBefore);
+                // Every session has its own cutoff here, so none is completed ahead of it (FR-BOOKING-024).
+                $batch = $this->completeIds($tenant, $bookings->modelKeys(), $actor, $endedBefore, wholeRun: false);
                 $result['completed'] += $batch['completed'];
                 $result['skipped'] += $batch['skipped'];
             });
@@ -121,7 +137,7 @@ final class CompleteBookings
         return Booking::query()
             ->where('idtenant', $tenant->id)
             ->where('status', BookingState::STATUS_PAID)
-            ->whereDate('tanggalbooking', '<=', $endedBefore->toDateString())
+            ->where(DateIs::until('tanggalbooking', $endedBefore->toDateString()))
             ->whereExists(fn ($slots) => $slots->selectRaw('1')->from('schedules')
                 ->whereColumn('schedules.id', 'bookings.idschedule')
                 ->whereColumn('schedules.idtenant', 'bookings.idtenant')

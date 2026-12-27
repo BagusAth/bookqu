@@ -3,9 +3,11 @@
 namespace App\Actions\Booking;
 
 use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\CheckoutLimits;
 use App\Domain\Booking\StaffRoster;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +21,10 @@ final class ValidateCheckoutSlots
      */
     public function execute(Tenant $tenant, Service $service, string $selectedDate, array $jamArray, array $scheduleIdArray, int $participants = 1, ?int $staffId = null): array
     {
+        if (count($scheduleIdArray) > CheckoutLimits::MAX_SESSIONS) {
+            throw ValidationException::withMessages(['jam' => CheckoutLimits::tooManySessions()]);
+        }
+
         $selectedDate = Carbon::parse($selectedDate)->toDateString();
         $wib = 'Asia/Jakarta';
         $nowWib = Carbon::now($wib);
@@ -35,7 +41,7 @@ final class ValidateCheckoutSlots
                     ->where('id', $scheduleId)
                     ->where('idtenant', $tenant->id)
                     ->where('idlayanan', $service->id)
-                    ->whereDate('tanggal', $selectedDate)
+                    ->where(DateIs::on('tanggal', $selectedDate))
                     ->where('status', 'tersedia')
                     ->lockForUpdate()
                     ->first();

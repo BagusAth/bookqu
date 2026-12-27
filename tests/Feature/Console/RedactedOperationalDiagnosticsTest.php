@@ -6,14 +6,9 @@ namespace Tests\Feature\Console;
 
 use App\Actions\Payment\OutcomeIntakeResult;
 use App\Actions\Payment\PaymentOutcomeIntake;
-use App\Actions\Service\CreateService;
-use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Payment;
-use App\Models\Service;
 use App\Models\Tenant;
-use App\Models\UsageLog;
 use App\Models\User;
-use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -63,33 +58,6 @@ class RedactedOperationalDiagnosticsTest extends TestCase
                 && $context['payment_id'] === $failing->id
                 && $context['exception_type'] === RuntimeException::class
                 && isset($context['exception_file'], $context['exception_line']);
-        });
-    }
-
-    public function test_a_failed_usage_record_keeps_the_service_and_logs_no_exception_message(): void
-    {
-        $tenant = Tenant::factory()->create(['iduser' => User::factory()->create(['role' => 'owner'])->id]);
-        app(CreateTrialSubscription::class)->execute($tenant);
-        app(TenantContext::class)->setTenantId((int) $tenant->id);
-        UsageLog::creating(function (): void {
-            throw new RuntimeException(self::SECRET);
-        });
-        Log::spy();
-
-        $service = app(CreateService::class)->execute($tenant, [
-            'namalayanan' => 'Layanan Baru',
-            'harga' => 50000,
-            'durasi' => 30,
-        ]);
-
-        $this->assertInstanceOf(Service::class, $service);
-        $this->assertDatabaseHas('services', ['id' => $service->id, 'idtenant' => $tenant->id]);
-        Log::shouldHaveReceived('error')->once()->withArgs(function (string $message, array $context) use ($tenant, $service): bool {
-            return ! str_contains($message, 'fixture-secret')
-                && ! str_contains(json_encode($context) ?: '', 'fixture-secret')
-                && $context['tenant_id'] === $tenant->id
-                && $context['service_id'] === $service->id
-                && $context['exception_type'] === RuntimeException::class;
         });
     }
 

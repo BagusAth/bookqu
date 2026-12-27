@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Actions\Service;
 
 use App\Actions\Unit\AssignServiceUnits;
+use App\Domain\Booking\BookingMode;
 use App\Domain\Subscription\EntitlementRules;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
-use App\Models\UsageLog;
 use App\Support\ServiceCache;
 use App\Support\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class CreateService
@@ -30,7 +29,7 @@ class CreateService
     {
         app(TenantContext::class)->setTenantId($tenant->id);
 
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         $currentServices = Service::where('idtenant', $tenant->id)->count();
         $serviceQuota = EntitlementRules::canCreateService($subscription, $currentServices);
         if (! $serviceQuota['allowed'] && $serviceQuota['message']) {
@@ -41,6 +40,9 @@ class CreateService
 
         // BQ-142 (FR-ASSET-005): the image comes from the gallery, or a new upload goes into it.
         $imageUrl = app(ResolveServiceImage::class)->execute($tenant, $data['image_asset_id'] ?? null, $coverImage);
+
+        $capacity = isset($data['kapasitas']) ? (int) $data['kapasitas'] : null;
+        $mode = BookingMode::forNew($data['booking_mode'] ?? null, $capacity);
 
         $service = Service::create([
             'idtenant' => $tenant->id,
@@ -55,7 +57,9 @@ class CreateService
             'auto_open_slots' => (bool) ($data['auto_open_slots'] ?? false),
             'is_active' => (bool) ($data['is_active'] ?? true),
             'image_url' => $imageUrl,
-            'kapasitas' => max(1, (int) ($data['kapasitas'] ?? 1)),
+            'kapasitas' => BookingMode::capacityFor($mode, $capacity, hasStaff: false),
+            'booking_mode' => $mode,
+            'max_people' => $mode === BookingMode::Private ? ($data['max_people'] ?? null) : null,
         ]);
 
         if (! empty($data['unit_ids'])) {
@@ -64,19 +68,6 @@ class CreateService
 
         if (! empty($data['additional_item_ids'])) {
             $service->additionalItems()->sync($data['additional_item_ids']);
-        }
-
-        try {
-            UsageLog::record($tenant->id, 'layanan');
-        } catch (\Exception $e) {
-            // BQ-077: log the exception type and location, never its message.
-            Log::error('CreateService: Failed to record service usage', [
-                'tenant_id' => $tenant->id,
-                'service_id' => $service->id,
-                'exception_type' => $e::class,
-                'exception_file' => $e->getFile(),
-                'exception_line' => $e->getLine(),
-            ]);
         }
 
         ServiceCache::forget($tenant->id, $service->id);

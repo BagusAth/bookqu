@@ -21,12 +21,12 @@ class OwnerAdditionalItemController extends Controller
 {
     use ResolvesOwnerTenant;
 
-    /** Rendered by OwnerProgramController for the add-ons tab of Layanan. */
+    /** Rendered by OwnerServiceController for the add-ons tab of Layanan. */
     public function index(Request $request): View
     {
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
 
-        return view('owner.additional-items', app(GetAdditionalItemsPage::class)->execute($tenant, is_string($request->query('search')) ? $request->query('search') : ''));
+        return view('owner.services.add-ons', app(GetAdditionalItemsPage::class)->execute($tenant, is_string($request->query('search')) ? $request->query('search') : ''));
     }
 
     public function store(StoreAdditionalItemRequest $request, CreateAdditionalItem $createAdditionalItem): RedirectResponse
@@ -34,7 +34,7 @@ class OwnerAdditionalItemController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $item = $createAdditionalItem->execute($tenant, $request->validated());
 
-        return $this->backToAddOns('Tambahan "'.$item->name.'" berhasil ditambahkan!');
+        return $this->backToAddOns('Tambahan "'.$item->name.'" ditambahkan.');
     }
 
     public function update(UpdateAdditionalItemRequest $request, int $id, UpdateAdditionalItem $updateAdditionalItem): RedirectResponse
@@ -42,7 +42,7 @@ class OwnerAdditionalItemController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $item = $updateAdditionalItem->execute($tenant, $id, $request->validated());
 
-        return $this->backToAddOns('Tambahan "'.$item->name.'" berhasil diperbarui!');
+        return $this->backToAddOns('Tambahan "'.$item->name.'" diperbarui.');
     }
 
     public function destroy(int $id, DeleteAdditionalItem $deleteAdditionalItem): RedirectResponse
@@ -50,7 +50,7 @@ class OwnerAdditionalItemController extends Controller
         $tenant = $this->resolveTenant() ?? abort(404, 'Tenant tidak ditemukan.');
         $name = $deleteAdditionalItem->execute($tenant, $id);
 
-        return $this->backToAddOns('Tambahan "'.$name.'" berhasil dihapus!');
+        return $this->backToAddOns('Tambahan "'.$name.'" dihapus.');
     }
 
     public function toggleStatus(int $id, ToggleAdditionalItemStatus $toggleAdditionalItemStatus): RedirectResponse
@@ -59,7 +59,7 @@ class OwnerAdditionalItemController extends Controller
         $item = $toggleAdditionalItemStatus->execute($tenant, $id);
         $statusText = $item->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
-        return $this->backToAddOns('Tambahan "'.$item->name.'" berhasil '.$statusText.'!');
+        return $this->backToAddOns('Tambahan "'.$item->name.'" '.$statusText.'.');
     }
 
     private function backToAddOns(string $message): RedirectResponse

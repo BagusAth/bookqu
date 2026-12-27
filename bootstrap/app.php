@@ -88,7 +88,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['credential', 'delete_password', 'bank_nama', 'nomor_rekening', 'nama_pemilik_rekening']);
+        $exceptions->dontFlash(['credential', 'delete_password', 'google_password', 'new_password', 'new_password_confirmation', 'bank_nama', 'nomor_rekening', 'nama_pemilik_rekening']);
 
         // An expired CSRF token (stale tab, Back button, idle session) never shows the bare
         // "Page Expired" page on the storefront: the customer returns to the form with a hint.
@@ -108,7 +108,8 @@ return Application::configure(basePath: dirname(__DIR__))
             $sameOrigin = ! str_contains($referer, '\\') && ($refererHost === null
                 ? str_starts_with($referer, '/') && ! str_starts_with($referer, '//')
                 : $refererHost === $request->getHost());
-            $target = $sameOrigin ? $referer : '/'.ltrim((string) $route->parameter('slug_usaha', ''), '/');
+            // On an own domain there is no slug and the booking page is `/booking` (D-035).
+            $target = $sameOrigin ? $referer : '/'.ltrim((string) $route->parameter('slug_usaha', 'booking'), '/');
 
             return redirect()->to($target)
                 ->withInput($request->except('_token'))

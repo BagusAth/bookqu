@@ -21,11 +21,12 @@ final class GetReportBookings
     /**
      * Bookings of the period per service name, counting a multi-slot booking once.
      *
+     * @param  array<int, string>|null  $names  service names by id, when the caller has them already
      * @return array<string, int>
      */
-    public function perService(int $tenantId, ReportPeriod $period): array
+    public function perService(int $tenantId, ReportPeriod $period, ?array $names = null): array
     {
-        $names = $this->serviceNames->execute($tenantId);
+        $names ??= $this->serviceNames->execute($tenantId);
 
         $counts = [];
         $rows = $this->groupedBookings($tenantId, $period)

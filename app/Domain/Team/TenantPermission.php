@@ -62,7 +62,8 @@ final class TenantPermission
         if ($route === 'settings.account.delete') {
             return 'business.delete';
         }
-        if (in_array($route, ['settings.account', 'settings.notification-preferences'], true)) {
+        // The member's own account, sign-in methods included: every role manages its own.
+        if ($route === 'settings.account' || $route === 'settings.notification-preferences' || str_starts_with((string) $route, 'settings.account.')) {
             return 'account.manage';
         }
         if ($route === 'settings' && $method === 'GET') {
@@ -75,7 +76,7 @@ final class TenantPermission
             'bookings' => match ($route) {
                 'bookings.cancellation-requests.store' => 'bookings.request-cancel',
                 'bookings.cancellation-requests.decide' => 'bookings.cancel',
-                'bookings.walkin', 'bookings.walkin-slots' => 'bookings.walkin','bookings.reschedule' => 'bookings.reschedule',
+                'bookings.create', 'bookings.walkin', 'bookings.walkin-slots', 'bookings.recurring.preview', 'bookings.recurring.store' => 'bookings.walkin','bookings.reschedule' => 'bookings.reschedule',
                 'bookings.complete-many' => 'bookings.complete',default => 'bookings.view'
             },
             'customers' => $method === 'GET' ? 'customers.view' : 'customers.manage',

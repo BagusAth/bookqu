@@ -14,9 +14,9 @@
 
 @php
     $width = match ($size) {
-        'sm' => 'max-w-sm',
+        'sm' => 'max-w-105',
         'lg' => 'max-w-2xl',
-        default => 'max-w-md',
+        default => 'max-w-130',
     };
 @endphp
 
@@ -31,7 +31,7 @@
     @endif
     {{ $attributes->except(['x-data']) }}
 >
-    <div x-show="open" x-cloak class="fixed inset-0 z-[100] bg-bq-ink/50 backdrop-blur-[2px]" x-on:click="hide()" aria-hidden="true"></div>
+    <div x-show="open" x-cloak class="fixed inset-0 z-[100] bg-bq-ink/45" x-on:click="hide()" aria-hidden="true"></div>
 
     <div x-show="open" x-cloak
         x-transition:enter="transition-transform duration-200"
@@ -52,27 +52,27 @@
             x-on:keydown.escape.stop="hide()"
             @class([
                 'pointer-events-auto w-full max-h-[90dvh] overflow-y-auto rounded-t-bq-overlay bg-bq-surface shadow-bq focus:outline-none',
-                $width.' sm:rounded-bq-overlay sm:border sm:border-bq-border' => ! $sheet,
+                $width.' sm:rounded-bq-overlay' => ! $sheet,
             ])
         >
-            <div class="flex items-start justify-between gap-4 border-b border-bq-border px-5 py-4">
+            <div class="sticky top-0 z-10 flex items-start justify-between gap-4 bg-bq-surface px-5 pt-5 pb-3 sm:px-6">
                 <div>
-                    <h2 id="{{ $id }}-title" class="text-lg font-bold text-bq-ink">{{ $title }}</h2>
+                    <h2 id="{{ $id }}-title" class="text-xl leading-7 font-bold tracking-tight text-bq-ink">{{ $title }}</h2>
                     @if ($description)
-                        <p id="{{ $id }}-description" class="mt-1 text-sm text-bq-text-muted">{{ $description }}</p>
+                        <p id="{{ $id }}-description" class="mt-1 text-bq-body text-bq-text-muted">{{ $description }}</p>
                     @endif
                 </div>
-                <button type="button" x-on:click="hide()" aria-label="Tutup" class="rounded-lg p-1.5 text-bq-text-muted hover:bg-bq-surface-2 hover:text-bq-text">
+                <button type="button" x-on:click="hide()" aria-label="Tutup" class="-mt-1.5 -mr-2 grid size-11 shrink-0 place-items-center rounded-bq-control text-bq-text-muted hover:bg-bq-background hover:text-bq-text">
                     <x-owner.icon name="x" class="h-5 w-5" />
                 </button>
             </div>
 
-            <div class="px-5 py-4 text-bq-body text-bq-text">
+            <div class="px-5 pt-1 pb-6 text-bq-body text-bq-text sm:px-6">
                 {{ $slot }}
             </div>
 
             @isset($footer)
-                <div class="flex flex-col-reverse gap-2 border-t border-bq-border bg-bq-background/60 px-5 py-4 sm:flex-row sm:justify-end">
+                <div class="flex flex-col-reverse gap-2 sticky bottom-0 bg-bq-surface px-5 pt-3 pb-5 sm:flex-row sm:px-6 sm:justify-end">
                     {{ $footer }}
                 </div>
             @endisset

@@ -12,14 +12,14 @@ final class CategoryColor
 {
     /** @var array<string, array{label: string, hex: string}> */
     public const PALETTE = [
-        'purple' => ['label' => 'Ungu', 'hex' => '#382186'],
-        'lavender' => ['label' => 'Lavender', 'hex' => '#7a5af8'],
-        'indigo' => ['label' => 'Nila', 'hex' => '#4f46e5'],
+        'purple' => ['label' => 'Ungu', 'hex' => '#5746d9'],
+        'lavender' => ['label' => 'Lavender', 'hex' => '#a48bf2'],
+        'indigo' => ['label' => 'Nila', 'hex' => '#2d3e9e'],
         'sky' => ['label' => 'Biru langit', 'hex' => '#0284c7'],
-        'emerald' => ['label' => 'Hijau', 'hex' => '#059669'],
-        'amber' => ['label' => 'Kuning', 'hex' => '#d97706'],
-        'rose' => ['label' => 'Merah muda', 'hex' => '#e11d48'],
-        'violet' => ['label' => 'Violet', 'hex' => '#7c3aed'],
+        'emerald' => ['label' => 'Hijau', 'hex' => '#0f7f73'],
+        'amber' => ['label' => 'Kuning', 'hex' => '#d98a06'],
+        'rose' => ['label' => 'Merah muda', 'hex' => '#d93a62'],
+        'violet' => ['label' => 'Anggur', 'hex' => '#7a1f5c'],
     ];
 
     public const DEFAULT = 'purple';

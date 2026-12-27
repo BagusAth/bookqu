@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Tenant;
 
+use App\Rules\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreInitialProfileRequest extends FormRequest
@@ -16,17 +17,7 @@ class StoreInitialProfileRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_scalar($this->nomorhp)) {
-            $phone = preg_replace('/[^\d+]/', '', (string) $this->nomorhp);
-            if (str_starts_with($phone, '+62')) {
-                $phone = substr($phone, 3);
-            } elseif (str_starts_with($phone, '62')) {
-                $phone = substr($phone, 2);
-            }
-            $phone = ltrim($phone, '0');
-            if ($phone !== '') {
-                $phone = '0'.$phone;
-            }
-            $this->merge(['nomorhp' => $phone]);
+            $this->merge(['nomorhp' => PhoneNumber::local((string) $this->nomorhp)]);
         }
     }
 
@@ -38,7 +29,7 @@ class StoreInitialProfileRequest extends FormRequest
         return [
             'namabisnis' => ['required', 'string', 'max:150'],
             'jenisbisnis' => ['required', 'string', 'max:150'],
-            'nomorhp' => ['required', 'string', 'max:20'],
+            'nomorhp' => ['bail', 'required', 'string', new PhoneNumber],
             'alamat' => ['required', 'string', 'max:255'],
         ];
     }

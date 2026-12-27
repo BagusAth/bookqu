@@ -63,6 +63,25 @@ final class StatusBadge
     }
 
     /**
+     * A booking as the owner reads it: pending is only "Menunggu bayar" while its slot is held
+     * (BookingRules::heldPendingIds), the same bookings the "Menunggu bayar" tab counts (BQ-191).
+     *
+     * @return array{0: string, 1: string} label and tone
+     */
+    public static function forBooking(string $status, bool $held, ?string $paymentStatus): array
+    {
+        if ($status !== BookingState::STATUS_PENDING || $held) {
+            return self::for('booking', $status);
+        }
+
+        return match ($paymentStatus) {
+            PaymentState::STATUS_SUKSES => ['Dibayar, belum terkonfirmasi', 'warning'],
+            PaymentState::STATUS_GAGAL => ['Pembayaran gagal', 'danger'],
+            default => ['Waktu bayar habis', 'neutral'],
+        };
+    }
+
+    /**
      * @param  list<string>  $statuses
      */
     private static function known(array $statuses, string $status): bool

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $custom_domain_checked_at
  * @property Carbon|null $custom_domain_verified_at
  * @property string|null $custom_domain_token ownership token for the `_bookqu` TXT record (BQ-154)
+ * @property string|null $header_pattern a key of `HeaderPattern::PATTERNS`; null follows the business type
  * @property string|null $premium_price monthly Premium price promised to a former Medium subscriber (D-032 point 15)
  * @property Carbon|null $premium_price_until
  */
@@ -75,6 +76,7 @@ class Tenant extends Model
         'button_style',
         'font_family',
         'card_style',
+        'header_pattern',
     ];
 
     protected function casts(): array

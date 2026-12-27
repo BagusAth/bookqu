@@ -6,7 +6,7 @@ namespace App\Actions\Payment\Lifecycle;
 
 use App\Actions\Booking\BookingPricingReservations;
 use App\Actions\CustomerAccess\RequestManagementDelivery;
-use App\Actions\Owner\TenantBalanceLedger;
+use App\Actions\Payout\TenantBalanceLedger;
 use App\Actions\Subscription\NotifyBookingQuota;
 use App\Domain\Booking\BookingState;
 use App\Domain\Payment\PaymentRules;
@@ -16,7 +16,6 @@ use App\Models\Booking;
 use App\Models\BookingLog;
 use App\Models\Payment;
 use App\Models\Tenant;
-use App\Models\UsageLog;
 use App\Models\User;
 use App\Notifications\NewBookingOwnerNotification;
 use App\Support\PaymentMethodLabel;
@@ -63,14 +62,6 @@ class BookingGroupConsequences implements PaymentConsequences
                 if (! $booking->booking_code) {
                     $booking->assignBookingCode();
                     $booking->refresh();
-                }
-
-                if ($transition === PaymentTransition::ProviderSucceeded) {
-                    try {
-                        UsageLog::record($booking->idtenant, 'booking');
-                    } catch (\Exception $e) {
-                        Log::error('Gagal catat usage log booking', ['exception_type' => $e::class, 'booking_id' => $booking->id]);
-                    }
                 }
 
                 $paidBookings[] = $booking;

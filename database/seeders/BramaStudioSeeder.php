@@ -2,13 +2,13 @@
 
 namespace Database\Seeders;
 
-use App\Actions\Owner\GetBalanceLedger;
+use App\Actions\Payout\GetBalanceLedger;
 use App\Actions\Team\CreateOwnerMembership;
 use App\Models\AdditionalItem;
 use App\Models\Asset;
 use App\Models\Booking;
 use App\Models\Category;
-use App\Models\CustomerNote;
+use App\Models\Customer;
 use App\Models\OwnerBlockedDate;
 use App\Models\Payment;
 use App\Models\Plan;
@@ -343,8 +343,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => true,
-                'kapasitas' => 5,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Studio+Foto+Basic',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 5,
             ],
             [
                 'namalayanan' => 'Studio Foto Tematik VIP (2 Jam)',
@@ -356,8 +357,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => true,
-                'kapasitas' => 8,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Studio+Tematik+VIP',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 8,
             ],
             [
                 'namalayanan' => 'Graduation & Family Photoshoot',
@@ -369,8 +371,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => true,
-                'kapasitas' => 10,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Graduation+Family',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 10,
             ],
             [
                 'namalayanan' => 'Studio Podcast Multi-Mic 4 Orang (2 Jam)',
@@ -382,8 +385,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => true,
-                'kapasitas' => 4,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Studio+Podcast',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 4,
             ],
             [
                 'namalayanan' => 'Audio Voice Over & Dubbing Session (1 Jam)',
@@ -395,8 +399,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => false,
-                'kapasitas' => 2,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Voice+Over',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 2,
             ],
             [
                 'namalayanan' => 'Studio Video Green Screen 4K (2 Jam)',
@@ -408,8 +413,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => false,
-                'kapasitas' => 8,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Green+Screen+4K',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 8,
             ],
             [
                 'namalayanan' => 'Creative Music Video Production (Half Day)',
@@ -421,8 +427,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => true,
-                'kapasitas' => 15,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Music+Video+Set',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 15,
             ],
             [
                 'namalayanan' => 'Product & Catalog Commercial Shoot',
@@ -434,8 +441,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => false,
-                'kapasitas' => 6,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Product+Shoot',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 6,
             ],
             [
                 'namalayanan' => 'Live Streaming Broadcast Hub (3 Jam)',
@@ -447,8 +455,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => true,
-                'kapasitas' => 6,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Live+Streaming+Hub',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 6,
             ],
             [
                 'namalayanan' => 'Webinar & Corporate Broadcast Room (2 Jam)',
@@ -460,8 +469,9 @@ class BramaStudioSeeder extends Seeder
                 'satuan_durasi' => 'menit',
                 'is_active' => true,
                 'is_popular' => false,
-                'kapasitas' => 10,
-                'image_url' => 'https://placehold.co/1200x675/EEF2FF/382186?text=Corporate+Webinar',
+                'booking_mode' => 'private',
+                'kapasitas' => 1,
+                'max_people' => 10,
             ],
         ];
 
@@ -703,19 +713,6 @@ class BramaStudioSeeder extends Seeder
             );
         }
 
-        // ── 11. Customer CRM Notes ───────────────────────────────────────────
-        $crmNotes = [
-            ['customer_identifier' => '081234567801', 'notes' => 'Klien langganan podcast mingguan segmen teknologi. Minta disiapkan 3 mic.'],
-            ['customer_identifier' => '081234567802', 'notes' => 'Suka background tematik warm/beige. Lebih nyaman dengan fotografer Bella.'],
-            ['customer_identifier' => '081234567803', 'notes' => 'Produksi video klip indie. Selalu pesan ekstra fog smoke machine.'],
-        ];
-        foreach ($crmNotes as $cn) {
-            CustomerNote::updateOrCreate(
-                ['idtenant' => $tenant->id, 'customer_identifier' => $cn['customer_identifier']],
-                array_merge($cn, ['idtenant' => $tenant->id])
-            );
-        }
-
         // ── 12. Dummy Assets ─────────────────────────────────────────────────
         $dummyAssets = [
             ['title' => 'Logo Brama Digital Studio HD', 'category' => 'logo', 'file_path' => 'assets/brama-logo.png', 'mime_type' => 'image/png', 'file_size' => 245000, 'dimensions' => '512x512'],
@@ -831,7 +828,6 @@ class BramaStudioSeeder extends Seeder
                 ]);
 
                 if ($payId) {
-                    Payment::where('id', $payId)->update(['idbooking' => $booking->id]);
                 }
             }
         }
@@ -917,7 +913,6 @@ class BramaStudioSeeder extends Seeder
                 $booking->save();
 
                 if ($payId) {
-                    Payment::where('id', $payId)->update(['idbooking' => $booking->id]);
                 }
             }
         }
@@ -986,7 +981,6 @@ class BramaStudioSeeder extends Seeder
                     ]);
 
                     if ($payId) {
-                        Payment::where('id', $payId)->update(['idbooking' => $booking->id]);
                     }
                 }
             }
@@ -1013,11 +1007,16 @@ class BramaStudioSeeder extends Seeder
                 $hourStr = sprintf('%02d:00', $hourInt);
                 $endHourStr = sprintf('%02d:00', min(23, $hourInt + $durHours));
 
+                // A service has one slot per start time (BQ-200).
+                if (Schedule::where('idlayanan', $service->id)->whereDate('tanggal', $randDate)->where('jam_mulai', $hourStr.':00')->exists()) {
+                    continue;
+                }
+
                 $sched = Schedule::create([
                     'idtenant' => $tenant->id,
                     'idlayanan' => $service->id,
                     'tanggal' => $randDate->toDateString(),
-                    'jam_mulai' => $hourStr,
+                    'jam_mulai' => $hourStr.':00',
                     'jam_selesai' => $endHourStr,
                     'status' => 'tersedia',
                     'harga_override' => $service->harga,
@@ -1067,7 +1066,6 @@ class BramaStudioSeeder extends Seeder
                 ]);
 
                 if ($payId) {
-                    Payment::where('id', $payId)->update(['idbooking' => $booking->id]);
                 }
             }
         }
@@ -1109,6 +1107,15 @@ class BramaStudioSeeder extends Seeder
                 'is_hidden' => false,
             ],
         ];
+
+        // Internal customer notes; the customers exist once their bookings do (ADR-0026).
+        foreach ([
+            '081234567801' => 'Klien langganan podcast mingguan segmen teknologi. Minta disiapkan 3 mic.',
+            '081234567802' => 'Suka background tematik warm/beige. Lebih nyaman dengan fotografer Bella.',
+            '081234567803' => 'Produksi video klip indie. Selalu pesan ekstra fog smoke machine.',
+        ] as $phone => $note) {
+            Customer::where('idtenant', $tenant->id)->where('phone', $phone)->update(['notes' => $note]);
+        }
 
         $firstFewBookings = Booking::where('idtenant', $tenant->id)->where('status', 'completed')->take(4)->get();
         foreach ($firstFewBookings as $idx => $fb) {

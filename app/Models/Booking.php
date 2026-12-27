@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Domain\Booking\BookingPricing;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingSeats;
+use App\Domain\Customer\CustomerDirectory;
+use App\Support\Rupiah;
 use App\Support\TenantContext;
 use App\Traits\BelongsToTenant;
 use Carbon\Carbon;
@@ -13,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class Booking extends Model
@@ -34,6 +37,7 @@ class Booking extends Model
         'peserta',
         'status',
         'idpayment',
+        'series_id',
         'catatan',
         // Management tokens
         'booking_code',
@@ -60,6 +64,19 @@ class Booking extends Model
         // Seats follow the booking so the seat index guards every writer (ADR-0017 decision 2).
         static::created(fn (Booking $booking) => BookingSeats::place($booking));
         static::updated(fn (Booking $booking) => BookingSeats::sync($booking));
+
+        // So does its customer row (ADR-0026).
+        static::creating(fn (Booking $booking) => CustomerDirectory::assign($booking));
+        static::created(function (Booking $booking): void {
+            if ($booking->idcustomer === null) {
+                CustomerDirectory::link($booking);
+            }
+        });
+        static::updated(function (Booking $booking): void {
+            if ($booking->wasChanged(['email', 'nomorhp', 'namapelanggan'])) {
+                CustomerDirectory::link($booking);
+            }
+        });
     }
 
     // ── Relationships ──────────────────────────────────────────────────────────
@@ -67,6 +84,12 @@ class Booking extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'idtenant');
+    }
+
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'idcustomer');
     }
 
     public function layanan(): BelongsTo
@@ -162,6 +185,23 @@ class Booking extends Model
     }
 
     /**
+     * Every booking of the same payment with its slot, earliest first; a booking without a payment stands alone.
+     *
+     * @return Collection<int, Booking>
+     */
+    public function paymentGroup(): Collection
+    {
+        return app(TenantContext::class)->run((int) $this->idtenant, fn (): Collection => self::query()
+            ->where('idtenant', $this->idtenant)
+            ->when(
+                empty($this->idpayment),
+                fn ($query) => $query->whereKey($this->id),
+                fn ($query) => $query->where('idpayment', $this->idpayment),
+            )
+            ->with('schedule')->orderBy('tanggalbooking')->orderBy('jam')->orderBy('id')->get()->toBase());
+    }
+
+    /**
      * Direct cancellation from the management page is retired.
      */
     public function canBeCancelled(): bool
@@ -197,7 +237,7 @@ class Booking extends Model
             $this->payment instanceof Payment ? $this->payment : null, (int) $this->idschedule,
         ) ?? (float) ($this->schedule?->harga_override ?? $this->layanan?->harga ?? 0));
 
-        return 'Rp '.number_format($amount, 0, ',', '.');
+        return Rupiah::format($amount);
     }
 
     /**

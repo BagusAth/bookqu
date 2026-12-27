@@ -44,16 +44,16 @@ class OwnerPayoutStatusChangedNotification extends Notification implements Shoul
         $status = (string) $this->payout->status;
         $amount = Rupiah::format($this->payout->jumlah);
         $detail = match ($status) {
-            PayoutState::SUCCESS => ' Ref: '.($this->payout->transfer_reference ?? '-'),
-            PayoutState::REJECTED, PayoutState::FAILED => ' Alasan: '.($this->payout->rejection_reason ?? '-').'. Dana dikembalikan ke saldo.',
-            PayoutState::APPROVED => ' (Disetujui, transfer diproses)',
-            default => '',
+            PayoutState::SUCCESS => ' sudah ditransfer.'.($this->payout->transfer_reference ? ' Referensi '.$this->payout->transfer_reference.'.' : ''),
+            PayoutState::REJECTED, PayoutState::FAILED => ' tidak ditransfer. Dana kembali ke saldo.'.($this->payout->rejection_reason ? ' Alasan: '.$this->payout->rejection_reason : ''),
+            PayoutState::APPROVED => ' disetujui, transfer sedang diproses.',
+            default => ' sedang diperiksa.',
         };
 
         return [
             'event_type' => 'payout_status',
-            'title' => 'Pencairan '.PayoutState::ownerLabel($status),
-            'message' => "Penarikan {$amount}: ".PayoutState::ownerLabel($status).$detail,
+            'title' => 'Pencairan '.mb_strtolower(PayoutState::ownerLabel($status)),
+            'message' => $amount.$detail,
             'payout_id' => $this->payout->id,
             'status' => $status,
             'badge_color' => match (PayoutState::ownerTone($status)) {

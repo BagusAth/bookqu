@@ -37,7 +37,7 @@ class CheckCustomDomain
         $points = CustomDomain::pointsToPlatform($cnames, $ipv4, $this->target(), $this->addresses());
         $owned = CustomDomain::ownershipProven($this->dns->txt(CustomDomain::verificationHost($domain)), $tenant->custom_domain_token);
         // A business below Pro keeps its domain saved but it stops resolving (Tech Lead 2026-11-13).
-        $subscription = Subscription::with('plan')->where('idtenant', $tenant->id)->latest('id')->first();
+        $subscription = Subscription::currentFor((int) $tenant->id);
         $pro = EntitlementRules::canAccessFeature($subscription, 'landing-page')['allowed'];
         $connected = $points && $owned && $pro;
         $status = $connected ? CustomDomain::STATUS_CONNECTED : CustomDomain::STATUS_NOT_CONNECTED;

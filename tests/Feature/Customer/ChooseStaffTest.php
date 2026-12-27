@@ -155,7 +155,7 @@ class ChooseStaffTest extends TestCase
         $slots = $this->getJson(route('owner.bookings.walkin-slots', ['date' => self::DATE, 'picker' => 1]))->assertOk()->json('slots');
         $this->assertSame([['Sari'], ['Budi', 'Sari']], array_map(fn (array $slot): array => array_column($slot['staff'], 'name'), $slots));
 
-        $form = ['idschedule' => $this->slots['10:00']->id, 'namapelanggan' => 'Rani', 'nomorhp' => '0812', 'metode' => 'cash', 'peserta' => 1];
+        $form = ['idschedule' => $this->slots['10:00']->id, 'namapelanggan' => 'Rani', 'nomorhp' => '081234567890', 'metode' => 'cash', 'peserta' => 1];
         $this->postJson(route('owner.bookings.walkin'), ['idstaff' => $this->budi->id] + $form)->assertConflict();
         $foreign = Staff::factory()->create(['idtenant' => Tenant::factory()->create()->id]);
         $this->postJson(route('owner.bookings.walkin'), ['idstaff' => $foreign->id] + $form)->assertJsonValidationErrors('idstaff');

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 
 class Asset extends Model
 {
-    use HasFactory, BelongsToTenant;
+    use BelongsToTenant, HasFactory;
 
     protected $fillable = [
         'idtenant',
@@ -32,7 +32,14 @@ class Asset extends Model
         if (str_starts_with($this->file_path, 'http://') || str_starts_with($this->file_path, 'https://')) {
             return $this->file_path;
         }
+
         return Storage::url($this->file_path);
+    }
+
+    /** The gallery may also hold documents, such as a price list in PDF. */
+    public function isImage(): bool
+    {
+        return in_array(strtolower(pathinfo((string) parse_url((string) $this->file_path, PHP_URL_PATH), PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif'], true);
     }
 
     public function tenant(): BelongsTo

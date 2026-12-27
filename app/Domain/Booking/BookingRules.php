@@ -12,6 +12,7 @@ use App\Models\Service;
 use App\Models\Tenant;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class BookingRules
@@ -76,6 +77,25 @@ class BookingRules
         });
     }
 
+    /**
+     * Which of these bookings are pending and still hold their slot, so the customer can still pay. A pending
+     * booking left out has lapsed and waits for `bookings:expire-payments`.
+     *
+     * @param  list<int>  $bookingIds
+     * @return list<int>
+     */
+    public static function heldPendingIds(int $tenantId, array $bookingIds): array
+    {
+        if ($bookingIds === []) {
+            return [];
+        }
+
+        $query = DB::table('bookings')->where('bookings.idtenant', $tenantId)->whereIn('bookings.id', $bookingIds)
+            ->where('bookings.status', BookingState::STATUS_PENDING);
+
+        return array_values(self::applyOccupiesSlotCondition($query)->pluck('bookings.id')->map(fn ($id): int => (int) $id)->all());
+    }
+
     public static function onlinePaymentHoldEnd(Booking $booking, Payment $payment): ?Carbon
     {
         if ((int) $payment->idtenant !== (int) $booking->idtenant
@@ -103,11 +123,11 @@ class BookingRules
     /**
      * Check if a slot is already occupied by an active booking.
      */
-    public static function isSlotOccupied(int $scheduleId, ?int $excludeBookingId = null): bool
+    public static function isSlotOccupied(int $scheduleId, int|array|null $excludeBookingId = null): bool
     {
         $query = DB::table('bookings')
             ->where('idschedule', $scheduleId)
-            ->when($excludeBookingId !== null, fn ($q) => $q->where('id', '!=', $excludeBookingId));
+            ->when($excludeBookingId !== null, fn ($q) => $q->whereNotIn('id', (array) $excludeBookingId));
 
         return self::applyOccupiesSlotCondition($query, '')->exists();
     }
@@ -115,11 +135,11 @@ class BookingRules
     /**
      * Participants holding seats of a slot under the occupancy rule (FR-BOOKING-021).
      */
-    public static function seatsTaken(int $scheduleId, ?int $excludeBookingId = null): int
+    public static function seatsTaken(int $scheduleId, int|array|null $excludeBookingId = null): int
     {
         $query = DB::table('bookings')
             ->where('idschedule', $scheduleId)
-            ->when($excludeBookingId !== null, fn ($q) => $q->where('id', '!=', $excludeBookingId));
+            ->when($excludeBookingId !== null, fn ($q) => $q->whereNotIn('id', (array) $excludeBookingId));
 
         return (int) self::applyOccupiesSlotCondition($query, '')->sum('peserta');
     }
@@ -145,7 +165,7 @@ class BookingRules
     /**
      * Whether a slot still has room for the participants; "slot full" is its negation.
      */
-    public static function hasRoomFor(int $scheduleId, int $participants = 1, ?int $excludeBookingId = null, ?int $seatsTaken = null, ?int $capacity = null): bool
+    public static function hasRoomFor(int $scheduleId, int $participants = 1, int|array|null $excludeBookingId = null, ?int $seatsTaken = null, ?int $capacity = null): bool
     {
         return ($seatsTaken ?? self::seatsTaken($scheduleId, $excludeBookingId)) + max(1, $participants)
             <= ($capacity ?? self::capacityOf($scheduleId));
@@ -157,13 +177,13 @@ class BookingRules
      *
      * @return array{0: string, 1: list<mixed>}
      */
-    public static function seatsTakenSql(string $schedules = 'schedules', ?int $excludeBookingId = null): array
+    public static function seatsTakenSql(string $schedules = 'schedules', int|array|null $excludeBookingId = null): array
     {
         $query = DB::table('bookings as seat_bookings')
             ->selectRaw('coalesce(sum(seat_bookings.peserta), 0)')
             ->whereColumn('seat_bookings.idschedule', $schedules.'.id')
             ->whereColumn('seat_bookings.idtenant', $schedules.'.idtenant')
-            ->when($excludeBookingId !== null, fn ($q) => $q->where('seat_bookings.id', '!=', $excludeBookingId));
+            ->when($excludeBookingId !== null, fn ($q) => $q->whereNotIn('seat_bookings.id', (array) $excludeBookingId));
         self::applyOccupiesSlotCondition($query, 'seat_bookings.');
 
         return ['('.$query->toSql().')', $query->getBindings()];
@@ -174,7 +194,7 @@ class BookingRules
      *
      * @return array{0: string, 1: list<mixed>}
      */
-    public static function hasRoomSql(string $schedules = 'schedules', int $participants = 1, ?int $excludeBookingId = null): array
+    public static function hasRoomSql(string $schedules = 'schedules', int $participants = 1, int|array|null $excludeBookingId = null): array
     {
         [$taken, $bindings] = self::seatsTakenSql($schedules, $excludeBookingId);
 
@@ -201,7 +221,7 @@ class BookingRules
      *
      * @return array<string, list<array{0: Carbon, 1: Carbon, 2: int}>>
      */
-    public static function unitBusyRanges(int $tenantId, int $serviceId, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
+    public static function unitBusyRanges(int $tenantId, int $serviceId, string $firstDate, string $lastDate, int|array|null $excludeBookingId = null): array
     {
         return self::unitBusyRangesByService($tenantId, [$serviceId], $firstDate, $lastDate, $excludeBookingId)[$serviceId] ?? [];
     }
@@ -213,7 +233,7 @@ class BookingRules
      * @param  list<int>  $serviceIds
      * @return array<int, array<string, list<array{0: Carbon, 1: Carbon, 2: int}>>>
      */
-    public static function unitBusyRangesByService(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
+    public static function unitBusyRangesByService(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, int|array|null $excludeBookingId = null): array
     {
         $unitsOf = [];
         foreach (DB::table('service_unit')->join('units', 'units.id', '=', 'service_unit.idunit')
@@ -233,8 +253,8 @@ class BookingRules
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenantId)
             ->whereIn('bookings.idlayanan', array_unique(array_merge(...array_values($servicesOf))))
-            ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
-            ->when($excludeBookingId !== null, fn ($q) => $q->where('bookings.id', '!=', $excludeBookingId));
+            ->where('schedules.idtenant', $tenantId)->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
+            ->when($excludeBookingId !== null, fn ($q) => $q->whereNotIn('bookings.id', (array) $excludeBookingId));
 
         $busyOf = [];
         foreach (self::applyOccupiesSlotCondition($query)
@@ -259,7 +279,7 @@ class BookingRules
      * @param  list<int>  $staffIds
      * @return array<int, array<string, list<array{0: Carbon, 1: Carbon, 2: int}>>>
      */
-    public static function staffBusyRanges(int $tenantId, array $staffIds, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
+    public static function staffBusyRanges(int $tenantId, array $staffIds, string $firstDate, string $lastDate, int|array|null $excludeBookingId = null): array
     {
         if ($staffIds === []) {
             return [];
@@ -267,8 +287,8 @@ class BookingRules
 
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenantId)->whereIn('bookings.idstaff', $staffIds)
-            ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
-            ->when($excludeBookingId !== null, fn ($q) => $q->where('bookings.id', '!=', $excludeBookingId));
+            ->where('schedules.idtenant', $tenantId)->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
+            ->when($excludeBookingId !== null, fn ($q) => $q->whereNotIn('bookings.id', (array) $excludeBookingId));
 
         $busy = [];
         foreach (self::applyOccupiesSlotCondition($query)->get(['bookings.idstaff', 'schedules.id', 'schedules.tanggal', 'schedules.jam_mulai', 'schedules.jam_selesai']) as $slot) {
@@ -287,12 +307,12 @@ class BookingRules
      * @param  list<int>  $serviceIds
      * @return list<array{service: int, date: string, start: string, end: string}> the booked slot of each
      */
-    public static function bookingsWithoutStaff(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
+    public static function bookingsWithoutStaff(int $tenantId, array $serviceIds, string $firstDate, string $lastDate, int|array|null $excludeBookingId = null): array
     {
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenantId)->whereNull('bookings.idstaff')->whereIn('bookings.idlayanan', $serviceIds)
-            ->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
-            ->when($excludeBookingId !== null, fn ($q) => $q->where('bookings.id', '!=', $excludeBookingId));
+            ->where('schedules.idtenant', $tenantId)->whereBetween('schedules.tanggal', [Carbon::parse($firstDate)->subDay()->toDateString(), Carbon::parse($lastDate)->addDay()->toDateString()])
+            ->when($excludeBookingId !== null, fn ($q) => $q->whereNotIn('bookings.id', (array) $excludeBookingId));
 
         return array_values(self::applyOccupiesSlotCondition($query)
             ->get(['bookings.idlayanan', 'schedules.tanggal', 'schedules.jam_mulai', 'schedules.jam_selesai'])
@@ -350,6 +370,7 @@ class BookingRules
 
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenantId)
+            ->where('schedules.idtenant', $tenantId)
             ->whereIn('bookings.idlayanan', $serviceIds)
             ->when($fromDate !== null, fn ($q) => $q->where('schedules.tanggal', '>=', $fromDate))
             ->orderBy('schedules.tanggal')->orderBy('schedules.jam_mulai');
@@ -376,7 +397,7 @@ class BookingRules
     }
 
     /** Whether a schedule's slot is blocked by a unit already in use at that time. */
-    public static function unitConflict(object $schedule, ?int $excludeBookingId = null): bool
+    public static function unitConflict(object $schedule, int|array|null $excludeBookingId = null): bool
     {
         $date = Carbon::parse($schedule->tanggal)->toDateString();
         $busy = self::unitBusyRanges((int) $schedule->idtenant, (int) $schedule->idlayanan, $date, $date, $excludeBookingId);
@@ -448,14 +469,15 @@ class BookingRules
      * The tenant's booking window (FR-BOOKING-022). The minimum lead time is a rule for new
      * bookings only; a customer reschedule follows the maximum days ahead and the buffer. The buffer is
      * kept between different slots: other participants of the same slot are capacity (FR-BOOKING-021).
+     * `$limitDaysAhead` is false for a weekly booking the business records itself (BQ-194).
      *
      * @param  array<string, list<array{Carbon, Carbon, int}>>  $occupied
      */
-    public static function slotAllowedByPolicy(Tenant $tenant, string $date, string $start, string $end, Carbon $now, array $occupied, int $scheduleId, bool $newBooking = true): bool
+    public static function slotAllowedByPolicy(Tenant $tenant, string $date, string $start, string $end, Carbon $now, array $occupied, int $scheduleId, bool $newBooking = true, bool $limitDaysAhead = true): bool
     {
         $slotStart = Carbon::parse($date.' '.$start, 'Asia/Jakarta');
         if (($newBooking && $tenant->booking_min_lead_hours > 0 && $slotStart->lt($now->copy()->addHours($tenant->booking_min_lead_hours)))
-            || ($tenant->booking_max_days_ahead !== null && $slotStart->toDateString() > $now->copy()->addDays($tenant->booking_max_days_ahead)->toDateString())) {
+            || ($limitDaysAhead && $tenant->booking_max_days_ahead !== null && $slotStart->toDateString() > $now->copy()->addDays($tenant->booking_max_days_ahead)->toDateString())) {
             return false;
         }
 
@@ -477,13 +499,13 @@ class BookingRules
     }
 
     /** @return array<string, list<array{Carbon, Carbon, int}>> start, end and schedule id per date */
-    public static function occupiedRanges(Tenant $tenant, int $serviceId, string $firstDate, string $lastDate, ?int $excludeBookingId = null): array
+    public static function occupiedRanges(Tenant $tenant, int $serviceId, string $firstDate, string $lastDate, int|array|null $excludeBookingId = null): array
     {
         // The configured buffer is at most 24 hours, so include adjacent calendar dates.
         $query = DB::table('bookings')->join('schedules', 'schedules.id', '=', 'bookings.idschedule')
             ->where('bookings.idtenant', $tenant->id)->where('bookings.idlayanan', $serviceId)
             ->where('schedules.idtenant', $tenant->id)
-            ->when($excludeBookingId !== null, fn ($query) => $query->where('bookings.id', '!=', $excludeBookingId))
+            ->when($excludeBookingId !== null, fn ($query) => $query->whereNotIn('bookings.id', (array) $excludeBookingId))
             ->whereBetween('bookings.tanggalbooking', [
                 Carbon::parse($firstDate)->subDay()->toDateString(),
                 Carbon::parse($lastDate)->addDay()->toDateString(),
@@ -535,7 +557,7 @@ class BookingRules
             return false;
         }
 
-        if ($booking->isMultiSlot()) {
+        if (! self::canMoveTogether($booking->paymentGroup())) {
             return false;
         }
 
@@ -544,6 +566,59 @@ class BookingRules
         return $deadline !== null && now()->lessThan($deadline);
     }
 
+    /**
+     * Whether the bookings of one payment can move to another time as a whole (INV-BOOK-06): one service and
+     * status, on adjacent slots of one date. A single booking always can.
+     *
+     * @param  iterable<Booking>  $group  earliest first, with their slots
+     */
+    public static function canMoveTogether(iterable $group): bool
+    {
+        $group = collect($group)->values();
+        if ($group->count() <= 1) {
+            return $group->isNotEmpty();
+        }
+
+        return $group->every(fn (Booking $booking): bool => $booking->schedule instanceof Schedule)
+            && $group->unique(fn (Booking $booking): string => $booking->status.'|'.self::runKey($booking))->count() === 1
+            && self::validateContiguousSlots($group->map(fn (Booking $booking) => $booking->schedule)->all());
+    }
+
+    private static function rangeOf(Booking $booking): BookingTimeRange
+    {
+        return BookingTimeRange::forBooking($booking, $booking->schedule instanceof Schedule ? $booking->schedule : null);
+    }
+
+    /** What the sessions of one run share besides their payment (BQ-194). */
+    private static function runKey(Booking $booking): string
+    {
+        return implode('|', [$booking->idlayanan, $booking->idstaff, $booking->peserta, Carbon::parse($booking->tanggalbooking)->toDateString()]);
+    }
+
+    /**
+     * The other sessions that take the same outcome when the team marks one session `completed` or `no_show`
+     * (BQ-171): the confirmed sessions of the same payment on adjacent slots of the same date, alike as in
+     * `canMoveTogether`. A session that has not started is never completed along; for `no_show` the caller
+     * waits until the returned sessions have ended too.
+     *
+     * @param  iterable<Booking>  $group  every booking of the payment, with their slots
+     * @return list<Booking>
+     */
+    public static function outcomeFollowers(Booking $booking, iterable $group, string $status): array
+    {
+        $run = collect($group)
+            ->filter(fn (Booking $member): bool => $member->schedule instanceof Schedule && self::runKey($member) === self::runKey($booking))
+            ->sortBy(fn (Booking $member): string => self::rangeOf($member)->startTime())->values()
+            ->chunkWhile(fn (Booking $member, int $index, Collection $chunk): bool => self::validateContiguousSlots([$chunk->last()->schedule, $member->schedule]))
+            ->first(fn (Collection $chunk): bool => $chunk->contains(fn (Booking $member): bool => $member->id === $booking->id)) ?? collect();
+
+        return array_values($run->filter(fn (Booking $member): bool => $member->id !== $booking->id
+            && $member->status === BookingState::STATUS_PAID
+            && BookingState::canTransition($member->status, $status)
+            && ($status !== BookingState::STATUS_COMPLETED || self::sessionHasStarted(self::rangeOf($member))))->all());
+    }
+
+    /** Without a range, the deadline is measured from the first slot of the booking's payment group. */
     public static function rescheduleDeadline(Booking $booking, ?BookingTimeRange $range = null): ?CarbonImmutable
     {
         $tenant = $booking->tenant;
@@ -551,8 +626,11 @@ class BookingRules
             return null;
         }
 
-        $slot = $booking->schedule;
-        $range ??= BookingTimeRange::forBooking($booking, $slot instanceof Schedule ? $slot : null);
+        if ($range === null) {
+            $first = $booking->paymentGroup()->first() ?? $booking;
+            $slot = $first->schedule;
+            $range = BookingTimeRange::forBooking($first, $slot instanceof Schedule ? $slot : null);
+        }
 
         return $range->start->subHours($tenant->reschedule_before_hours ?? 24);
     }

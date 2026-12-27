@@ -1,5 +1,6 @@
 @extends('emails.layouts.customer')
 
+@section('state', 'moved')
 @section('title', 'Jadwal reservasi diubah')
 @section('message')
     Jadwal Anda di {{ $businessName }} sudah diubah. Periksa tanggal dan jam baru di bawah.

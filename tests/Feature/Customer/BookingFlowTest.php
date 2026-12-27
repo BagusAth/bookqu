@@ -211,7 +211,7 @@ class BookingFlowTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson([
             'status' => 'sukses',
-            'message' => 'Pembayaran berhasil dikonfirmasi!',
+            'message' => 'Pembayaran sudah dikonfirmasi.',
         ]);
         $this->assertStringContainsString('/my-business/booking/payment/'.$payment->order_id.'/invoice', $response->json('redirect'));
     }
@@ -254,7 +254,7 @@ class BookingFlowTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson([
             'status' => 'sukses',
-            'message' => 'Pembayaran berhasil dikonfirmasi!',
+            'message' => 'Pembayaran sudah dikonfirmasi.',
         ]);
         $this->assertStringContainsString('/my-business/booking/payment/'.$payment->order_id.'/invoice', $response->json('redirect'));
     }

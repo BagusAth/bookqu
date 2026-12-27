@@ -55,8 +55,8 @@ Isi
 
     public function test_stat_renders_a_hero_figure(): void
     {
-        $this->blade('<x-ui.stat label="Saldo tersedia" value="Rp 18.500.000" context="Bisa dicairkan" hero :supporting="$supporting" />', ['supporting' => ['Booking' => 12]])
-            ->assertSee('text-bq-figure', false)->assertSee('Rp 18.500.000')->assertSee('Bisa dicairkan')->assertSeeInOrder(['Booking', '12']);
+        $this->blade('<x-ui.stat label="Saldo tersedia" value="Rp18.500.000" context="Bisa dicairkan" hero :supporting="$supporting" />', ['supporting' => ['Booking' => 12]])
+            ->assertSee('text-bq-figure', false)->assertSee('Rp18.500.000')->assertSee('Bisa dicairkan')->assertSeeInOrder(['Booking', '12']);
 
     }
 
@@ -169,15 +169,13 @@ BLADE)
             ->assertSee('width: 0%', false);
     }
 
-    public function test_day_components_render_the_timeline_and_grid_with_a_current_time_marker(): void
+    public function test_day_grid_renders_with_a_current_time_marker(): void
     {
         $this->blade(<<<'BLADE'
-<x-ui.day-rail label="Jadwal hari ini"><li>Foto keluarga</li></x-ui.day-rail>
 <x-ui.day-grid :columns="[['name' => 'Studio A', 'slots' => [], 'lanes' => 1]]"
     :hours="[['label' => '09.00', 'offset' => 0]]" :minutes="60" :now-offset="15" />
 BLADE)
-            ->assertSee('aria-label="Jadwal hari ini"', false)
-            ->assertSeeInOrder(['Foto keluarga', 'Studio A', '>09<'], false)
+            ->assertSeeInOrder(['Studio A', '>09.00<'], false)
             ->assertSee('calc(15 * var(--bq-calendar-minute))', false);
     }
 

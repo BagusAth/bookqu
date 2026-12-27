@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Schedule;
 
 use App\Actions\Booking\CancelBooking;
-use App\Actions\Owner\GetBalanceLedger;
 use App\Actions\Payment\PaymentLifecycle;
+use App\Actions\Payout\GetBalanceLedger;
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Domain\Payment\PaymentTransition;
 use App\Models\Booking;
@@ -313,8 +313,6 @@ class BulkScheduleLimitsAndDeleteOccupancyTest extends TestCase
             'idtenant' => $this->tenant->id,
             'idlayanan' => $this->service->id,
             'tanggal' => Carbon::tomorrow()->toDateString(),
-            'jam_mulai' => '14:00:00',
-            'jam_selesai' => '14:59:00',
             'status' => 'tersedia',
         ]);
     }
@@ -329,7 +327,7 @@ class BulkScheduleLimitsAndDeleteOccupancyTest extends TestCase
             'idlayanan' => $this->service->id,
             'idschedule' => $slot->id,
             'tanggalbooking' => Carbon::tomorrow()->toDateString(),
-            'jam' => '14:00:00',
+            'jam' => $slot->jam_mulai,
         ], $attributes));
     }
 }

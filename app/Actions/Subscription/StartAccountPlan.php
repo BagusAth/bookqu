@@ -16,11 +16,17 @@ final class StartAccountPlan
 
     public function execute(Tenant $tenant): void
     {
-        $email = mb_strtolower(trim((string) User::query()->whereKey($tenant->iduser)->value('email')));
-        $signup = $email === '' ? null : EarlyAccessSignup::query()->whereRaw('LOWER(email) = ?', [$email])->first();
-
-        if ($signup !== null && EarlyAccessWindow::givesTrial($signup)) {
+        if (self::hasEarlyAccess((string) User::query()->whereKey($tenant->iduser)->value('email'))) {
             $this->createTrial->execute($tenant);
         }
+    }
+
+    /** Whether this address signed up for early access and the sign-up still gives a trial. */
+    public static function hasEarlyAccess(string $email): bool
+    {
+        $email = mb_strtolower(trim($email));
+        $signup = $email === '' ? null : EarlyAccessSignup::query()->whereRaw('LOWER(email) = ?', [$email])->first();
+
+        return $signup !== null && EarlyAccessWindow::givesTrial($signup);
     }
 }

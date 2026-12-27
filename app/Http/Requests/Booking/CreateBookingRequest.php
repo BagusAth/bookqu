@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Booking;
 
+use App\Rules\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -22,8 +23,7 @@ class CreateBookingRequest extends FormRequest
     {
         return [
             'namapelanggan' => ['required', 'string', 'min:2', 'max:150'],
-            // 10–15 digits, optionally "+" first and single spaces or dashes between digits
-            'nomorhp' => ['required', 'string', 'max:20', 'regex:/^\+?(?:\d[\s\-]?){9,14}\d$/'],
+            'nomorhp' => ['bail', 'required', 'string', new PhoneNumber],
             'email' => ['required', 'email', 'max:100'],
             'catatan' => ['nullable', 'string', 'max:500'],
             // Room for the participants is decided by the claim (FR-BOOKING-021)
@@ -42,16 +42,6 @@ class CreateBookingRequest extends FormRequest
                     $validator->errors()->add('selected_addons', 'Pilihan add-on tidak valid.');
                 }
             },
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'nomorhp.regex' => 'Nomor WhatsApp / HP harus berisi 10–15 digit angka (boleh diawali +62).',
         ];
     }
 }

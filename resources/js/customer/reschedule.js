@@ -68,10 +68,21 @@ document.addEventListener('alpine:init', () => {
                     isSelected: date === this.selectedDate,
                     isDisabled: !entry,
                     hasSessions: Boolean(entry?.is_available),
+                    filled: entry?.filled_percent ?? null,
                     ariaLabel: (entry?.full_label || date) + (date === config.currentDate ? ', jadwal saat ini' : '') + (entry?.is_available ? '' : ', tidak ada sesi yang bisa dipilih'),
                 });
             }
             return days;
+        },
+
+        // Moves only the date strip, never the page.
+        centerSelectedDate() {
+            this.$nextTick(() => {
+                const strip = this.$refs.dateStrip;
+                const chosen = strip?.querySelector('[aria-pressed="true"]');
+                if (!chosen) return;
+                strip.scrollLeft += chosen.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - chosen.offsetWidth) / 2;
+            });
         },
 
         pickFromCalendar(date) {
@@ -80,7 +91,14 @@ document.addEventListener('alpine:init', () => {
         },
 
         init() {
-            if (config.previousDate) this.selectDate(config.previousDate, config.previousSlot);
+            if (config.previousDate) {
+                this.selectDate(config.previousDate, config.previousSlot);
+                return;
+            }
+            // Open the nearest date with free sessions, so the times show at once.
+            const open = this.dates.filter(day => day.is_available);
+            const nearest = open.find(day => day.date >= config.currentDate) || open[open.length - 1];
+            if (nearest) this.selectDate(nearest.date);
         },
 
         destroy() {
@@ -94,7 +112,7 @@ document.addEventListener('alpine:init', () => {
             const request = new AbortController();
             this.request = request;
             this.selectedDate = date;
-            this.$nextTick(() => this.$refs.dateStrip?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
+            this.centerSelectedDate();
             this.viewMonth = monthOf(date);
             this.selectedDayLabel = day.full_label;
             this.selectedSlot = null;

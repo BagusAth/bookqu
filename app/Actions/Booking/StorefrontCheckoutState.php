@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -65,7 +66,7 @@ final class StorefrontCheckoutState
         $schedules = Schedule::query()
             ->where('idtenant', $tenant->id)
             ->where('idlayanan', $service->id)
-            ->whereDate('tanggal', $date)
+            ->where(DateIs::on('tanggal', $date))
             ->whereIn('id', array_map('intval', $scheduleIds))
             ->get();
 
@@ -105,7 +106,7 @@ final class StorefrontCheckoutState
             'payment' => $payment,
             'url' => app(CustomerAccessLinks::class)->payment($payment, 'payment'),
             'service' => $first->layanan instanceof Service ? (string) $first->layanan->namalayanan : '',
-            'date' => $ranges['timeRange']->start->locale('id')->translatedFormat('l, d M Y'),
+            'date' => $ranges['timeRange']->start->locale('id')->translatedFormat('l, j M Y'),
             'times' => $ranges['timeRange']->displayLabel(),
             'deadline' => $payment->expired_at ? Carbon::parse($payment->expired_at)->setTimezone('Asia/Jakarta')->format('H.i') : '',
         ];

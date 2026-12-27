@@ -26,6 +26,9 @@ class TenantMiddleware
 
         $resolvedTenant = null;
 
+        // D-035: a business's own domain never opens a storefront by slug, its own or another business's.
+        abort_if(is_string($slug) && $slug !== '' && CustomDomain::isTenantHost($host), 404);
+
         if (is_string($slug) && $slug !== '') {
             $resolvedTenant = Tenant::where('slug', $slug)->first();
         } elseif (! CustomDomain::isPlatformHost($host)) {

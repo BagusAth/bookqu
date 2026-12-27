@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Payment;
 
 use App\Actions\Payment\PaymentOutcomeIntake;
-use App\Actions\Payment\ProcessPaymentWebhook;
+use App\Actions\Payment\ProcessMidtransWebhook;
 use App\Domain\Payment\PaymentState;
 use App\Infrastructure\Payments\Midtrans\MidtransPaymentGateway;
 use App\Models\Booking;
@@ -182,7 +182,7 @@ class PaymentActionTest extends TestCase
         $serverKey = 'midtrans-test-key';
         config(['payment.drivers.midtrans.server_key' => $serverKey]);
         $signature = hash('sha512', $payment->order_id.'200'.$reportedAmount.$serverKey);
-        $result = app(ProcessPaymentWebhook::class)->execute([
+        $result = app(ProcessMidtransWebhook::class)->execute([
             'order_id' => $payment->order_id,
             'status_code' => '200',
             'gross_amount' => $reportedAmount,
@@ -215,7 +215,7 @@ class PaymentActionTest extends TestCase
         config(['payment.drivers.midtrans.server_key' => $serverKey]);
         $signature = hash('sha512', $payment->order_id.'200'.$reportedAmount.$serverKey);
 
-        $result = app(ProcessPaymentWebhook::class)->execute([
+        $result = app(ProcessMidtransWebhook::class)->execute([
             'order_id' => $payment->order_id,
             'status_code' => '200',
             'gross_amount' => $reportedAmount,
@@ -243,8 +243,8 @@ class PaymentActionTest extends TestCase
             'hp_pembayar' => '08123456789',
         ]);
 
-        /** @var ProcessPaymentWebhook $webhookAction */
-        $webhookAction = app(ProcessPaymentWebhook::class);
+        /** @var ProcessMidtransWebhook $webhookAction */
+        $webhookAction = app(ProcessMidtransWebhook::class);
 
         // Missing fields -> 400
         $result = $webhookAction->execute(['order_id' => 'BKG-WEBHOOK-123']);

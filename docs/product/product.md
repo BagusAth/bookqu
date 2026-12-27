@@ -83,6 +83,7 @@ Every business has a plan: **Basic** (free), **Basic+** (Rp149.000 per month) or
 |---|---|---|---|
 | Booking page, calendar and slots (also automatic opening), bookings, walk-ins, capacity, no-show, booking policy, online payment, balance and payouts, refunds, invoices, email notifications | ✓ | ✓ | ✓ |
 | Logo, colours, templates and appearance, media gallery, link, QR and promotion materials | ✓ | ✓ | ✓ |
+| One reminder email to the customer the day before the session (D-039) | ✓ | ✓ | ✓ |
 | Mark a booking paid at the business, "Kirim pengingat" through the owner's own WhatsApp | ✓ | ✓ | ✓ |
 | Online bookings per month | 50 | unlimited | unlimited |
 | Services | 5 | unlimited | unlimited |
@@ -133,6 +134,6 @@ BookQu releases capabilities in stages to keep booking and payment stable (ADR-0
 
 **Out of scope** unless accepted as a product change: accounting / financial management, ERP, general-purpose CRM, inventory, social-media management, marketing automation, AI-made business decisions, unspecified integrations, multi-location management, advanced payment automation, tenant-owned payment gateways (D-016), customers choosing a staff member or unit.
 
-**Deferred until after the first production release (D-021):** automatic slot opening from opening hours, automatic closing on national holidays, automatic suggestions in reports, down payments, WhatsApp reminders and the WhatsApp Business integration, custom roles.
+**Deferred until after the first production release (D-021):** automatic slot opening from opening hours, automatic closing on national holidays, automatic suggestions in reports, down payments, automatic WhatsApp reminders and the WhatsApp Business integration, custom roles.
 
 **Possible future directions** (not requirements): additional payment providers, multi-location, advanced analytics and segmentation, AI-assisted insights.

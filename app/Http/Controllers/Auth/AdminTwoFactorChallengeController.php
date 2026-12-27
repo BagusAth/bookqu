@@ -26,9 +26,6 @@ class AdminTwoFactorChallengeController extends Controller
         if ($user === null) {
             return self::expired();
         }
-        if (! $user->hasTwoFactorEnabled()) {
-            return redirect()->route('admin.two-factor.setup');
-        }
 
         return view('auth.two-factor-challenge');
     }
@@ -39,9 +36,6 @@ class AdminTwoFactorChallengeController extends Controller
         if ($user === null) {
             return self::expired();
         }
-        if (! $user->hasTwoFactorEnabled()) {
-            return redirect()->route('admin.two-factor.setup');
-        }
 
         $verify->execute($user, $request->code());
         AdminTwoFactorSession::complete($request, $user);
@@ -49,7 +43,7 @@ class AdminTwoFactorChallengeController extends Controller
         return redirect()->route('admin.dashboard');
     }
 
-    public static function expired(): RedirectResponse
+    private static function expired(): RedirectResponse
     {
         return redirect()->route('login')
             ->withErrors(['email' => 'Sesi verifikasi sudah berakhir. Silakan masuk lagi.']);

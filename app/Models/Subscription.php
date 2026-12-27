@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\RequestMemo;
+use App\Support\TenantContext;
 use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -45,5 +47,12 @@ class Subscription extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class, 'idplan');
+    }
+
+    /** The latest subscription of a business the caller already verified, with its plan; read once per page (RequestMemo). */
+    public static function currentFor(int $tenantId): ?self
+    {
+        return RequestMemo::remember('subscription:'.$tenantId, fn (): ?self => app(TenantContext::class)->run($tenantId,
+            fn (): ?self => self::with('plan')->where('idtenant', $tenantId)->latest('id')->first()));
     }
 }

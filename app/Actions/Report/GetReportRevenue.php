@@ -22,19 +22,19 @@ final class GetReportRevenue
     /**
      * Gross, refunds and net revenue with the series, the channel split and the per-service rows.
      *
+     * @param  array<int, string>|null  $names  service names by id, when the caller has them already
      * @return array{gross: float, refunds: float, net: float, online: float, walkIn: float, daily: bool, series: list<array{label: string, gross: float, refunds: float, net: float}>, perService: list<array{name: string, gross: float, refunds: float, net: float}>}
      */
-    public function execute(int $tenantId, ReportPeriod $period): array
+    public function execute(int $tenantId, ReportPeriod $period, ?array $names = null): array
     {
-        $names = $this->serviceNames->execute($tenantId);
+        $names ??= $this->serviceNames->execute($tenantId);
         $bucket = $this->bucketExpression($period);
 
         [$payments, $refunds] = $this->revenueRows($tenantId, $period);
-        $services = $this->paymentServices($tenantId);
-        $payments->leftJoinSub($services, 'payment_services', 'payment_services.idpayment', '=', 'payments.id')
-            ->selectRaw("'gross' AS kind, payment_services.idlayanan AS idlayanan, CASE WHEN payments.provider = 'manual' THEN 1 ELSE 0 END AS walk_in, {$bucket('payments.created_at')} AS bucket, payments.jumlah AS amount");
-        $refunds->leftJoinSub($services, 'payment_services', 'payment_services.idpayment', '=', 'payments.id')
-            ->selectRaw("'refunds' AS kind, payment_services.idlayanan AS idlayanan, 0 AS walk_in, {$bucket('refunds.created_at')} AS bucket, refunds.jumlah AS amount");
+        $payments->selectSub($this->ofPaymentBookings('idlayanan'), 'idlayanan')
+            ->selectRaw("'gross' AS kind, CASE WHEN payments.provider = 'manual' THEN 1 ELSE 0 END AS walk_in, {$bucket('payments.created_at')} AS bucket, payments.jumlah AS amount");
+        $refunds->selectSub($this->ofPaymentBookings('idlayanan'), 'idlayanan')
+            ->selectRaw("'refunds' AS kind, 0 AS walk_in, {$bucket('refunds.created_at')} AS bucket, refunds.jumlah AS amount");
 
         $series = [];
         foreach ($this->buckets($period) as $key => $label) {
@@ -82,20 +82,49 @@ final class GetReportRevenue
         ];
     }
 
+    /**
+     * The series as at most a handful of bars: per week when it is daily and longer than ten days. `now` is the bar
+     * that is still running; days that have not come yet are left out.
+     *
+     * @param  list<array{label: string, gross: float, refunds: float, net: float}>  $series
+     * @return list<array{label: string, net: float, now: bool}>
+     */
+    public function bars(ReportPeriod $period, array $series): array
+    {
+        $today = CarbonImmutable::now();
+        $daily = $period->isDaily();
+        $perBar = $daily && count($series) > 10 ? 7 : 1;
+        $bars = [];
+        foreach (array_chunk($series, $perBar) as $index => $points) {
+            $from = $daily ? $period->start->startOfDay()->addDays($index * $perBar) : $period->start->startOfMonth()->addMonthsNoOverflow($index);
+            if ($from->gt($today)) {
+                break;
+            }
+            $to = $daily ? $from->addDays(count($points) - 1)->endOfDay() : $from->endOfMonth();
+            $bars[] = [
+                'label' => match (true) {
+                    count($points) === 1 => $points[0]['label'],
+                    $from->isSameMonth($to) => $from->day.'–'.$to->locale('id')->translatedFormat('j M'),
+                    default => $points[0]['label'].'–'.$points[count($points) - 1]['label'],
+                },
+                'net' => array_sum(array_column($points, 'net')),
+                'now' => $to->gte($today),
+            ];
+        }
+
+        return $bars;
+    }
+
     /** @return array<int, float> net revenue per staff id (the slots of one checkout share a person); 0 is the money without one */
     public function netPerStaff(int $tenantId, ReportPeriod $period): array
     {
         [$payments, $refunds] = $this->revenueRows($tenantId, $period);
-        $staff = DB::table('bookings')->select('idpayment')->selectRaw('MIN(idstaff) AS idstaff')
-            ->where('idtenant', $tenantId)->whereNotNull('idpayment')->groupBy('idpayment');
-        $payments->leftJoinSub($staff, 'payment_staff', 'payment_staff.idpayment', '=', 'payments.id')
-            ->selectRaw('COALESCE(payment_staff.idstaff, 0) AS staff_id, payments.jumlah AS amount');
-        $refunds->leftJoinSub(clone $staff, 'payment_staff', 'payment_staff.idpayment', '=', 'payments.id')
-            ->selectRaw('COALESCE(payment_staff.idstaff, 0) AS staff_id, -refunds.jumlah AS amount');
+        $payments->selectSub($this->ofPaymentBookings('idstaff'), 'idstaff')->selectRaw('payments.jumlah AS amount');
+        $refunds->selectSub($this->ofPaymentBookings('idstaff'), 'idstaff')->selectRaw('-refunds.jumlah AS amount');
 
         return DB::query()->fromSub($payments->unionAll($refunds), 'money')
-            ->selectRaw('staff_id, SUM(amount) AS total')->groupBy('staff_id')->pluck('total', 'staff_id')
-            ->map(fn (mixed $total): float => round((float) $total, 2))->all();
+            ->selectRaw('idstaff, SUM(amount) AS total')->groupBy('idstaff')->get()
+            ->mapWithKeys(fn (object $row): array => [(int) $row->idstaff => $row->total])->map(fn (mixed $total): float => round((float) $total, 2))->all();
     }
 
     /**
@@ -130,7 +159,7 @@ final class GetReportRevenue
             ->select('idpayment')
             ->selectRaw('MIN(idlayanan) AS idlayanan, MIN(booking_code) AS booking_code, MAX(namapelanggan) AS customer, COUNT(*) AS slots')
             ->where('idtenant', $tenantId)
-            ->whereNotNull('idpayment')
+            ->whereIn('idpayment', $this->revenueRows($tenantId, $period)[0]->select('payments.id'))
             ->groupBy('idpayment');
 
         $rows = DB::table('payments')
@@ -179,16 +208,15 @@ final class GetReportRevenue
     }
 
     /**
-     * The service of each payment's booking (the slots of one checkout share a service).
+     * The service or person of a payment's booking (the slots of one checkout share both), looked up only for the
+     * payments of the period.
+     *
+     * @param  'idlayanan'|'idstaff'  $column
      */
-    private function paymentServices(int $tenantId): Builder
+    private function ofPaymentBookings(string $column): Builder
     {
-        return DB::table('bookings')
-            ->select('idpayment')
-            ->selectRaw('MIN(idlayanan) AS idlayanan')
-            ->where('idtenant', $tenantId)
-            ->whereNotNull('idpayment')
-            ->groupBy('idpayment');
+        return DB::table('bookings')->selectRaw('MIN(bookings.'.$column.')')
+            ->whereColumn('bookings.idpayment', 'payments.id')->whereColumn('bookings.idtenant', 'payments.idtenant');
     }
 
     /**

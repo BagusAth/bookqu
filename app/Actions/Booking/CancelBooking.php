@@ -62,7 +62,7 @@ class CancelBooking
                     if ($payment instanceof Payment && $payment->status === PaymentState::STATUS_PENDING) {
                         $holdEnd = BookingRules::onlinePaymentHoldEnd($booking, $payment);
                         if ($holdEnd !== null) {
-                            return 'Menunggu pembayaran online, berakhir '.$holdEnd->setTimezone('Asia/Jakarta')->format('H:i').' WIB.';
+                            return 'Menunggu pembayaran online, berakhir '.$holdEnd->setTimezone('Asia/Jakarta')->format('H.i').' WIB.';
                         }
                         if (blank($reason)) {
                             return 'Alasan pembatalan wajib diisi.';
@@ -110,6 +110,12 @@ class CancelBooking
                             ]
                         );
                     }
+                }
+
+                // An unpaid manual payment closes with its booking, so it does not stay "Menunggu pembayaran" until its deadline
+                $openPayment = $booking->idpayment ? $booking->payment()->first() : null;
+                if ($openPayment instanceof Payment && PaymentRules::canSettleAtBusiness($openPayment)) {
+                    $this->paymentLifecycle->transition($openPayment, PaymentTransition::CancelledByBusiness);
                 }
 
                 if ($booking->idpayment) {

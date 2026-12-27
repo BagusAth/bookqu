@@ -29,7 +29,7 @@ class SharedBuildingBlocksTest extends TestCase
         $this->assertSame(['Dibatalkan', 'neutral'], StatusBadge::for('booking', 'cancelled'));
         $this->assertSame(['Tidak datang', 'danger'], StatusBadge::for('booking', 'no_show'));
         $this->assertSame(['Berhasil', 'success'], StatusBadge::for('payment', 'sukses'));
-        $this->assertSame(['Gagal / Dibatalkan', 'danger'], StatusBadge::for('payment', 'gagal'));
+        $this->assertSame(['Gagal', 'danger'], StatusBadge::for('payment', 'gagal'));
         $this->assertSame(['Diproses', 'warning'], StatusBadge::for('payout', 'approved'));
         $this->assertSame(['Menunggu keputusan', 'warning'], StatusBadge::for('refund_request', 'open'));
         $this->assertSame(['Diterima 50%', 'success'], StatusBadge::for('refund_request', 'accepted_half'));
@@ -94,7 +94,7 @@ class SharedBuildingBlocksTest extends TestCase
             ->assertSee(route('owner.subscription'), false);
     }
 
-    public function test_dialogs_and_drawers_are_accessible(): void
+    public function test_dialogs_are_accessible(): void
     {
         $dialog = (string) $this->blade('<x-owner.dialog id="tes-dialog" title="Judul Dialog">Isi</x-owner.dialog>');
         $this->assertStringContainsString('role="dialog"', $dialog);
@@ -103,10 +103,6 @@ class SharedBuildingBlocksTest extends TestCase
         $this->assertStringContainsString('id="tes-dialog-title"', $dialog);
         $this->assertStringContainsString("ownerDialog('tes-dialog')", $dialog);
         $this->assertStringContainsString('aria-label="Tutup"', $dialog);
-
-        $drawer = (string) $this->blade('<x-owner.drawer id="tes-drawer" title="Panel">Isi</x-owner.drawer>');
-        $this->assertStringContainsString('role="dialog"', $drawer);
-        $this->assertStringContainsString('aria-labelledby="tes-drawer-title"', $drawer);
     }
 
     public function test_walk_in_form_posts_the_supported_fields_to_the_one_walk_in_action(): void
@@ -115,14 +111,14 @@ class SharedBuildingBlocksTest extends TestCase
         $service = Service::factory()->create(['idtenant' => $tenant->id]);
         $slot = Schedule::factory()->create(['idtenant' => $tenant->id, 'idlayanan' => $service->id]);
 
-        $html = (string) $this->blade('<x-owner.walkin-form :slots="$slots" />', ['slots' => [['id' => $slot->id, 'label' => 'Sel, 12 Nov · 10:00 – 11:00']]]);
+        $html = (string) $this->blade('<x-owner.walkin-form slots-url="/slots" :prefill="$prefill" />', ['prefill' => ['slot' => $slot->id]]);
 
         $this->assertStringContainsString('action="'.route('owner.bookings.walkin').'"', $html);
-        foreach (['idschedule', 'namapelanggan', 'nomorhp', 'email', 'catatan', 'metode'] as $field) {
+        foreach (['schedule_ids[]', 'namapelanggan', 'nomorhp', 'email', 'catatan', 'metode'] as $field) {
             $this->assertStringContainsString('name="'.$field.'"', $html);
         }
         $this->assertStringContainsString('maxlength="150"', $html);
-        $this->assertStringContainsString('maxlength="30"', $html);
+        $this->assertStringContainsString('maxlength="20"', $html);
         $this->assertStringContainsString('maxlength="500"', $html);
         foreach (['cash', 'transfer', 'manual', 'qris'] as $method) {
             $this->assertStringContainsString('value="'.$method.'"', $html);
@@ -158,7 +154,7 @@ class SharedBuildingBlocksTest extends TestCase
 
         // The shared behaviour registers on alpine:init, so it loads before app.js starts Alpine.
         $behaviour = strpos($html, 'src="'.Vite::asset('resources/js/owner/ui.js').'"');
-        $alpineStart = strpos($html, 'src="'.Vite::asset('resources/js/app.js').'"');
+        $alpineStart = strpos($html, 'src="'.Vite::asset('resources/js/owner/app.js').'"');
         $this->assertIsInt($behaviour);
         $this->assertIsInt($alpineStart);
         $this->assertLessThan($alpineStart, $behaviour);

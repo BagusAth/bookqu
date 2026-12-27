@@ -16,8 +16,8 @@ use Carbon\Carbon;
 class GetScheduleOverview
 {
     /**
-     * @param  list<array{service_id: int, service: string, open_until: ?string, warning: bool, auto_open: bool}>  $runway
-     * @return array{open_until: ?string, open_until_label: ?string, days_ahead: ?int, services: int, auto_open: int, short: list<array{service_id: int, service: string, open_until: ?string, open_until_label: ?string, auto_open: bool}>}
+     * @param  list<array{service_id: int, service: string, open_until: ?string, warning: bool, reason: ?string, next_open: ?string, auto_open: bool}>  $runway
+     * @return array{open_until: ?string, open_until_label: ?string, days_ahead: ?int, services: int, auto_open: int, short: list<array{service_id: int, service: string, open_until: ?string, open_until_label: ?string, reason: ?string, problem: string, next_open_label: ?string, auto_open: bool}>}
      */
     public function execute(Tenant $tenant, array $runway): array
     {
@@ -31,6 +31,10 @@ class GetScheduleOverview
             'service' => $service['service'],
             'open_until' => $service['open_until'],
             'open_until_label' => $service['open_until'] ? self::label($service['open_until']) : null,
+            'reason' => $service['reason'],
+            'problem' => self::problem($service),
+            // The next free day, when it is not in the coming week.
+            'next_open_label' => $service['reason'] !== GetSlotRunway::REASON_ENDING && $service['next_open'] ? self::label($service['next_open']) : null,
             'auto_open' => $service['auto_open'],
         ])->values()->all();
 
@@ -42,6 +46,21 @@ class GetScheduleOverview
             'auto_open' => collect($runway)->where('auto_open', true)->count(),
             'short' => $short,
         ];
+    }
+
+    /**
+     * What is wrong with a service that needs slots, as the end of a sentence.
+     *
+     * @param  array{open_until: ?string, reason: ?string, ...}  $service
+     */
+    public static function problem(array $service): string
+    {
+        return match ($service['reason']) {
+            GetSlotRunway::REASON_TAKEN => 'tidak ada jam kosong 7 hari ke depan',
+            GetSlotRunway::REASON_NO_SLOTS => 'belum ada slot untuk 7 hari ke depan',
+            GetSlotRunway::REASON_ENDING => 'slot terbuka tinggal sampai '.self::label((string) $service['open_until']),
+            default => 'belum ada slot terbuka',
+        };
     }
 
     public static function label(string $date): string

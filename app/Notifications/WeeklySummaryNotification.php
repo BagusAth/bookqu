@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Tenant;
+use App\Support\Rupiah;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -31,7 +32,7 @@ class WeeklySummaryNotification extends Notification implements ShouldQueue
             ->subject('Ringkasan minggu '.$s['from'].' – '.$s['to'].' · '.$this->tenant->namabisnis)
             ->greeting('Halo '.$notifiable->namalengkap.',')
             ->line('Ringkasan '.$this->tenant->namabisnis.' untuk '.$s['from'].' – '.$s['to'].':')
-            ->line('Pendapatan bersih: Rp'.number_format($s['revenue'], 0, ',', '.'))
+            ->line('Pendapatan bersih: '.Rupiah::format($s['revenue']))
             ->line('Booking: '.$s['bookings'])
             ->line('Slot terisi: '.number_format($s['occupancy'], 1, ',', '.').'%')
             ->line($s['openUntil'] !== null ? 'Slot terbuka sampai: '.$s['openUntil'] : 'Belum ada slot terbuka ke depan.');

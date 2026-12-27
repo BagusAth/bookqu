@@ -7,7 +7,7 @@ namespace Tests\Feature\Owner;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AccountEmailChangedNotification;
-use Illuminate\Auth\Notifications\VerifyEmail;
+use App\Notifications\ConfirmNewEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +56,7 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
     public function test_settings_page_offers_the_current_password_fields(): void
     {
         $this->actingAs($this->user)
-            ->get(route('owner.settings'))
+            ->get(route('owner.settings', ['tab' => 'account']))
             ->assertOk()
             ->assertSee('name="current_password"', false)
             ->assertSee('name="delete_password"', false);
@@ -95,7 +95,7 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
         $this->assertSame('081200000001', $this->user->fresh()->nomorhp);
 
         $this->post(route('owner.settings.account'), $payload + ['current_password' => 'password'])
-            ->assertSessionHasNoErrors()->assertRedirect(route('owner.settings'));
+            ->assertSessionHasNoErrors()->assertRedirect(route('owner.settings', ['tab' => 'account']));
 
         $this->assertSame('Owner Baru', $this->user->fresh()->namalengkap);
         $this->assertSame('081200000002', $this->user->fresh()->nomorhp);
@@ -128,7 +128,7 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
         $this->assertTrue(Hash::check('password', $this->user->fresh()->password));
     }
 
-    public function test_email_change_with_current_password_resets_verification_and_mails_both_addresses(): void
+    public function test_email_change_waits_for_confirmation_and_mails_both_addresses(): void
     {
         Notification::fake();
 
@@ -140,9 +140,14 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $fresh = $this->user->fresh();
-        $this->assertSame('new-owner@example.com', $fresh->email);
-        $this->assertNull($fresh->email_verified_at);
-        Notification::assertSentTo($fresh, VerifyEmail::class);
+        $this->assertSame('owner@example.com', $fresh->email);
+        $this->assertSame('new-owner@example.com', $fresh->pending_email);
+        $this->assertNotNull($fresh->email_verified_at);
+        Notification::assertSentTo(
+            new AnonymousNotifiable,
+            ConfirmNewEmailNotification::class,
+            fn (ConfirmNewEmailNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'new-owner@example.com'
+        );
         Notification::assertSentTo(
             new AnonymousNotifiable,
             AccountEmailChangedNotification::class,
@@ -179,7 +184,7 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
                 'password_confirmation' => 'new-secret-123',
             ]))
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('owner.settings'));
+            ->assertRedirect(route('owner.settings', ['tab' => 'account']));
 
         $fresh = $this->user->fresh();
         $this->assertTrue(Hash::check('new-secret-123', $fresh->password));

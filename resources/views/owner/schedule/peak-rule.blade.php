@@ -1,47 +1,53 @@
-{{-- BQ-162: peak-hour rule form in the side panel (prototype form-jamramai). --}}
-<form method="POST" class="grid gap-4"
-    action="{{ $rule ? route('owner.schedule.peak-rules.update', $rule) : route('owner.schedule.peak-rules.store') }}">
-    @csrf
-    @if ($rule)
-        @method('PUT')
-    @endif
-    <div class="grid gap-1.5">
-        <label for="peak-name-{{ $rule?->id ?? 'new' }}" class="bq-label">Nama aturan <span class="text-bq-danger" aria-hidden="true">*</span></label>
-        <input id="peak-name-{{ $rule?->id ?? 'new' }}" name="name" value="{{ $rule?->name }}" required maxlength="100" placeholder="Misalnya: Malam kerja" class="bq-input w-full">
-    </div>
-    <fieldset class="grid gap-1.5">
-        <legend class="bq-label mb-1">Hari</legend>
-        <div class="flex flex-wrap gap-x-3 gap-y-1">
-            @foreach ([1 => 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $day => $label)
-                <x-ui.checkbox name="days[]" value="{{ $day }}" :label="$label" :checked="in_array($day, $rule?->days ?? [], true)" />
-            @endforeach
+{{-- Add or change one peak-hour rule, open in its place in the list. --}}
+@php
+    $formKey = $rule ? 'peak-'.$rule->id : 'peak-new';
+    $isOld = old('_form') === $formKey;
+    $value = fn (string $key, mixed $default = null) => $isOld ? old($key) : ($rule ? $rule->{$key} : $default);
+    $chosenDays = array_map('intval', (array) $value('days', []));
+    $chosenServices = $isOld ? array_map('intval', (array) old('service_ids', [])) : ($rule?->services->modelKeys() ?? []);
+@endphp
+<x-owner.inline-form :id="$formKey" class="bq-row-form" :title="$rule ? 'Ubah jam ramai' : 'Tambah jam ramai'" description="Ditambahkan ke harga slot yang mulai di jam ini." :reopen-for="$formKey">
+    <form id="{{ $formKey }}-form" method="POST" class="grid gap-x-8 gap-y-5 lg:grid-cols-2" action="{{ $rule ? route('owner.schedule.peak-rules.update', $rule) : route('owner.schedule.peak-rules.store') }}">
+        @csrf
+        @if ($rule) @method('PUT') @endif
+        <input type="hidden" name="_form" value="{{ $formKey }}">
+        <div class="grid content-start gap-5">
+            <x-ui.field label="Nama aturan" :for="$formKey.'-name'" name="name" :form="$formKey">
+                <x-ui.input :id="$formKey.'-name'" name="name" :value="$value('name')" required maxlength="100" placeholder="Misalnya: Malam kerja" />
+            </x-ui.field>
+            <fieldset class="grid gap-2">
+                <legend class="bq-label mb-2">Hari</legend>
+                <div class="flex flex-wrap gap-2">
+                    @foreach ([1 => 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $day => $label)
+                        <x-ui.choice-chip name="days[]" :value="$day" :label="$label" :checked="in_array($day, $chosenDays, true)" />
+                    @endforeach
+                </div>
+                <x-owner.field-error name="days" :form="$formKey" />
+            </fieldset>
+            <div class="grid grid-cols-2 gap-4">
+                <x-ui.field label="Dari jam" :for="$formKey.'-from'" name="starts_at" :form="$formKey"><x-ui.input :id="$formKey.'-from'" type="time" name="starts_at" :value="substr((string) $value('starts_at'), 0, 5)" required /></x-ui.field>
+                <x-ui.field label="Sampai jam" :for="$formKey.'-to'" name="ends_at" :form="$formKey"><x-ui.input :id="$formKey.'-to'" type="time" name="ends_at" :value="substr((string) $value('ends_at'), 0, 5)" required /></x-ui.field>
+            </div>
+            <x-ui.field label="Tambahan harga (Rp)" :for="$formKey.'-extra'" name="extra_amount" :form="$formKey">
+                <x-ui.input :id="$formKey.'-extra'" type="number" name="extra_amount" :value="$isOld ? old('extra_amount') : ($rule ? (int) $rule->extra_amount : '')" required min="0" max="100000000" step="1" inputmode="numeric" />
+            </x-ui.field>
         </div>
-    </fieldset>
-    <div class="grid grid-cols-2 gap-3">
-        <div class="grid gap-1.5">
-            <label for="peak-start-{{ $rule?->id ?? 'new' }}" class="bq-label">Dari jam</label>
-            <input id="peak-start-{{ $rule?->id ?? 'new' }}" type="time" name="starts_at" value="{{ substr($rule?->starts_at ?? '', 0, 5) }}" required class="bq-input w-full">
-        </div>
-        <div class="grid gap-1.5">
-            <label for="peak-end-{{ $rule?->id ?? 'new' }}" class="bq-label">Sampai jam</label>
-            <input id="peak-end-{{ $rule?->id ?? 'new' }}" type="time" name="ends_at" value="{{ substr($rule?->ends_at ?? '', 0, 5) }}" required class="bq-input w-full">
-        </div>
-    </div>
-    <div class="grid gap-1.5">
-        <label for="peak-extra-{{ $rule?->id ?? 'new' }}" class="bq-label">Tambahan harga</label>
-        <div class="flex min-h-bq-control items-center rounded-bq-control border border-bq-border-strong bg-bq-surface focus-within:border-bq-primary focus-within:ring-2 focus-within:ring-bq-primary/20">
-            <span class="pl-3 text-bq-form text-bq-text-muted">Rp</span>
-            <input id="peak-extra-{{ $rule?->id ?? 'new' }}" type="number" name="extra_amount" value="{{ $rule ? (int) $rule->extra_amount : '' }}" required min="0" max="100000000" step="1" inputmode="numeric"
-                class="bq-num min-w-0 flex-1 border-0 bg-transparent px-3 text-bq-form outline-none focus:ring-0">
-        </div>
-        <p class="bq-hint">Ditambahkan ke harga slot yang mulai pada jam ini.</p>
-    </div>
-    <fieldset class="grid gap-1.5">
-        <legend class="bq-label mb-1">Berlaku untuk</legend>
-        <p class="bq-hint">Kosongkan untuk semua layanan.</p>
-        @foreach ($daftarlayanan as $service)
-            <x-ui.checkbox name="service_ids[]" value="{{ $service->id }}" :label="$service->namalayanan" :checked="(bool) $rule?->services->contains($service->id)" />
-        @endforeach
-    </fieldset>
-    <div class="flex justify-end"><x-ui.button type="submit" variant="primary">{{ $rule ? 'Simpan perubahan' : 'Simpan aturan' }}</x-ui.button></div>
-</form>
+        <fieldset class="grid content-start gap-2">
+            <legend class="bq-label mb-2">Berlaku untuk</legend>
+            @include('owner.partials.service-choices', ['services' => $daftarlayanan, 'chosen' => $chosenServices])
+            <p class="bq-hint">Tidak memilih apa pun berarti semua layanan.</p>
+            <x-owner.field-error name="service_ids" :form="$formKey" />
+        </fieldset>
+    </form>
+    <x-slot:footer>
+        @if ($rule)
+            <form id="delete-peak-{{ $rule->id }}" method="POST" action="{{ route('owner.schedule.peak-rules.destroy', $rule) }}" class="mr-auto">
+                @csrf
+                @method('DELETE')
+                <x-ui.button variant="danger" x-on:click="$dispatch('open-confirm', { title: 'Hapus aturan jam ramai?', message: {{ \Illuminate\Support\Js::from('Tambahan harga dari '.$rule->name.' berhenti berlaku. Booking yang sudah dibuat tidak berubah.') }}, formId: $el.form.id, trigger: $el })">Hapus aturan</x-ui.button>
+            </form>
+        @endif
+        <x-ui.button x-on:click="hide()">Batal</x-ui.button>
+        <x-ui.button type="submit" :form="$formKey.'-form'" variant="primary">{{ $rule ? 'Simpan perubahan' : 'Simpan aturan' }}</x-ui.button>
+    </x-slot:footer>
+</x-owner.inline-form>

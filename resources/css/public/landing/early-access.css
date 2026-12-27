@@ -1,0 +1,123 @@
+/* ── Early access: one booking on the customer's phone and in the owner's schedule ── */
+.lp-early { position: relative; overflow: hidden; background: var(--color-bq-primary-light); }
+
+/* On a phone and a tablet the example is a strip the form is tied to. */
+.lp-early-strip { display: grid; align-items: center; margin-bottom: -20px; padding: 10px 12px 30px; border-radius: 24px 24px 0 0; background: var(--color-bq-primary-border); gap: 12px; grid-template-columns: 76px minmax(0, 1fr); }
+
+@media (min-width: 1024px) {
+    /* The floor both screens and the form stand on */
+    .lp-early-strip { display: none; }
+    .lp-early::before { position: absolute; right: 0; bottom: 0; left: 0; height: 150px; background: var(--color-bq-primary-border); content: ''; }
+}
+
+.lp-early-scene { --phone: 276px; position: relative; height: 404px; margin-top: 26px; }
+.lp-early-phone { position: absolute; top: 0; left: 0; width: var(--phone); padding: 9px; border-radius: 44px; }
+.lp-early-phone .lp-phone-screen { border-radius: 35px; }
+.lp-early-schedule { position: absolute; top: 44px; right: 0; left: calc(var(--phone) - 14px); max-width: 332px; padding: 16px 18px 18px; border-radius: 22px; background: var(--color-bq-surface); box-shadow: 0 16px 40px rgb(29 22 56 / .12); }
+.lp-early-row { display: grid; align-items: center; margin-top: 7px; gap: 8px; grid-template-columns: 48px minmax(0, 1fr); }
+.lp-early-booking { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 12px 4px 14px; border-left: 5px solid var(--color-bq-data); border-radius: 10px; background: var(--color-bq-data-bg); font-size: 14px; }
+.lp-early-booking[data-empty] { border-left: 0; background: var(--color-bq-background); color: var(--color-bq-text-muted); }
+.lp-early-caption { position: absolute; bottom: 20px; left: calc(var(--phone) + 24px); font-size: 14px; font-weight: 600; }
+
+.lp-early-hours { display: grid; font-family: var(--font-bq-display); font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 700; gap: 7px; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+.lp-early-hours span { padding: 6px 0; border-radius: 10px; background: var(--color-bq-primary-light); color: var(--color-bq-primary); }
+.lp-early-hours [data-state='taken'] { background: var(--color-bq-surface-2); color: var(--color-bq-text-muted); text-decoration: line-through; }
+.lp-early-hours [data-state='chosen'] { background: var(--color-bq-primary); color: #FFF; }
+.lp-early-hours [data-state='booked'] { background: var(--color-bq-data-bg); color: var(--color-bq-data-text); }
+
+.lp-early-kinds { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html:not(.js) .lp-early-kinds,
+.js .lp-early-own-kind:not([data-on]) { display: none; }
+
+@media (min-width: 640px) {
+    .lp-early-kinds { grid-template-columns: repeat(6, auto); }
+}
+
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+    .lp-early-scene { --phone: 220px; }
+    .lp-early-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .lp-early-schedule { padding-inline: 14px; }
+    .lp-early-hours { font-size: 16px; gap: 5px; }
+}
+
+/* ── The booking page grows, standing on the free days ── */
+.lp-early-stage { overflow: hidden; border-radius: 28px; background: var(--color-bq-primary-light); }
+.lp-early-steps { display: grid; padding: 24px 16px 0; gap: 20px; }
+.lp-early-step { display: grid; align-items: center; gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 184px); }
+.lp-early-page { overflow: hidden; border-radius: 16px; background: var(--color-bq-surface); box-shadow: 0 10px 30px rgb(29 22 56 / .09); }
+.lp-early-cover { position: relative; height: 72px; background: var(--color-bq-surface-2); }
+.lp-early-cover img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; }
+.lp-early-chat { position: absolute; right: 8px; bottom: 8px; padding: 7px 11px; border-radius: 14px 14px 4px; margin-left: 8px; background: var(--color-bq-data-bg); color: var(--color-bq-data-text); font-size: 13px; font-weight: 600; line-height: 17px; }
+.lp-early-link { position: absolute; right: 8px; bottom: 8px; left: 8px; display: flex; min-width: 0; height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; border-radius: 10px; background: var(--color-bq-primary); color: #FFF; font-size: 13px; font-weight: 700; }
+.lp-early-gap { height: 34px; border: 1.5px dashed var(--color-bq-border-strong); border-radius: 9px; }
+.lp-early-floor { margin-top: 24px; padding: 14px 16px 18px; background: var(--color-bq-primary-border); }
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .lp-early-steps { padding: 28px 28px 0; gap: 28px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lp-early-step { align-content: space-between; grid-template-columns: minmax(0, 1fr); }
+    .lp-early-cover { height: 110px; }
+    .lp-early-floor { margin-top: 28px; padding: 16px 28px 22px; }
+    .lp-early-floor .lp-days { grid-template-columns: repeat(15, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+    /* The part of the free plan begins halfway the last gap. */
+    .lp-early-stage { background: linear-gradient(to right, var(--color-bq-primary-light) calc(75% - 6px), var(--color-bq-data-soft) 0); }
+    .lp-early-steps { padding: 28px 24px 0; gap: 0 24px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .lp-early-step { align-items: stretch; gap: 18px; grid-row: span 2; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; }
+    .lp-early-page { border-radius: 18px 18px 0 0; padding-bottom: 14px; }
+    .lp-early-cover { height: 124px; }
+    .lp-early-chat, .lp-early-link { bottom: 12px; font-size: 14px; }
+    .lp-early-floor { margin-top: 0; padding: 14px 24px 20px; }
+    /* The day after the trial stands below its own step. */
+    .lp-early-floor .lp-days { gap: 4px; grid-template-columns: repeat(var(--days), minmax(0, 1fr)) calc((100% - 72px) / 4); }
+    .lp-early-floor .lp-day-stub { height: 44px; }
+}
+
+/* ── What changes after the trial ── */
+.lp-early-compare { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; table-layout: fixed; text-align: left; }
+.lp-early-compare :is(th, td) { padding: 13px 10px; border-bottom: 1px solid var(--color-bq-border); }
+.lp-early-compare tbody th { padding-left: 0; font-weight: 500; }
+.lp-early-compare tbody td { font-family: var(--font-bq-display); font-size: 21px; font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1.15; }
+.lp-early-compare thead :is(th, td) { border-bottom: 0; font-weight: 700; line-height: 1.25; }
+.lp-early-compare tr > :nth-child(2) { background: var(--color-bq-primary-light); }
+.lp-early-compare tr > :nth-child(3) { background: var(--color-bq-data-soft); }
+.lp-early-compare thead :nth-child(2) { border-radius: 18px 0 0; }
+.lp-early-compare thead :nth-child(3) { border-radius: 0 18px 0 0; }
+.lp-early-compare tr:last-child > * { border-bottom: 0; }
+.lp-early-compare tbody tr:last-child > :nth-child(2) { border-radius: 0 0 0 18px; }
+.lp-early-compare tbody tr:last-child > :nth-child(3) { border-radius: 0 0 18px; }
+
+@media (min-width: 768px) {
+    .lp-early-compare { font-size: 16px; }
+    .lp-early-compare :is(th, td) { padding: 14px 20px; }
+    .lp-early-compare tr > :first-child { width: 42%; }
+    .lp-early-compare tbody td { font-size: 24px; }
+}
+
+/* ── The way to the demo ── */
+.lp-early-tap { display: grid; font-family: var(--font-bq-display); font-size: 25px; font-weight: 700; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lp-early-tap > span { position: relative; display: grid; height: 72px; border-radius: 16px; background: var(--color-bq-surface); place-items: center; }
+.lp-early-tap > [data-on] { background: var(--color-bq-primary); color: #FFF; }
+.lp-early-tap svg { position: absolute; right: -4px; bottom: -22px; width: 44px; }
+.lp-early-result { min-height: 58px; padding-inline: 18px; border-radius: 14px; font-size: 17px; }
+
+@media (min-width: 768px) {
+    .lp-early-tap { font-size: 30px; }
+    .lp-early-tap > span { height: 92px; }
+}
+
+/* Once, right after opening: 19.00 is chosen, then the booking lands in the schedule. */
+@media (prefers-reduced-motion: no-preference) {
+    .lp-early [data-state='chosen'] { animation: lp-early-chosen 350ms var(--ease-out-craft) 700ms backwards; }
+    .lp-early-new { animation: lp-early-lands 550ms var(--ease-spring) 1400ms backwards; }
+}
+
+@keyframes lp-early-chosen {
+    from { background: var(--color-bq-primary-light); color: var(--color-bq-primary); }
+    50% { transform: scale(.92); }
+}
+
+@keyframes lp-early-lands {
+    from { opacity: 0; transform: translateY(-14px); }
+}

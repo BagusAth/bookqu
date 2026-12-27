@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Actions;
 
+use App\Actions\Account\DeleteOwnerAccount;
+use App\Actions\Account\UpdateOwnerAccount;
 use App\Actions\Customer\GetCustomerDetail;
 use App\Actions\Customer\SaveCustomerNote;
-use App\Actions\Dashboard\GetBeranda;
-use App\Actions\Owner\DeleteOwnerAccount;
-use App\Actions\Owner\RequestOwnerPayout;
-use App\Actions\Owner\UpdateOwnerAccount;
+use App\Actions\Dashboard\GetDashboard;
+use App\Actions\Payout\RequestOwnerPayout;
 use App\Actions\Tenant\UpdateAppearanceSettings;
 use App\Actions\Tenant\UpdateBusinessProfile;
 use App\Models\Booking;
-use App\Models\CustomerNote;
+use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -98,11 +98,11 @@ class OwnerApplicationActionsTest extends TestCase
         $action = app(SaveCustomerNote::class);
         $note = $action->execute($this->tenant, 'siti@example.com', 'Alergi minyak kayu putih');
 
-        $this->assertInstanceOf(CustomerNote::class, $note);
+        $this->assertInstanceOf(Customer::class, $note);
         $this->assertEquals('Alergi minyak kayu putih', $note->notes);
-        $this->assertDatabaseHas('customer_notes', [
+        $this->assertDatabaseHas('customers', [
             'idtenant' => $this->tenant->id,
-            'customer_identifier' => 'siti@example.com',
+            'identity' => 'siti@example.com',
             'notes' => 'Alergi minyak kayu putih',
         ]);
     }
@@ -144,13 +144,13 @@ class OwnerApplicationActionsTest extends TestCase
     {
         // BQ-136: Beranda (owner-portal.md §8.1) replaced the old dashboard overview.
         $this->givePlan($this->tenant);
-        $action = app(GetBeranda::class);
+        $action = app(GetDashboard::class);
 
         $page = $action->execute($this->tenant, $this->tenant->user);
-        $this->assertSame(['banner', 'guide', 'live', 'link', 'quickActions'], array_keys($page));
+        $this->assertSame(['banner', 'guide', 'live', 'link', 'quickActions', 'counter', 'guidePicture'], array_keys($page));
 
         $live = $action->live($this->tenant, $this->tenant->user);
-        $this->assertSame(['empty_slots', 'figures', 'actions', 'today', 'tomorrow', 'next'], array_keys($live));
+        $this->assertSame(['empty_slots', 'figures', 'actions', 'today', 'board', 'tomorrow', 'ahead', 'next'], array_keys($live));
         $this->assertContains('revenue', array_column($live['figures'], 'key'));
     }
 
@@ -249,7 +249,8 @@ class OwnerApplicationActionsTest extends TestCase
         ]);
 
         $this->assertEquals('Owner Sukses Baru', $updated->namalengkap);
-        $this->assertEquals('owner_baru@example.com', $updated->email);
+        $this->assertEquals('owner_baru@example.com', $updated->pending_email);
+        $this->assertNotEquals('owner_baru@example.com', $updated->email);
         $this->assertTrue(Hash::check('newpassword123', $updated->password));
     }
 

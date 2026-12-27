@@ -1,6 +1,6 @@
 {{--
     Button (BQ-161): the one button of the owner portal.
-    variant: primary | secondary | ghost | danger | danger-solid | accent; size: md | sm; icon: an x-owner.icon name.
+    variant: primary | soft | secondary | ghost | danger | danger-solid | accent; size: md | sm; icon: an x-owner.icon name.
     Pass `href` to render a link. One primary button per view (owner-portal.md §9 page header rule).
 --}}
 @props([

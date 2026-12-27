@@ -189,3 +189,19 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-179 | Restore both build folders when a deploy is rolled back | ops | staged-modules | selesai |
 | BQ-186 | Keep payment, refund and balance records consistent when slots, services, bookings and accounts change | bug-fix | payment | selesai |
 | BQ-187 | Tidy sign-in, sessions, business domains, team invitations and owner mail | bug-fix | auth | selesai |
+| BQ-193 | Make two-step verification optional for platform admins, switched on and off on the security page | product-change | auth | selesai |
+| BQ-191 | Show closed days honestly, check phone numbers, open slots at once and label lapsed bookings the same everywhere | bug-fix | schedule | selesai |
+| BQ-192 | Standardize repository naming, structure and per-role frontend bundles | refactor | — | selesai |
+| BQ-195 | Give a business's own domain its landing page and keep booking on /booking | product-change | public-site | selesai |
+| BQ-196 | Four landing page templates with an editor, draft and publish | product-change | public-site | selesai |
+| BQ-197 | Keep pages fast and schedules fair when many customers use BookQu | improvement | booking | selesai |
+| BQ-199 | Index the business lists and rewrite the queries that read whole tables | improvement | booking | selesai |
+| BQ-200 | Let the database refuse duplicate slots and duplicate reviews | improvement | schedule | selesai |
+| BQ-201 | Give customers rows of their own and payments one link to their bookings | improvement | customers-reviews | selesai |
+| BQ-202 | Keep scheduled work within a minute, prune expired records and merge the sent-notice tables | improvement | payment | selesai |
+| BQ-204 | Correct plan end dates and offer early access to existing accounts once | improvement | subscription | selesai |
+| BQ-205 | Sign in with Google and with a password, managed in Pengaturan → Akun | improvement | auth | selesai |
+| BQ-206 | Confirm a new email before it applies, limit password attempts per account and accept a team invitation with Google | improvement | auth | selesai |
+| BQ-194 | Make hourly rentals (courts, studios) work without workarounds (D-037) | product-change | booking | selesai |
+| BQ-207 | Remind customers by email one day before their session (D-039) | product-change | notifications | selesai |
+| BQ-208 | New public home, demo and early access page, with a confirmation email and one way to start (D-033, D-039) | product-change | public-site | selesai |

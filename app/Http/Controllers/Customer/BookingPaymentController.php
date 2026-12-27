@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Actions\Booking\GetBookingTimeRanges;
+use App\Actions\Booking\GetInvoiceAmounts;
 use App\Actions\Customer\GetCustomerInvoice;
+use App\Actions\Customer\GetPaymentExtras;
 use App\Actions\CustomerAccess\CancelCheckoutPayment;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Payment\OutcomeIntakeResult;
 use App\Actions\Payment\PaymentOutcomeIntake;
+use App\Domain\Payment\PaymentRules;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Support\CustomerBookingRoutes;
@@ -28,12 +31,16 @@ final class BookingPaymentController extends StorefrontBookingController
         if ($payment->status === 'sukses') {
             return CustomerBookingRoutes::route('customer.booking.invoice', [$slug_usaha, $payment]);
         }
+        // Recorded by the business and paid there: nothing to pay on this page
+        abort_if(PaymentRules::isPaidAtBusiness($payment), 404);
 
         $payment->load(['bookings.layanan', 'bookings.staff']);
         $remainingSeconds = max(0, $payment->expired_at ? (int) now()->diffInSeconds($payment->expired_at, false) : 900);
         $timeRanges = app(GetBookingTimeRanges::class)->execute($payment->bookings) + [
             'displayBookings' => $payment->bookings,
             'paymentTotal' => Rupiah::format($payment->jumlah),
+            'sessionAmounts' => app(GetInvoiceAmounts::class)->execute($payment)['invoiceSlotAmounts'],
+            'paymentExtras' => app(GetPaymentExtras::class)->execute($payment),
             'paymentDeadline' => ($payment->expired_at ? Carbon::parse($payment->expired_at)->timezone('Asia/Jakarta') : now('Asia/Jakarta')->addSeconds($remainingSeconds))->format('H.i'),
             'paymentSeconds' => $remainingSeconds,
         ];
@@ -103,7 +110,7 @@ final class BookingPaymentController extends StorefrontBookingController
         $this->drafts->clear();
 
         return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha)
-            ->with('info', 'Transaksi berhasil dibatalkan. Anda dapat memilih layanan atau jadwal baru.');
+            ->with('info', 'Transaksi dibatalkan. Anda dapat memilih layanan atau jadwal baru.');
     }
 
     public function checkPaymentStatus(string $slug_usaha, Payment $payment, PaymentOutcomeIntake $intake)
@@ -135,7 +142,7 @@ final class BookingPaymentController extends StorefrontBookingController
         return match ($status) {
             'sukses' => response()->json([
                 'status' => $status,
-                'message' => 'Pembayaran berhasil dikonfirmasi!',
+                'message' => 'Pembayaran sudah dikonfirmasi.',
                 'redirect' => CustomerBookingRoutes::url('customer.booking.invoice', [$slug_usaha, $payment]),
             ]),
             'gagal' => response()->json(array_filter([
@@ -162,7 +169,7 @@ final class BookingPaymentController extends StorefrontBookingController
         // Section 10: Invoice hanya boleh diakses jika payment sukses
         if ($payment->status === 'pending') {
             return CustomerBookingRoutes::route('customer.booking.payment', [$slug_usaha, $payment->order_id])
-                ->with('error', 'Silakan selesaikan pembayaran terlebih dahulu untuk melihat invoice.');
+                ->with('info', 'Pembayaran Anda belum kami terima. Jika baru saja membayar, tunggu sebentar: halaman ini membuka bukti reservasi sendiri.');
         }
 
         if ($payment->status !== 'sukses') {

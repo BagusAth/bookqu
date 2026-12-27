@@ -59,8 +59,7 @@ class EmailLinkHostTest extends TestCase
         });
         $this->assertStringStartsWith('http://bookqu.test/email/verify/', $link);
 
-        auth()->logout();
-        $this->get($link)->assertRedirect('/login');
+        $this->get($link)->assertRedirect(route('owner.dashboard'));
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
 

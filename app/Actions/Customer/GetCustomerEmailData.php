@@ -62,20 +62,18 @@ final class GetCustomerEmailData
                 return [
                     'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
                     'staff' => $row->staffName(),
-                    'date' => $range->start->locale('id')->translatedFormat('l, d M Y'),
+                    'date' => $range->start->locale('id')->translatedFormat('l, j M Y'),
                     'time' => $range->displayLabel().' WIB',
                 ];
             })->all();
         $previous = null;
-        if ($booking->rescheduled_from_date && $booking->rescheduled_from_time) {
-            $old = clone $booking;
-            $old->forceFill([
-                'tanggalbooking' => $booking->rescheduled_from_date,
-                'jam' => $booking->rescheduled_from_time,
-                'idschedule' => $booking->rescheduled_from_schedule,
-            ]);
-            $range = $this->ranges->execute([$old])['timeRange'];
-            $previous = $range->start->locale('id')->translatedFormat('l, d M Y').' · '.$range->displayLabel().' WIB';
+        if ($bookings->every(fn (Booking $row): bool => $row->rescheduled_from_date && $row->rescheduled_from_time)) {
+            $range = $this->ranges->execute($bookings->map(fn (Booking $row): Booking => (clone $row)->forceFill([
+                'tanggalbooking' => $row->rescheduled_from_date,
+                'jam' => $row->rescheduled_from_time,
+                'idschedule' => $row->rescheduled_from_schedule,
+            ])))['timeRange'];
+            $previous = $range->start->locale('id')->translatedFormat('l, j M Y').' · '.$range->displayLabel().' WIB';
         }
         $refund = $booking->refund;
         $address = trim((string) $tenant->alamat);
@@ -92,7 +90,9 @@ final class GetCustomerEmailData
         return [
             'businessName' => $tenant->namabisnis,
             'logoUrl' => $tenant->logo_path ? url(Storage::url($tenant->logo_path)) : null,
-            'brandColor' => $brand['color'],
+            'brandColor' => $brand['cover'],
+            'buttonColor' => $brand['action'],
+            'buttonText' => $brand['onAction'],
             'brandText' => $brand['onPrimary'],
             'customerName' => $booking->namapelanggan,
             'reference' => $groupPayment->order_id ?? $booking->booking_code,
@@ -101,6 +101,8 @@ final class GetCustomerEmailData
             'previousSession' => $previous,
             'address' => $address,
             'mapUrl' => $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($address) : null,
+            'businessPhone' => trim((string) $tenant->nomorhp),
+            'businessEmail' => trim((string) $tenant->business_email),
             'totalLabel' => Rupiah::format($amount),
             'paymentMethod' => PaymentMethodLabel::for($groupPayment?->metode),
             'refundLabel' => $refund instanceof Refund ? Rupiah::format($refund->jumlah) : null,

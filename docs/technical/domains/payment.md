@@ -7,7 +7,7 @@ Owns money movement for booking and subscription payments through the unified ga
 | Kind | Where |
 |---|---|
 | SingaPay webhook | `POST /api/webhooks/singapay/transaction` (`singapay.webhook.transaction`) → `Webhook/SingaPayWebhookController` → `Actions/Payment/ProcessSingaPayWebhook` (timestamp + HMAC) → `PaymentOutcomeIntake::receive` |
-| Midtrans webhook | `POST /midtrans/webhook` (`midtrans.webhook`) → `Webhook/MidtransWebhookController` → `Actions/Payment/ProcessPaymentWebhook` (SHA-512 signature with the payment's key) → `PaymentOutcomeIntake::receive` |
+| Midtrans webhook | `POST /midtrans/webhook` (`midtrans.webhook`) → `Webhook/MidtransWebhookController` → `Actions/Payment/ProcessMidtransWebhook` (SHA-512 signature with the payment's key) → `PaymentOutcomeIntake::receive` |
 | Customer status poll / callback | `Customer/BookingController::checkPaymentStatus`, `handleCallback` → `PaymentOutcomeIntake::check` |
 | Owner subscription status | `Owner/OwnerCheckoutController::checkPaymentStatus`, `handleCallback` → `PaymentOutcomeIntake::check`; the browser's payload is ignored (BQ-070) |
 | Expiry | `bookings:expire-payments` every minute, booking and subscription payments past `expired_at` + margin (`Console/Commands/ExpireBookingPayments`) → `PaymentOutcomeIntake::check` (provider first, then `Expired`); GET pages only display stored state |
@@ -66,7 +66,7 @@ Payer cancellation (BQ-002) runs through CustomerAccess/CancelCheckoutPayment: a
 
 ## Data
 
-`payments`: `idtenant`, `tipe` (`booking` / `subscription`), `idplan`, `idbooking` (deprecated), `jumlah`, `status`, `metode`, `provider`, `order_id`, `external_id`, `manage_token`, `snap_token`, `payment_url`, `expired_at`, payer fields. `refunds`: `booking_id` (nullable: a late subscription payment has no booking), `payment_id`, `jumlah`, `status`, `refund_reference`. `price_breakdown` (JSON, BQ-148): the frozen breakdown of a booking group (lines per slot, base subtotal, add-ons, promo, total); `jumlah` equals its total. Null for subscription payments and bookings placed before BQ-148. `provider_fee`, `platform_fee` and `net_amount` (BQ-181) are written once, when the payment is credited ([balance-payout.md](balance-payout.md)); `jumlah` stays what the customer paid.
+`payments`: `idtenant`, `tipe` (`booking` / `subscription`), `idplan`, `idbooking` (unused since BQ-201, dropped by BQ-203; `bookings.idpayment` is the link, ADR-0026), `jumlah`, `status`, `metode`, `provider`, `order_id`, `external_id`, `manage_token`, `snap_token`, `payment_url`, `expired_at`, payer fields. `refunds`: `booking_id` (nullable: a late subscription payment has no booking), `payment_id`, `jumlah`, `status`, `refund_reference`. `price_breakdown` (JSON, BQ-148): the frozen breakdown of a booking group (lines per slot, base subtotal, add-ons, promo, total); `jumlah` equals its total. Null for subscription payments and bookings placed before BQ-148. `provider_fee`, `platform_fee` and `net_amount` (BQ-181) are written once, when the payment is credited ([balance-payout.md](balance-payout.md)); `jumlah` stays what the customer paid.
 
 ## Invariants
 

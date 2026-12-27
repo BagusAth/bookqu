@@ -1,0 +1,45 @@
+/* ── How it works: three scenes ── */
+.lp-scene { overflow: hidden; height: 320px; border-radius: 28px; }
+
+.lp-switch {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px 0 16px;
+    border-radius: 14px;
+    background: var(--color-bq-surface);
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.lp-switch i { position: relative; width: 44px; height: 26px; flex: none; border-radius: 13px; background: var(--color-bq-disabled); }
+.lp-switch i::after { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFF; content: ''; }
+.lp-switch[aria-checked='true'] i { background: var(--color-bq-data); }
+.lp-switch[aria-checked='true'] i::after { transform: translateX(18px); }
+.lp-switch[aria-checked='false'] { color: var(--color-bq-text-muted); }
+
+.lp-step h3 { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.lp-step h3 span { display: grid; width: 38px; height: 38px; flex: none; border-radius: 12px; background: var(--color-bq-ink); color: #FFF; font: 700 21px var(--font-bq-display); place-items: center; }
+
+@media (max-width: 767.98px) {
+    .lp-scene { height: 270px; }
+    .lp-step .lp-place { left: 16px; }
+    .lp-step .lp-place-chat { left: 16px; top: 140px; max-width: 46%; }
+    .lp-step .lp-place-desk { right: 16px; }
+}
+
+/* The link where customers find it: a profile, a chat, a stand on the counter */
+.lp-places { position: relative; }
+.lp-place { position: absolute; top: 28px; left: 24px; display: flex; width: min(84%, 310px); align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--color-bq-surface); font-size: 15px; }
+.lp-place-chat { position: absolute; top: 130px; left: 24px; border-radius: 18px 18px 18px 5px; }
+.lp-place-desk { position: absolute; right: 26px; bottom: -8px; display: grid; justify-items: center; gap: 8px; padding: 16px 18px 22px; border-radius: 16px 16px 0 0; background: var(--color-bq-accent); font-size: 14px; transform: rotate(-4deg); }
+.lp-place-desk img { padding: 7px; border-radius: 10px; background: #FFF; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .lp-switch i, .lp-switch i::after { transition: transform 250ms var(--ease-spring), background-color 250ms ease; }
+    .js [data-reveal] :is(.lp-place, .lp-place-desk) { transition: transform 600ms cubic-bezier(.3, 1.35, .5, 1) calc(var(--order) * 260ms), opacity 200ms ease calc(var(--order) * 260ms); }
+    .js [data-reveal]:not(.is-in) .lp-place { opacity: 0; transform: translateY(14px); }
+    .js [data-reveal]:not(.is-in) .lp-place-desk { transform: translateY(105%) rotate(-4deg); }
+}

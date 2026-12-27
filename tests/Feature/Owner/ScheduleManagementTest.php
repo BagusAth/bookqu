@@ -105,7 +105,7 @@ class ScheduleManagementTest extends TestCase
     public function test_selecting_multiple_slots_never_partially_mutates_an_occupied_or_foreign_selection(): void
     {
         app(CreateTrialSubscription::class)->execute($this->tenant);
-        $slots = Schedule::factory()->count(2)->create([
+        $slots = Schedule::factory()->count(2)->sequence(['jam_mulai' => '10:00:00'], ['jam_mulai' => '11:00:00'])->create([
             'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'status' => 'tersedia',
         ]);
         $foreign = Schedule::factory()->create();

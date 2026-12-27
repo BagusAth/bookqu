@@ -466,7 +466,7 @@ class CoreFlowIntegrationTest extends TestCase
         $response->assertStatus(200);
 
         // Since tenant A has 0 confirmed bookings, no busiest day or hour is invented.
-        $response->assertSee('Belum ada slot terisi pada periode ini.');
+        $response->assertSee('0 slot sudah dipesan');
         $response->assertDontSee('Hari paling ramai:');
     }
 
@@ -825,6 +825,6 @@ class CoreFlowIntegrationTest extends TestCase
         $response->assertStatus(200);
 
         // Total slots: 2, Booked: 1, Available: 1, Utilization: 50%
-        $response->assertSee('50,0%');
+        $response->assertSee('50%')->assertSee('1 slot sudah dipesan, 1 masih kosong.');
     }
 }

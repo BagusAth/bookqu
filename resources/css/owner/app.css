@@ -1,0 +1,72 @@
+@import '../shared/base.css';
+@import '../shared/bq-components.css';
+
+/* ── Custom Slim Sidebar Scrollbar ── */
+/* The top bar starts and ends where the page does, also on a wide screen where the page is centred (.bq-page, 80rem). */
+@media (width >= 75rem) {
+    .bq-topbar {
+        --bq-topbar-free: 100%;
+        padding-inline: max(var(--spacing-bq-edge), calc((var(--bq-topbar-free) - 80rem) / 2));
+    }
+    /* Beside the dock the page is centred in what is left; the buttons keep to the edge of the dock. */
+    body[data-dock='open'] .bq-topbar {
+        --bq-topbar-free: calc(100% - var(--spacing) * 87);
+        padding-right: calc(var(--spacing) * 5);
+    }
+}
+@media (width >= 96rem) {
+    body[data-dock='open'] .bq-topbar {
+        --bq-topbar-free: calc(100% - var(--spacing) * 97);
+        padding-right: var(--spacing-bq-edge);
+    }
+}
+/* A menu of the sidebar: icon above its name on a tablet, beside it from 1200 px. */
+.bq-rail-item {
+    position: relative;
+    display: flex;
+    min-height: 48px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: var(--radius-bq-control);
+    padding: 6px 2px;
+    text-align: center;
+    font-size: var(--text-bq-phone-nav);
+    line-height: var(--text-bq-phone-nav--line-height);
+}
+@media (width >= 75rem) {
+    .bq-rail-item {
+        min-height: 40px;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 0 12px;
+        text-align: left;
+        font-size: var(--text-bq-body);
+        line-height: var(--text-bq-body--line-height);
+    }
+}
+.bq-rail-scroll[data-below='true'] {
+    mask-image: linear-gradient(to top, transparent, black 2.5rem);
+}
+.bq-rail-scroll[data-above='true'] {
+    mask-image: linear-gradient(to bottom, transparent, black 2.5rem);
+}
+.bq-rail-scroll[data-above='true'][data-below='true'] {
+    mask-image: linear-gradient(to bottom, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
+}
+.sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-bq-border-strong) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar {
+    width: 4px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+    background: var(--color-bq-border-strong);
+    border-radius: 9999px;
+}

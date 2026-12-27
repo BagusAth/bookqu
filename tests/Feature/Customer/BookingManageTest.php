@@ -108,7 +108,7 @@ class BookingManageTest extends TestCase
             ->assertSee('href="https://wa.me/6281299887766?', false);
         $this->assertDatabaseHas('booking_logs', ['booking_id' => $this->booking->id, 'event' => 'viewed']);
         $this->actingAs($this->tenant->user)->getJson(route('owner.bookings.panel', $this->booking->id))
-            ->assertOk()->assertSee('Halaman manajemen booking dibuka oleh customer.');
+            ->assertOk()->assertSee('Link booking dibuka.');
     }
 
     public function test_customer_cannot_view_booking_with_invalid_token(): void
@@ -384,7 +384,7 @@ class BookingManageTest extends TestCase
         $notification = $owner->notifications()->latest()->first();
         $this->assertNotNull($notification);
         $this->assertEquals('rescheduled', $notification->data['event_type']);
-        $this->assertEquals('Jadwal Booking Diubah', $notification->data['title']);
+        $this->assertEquals('Jadwal booking diubah', $notification->data['title']);
     }
 
     public function test_invoice_keeps_the_recorded_charge_after_catalog_and_override_changes(): void

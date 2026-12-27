@@ -11,10 +11,11 @@ use Illuminate\Http\RedirectResponse;
 
 final class CustomerBookingRoutes
 {
+    /** The business's public address: the home of its connected own domain (D-035), otherwise its BookQu booking page. */
     public static function storefront(Tenant $tenant): ?string
     {
         if ($tenant->custom_domain_status === 'connected' && filled($tenant->custom_domain)) {
-            $url = route('customer.booking.program', ['custom_domain' => $tenant->custom_domain]);
+            $url = route('customer.booking.landing', ['custom_domain' => $tenant->custom_domain]);
 
             return str_starts_with($url, 'http://') ? 'https://'.substr($url, 7) : $url;
         }

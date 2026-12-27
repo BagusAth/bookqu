@@ -1,0 +1,4 @@
+/* The portal plus the customer styles, for the preview on Halaman Booking. It replaces owner/app.css on that page:
+   loading a second Tailwind build next to it would repeat the utilities and break the order of the layers. */
+@import './app.css';
+@import '../customer/storefront.css';

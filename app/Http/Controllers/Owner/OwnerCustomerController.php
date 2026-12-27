@@ -81,6 +81,6 @@ class OwnerCustomerController extends Controller
         $validated = $request->validated();
         $saveCustomerNote->execute($tenant, $validated['customer_identifier'], $validated['notes'] ?? null);
 
-        return response()->json(['success' => true, 'message' => 'Catatan berhasil disimpan.']);
+        return response()->json(['success' => true, 'message' => 'Catatan disimpan.']);
     }
 }

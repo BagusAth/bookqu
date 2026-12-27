@@ -3,6 +3,7 @@ document.addEventListener('alpine:init', () => {
     // Display helpers only (BQ-165 design A): availability and prices come from the server.
     const monthOf = date => date.slice(0, 7);
     const isoDate = day => [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-');
+    const dayName = day => new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(day);
     const rupiah = amount => 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(amount));
 
     Alpine.data('schedulePicker', (config) => ({
@@ -26,6 +27,7 @@ document.addEventListener('alpine:init', () => {
                 && config.selectedScheduleIds.includes(slot.id)
                 && config.selectedTimes.includes(slot.time));
             if (!this.isContiguous(this.selectedSlots)) this.selectedSlots = [];
+            this.centerSelectedDate();
             this.resetSubmitting = () => { this.isSubmitting = false; };
             ['pageshow', 'pagehide', 'popstate', 'booking-reset-submitting'].forEach(event => {
                 window.addEventListener(event, this.resetSubmitting);
@@ -42,6 +44,10 @@ document.addEventListener('alpine:init', () => {
         get allCurrentSlots() {
             return [...this.morningSlots, ...this.afternoonSlots, ...this.eveningSlots]
                 .sort((a, b) => a.time.localeCompare(b.time));
+        },
+
+        get availableCount() {
+            return this.allCurrentSlots.filter(slot => slot.is_available).length;
         },
 
         get sortedSelectedSlots() {
@@ -99,7 +105,8 @@ document.addEventListener('alpine:init', () => {
                     isSelected: date === this.selectedDate,
                     isDisabled: !entry,
                     hasSessions: Boolean(entry?.is_available),
-                    ariaLabel: (entry?.label || date) + (entry?.is_available ? '' : ', tidak ada sesi'),
+                    filled: entry?.filled_percent ?? null,
+                    ariaLabel: (entry?.label || dayName(day)) + (entry?.is_available ? '' : (entry?.is_blocked ? ', tutup' : ', tidak ada sesi')),
                 });
             }
             return days;
@@ -107,6 +114,27 @@ document.addEventListener('alpine:init', () => {
 
         get selectedDayShort() {
             return this.dates.find(day => day.date === this.selectedDate)?.label || '';
+        },
+
+        get closedDay() {
+            const day = this.dates.find(item => item.date === this.selectedDate);
+            return day?.is_blocked ? day : null;
+        },
+
+        // The price of the chosen day as the server set it; with several prices every time shows its own.
+        get dayPrices() {
+            const open = this.allCurrentSlots.filter(slot => slot.is_available);
+            return [...new Set((open.length ? open : this.allCurrentSlots).map(slot => Number(slot.price)))].sort((a, b) => a - b);
+        },
+
+        get pricesVary() {
+            return this.dayPrices.length > 1;
+        },
+
+        get priceLine() {
+            const prices = this.dayPrices;
+            if (!prices.length) return config.basePriceLabel;
+            return rupiah(prices[0]) + (prices.length > 1 ? ' sampai ' + rupiah(prices[prices.length - 1]) : '');
         },
 
         get nearestAvailableDay() {
@@ -128,6 +156,16 @@ document.addEventListener('alpine:init', () => {
             return (slot.time || '').replace(':', '.');
         },
 
+        // Moves only the date strip, never the page.
+        centerSelectedDate() {
+            this.$nextTick(() => {
+                const strip = this.$refs.dateStrip;
+                const chosen = strip?.querySelector('[aria-pressed="true"]');
+                if (!chosen) return;
+                strip.scrollLeft += chosen.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - chosen.offsetWidth) / 2;
+            });
+        },
+
         pickFromCalendar(date) {
             this.selectDate(date);
             this.$dispatch('close-dialog', { id: 'kalender-jadwal' });
@@ -140,7 +178,7 @@ document.addEventListener('alpine:init', () => {
             this.requestController = new AbortController();
             const requestNumber = ++this.requestNumber;
             this.selectedDate = date;
-            this.$nextTick(() => this.$refs.dateStrip?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
+            this.centerSelectedDate();
             this.selectedDateFormatted = this.dates.find(day => day.date === date).label;
             this.selectedSlots = [];
             this.morningSlots = [];

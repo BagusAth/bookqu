@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\GetPublicVisitSummary;
 use App\Actions\Admin\ListEarlyAccessSignups;
 use App\Domain\EarlyAccess\EarlyAccessWindow;
 use App\Http\Controllers\Controller;
@@ -18,13 +19,14 @@ use Illuminate\View\View;
  */
 final class AdminEarlyAccessController extends Controller
 {
-    public function index(ListEarlyAccessSignupsRequest $request, ListEarlyAccessSignups $listSignups): View
+    public function index(ListEarlyAccessSignupsRequest $request, ListEarlyAccessSignups $listSignups, GetPublicVisitSummary $visitSummary): View
     {
         $search = $request->search();
 
         return view('admin.early-access', [
             'signups' => $listSignups->execute($search),
             'search' => $search,
+            'visitors' => $visitSummary->execute(),
             'total' => EarlyAccessSignup::count(),
             'isOpen' => EarlyAccessWindow::isOpen(),
             'closesAt' => EarlyAccessWindow::closesAt(),

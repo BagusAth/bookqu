@@ -69,7 +69,7 @@ class CustomDomainBookingTest extends TestCase
     public function test_customer_can_access_catalog_via_custom_domain(): void
     {
         $response = $this->withServerVariables(['HTTP_HOST' => 'studiobrama.com'])
-            ->get('http://studiobrama.com/');
+            ->get('http://studiobrama.com/booking');
 
         $response->assertStatus(200);
         $response->assertSee('Studio Brama');
@@ -87,7 +87,7 @@ class CustomDomainBookingTest extends TestCase
         $this->assertGuest();
 
         $this->actingAs($this->user)->get('http://studiobrama.com/owner/dashboard')->assertNotFound();
-        $this->get('http://studiobrama.com/')->assertOk();
+        $this->get('http://studiobrama.com/booking')->assertOk();
         $this->get('http://192.168.1.20/owner/dashboard')->assertOk();
         $this->get('http://bookqu.my.id/owner/dashboard')->assertOk();
     }
@@ -109,7 +109,7 @@ class CustomDomainBookingTest extends TestCase
         $this->tenant->update(['custom_domain' => $host]);
         app(CreateTrialSubscription::class)->execute($this->tenant);
 
-        $this->get('http://'.$host.'/')->assertOk()->assertSee('Studio Brama')
+        $this->get('http://'.$host.'/booking')->assertOk()->assertSee('Studio Brama')
             ->assertSee('action="http://'.$host.'/booking/select-program"', false);
     }
 
@@ -148,13 +148,13 @@ class CustomDomainBookingTest extends TestCase
         ]]);
 
         foreach ([
-            '/' => '/booking/select-program',
+            '/booking' => '/booking/select-program',
             '/booking/schedule' => '/booking/select-schedule',
             '/booking/checkout' => '/booking/checkout',
         ] as $page => $action) {
             $this->get('http://studiobrama.com'.$page)->assertOk()
                 ->assertSee('action="http://studiobrama.com'.$action.'"', false)
-                ->assertSee('href="http://studiobrama.com"', false)
+                ->assertSee('href="http://studiobrama.com/booking"', false)
                 ->assertDontSee('http://studio-brama/', false);
         }
     }

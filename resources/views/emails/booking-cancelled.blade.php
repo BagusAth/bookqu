@@ -1,5 +1,6 @@
 @extends('emails.layouts.customer')
 
+@section('state', 'cancelled')
 @section('title', 'Reservasi dibatalkan')
 @section('message')
     Reservasi Anda di {{ $businessName }} sudah dibatalkan. Hubungi bisnis jika Anda memerlukan bantuan.

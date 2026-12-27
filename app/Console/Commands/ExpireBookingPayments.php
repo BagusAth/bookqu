@@ -10,10 +10,17 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Support\TenantContext;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class ExpireBookingPayments extends Command
 {
+    /** Shorter than the minute between two runs, so a long queue never holds the scheduler. */
+    public const MAX_SECONDS = 45;
+
+    /** How long a payment that could not be checked waits for its next try. */
+    public const PAUSE_MINUTES = 5;
+
     protected $signature = 'bookings:expire-payments
                             {--dry-run : Show what would be expired without making changes}';
 
@@ -32,8 +39,9 @@ class ExpireBookingPayments extends Command
             ->where('status', 'pending')
             ->whereNotNull('expired_at')
             ->where('expired_at', '<', now()->subMinutes(PaymentRules::settlementMarginMinutes()))
-            ->orderBy('idtenant')
-            ->get();
+            ->orderBy('expired_at')
+            ->orderBy('id')
+            ->get(['id', 'idtenant']);
 
         if ($expiredPayments->isEmpty()) {
             $this->info('No expired booking payments found.');
@@ -44,9 +52,24 @@ class ExpireBookingPayments extends Command
         $this->info("Found {$expiredPayments->count()} expired payment(s).");
 
         $processed = 0;
+        $deadline = now()->addSeconds(self::MAX_SECONDS);
 
-        foreach ($expiredPayments as $payment) {
-            app(TenantContext::class)->run((int) $payment->idtenant, function () use ($payment, $isDryRun, $intake, &$processed): void {
+        foreach ($expiredPayments as $candidate) {
+            if (! $isDryRun && now()->greaterThanOrEqualTo($deadline)) {
+                $this->info('Time is up; the next run continues with the oldest payment.');
+                break;
+            }
+            $pause = 'payment-check-paused:'.$candidate->id;
+            if (! $isDryRun && Cache::has($pause)) {
+                continue;
+            }
+
+            app(TenantContext::class)->run((int) $candidate->idtenant, function () use ($candidate, $pause, $isDryRun, $intake, &$processed): void {
+                $payment = Payment::query()->find($candidate->id);
+                if ($payment === null) {
+                    return;
+                }
+
                 // Load all pending bookings linked to this payment
                 $bookings = Booking::query()
                     ->where('idpayment', $payment->id)
@@ -73,6 +96,8 @@ class ExpireBookingPayments extends Command
                     $processed++;
 
                 } catch (\Throwable $e) {
+                    // One payment that keeps failing must not take the time of the others every minute.
+                    Cache::put($pause, true, now()->addMinutes(self::PAUSE_MINUTES));
                     // BQ-077: the exception message can carry SQL, credentials or provider payloads; log only its type and location.
                     Log::error('ExpireBookingPayments: Failed to expire payment', [
                         'payment_id' => $payment->id,

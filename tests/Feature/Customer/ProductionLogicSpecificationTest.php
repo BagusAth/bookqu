@@ -905,9 +905,9 @@ class ProductionLogicSpecificationTest extends TestCase
     }
 
     /**
-     * 24. Multi-slot customer reschedule is rejected
+     * 24. A multi-slot reservation moves only as a whole: one free slot is not enough
      */
-    public function test_24_multi_slot_customer_reschedule_is_rejected(): void
+    public function test_24_multi_slot_customer_reschedule_to_a_single_slot_is_rejected(): void
     {
         $payment = Payment::withoutGlobalScopes()->create([
             'idtenant' => $this->tenant->id,
@@ -950,10 +950,9 @@ class ProductionLogicSpecificationTest extends TestCase
             'status' => 'paid',
         ]);
 
-        // Attempting to visit reschedule page should redirect back with error
+        // The page explains that every session moves together (BQ-194)
         $showResponse = $this->grantCustomerAccess($payment)->get('/manage/BK-MULTI-RESCHED-01/reschedule?token=valid-reschedule-token-1');
-        $showResponse->assertRedirect('/manage/BK-MULTI-RESCHED-01');
-        $showResponse->assertSessionHasErrors(['reschedule']);
+        $showResponse->assertOk()->assertSee('Semua 2 sesi pindah bersama');
 
         // Attempting to post reschedule should be blocked with error
         $postResponse = $this->grantCustomerAccess($payment)->post('/manage/BK-MULTI-RESCHED-01/reschedule?token=valid-reschedule-token-1', [

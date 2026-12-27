@@ -116,7 +116,7 @@ class SafeOperationErrorsTest extends TestCase
 
         $this->actingAs($tenant->user)->post(route('owner.checkout.process'), [
             'plan_id' => $plan->id, 'nama_pembayar' => 'Pemilik', 'email_pembayar' => 'owner@example.test', 'hp_pembayar' => '081234567890',
-        ])->assertRedirect(route('owner.subscription'))->assertSessionHas('pesan', 'Gagal memproses pembayaran. Silakan coba lagi.');
+        ])->assertRedirect(route('owner.checkout', $plan))->assertSessionHasInput('nama_pembayar', 'Pemilik')->assertSessionHas('pesan', 'Gagal memproses pembayaran. Silakan coba lagi.');
 
         $this->assertDatabaseHas('payments', ['idtenant' => $tenant->id, 'idplan' => $plan->id, 'status' => 'gagal']);
         $this->assertSafeDiagnostics('Owner checkout error', \RuntimeException::class, 'tenant_id', $tenant->id);

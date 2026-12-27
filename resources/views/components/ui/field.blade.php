@@ -11,7 +11,7 @@
     'form' => null,
 ])
 
-<div {{ $attributes->class('grid gap-1.5') }}>
+<div {{ $attributes->class('grid content-start gap-1.5') }}>
     <label @if ($for) for="{{ $for }}" @endif class="bq-label">
         {{ $label }}@if ($required)<span class="text-bq-danger" aria-hidden="true"> *</span>@endif
     </label>

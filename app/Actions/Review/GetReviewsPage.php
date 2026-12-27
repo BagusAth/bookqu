@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Review;
 
 use App\Models\Review;
+use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -35,6 +36,12 @@ class GetReviewsPage
         ],
     ];
 
+    /** Short names of the suggested sentences, in the same order. */
+    public const SUGGESTION_LABELS = [
+        'positive' => ['Ucapkan terima kasih', 'Sampai jumpa lagi', 'Hargai ulasannya'],
+        'negative' => ['Minta maaf', 'Tawarkan bantuan', 'Janjikan perbaikan'],
+    ];
+
     /**
      * @return array{
      *     reviews: LengthAwarePaginator<int, array<string, mixed>>,
@@ -43,9 +50,13 @@ class GetReviewsPage
      *     activeTab: string,
      *     search: string,
      *     suggestions: array<string, list<string>>,
+     *     byService: list<array{name: string, picture: string, average: float, total: int}>,
+     *     serviceOptions: array<int, string>,
+     *     stars: int,
+     *     serviceId: int,
      * }
      */
-    public function execute(Tenant $tenant, ?string $tab, string $search): array
+    public function execute(Tenant $tenant, ?string $tab, string $search, int $stars = 0, int $serviceId = 0): array
     {
         app(TenantContext::class)->setTenantId($tenant->id);
 
@@ -53,6 +64,8 @@ class GetReviewsPage
         $search = trim($search);
 
         $reviews = $this->filtered($tenant, $activeTab, $search)
+            ->when($stars >= 1 && $stars <= 5, fn (Builder $query) => $query->where('rating', $stars))
+            ->when($serviceId > 0, fn (Builder $query) => $query->whereHas('booking', fn (Builder $booking) => $booking->where('idlayanan', $serviceId)))
             ->with(['booking:id,idtenant,idlayanan,booking_code,namapelanggan,tanggalbooking', 'booking.layanan:id,namalayanan'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -71,7 +84,27 @@ class GetReviewsPage
             'activeTab' => $activeTab,
             'search' => $search,
             'suggestions' => self::SUGGESTIONS,
+            'byService' => $this->byService($tenant),
+            'serviceOptions' => Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->pluck('namalayanan', 'id')->all(),
+            'stars' => $stars,
+            'serviceId' => $serviceId,
         ];
+    }
+
+    /** @return list<array{name: string, picture: string, average: float, total: int}> the best-rated services first; the lowest-rated one is always the last row */
+    private function byService(Tenant $tenant): array
+    {
+        $rows = Review::query()->where('reviews.idtenant', $tenant->id)
+            ->join('bookings', 'bookings.id', '=', 'reviews.idbooking')
+            ->selectRaw('bookings.idlayanan AS service_id, AVG(reviews.rating) AS average, COUNT(*) AS total')
+            ->groupBy('bookings.idlayanan')->toBase()->get();
+        $services = Service::where('idtenant', $tenant->id)->whereIn('id', $rows->pluck('service_id'))->get()->keyBy('id');
+
+        $rated = $rows->filter(fn (object $row): bool => $services->has($row->service_id))
+            ->map(fn (object $row): array => ['name' => (string) $services[$row->service_id]->namalayanan, 'picture' => (string) $services[$row->service_id]->picture_url, 'average' => round((float) $row->average, 1), 'total' => (int) $row->total])
+            ->sortBy([['average', 'desc'], ['total', 'desc']])->values();
+
+        return ($rated->count() > 5 ? $rated->take(4)->push($rated->last()) : $rated)->all();
     }
 
     /**

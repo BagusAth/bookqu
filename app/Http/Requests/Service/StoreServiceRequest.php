@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Service;
 
+use App\Domain\Booking\BookingMode;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Subscription\EntitlementRules;
 use App\Traits\ResolvesOwnerTenant;
@@ -47,10 +48,32 @@ class StoreServiceRequest extends FormRequest
             'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             // FR-BOOKING-021: capacity per slot; FR-UNIT-002: units this service uses
             'kapasitas' => ['nullable', 'integer', 'min:1', 'max:9999'],
+            ...$this->bookingModeRules(),
             'unit_ids' => ['nullable', 'array'],
             'unit_ids.*' => ['integer', Rule::exists('units', 'id')->where('idtenant', $tenantId)],
             'additional_item_ids' => ['nullable', 'array'],
             'additional_item_ids.*' => ['integer', Rule::exists('additional_items', 'id')->where('idtenant', $tenantId)],
         ];
+    }
+
+    /**
+     * How the service is sold (BQ-194). The form always sends the field, empty when an older service has no choice yet.
+     *
+     * @return array<string, mixed>
+     */
+    protected function bookingModeRules(): array
+    {
+        return [
+            'booking_mode' => ['sometimes', 'required', Rule::enum(BookingMode::class)],
+            'max_people' => ['nullable', 'integer', 'min:1', 'max:9999'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['booking_mode.required' => 'Pilih cara layanan ini dijual.'];
     }
 }

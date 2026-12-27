@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Auth\BuildAdminTwoFactorQr;
 use App\Actions\Auth\RegenerateAdminRecoveryCodes;
 use App\Domain\Auth\RecoveryCodes;
 use App\Http\Controllers\Controller;
@@ -15,16 +16,22 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * The admin's two-step verification: status, recovery codes left, new recovery codes (BQ-177).
+ * The admin's two-step verification: status, running setup, recovery codes (BQ-177, BQ-193).
  */
 final class AdminSecurityController extends Controller
 {
-    public function show(Request $request): View
+    public function show(Request $request, BuildAdminTwoFactorQr $qr): View
     {
         /** @var User $user */
         $user = $request->user();
+        $secret = AdminTwoFactorSession::settingUp($request, $user) ? (string) $user->two_factor_secret : '';
 
         return view('admin.security', [
+            'enabled' => $user->hasTwoFactorEnabled(),
+            'setup' => $secret === '' ? null : [
+                'qrSvg' => $qr->svg($user, $secret),
+                'secret' => trim(chunk_split($secret, 4, ' ')),
+            ],
             'confirmedAt' => $user->two_factor_confirmed_at,
             'recoveryCodesLeft' => count($user->two_factor_recovery_codes ?? []),
             'recoveryCodesTotal' => RecoveryCodes::COUNT,

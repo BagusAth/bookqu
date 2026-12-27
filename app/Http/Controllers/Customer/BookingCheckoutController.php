@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Customer;
 
 use App\Actions\Booking\CreateBooking;
 use App\Actions\Booking\GetBookingAddOnOptions;
+use App\Actions\Booking\LimitVisitorSessions;
 use App\Actions\Booking\QuoteBooking;
 use App\Actions\Booking\ResumeCheckout;
 use App\Actions\Booking\StorefrontCheckoutState;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Staff\GetStaffChoices;
+use App\Domain\Booking\BookingMode;
 use App\Domain\Booking\BookingPricing;
 use App\Domain\Booking\BookingTimeRange;
 use App\Domain\Modules\ModuleRelease;
@@ -21,6 +23,7 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Support\CustomerBookingRoutes;
+use App\Support\DateIs;
 use App\Support\Rupiah;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -47,8 +50,15 @@ final class BookingCheckoutController extends StorefrontBookingController
         $selectedTimes = is_array($rawJam) ? $rawJam : ($rawJam ? [$rawJam] : []);
         $scheduleIds = is_array($rawScheduleIds) ? $rawScheduleIds : ($rawScheduleIds ? [$rawScheduleIds] : []);
 
-        if (! $serviceId || ! $selectedDate || empty($selectedTimes)) {
+        if (! $serviceId) {
             return $this->restartBooking($slug_usaha);
+        }
+
+        if (! $selectedDate || empty($selectedTimes)) {
+            session()->reflash();
+
+            return CustomerBookingRoutes::route('customer.booking.schedule', $slug_usaha)
+                ->withErrors(['jam' => 'Pilih jam dulu, lalu lanjutkan ke data diri.']);
         }
 
         $service = $this->resolveService($tenant->id, (int) $serviceId);
@@ -65,13 +75,13 @@ final class BookingCheckoutController extends StorefrontBookingController
             if ($sid) {
                 $schedule = Schedule::where('idtenant', $tenant->id)
                     ->where('idlayanan', $service->id)
-                    ->whereDate('tanggal', $selectedDate)
+                    ->where(DateIs::on('tanggal', $selectedDate))
                     ->find($sid);
             }
             if (! $schedule) {
                 $schedule = Schedule::where('idtenant', $tenant->id)
                     ->where('idlayanan', $service->id)
-                    ->whereDate('tanggal', $selectedDate)
+                    ->where(DateIs::on('tanggal', $selectedDate))
                     ->where(function ($q) use ($time) {
                         $q->where('jam_mulai', $time)
                             ->orWhere('jam_mulai', $time.':00');
@@ -99,12 +109,13 @@ final class BookingCheckoutController extends StorefrontBookingController
         $subscription = $tenant->subscription()->with('plan')->first();
         $showPromo = ModuleRelease::state('promos') === 'released'
             && EntitlementRules::canAccessFeature($subscription, 'promos')['allowed'];
+        $participantLimit = BookingMode::participantLimit($service->booking_mode, $service->kapasitas);
         $addOnOptions = app(GetBookingAddOnOptions::class)->execute($tenant, [$service->id])[$service->id] ?? [];
 
         $staffName = $booking->staffId === null ? null
             : collect(app(GetStaffChoices::class)->execute($tenant, $service))->firstWhere('id', $booking->staffId)['name'] ?? null;
         $checkoutSummary = [
-            'date' => Carbon::parse($selectedDate)->locale('id')->translatedFormat('l, d M Y'),
+            'date' => Carbon::parse($selectedDate)->locale('id')->translatedFormat('l, j M Y'),
             'sessions' => array_map(fn (BookingTimeRange $range, $price): array => [
                 'time' => $range->displayLabel(),
                 'price' => Rupiah::format($price),
@@ -121,6 +132,7 @@ final class BookingCheckoutController extends StorefrontBookingController
             'pendingCheckout',
             'showPromo',
             'addOnOptions',
+            'participantLimit',
             'checkoutSummary',
         ) + ['bookingPolicy' => $tenant->only([
             'refunds_enabled', 'cancel_before_hours', 'reschedule_before_hours',
@@ -132,7 +144,7 @@ final class BookingCheckoutController extends StorefrontBookingController
      * Process checkout for multiple time slots.
      * Creates one booking per slot, with a single payment covering total.
      */
-    public function processCheckout(CreateBookingRequest $request, string $slug_usaha, CreateBooking $createBooking)
+    public function processCheckout(CreateBookingRequest $request, string $slug_usaha, CreateBooking $createBooking, LimitVisitorSessions $visitorSessions)
     {
         $tenant = $this->resolveTenant($slug_usaha);
         if (! $tenant) {
@@ -173,7 +185,7 @@ final class BookingCheckoutController extends StorefrontBookingController
                 $foundSchedule = DB::table('schedules')
                     ->where('idtenant', $tenant->id)
                     ->where('idlayanan', (int) $serviceId)
-                    ->whereDate('tanggal', $selectedDate)
+                    ->where(DateIs::on('tanggal', $selectedDate))
                     ->where(function ($q) use ($time) {
                         $q->where('jam_mulai', $time)
                             ->orWhere('jam_mulai', $time.':00');
@@ -225,6 +237,12 @@ final class BookingCheckoutController extends StorefrontBookingController
             'catatan' => $request->input('catatan'),
         ];
 
+        $refusal = $visitorSessions->refusal($tenant, $request->ip(), count($scheduleIds));
+        if ($refusal !== null) {
+            return CustomerBookingRoutes::route('customer.booking.checkout', $slug_usaha)
+                ->withErrors(['checkout' => $refusal])->withInput($request->except('checkout_fingerprint'));
+        }
+
         try {
             $result = $createBooking->execute(
                 $tenant,
@@ -258,6 +276,7 @@ final class BookingCheckoutController extends StorefrontBookingController
                 ->withErrors(['jam' => $result['error']]);
         }
 
+        $visitorSessions->record($tenant, $request->ip(), count($scheduleIds));
         $this->drafts->clear();
         if (empty($result['free']) && ($result['payment'] ?? null) instanceof Payment) {
             $checkoutState->remember($result['payment'], is_string($fingerprint) ? $fingerprint : null);
@@ -280,7 +299,7 @@ final class BookingCheckoutController extends StorefrontBookingController
             throw ValidationException::withMessages(['checkout' => 'Pilih layanan dan jadwal terlebih dahulu.']);
         }
         $schedules = Schedule::where('idtenant', $tenant->id)->where('idlayanan', $service->id)
-            ->whereDate('tanggal', $draft->date)->whereIn('id', $ids)->orderBy('jam_mulai')->get();
+            ->where(DateIs::on('tanggal', $draft->date))->whereIn('id', $ids)->orderBy('jam_mulai')->get();
         if ($schedules->count() !== count($ids)) {
             throw ValidationException::withMessages(['checkout' => 'Pilihan jadwal tidak tersedia.']);
         }

@@ -8,6 +8,7 @@ use App\Domain\Booking\BookingRules;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -37,8 +38,8 @@ class ApplyBasePriceToOpenSlots
                 ->where('idlayanan', $service->id)
                 ->where('status', 'tersedia')
                 ->whereNotNull('harga_override')
-                ->where(fn ($q) => $q->whereDate('tanggal', '>', $today)
-                    ->orWhere(fn ($todayQ) => $todayQ->whereDate('tanggal', $today)->where('jam_mulai', '>', $now->format('H:i:s'))))
+                ->where(fn ($q) => $q->where(DateIs::after('tanggal', $today))
+                    ->orWhere(fn ($todayQ) => $todayQ->where(DateIs::on('tanggal', $today))->where('jam_mulai', '>', $now->format('H:i:s'))))
                 ->whereDoesntHave('bookings', fn ($q) => BookingRules::applyOccupiesSlotCondition($q, 'bookings.'))
                 ->get(['id']);
 

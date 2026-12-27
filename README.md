@@ -135,6 +135,11 @@ php artisan migrate:fresh --seed
 php artisan db:seed --class=BramaStudioSeeder
 ```
 
+*(Opsional)* Contoh bisnis lain (sewa lapangan, barbershop, kelas yoga) beserta isi semua halaman admin. Hanya menambah data dan aman dijalankan pada database yang sudah terisi:
+```bash
+php artisan db:seed --class=DemoAdminSeeder
+```
+
 #### Langkah 8: Konfigurasi Payment Gateway (Opsional / Sandbox)
 Pilih driver dengan `PAYMENT_GATEWAY_DRIVER=singapay` (default) atau `midtrans`, lalu isi kredensial sandbox provider tersebut di `.env`. Daftar lengkap variabel ada di `docs/operations/operations.md` §2. Kredensial sandbox dibagikan di luar repo (pesan langsung atau password manager) dan tidak pernah di-commit.
 
@@ -192,6 +197,14 @@ Setelah menjalankan seeder, Anda dapat langsung masuk (*login*) menggunakan kred
 | **Owner (Studio)** | `brama@bookqu.test` | `password` | Akses Dashboard Owner (`/owner`) Tenant Brama Studio Creative |
 | **Owner (Lapangan)**| `badminton.owner@bookqu.test` | `password` | Akses Dashboard Owner (`/owner`) Tenant Sewa Lapangan Badminton |
 | **Owner (Musik)** | `studio.owner@bookqu.test` | `password` | Akses Dashboard Owner (`/owner`) Tenant Studio Musik Harmoni |
+
+Akun tambahan dari `DemoAdminSeeder` (password `password`):
+
+| Bisnis | Email | Halaman pelanggan | Paket |
+| :--- | :--- | :--- | :--- |
+| Arena Juara Sport Center (sewa lapangan) | `lapangan@bookqu.test` | `/arena-juara` | Premium |
+| Pangkas Rapi Barbershop (cukur, pilih barber) | `cukur@bookqu.test` | `/pangkas-rapi` | Premium |
+| Selaras Yoga & Pilates (kelas, bayar per orang) | `yoga@bookqu.test` | `/selaras-yoga` | Basic+ |
 
 ### Contoh Halaman Etalase Publik Pelanggan:
 * `http://localhost:8000/sewa-lapangan-badminton`

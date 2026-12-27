@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Actions\Customer;
 
+use App\Actions\Booking\GetBookingBadges;
 use App\Domain\Customer\CustomerIdentity;
 use App\Models\Booking;
-use App\Models\CustomerNote;
+use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\Tenant;
+use App\Support\Rupiah;
+use App\Support\ServiceArtwork;
 use App\Support\TenantContext;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class GetCustomerDetail
 {
@@ -25,46 +27,31 @@ class GetCustomerDetail
     {
         app(TenantContext::class)->setTenantId($tenant->id);
 
-        $identifier = strtolower(trim($customerIdentifier));
+        $identifier = CustomerIdentity::normalize($customerIdentifier);
         if ($identifier === '') {
             abort(400, 'Customer identifier diperlukan.');
         }
 
         $idtenant = $tenant->id;
 
-        // IDOR guard
-        $exists = DB::table('bookings')
-            ->where('idtenant', $idtenant)
-            ->where(function ($q) use ($identifier) {
-                $q->whereRaw(CustomerIdentity::sql().' = ?', [$identifier]);
-            })
-            ->exists();
-
-        if (! $exists) {
-            abort(404, 'Customer tidak ditemukan.');
-        }
-
-        // Load full booking history for this identifier
-        $bookings = Booking::where('idtenant', $idtenant)
-            ->where(function ($q) use ($identifier) {
-                $q->whereRaw(CustomerIdentity::sql().' = ?', [$identifier]);
-            })
+        // Only a customer of this business with a booking; anything else answers 404.
+        $customer = Customer::query()->where('idtenant', $idtenant)->where('identity', $identifier)->first();
+        $bookings = $customer === null ? null : Booking::where('idtenant', $idtenant)
+            ->where('idcustomer', $customer->id)
             ->with(['layanan', 'payment'])
             ->orderByDesc('tanggalbooking')
             ->orderByDesc('jam')
             ->get();
 
-        if ($bookings->isEmpty()) {
+        if ($customer === null || $bookings->isEmpty()) {
             abort(404, 'Customer tidak ditemukan.');
         }
-
-        $first = $bookings->first();
 
         // Rule 8, AC-PLG-02: the one spending rule shared with the Pelanggan list.
         $paidBookingIds = $bookings
             ->filter(fn ($b) => in_array($b->status, SumCustomerPayments::COUNTED_STATES, true))
             ->pluck('id');
-        $totalSpent = app(SumCustomerPayments::class)->execute((int) $idtenant, [$identifier])[$identifier] ?? 0.0;
+        $totalSpent = app(SumCustomerPayments::class)->execute((int) $idtenant, [$customer->id])[$customer->id] ?? 0.0;
 
         $today = Carbon::today()->toDateString();
         $lastBooking = $bookings->first();
@@ -80,47 +67,41 @@ class GetCustomerDetail
             ->values()
             ->toArray();
 
-        $note = CustomerNote::where('idtenant', $idtenant)
-            ->where('customer_identifier', $identifier)
-            ->first();
-
         // Payment history (tenant-scoped)
-        $allPaymentIds = $bookings->pluck('idpayment')
-            ->concat(Payment::where('idtenant', $idtenant)->whereIn('idbooking', $bookings->pluck('id'))->pluck('id'))
-            ->filter()
-            ->unique()
-            ->values();
-
         $payments = Payment::where('idtenant', $idtenant)
             ->where('tipe', 'booking')
-            ->whereIn('id', $allPaymentIds)
-            ->with(['bookings.layanan', 'booking.layanan'])
+            ->whereIn('id', $bookings->pluck('idpayment')->filter()->unique())
+            ->with('bookings.layanan')
             ->orderByDesc('created_at')
             ->get()
             ->map(function ($p) {
-                $groupBookings = $p->bookings->isNotEmpty() ? $p->bookings : ($p->booking ? collect([$p->booking]) : collect());
-                $serviceNames = $groupBookings->map(fn ($b) => $b->layanan?->namalayanan)->filter()->unique()->implode(', ');
-                $slots = $groupBookings->sortBy('jam')->map(fn ($b) => substr($b->jam, 0, 5))->implode(', ');
+                $groupBookings = $p->bookings;
+                $serviceNames = $groupBookings->map(fn ($b) => $b->layanan?->getAttribute('namalayanan'))->filter()->unique()->implode(', ');
+                $slots = $groupBookings->sortBy('jam')->map(fn ($b) => self::clock($b->jam))->implode(', ');
 
                 return [
                     'order_id' => $p->order_id ?? $p->external_id ?? ('PAY-'.$p->id),
                     'booking_code' => $groupBookings->pluck('booking_code')->filter()->implode(', ') ?: '-',
                     'service' => $serviceNames ?: '-',
                     'slots' => $slots,
-                    'jumlah' => 'Rp '.number_format((float) $p->jumlah, 0, ',', '.'),
+                    'jumlah' => Rupiah::format($p->jumlah),
                     'status' => $p->status,
-                    'date' => $p->created_at?->format('d M Y'),
+                    'date' => $p->created_at ? ListCustomers::shortDate((string) $p->created_at) : null,
                 ];
             });
 
+        $badges = app(GetBookingBadges::class)->execute((int) $idtenant, $bookings->toBase());
         $bookingHistory = $bookings->map(fn ($b) => [
             'id' => $b->id,
             'code' => $b->booking_code ?? ('BKQ-'.$b->id),
             'service' => $b->layanan?->namalayanan ?? '-',
+            'picture' => $b->layanan->picture_url ?? ServiceArtwork::urlFor(null),
             'price' => $b->priceLabel,
-            'date' => $b->tanggalbooking ? $b->tanggalbooking->format('d M Y') : '-',
-            'time' => $b->jam ? substr($b->jam, 0, 5) : '-',
+            'month' => substr((string) $b->getRawOriginal('tanggalbooking'), 0, 7),
+            'date' => $b->tanggalbooking ? ListCustomers::shortDate((string) $b->tanggalbooking) : '-',
+            'time' => $b->jam ? self::clock($b->jam) : '-',
             'status' => $b->status,
+            'badge' => $badges[(int) $b->id],
             'notes' => $b->catatan ?: null,
         ])->values();
 
@@ -128,24 +109,30 @@ class GetCustomerDetail
 
         return [
             'identifier' => $identifier,
-            'name' => $first->namapelanggan ?: 'Customer',
-            'email' => $first->email ?: '-',
-            'phone' => $first->nomorhp ?: '-',
-            'first_seen' => $bookings->sortBy('created_at')->first()?->created_at?->format('d M Y') ?? '-',
+            'name' => $customer->name ?: 'Customer',
+            'email' => $customer->email ?: '-',
+            'phone' => $customer->phone ?: '-',
+            'first_seen' => ($firstSeen = $bookings->min('created_at')) ? ListCustomers::shortDate((string) $firstSeen) : '-',
             'total_bookings' => $bookings->count(),
             'total_spent' => $totalSpent,
-            'formatted_spent' => 'Rp '.number_format($totalSpent, 0, ',', '.'),
+            'formatted_spent' => Rupiah::format($totalSpent),
             'avg_transaction' => $paidCount > 0
-                ? 'Rp '.number_format($totalSpent / $paidCount, 0, ',', '.')
-                : 'Rp 0',
-            'last_booking' => $lastBooking?->tanggalbooking ? $lastBooking->tanggalbooking->format('d M Y') : '-',
+                ? Rupiah::format($totalSpent / $paidCount)
+                : Rupiah::format(0),
+            'last_booking' => $lastBooking?->tanggalbooking ? ListCustomers::shortDate((string) $lastBooking->tanggalbooking) : '-',
             'upcoming_booking' => $upcomingBooking
-                ? $upcomingBooking->tanggalbooking->format('d M Y').' '.substr($upcomingBooking->jam, 0, 5)
+                ? ListCustomers::shortDate((string) $upcomingBooking->tanggalbooking).' · '.self::clock($upcomingBooking->jam)
                 : null,
             'services_used' => $servicesUsed,
-            'notes' => $note?->notes ?? '',
+            'notes' => $customer->notes ?? '',
             'bookings' => $bookingHistory,
             'payments' => $payments,
         ];
+    }
+
+    /** "09:00:00" as "09.00". */
+    private static function clock(string $time): string
+    {
+        return str_replace(':', '.', substr($time, 0, 5));
     }
 }

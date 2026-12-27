@@ -1,0 +1,57 @@
+/* =========================================
+   Public home and early access page: movement and the shapes utilities cannot express.
+   Everything stands still under prefers-reduced-motion, and nothing is hidden without JavaScript (`html.js`).
+   ========================================= */
+
+@keyframes lp-own {
+    from { transform: scale(1.18); }
+}
+
+/* ── Answers ── */
+@media (prefers-reduced-motion: no-preference) {
+    /* Answers open smoothly where the browser can animate to their own height. */
+    .lp-question {
+        interpolate-size: allow-keywords;
+    }
+
+    .lp-question::details-content {
+        height: 0;
+        overflow: clip;
+        transition: height 300ms var(--ease-out-craft), content-visibility 300ms allow-discrete;
+    }
+
+    .lp-question[open]::details-content {
+        height: auto;
+    }
+}
+
+/* ── Messages and notices, used by several sections ── */
+.lp-bubble {
+    width: fit-content;
+    max-width: 90%;
+    padding: 11px 16px;
+    border-radius: 18px 18px 18px 5px;
+    background: var(--color-bq-surface);
+    color: var(--color-bq-ink);
+    font-size: 15px;
+}
+
+.lp-bubble-mine { justify-self: end; border-radius: 18px 18px 5px; background: var(--color-bq-primary); color: #FFF; }
+
+.lp-notice {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: var(--color-bq-surface);
+    color: var(--color-bq-ink);
+    font-size: 14px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .js [data-reveal] :is(.lp-bubble, .lp-notice) { transition: transform 500ms cubic-bezier(.3, 1.35, .5, 1) calc(var(--order) * 320ms), opacity 200ms ease calc(var(--order) * 320ms); }
+    .js [data-reveal]:not(.is-in) .lp-bubble { opacity: 0; transform: translateY(18px) scale(.8); }
+    .js [data-reveal]:not(.is-in) .lp-notice { opacity: 0; transform: translateY(14px); }
+}

@@ -69,10 +69,10 @@ class StaffPageTest extends TestCase
             ->assertSee('Budi')->assertSee('Sen 09.00–15.00')->assertSee('1 dari 1 staf aktif');
     }
 
-    public function test_hours_need_a_working_day_and_an_end_after_the_start(): void
+    public function test_hours_need_a_working_day_and_different_start_and_end_times(): void
     {
         $this->post(route('owner.services.staff.store'), ['custom_hours' => '1'] + $this->form())->assertSessionHasErrors('hours');
-        $this->post(route('owner.services.staff.store'), ['custom_hours' => '1', 'hours' => [1 => ['on' => '1', 'start' => '17:00', 'end' => '09:00']]] + $this->form())
+        $this->post(route('owner.services.staff.store'), ['custom_hours' => '1', 'hours' => [1 => ['on' => '1', 'start' => '17:00', 'end' => '17:00']]] + $this->form())
             ->assertSessionHasErrors('hours.1.end');
         $this->assertSame(0, Staff::withoutGlobalScopes()->count());
     }

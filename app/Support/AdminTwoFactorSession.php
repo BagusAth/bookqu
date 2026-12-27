@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
  * is only *pending*: the session holds the user id for five minutes and nobody is signed in.
  * After the code the admin is signed in and the session records which user passed, so a
  * session restored from the remember-me cookie, or one left from before BQ-177, passes again.
+ * It also remembers a setup started from the security page after the password (BQ-193).
  */
 final class AdminTwoFactorSession
 {
@@ -25,9 +26,12 @@ final class AdminTwoFactorSession
 
     public const PENDING_SECONDS = 300;
 
+    public const SETUP = 'admin_two_factor.setup';
+
+    public const SETUP_SECONDS = 600;
+
     /**
-     * Hold the admin as pending and send them to the code, or to the setup when they have no
-     * authenticator yet.
+     * Hold the admin as pending and send them to the code.
      */
     public static function begin(Request $request, User $user, bool $remember): RedirectResponse
     {
@@ -39,11 +43,12 @@ final class AdminTwoFactorSession
             'expires_at' => now()->addSeconds(self::PENDING_SECONDS)->getTimestamp(),
         ]);
 
-        return redirect()->route($user->hasTwoFactorEnabled() ? 'admin.two-factor.challenge' : 'admin.two-factor.setup');
+        return redirect()->route('admin.two-factor.challenge');
     }
 
     /**
-     * The pending admin, or null when there is none, it expired or the account is no admin.
+     * The pending admin, or null when there is none, it expired, the account is no admin or its
+     * two-step verification was reset meanwhile.
      */
     public static function pendingUser(Request $request): ?User
     {
@@ -55,7 +60,7 @@ final class AdminTwoFactorSession
         }
 
         $user = User::query()->find((int) ($pending['user_id'] ?? 0));
-        if (! $user instanceof User || ! $user->isAdmin()) {
+        if (! $user instanceof User || ! $user->isAdmin() || ! $user->hasTwoFactorEnabled()) {
             $request->session()->forget(self::PENDING);
 
             return null;
@@ -75,6 +80,40 @@ final class AdminTwoFactorSession
         $request->session()->regenerate();
         $request->session()->forget([self::PENDING, 'current_tenant_id']);
         $request->session()->put(self::PASSED, $user->id);
+    }
+
+    public static function startSetup(Request $request, User $user): void
+    {
+        $request->session()->put(self::SETUP, [
+            'user_id' => $user->id,
+            'expires_at' => now()->addSeconds(self::SETUP_SECONDS)->getTimestamp(),
+        ]);
+    }
+
+    public static function settingUp(Request $request, User $user): bool
+    {
+        $setup = $request->session()->get(self::SETUP);
+
+        return is_array($setup)
+            && (int) ($setup['user_id'] ?? 0) === (int) $user->id
+            && (int) ($setup['expires_at'] ?? 0) >= now()->getTimestamp()
+            && ! $user->hasTwoFactorEnabled();
+    }
+
+    /**
+     * The session that turned the verification on has just proved the code; other sessions of
+     * the admin have not and must pass the challenge.
+     */
+    public static function finishSetup(Request $request, User $user): void
+    {
+        $request->session()->regenerate();
+        $request->session()->forget(self::SETUP);
+        $request->session()->put(self::PASSED, $user->id);
+    }
+
+    public static function forget(Request $request): void
+    {
+        $request->session()->forget([self::SETUP, self::PASSED]);
     }
 
     public static function passed(Request $request, User $user): bool

@@ -109,15 +109,17 @@ class CustomerManagementTest extends TestCase
 
     private function makePayment(Tenant $tenant, Booking $booking, string $status = 'sukses', float $jumlah = 150000): Payment
     {
-        return Payment::create([
+        $payment = Payment::create([
             'idtenant' => $tenant->id,
-            'idbooking' => $booking->id,
             'tipe' => 'booking',
             'jumlah' => $jumlah,
             'status' => $status,
             'metode' => 'midtrans',
             'order_id' => 'ORD-'.$booking->id.'-'.uniqid(),
         ]);
+        $booking->forceFill(['idpayment' => $payment->id])->save();
+
+        return $payment;
     }
 
     private function makeTenantBBooking(array $override = []): Booking
@@ -327,9 +329,9 @@ class CustomerManagementTest extends TestCase
             ]);
 
         $response->assertOk()->assertJsonFragment(['success' => true]);
-        $this->assertDatabaseHas('customer_notes', [
+        $this->assertDatabaseHas('customers', [
             'idtenant' => $this->tenantA->id,
-            'customer_identifier' => 'note@example.com',
+            'identity' => 'note@example.com',
             'notes' => 'VIP customer, prefers morning slots.',
         ]);
     }
@@ -346,8 +348,8 @@ class CustomerManagementTest extends TestCase
             ]);
 
         $response->assertStatus(403);
-        $this->assertDatabaseMissing('customer_notes', [
-            'customer_identifier' => 'victim@example.com',
+        $this->assertDatabaseMissing('customers', [
+            'identity' => 'victim@example.com',
             'notes' => 'Malicious note',
         ]);
     }

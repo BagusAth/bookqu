@@ -5,14 +5,19 @@ namespace App\Providers;
 use App\Actions\Customer\GetCustomerPanel;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Owner\GetOwnerShell;
+use App\Actions\Payout\GetPayoutExamples;
+use App\Actions\Subscription\CreateTrialSubscription;
 use App\Actions\Subscription\GetPublicPlanCards;
 use App\Actions\Subscription\TenantHasFeature;
 use App\Actions\Team\TeamNotificationAccess;
 use App\Actions\Tenant\GetStorefrontTenant;
 use App\Contracts\Payments\PaymentGatewayInterface;
+use App\Domain\EarlyAccess\EarlyAccessWindow;
 use App\Domain\Integrations\BookingIntegrationEvent;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Notifications\NotificationPreferences;
+use App\Domain\Tenant\CustomDomain;
+use App\Http\Middleware\LimitPayoutAccountChanges;
 use App\Infrastructure\Payments\PaymentGatewayManager;
 use App\Jobs\DeliverGoogleCalendarEvent;
 use App\Models\AdditionalItem;
@@ -20,7 +25,7 @@ use App\Models\Asset;
 use App\Models\Booking;
 use App\Models\BookingLog;
 use App\Models\Category;
-use App\Models\CustomerNote;
+use App\Models\Customer;
 use App\Models\OwnerBlockedDate;
 use App\Models\OwnerIntegration;
 use App\Models\OwnerPayout;
@@ -40,7 +45,9 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Observers\BookingIntegrationObserver;
 use App\Policies\TenantResourcePolicy;
+use App\Support\AccountMailLinks;
 use App\Support\CustomerBookingRoutes;
+use App\Support\RequestMemo;
 use App\Support\StorefrontBranding;
 use App\Support\TenantActor;
 use App\Support\TenantContext;
@@ -49,6 +56,8 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Events\DiagnosingHealth;
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Events\NotificationSending;
@@ -57,10 +66,10 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -88,13 +97,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(RequestHandled::class, fn (RequestHandled $event) => RequestMemo::close($event->request));
         $this->configurePasswordPolicy();
 
         // Values placed in a mail are plain text: names typed by customers never become links or images.
         Markdown::withSecuredEncoding();
 
         RateLimiter::for('current-password', fn (Request $request): Limit => Limit::perMinute(5)
-            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+            ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn (Request $request, array $headers): Response => $request->routeIs('owner.payout-accounts.*')
+                ? LimitPayoutAccountChanges::refuse($request, 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.', (int) ($headers['Retry-After'] ?? 60))
+                : throw new ThrottleRequestsException('Too Many Attempts.', null, $headers)));
 
         Event::listen(DiagnosingHealth::class, function (DiagnosingHealth $event): void {
             $heartbeat = Cache::get('ops:scheduler-heartbeat');
@@ -113,7 +126,7 @@ class AppServiceProvider extends ServiceProvider
                 || NotificationPreferences::allowsMail($event->notifiable, $event->notification);
         });
         Gate::define('tenant-ability', fn (User $user, ?string $ability) => app(TenantResourcePolicy::class)->ability($user, $ability));
-        foreach ([Booking::class, Service::class, Category::class, Schedule::class, OwnerBlockedDate::class, CustomerNote::class, Review::class, OwnerPayout::class, TenantPayoutAccount::class, Tenant::class, Asset::class, Voucher::class, AdditionalItem::class, Payment::class, Subscription::class, TenantMember::class, Unit::class, Staff::class, PeakHourRule::class, SpecialDatePrice::class] as $resource) {
+        foreach ([Booking::class, Service::class, Category::class, Schedule::class, OwnerBlockedDate::class, Customer::class, Review::class, OwnerPayout::class, TenantPayoutAccount::class, Tenant::class, Asset::class, Voucher::class, AdditionalItem::class, Payment::class, Subscription::class, TenantMember::class, Unit::class, Staff::class, PeakHourRule::class, SpecialDatePrice::class] as $resource) {
             Gate::policy($resource, 'App\\Policies\\'.class_basename($resource).'Policy');
         }
 
@@ -135,7 +148,7 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        foreach ([Service::class, Category::class, Schedule::class, OwnerBlockedDate::class, CustomerNote::class,
+        foreach ([Service::class, Category::class, Schedule::class, OwnerBlockedDate::class, Customer::class,
             Review::class, OwnerPayout::class, TenantPayoutAccount::class, Tenant::class,
             Asset::class, Voucher::class, AdditionalItem::class, Payment::class, Subscription::class] as $record) {
             foreach (['created', 'updated', 'deleted'] as $event) {
@@ -143,10 +156,16 @@ class AppServiceProvider extends ServiceProvider
             }
         }
 
-        View::composer('components.landing.pricing', fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
+        View::composer(['components.public.landing.pricing', 'components.public.landing.faq'], fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
+        View::composer(['components.public.landing.early-access', 'components.public.landing.account-action', 'components.public.landing.navbar', 'components.public.landing.demo', 'components.public.landing.how', 'components.public.landing.pricing'], fn ($view) => $view->with([
+            'isOpen' => EarlyAccessWindow::isOpen(),
+            'closesAtLabel' => EarlyAccessWindow::label(EarlyAccessWindow::closesAt()),
+            'trialDays' => CreateTrialSubscription::DAYS,
+        ]));
+        View::composer('components.public.landing.payout', fn ($view) => $view->with('examples', app(GetPayoutExamples::class)->execute()));
 
         // Design A pages (BQ-165) draw the business hero themselves, so they get the same display data as the shell.
-        View::composer(['customer.layouts.booking-shell', 'customer.booking.program-selection', 'customer.booking.schedule-selection', 'customer.booking.checkout', 'customer.booking.payment', 'customer.booking.invoice', 'customer.manage.details', 'customer.manage.reschedule'], function (\Illuminate\View\View $view): void {
+        View::composer(['customer.layouts.booking-shell', 'customer.booking.service-selection', 'customer.booking.schedule-selection', 'customer.booking.checkout', 'customer.booking.payment', 'customer.booking.invoice', 'customer.manage.details', 'customer.manage.reschedule', 'customer.landing'], function (\Illuminate\View\View $view): void {
             $data = $view->getData();
             $tenant = $data['tenant'] ?? null;
             if ($tenant instanceof Tenant) {
@@ -176,6 +195,7 @@ class AppServiceProvider extends ServiceProvider
             $tenant = ($data['private'] ?? false) ? null : request()->attributes->get('storefront_tenant');
             $candidate = request()->segment(1);
             $slug = ($data['publicNotFound'] ?? false) && ! $tenant instanceof Tenant && is_string($candidate)
+                && ! CustomDomain::isTenantHost(request()->getHost())
                 && ! request()->is('manage', 'manage/*', 'access', 'access/*')
                 ? $storefrontTenants->knownSlug($candidate)
                 : null;
@@ -195,8 +215,16 @@ class AppServiceProvider extends ServiceProvider
                 'storefrontUrl' => ($brandedTenant !== null ? $storefrontUrl : null) ?? app(CustomerAccessLinks::class)->canonical('/'),
             ]);
 
+            $isOwnerPage = request()->is('owner', 'owner/*') || (($data['owner'] ?? false) && auth()->check());
+
+            $view->with('recoveryLabel', match (true) {
+                $isOwnerPage => 'Kembali ke Beranda',
+                $storefrontUrl !== null || $slug !== null => 'Lihat halaman booking',
+                default => 'Kembali ke halaman utama',
+            });
+
             $view->with('recoveryUrl', match (true) {
-                ($data['owner'] ?? false) && auth()->check() => url('/owner/dashboard'),
+                $isOwnerPage => url('/owner/dashboard'),
                 $storefrontUrl !== null => $storefrontUrl,
                 $slug !== null => CustomerBookingRoutes::canonical('customer.booking.program', ['slug_usaha' => $slug]),
                 default => url('/'),
@@ -208,7 +236,7 @@ class AppServiceProvider extends ServiceProvider
         $this->buildMailedAuthLinksFromAppUrl();
 
         // The owner app shell (sidebar, top bar, phone navigation) is prepared once per request (BQ-128).
-        View::composer('layouts.owner-layout', function ($view): void {
+        View::composer('owner.layouts.app', function ($view): void {
             $view->with('shell', app(GetOwnerShell::class)->execute(auth()->user(), request()->route()?->getName()));
         });
     }
@@ -238,18 +266,7 @@ class AppServiceProvider extends ServiceProvider
         ResetPassword::createUrlUsing(fn (object $user, string $token): string => app(CustomerAccessLinks::class)
             ->canonical(route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)));
 
-        VerifyEmail::createUrlUsing(function (object $user): string {
-            // The signature covers the absolute URL, so it is signed on the APP_URL origin it is opened at.
-            URL::forceRootUrl(app(CustomerAccessLinks::class)->canonical(''));
-
-            try {
-                return URL::temporarySignedRoute('verification.verify', now()->addMinutes((int) config('auth.verification.expire', 60)), [
-                    'id' => $user->getKey(),
-                    'hash' => sha1($user->getEmailForVerification()),
-                ]);
-            } finally {
-                URL::forceRootUrl(null);
-            }
-        });
+        VerifyEmail::createUrlUsing(fn (object $user): string => app(AccountMailLinks::class)
+            ->signed('verification.verify', $user, (string) $user->getEmailForVerification()));
     }
 }

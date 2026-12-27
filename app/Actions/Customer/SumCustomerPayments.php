@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Customer;
 
 use App\Domain\Booking\BookingState;
-use App\Domain\Customer\CustomerIdentity;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -19,39 +18,34 @@ class SumCustomerPayments
     public const COUNTED_STATES = [BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED, 'no_show'];
 
     /**
-     * @param  list<string>  $identifiers  normalized customer identities
-     * @return array<string, float> identity => amount paid
+     * @param  list<int>  $customerIds
+     * @return array<int, float> customer id => amount paid
      */
-    public function execute(int $tenantId, array $identifiers): array
+    public function execute(int $tenantId, array $customerIds): array
     {
-        if ($identifiers === []) {
+        if ($customerIds === []) {
             return [];
         }
 
-        return $this->query($tenantId, $identifiers)->pluck('total_spent', 'identifier')
+        return $this->query($tenantId, $customerIds)->pluck('total_spent', 'idcustomer')
             ->map(fn ($spent): float => (float) $spent)->all();
     }
 
-    /** @param list<string>|null $identifiers */
-    public function query(int $tenantId, ?array $identifiers = null): Builder
+    /** @param list<int>|null $customerIds */
+    public function query(int $tenantId, ?array $customerIds = null): Builder
     {
-        $identity = CustomerIdentity::sql('bookings');
-
-        $rows = DB::table('bookings')
-            ->join('payments', function ($join): void {
-                $join->on('bookings.idpayment', '=', 'payments.id')
-                    ->orOn('payments.idbooking', '=', 'bookings.id');
-            })
+        // DISTINCT: a payment for several slots counts once.
+        $paidOnce = DB::table('bookings')
+            ->join('payments', 'payments.id', '=', 'bookings.idpayment')
             ->where('bookings.idtenant', $tenantId)
             ->where('payments.idtenant', $tenantId)
             ->where('payments.tipe', 'booking')
             ->where('payments.status', 'sukses')
             ->whereIn('bookings.status', self::COUNTED_STATES)
-            ->when($identifiers !== null, fn (Builder $query) => $query->whereIn(DB::raw($identity), $identifiers))
-            ->select([DB::raw($identity.' AS identifier'), 'payments.id AS payment_id', 'payments.jumlah AS amount'])
-            ->distinct();
+            ->when($customerIds !== null, fn (Builder $query) => $query->whereIn('bookings.idcustomer', $customerIds))
+            ->distinct()->select(['bookings.idcustomer', 'payments.id AS payment_id', 'payments.jumlah AS amount']);
 
-        return DB::query()->fromSub($rows, 'paid_once')
-            ->select('identifier')->selectRaw('SUM(amount) AS total_spent')->groupBy('identifier');
+        return DB::query()->fromSub($paidOnce, 'paid_once')
+            ->select('idcustomer')->selectRaw('SUM(amount) AS total_spent')->groupBy('idcustomer');
     }
 }

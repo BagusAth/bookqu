@@ -10,6 +10,7 @@ use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\CustomerAccess\AccessContext;
 use App\Domain\CustomerAccess\AccessOperation;
+use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\BookingLog;
@@ -21,6 +22,7 @@ use App\Support\CustomerBookingRoutes;
 use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 final class GetCustomerManagementPage
@@ -59,15 +61,15 @@ final class GetCustomerManagementPage
         $bookingCode = $booking->booking_code;
         $isMulti = $bookings->count() > 1 || $booking->isMultiSlot();
         $paid = $payment?->status === PaymentState::STATUS_SUKSES;
-        $allowsScheduleAction = ! $isMulti && (! $group || $paid);
+        $allowsScheduleAction = ! $group || $paid;
         $canReschedule = $allowsScheduleAction && $booking->canBeRescheduled();
         $deadline = $allowsScheduleAction && $booking->status === BookingState::STATUS_PAID
-            ? BookingRules::rescheduleDeadline($booking, $ranges['timeRange']) : null;
+            ? BookingRules::rescheduleDeadline($booking, $isMulti ? null : $ranges['timeRange']) : null;
         $refund = $group ? null : $booking->refund;
         $status = $group && ! $paid
             ? PaymentState::formatLabel($payment->status ?? PaymentState::STATUS_PENDING, customer: true)
             : BookingState::formatLabel($booking->status);
-        $date = $ranges['timeRange']->start->locale('id')->translatedFormat('l, d M Y');
+        $date = $ranges['timeRange']->start->locale('id')->translatedFormat('l, j M Y');
         $address = trim((string) $tenant->alamat);
         $reference = $group ? $payment?->order_id : $bookingCode;
         $merchantWaUrl = GetCustomerPanel::whatsAppUrl((string) $tenant->nomorhp,
@@ -78,6 +80,7 @@ final class GetCustomerManagementPage
 
                 return [
                     'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
+                    'picture' => $service instanceof Service ? $service->picture_url : null,
                     'staff' => $item->staffName(),
                     'time' => $ranges['sessionRanges'][$item->id]->displayLabel(),
                     'minutes' => $ranges['sessionRanges'][$item->id]->durationMinutes(),
@@ -89,7 +92,8 @@ final class GetCustomerManagementPage
             in_array($booking->status, [BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED], true) => route('booking.manage.invoice', ['booking_code' => $bookingCode]),
             default => null,
         };
-        $continuePaymentUrl = $payment !== null && $payment->expired_at !== null && $payment->isPending()
+        $payAtBusiness = $payment !== null && PaymentRules::isPaidAtBusiness($payment);
+        $continuePaymentUrl = $payment !== null && ! $payAtBusiness && $payment->expired_at !== null && $payment->isPending()
             && $access->allows(AccessOperation::Payment, $payment, $booking)
             && $access->bookings->every(fn (Booking $row): bool => $row->status === BookingState::STATUS_PENDING)
             ? $this->links->payment($payment, 'payment') : null;
@@ -116,20 +120,38 @@ final class GetCustomerManagementPage
             'merchantWaUrl' => $merchantWaUrl,
             'storefront' => CustomerBookingRoutes::url('customer.booking.program', $tenant->slug),
             'rescheduleUrl' => $canReschedule && $bookingCode ? route('booking.manage.reschedule.show', ['booking_code' => $bookingCode]) : null,
-            'rescheduleDeadline' => $deadline?->locale('id')->translatedFormat('d M Y, H.i'),
+            'rescheduleDeadline' => $deadline?->locale('id')->translatedFormat('j M Y, H.i'),
             'invoiceUrl' => $invoiceUrl,
             'continuePaymentUrl' => $continuePaymentUrl,
+            'payAtBusiness' => $payAtBusiness,
             'mapsUrl' => $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($address) : null,
-            'history' => $this->history($bookings->flatMap(fn (Booking $row) => $row->logs)->whereInstanceOf(BookingLog::class)->values()->all()),
+            'history' => [
+                ...$this->history($bookings->flatMap(fn (Booking $row) => $row->logs)->whereInstanceOf(BookingLog::class)->values()->all()),
+                ...($booking->status === BookingState::STATUS_PAID ? $this->upcoming($deadline, $ranges['timeRange']->start, $canReschedule, $address) : []),
+            ],
             'reviewBooking' => $this->hasFeature->execute($tenant, 'reviews') ? $this->reviewBooking($bookings) : null,
             'calendarUrl' => 'https://calendar.google.com/calendar/render?'.http_build_query([
                 'action' => 'TEMPLATE', 'text' => 'Reservasi '.$tenant->namabisnis, 'location' => $address, 'ctz' => 'Asia/Jakarta',
             ]).'&dates='.$ranges['timeRange']->googleCalendarDates(),
-            'shareUrl' => 'https://api.whatsapp.com/send?text='.urlencode("Reservasi di {$tenant->namabisnis}\n{$date}\n".$ranges['timeRange']->label().' WIB'),
+            'shareUrl' => 'https://api.whatsapp.com/send?text='.urlencode("Reservasi di {$tenant->namabisnis}\n{$date}\n".$ranges['timeRange']->displayLabel().' WIB'),
         ];
     }
 
-    /** @param list<BookingLog> $logs */
+    /** @return list<array{label: string, at: string, state: string, detail: ?string}> what is still to come: the reschedule deadline and the session */
+    private function upcoming(?CarbonInterface $deadline, CarbonInterface $start, bool $canReschedule, string $address): array
+    {
+        $at = fn (CarbonInterface $moment): string => $moment->locale('id')->translatedFormat('j M Y, H.i');
+
+        return array_values(array_filter([
+            $canReschedule && $deadline !== null ? ['label' => 'Batas ubah jadwal', 'at' => $at($deadline), 'state' => 'due', 'detail' => null] : null,
+            $start->isFuture() ? ['label' => 'Sesi dimulai', 'at' => $at($start), 'state' => 'next', 'detail' => $address !== '' ? $address : null] : null,
+        ]));
+    }
+
+    /**
+     * @param  list<BookingLog>  $logs
+     * @return list<array{label: string, at: string, state: string, detail: ?string}>
+     */
     private function history(array $logs): array
     {
         $labels = [
@@ -142,7 +164,9 @@ final class GetCustomerManagementPage
         return collect($logs)->filter(fn (BookingLog $log): bool => isset($labels[$log->event]))
             ->sortBy('created_at')->map(fn (BookingLog $log): array => [
                 'label' => $labels[$log->event],
-                'at' => Carbon::parse($log->created_at)->locale('id')->translatedFormat('d M Y, H.i'),
+                'at' => Carbon::parse($log->created_at)->locale('id')->translatedFormat('j M Y, H.i'),
+                'state' => in_array($log->event, ['payment_failed', 'cancelled', 'no_show'], true) ? 'ended' : 'done',
+                'detail' => null,
             ])->unique()->values()->all();
     }
 }

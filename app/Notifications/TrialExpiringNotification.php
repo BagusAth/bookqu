@@ -34,7 +34,7 @@ class TrialExpiringNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $namaBisnis = $this->subscription->tenant->namabisnis ?? 'bisnis Anda';
-        $tanggalBerakhir = $this->subscription->trial_berakhir?->translatedFormat('l, d F Y') ?? '-';
+        $tanggalBerakhir = $this->subscription->trial_berakhir?->translatedFormat('l, j F Y') ?? '-';
 
         return (new MailMessage)
             ->subject('Masa Trial BookQu Anda Akan Berakhir Besok!')

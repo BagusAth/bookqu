@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Owner;
 
-use App\Actions\Owner\DeleteOwnerAccount;
+use App\Actions\Account\DeleteOwnerAccount;
+use App\Actions\Account\UpdateOwnerAccount;
 use App\Actions\Owner\GetOwnerSettings;
-use App\Actions\Owner\UpdateOwnerAccount;
 use App\Actions\Tenant\CreateInitialProfile;
 use App\Actions\Tenant\UpdateBusinessProfile;
 use App\Domain\Subscription\EntitlementRules;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Owner\DeleteOwnerAccountRequest;
-use App\Http\Requests\Owner\UpdateOwnerAccountRequest;
+use App\Http\Requests\Account\DeleteOwnerAccountRequest;
+use App\Http\Requests\Account\UpdateOwnerAccountRequest;
 use App\Http\Requests\Tenant\StoreInitialProfileRequest;
 use App\Http\Requests\Tenant\UpdateBusinessProfileRequest;
 use App\Models\Tenant;
+use App\Support\GoogleConfirmation;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,7 @@ class OwnerSettingController extends Controller
             $this->resolveTenant() ?? new Tenant,
             $request->user(),
             is_string($request->query('tab')) ? $request->query('tab') : '',
-        ));
+        ) + ['googleConfirmed' => GoogleConfirmation::isConfirmed($request)]);
     }
 
     public function legacyBusiness(Request $request): RedirectResponse
@@ -59,8 +60,8 @@ class OwnerSettingController extends Controller
         session()->put('current_tenant_id', $tenant->id);
 
         return redirect()->route('owner.dashboard')->with('sukses', EntitlementRules::hasPaidPlan($tenant->subscription)
-            ? 'Profil bisnis berhasil dibuat. Anda mendapat Premium gratis 30 hari.'
-            : 'Profil bisnis berhasil dibuat.');
+            ? 'Profil bisnis dibuat. Anda mendapat Premium gratis 30 hari.'
+            : 'Profil bisnis dibuat.');
     }
 
     public function updateBusinessProfile(UpdateBusinessProfileRequest $request, UpdateBusinessProfile $updateBusinessProfile): RedirectResponse
@@ -80,7 +81,7 @@ class OwnerSettingController extends Controller
 
         session()->put('current_tenant_id', $tenant->id);
 
-        return redirect()->route('owner.settings')->with('sukses', 'Profil bisnis berhasil diperbarui.');
+        return redirect()->route('owner.settings')->with('sukses', 'Profil bisnis diperbarui.');
     }
 
     public function updateAccount(UpdateOwnerAccountRequest $request, UpdateOwnerAccount $updateOwnerAccount): RedirectResponse
@@ -97,9 +98,9 @@ class OwnerSettingController extends Controller
             $request->session()->regenerate();
         }
 
-        return redirect()->route('owner.settings')->with('sukses', $emailChanged
-            ? 'Akun berhasil diperbarui. Cek email baru Anda untuk verifikasi.'
-            : 'Akun berhasil diperbarui.');
+        return redirect()->route('owner.settings', ['tab' => 'account'])->with('sukses', $emailChanged
+            ? 'Akun disimpan. Buka link di email baru Anda untuk mengganti email.'
+            : 'Akun diperbarui.');
     }
 
     /**
@@ -124,6 +125,6 @@ class OwnerSettingController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/')->with('sukses', 'Akun dan bisnis Anda telah berhasil dihapus secara permanen.');
+        return redirect('/')->with('sukses', 'Akun dan bisnis Anda telah dihapus secara permanen.');
     }
 }

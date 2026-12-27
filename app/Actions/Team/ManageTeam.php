@@ -3,6 +3,7 @@
 namespace App\Actions\Team;
 
 use App\Actions\Schedule\ClaimSlots;
+use App\Domain\Modules\ModuleRelease;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Team\TenantPermission;
 use App\Jobs\SendTeamInvitation;
@@ -55,6 +56,14 @@ final class ManageTeam
         return DB::table('tenant_invitations')->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now());
     }
 
+    /** The open invitation for an address its owner has just proved, for example through Google. */
+    public function pendingFor(string $email): ?stdClass
+    {
+        $invite = ModuleRelease::state('team') === 'released' ? $this->pending()->where('email', mb_strtolower(trim($email)))->latest('id')->first() : null;
+
+        return $invite instanceof stdClass ? $invite : null;
+    }
+
     public function resolve(string $credential): stdClass
     {
         abort_unless(preg_match('/\A[a-f0-9]{32}\.[a-f0-9]{64}\z/', $credential) === 1, 404);
@@ -65,7 +74,11 @@ final class ManageTeam
         return $invite;
     }
 
-    /** @param array{name?: string, nomorhp?: string, password?: string} $data */
+    /**
+     * A new member brings a password, or the Google account that proved the invited address (BQ-206).
+     *
+     * @param  array{name?: string, nomorhp?: string, password?: string, google_id?: string}  $data
+     */
     public function accept(int $id, ?User $user, array $data): User
     {
         $initial = $this->pending()->find($id);
@@ -84,9 +97,13 @@ final class ManageTeam
                 if (User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
                     throw ValidationException::withMessages(['email' => 'Masuk dengan akun yang diundang untuk melanjutkan.']);
                 }
-                abort_unless(isset($data['name'], $data['password'], $data['nomorhp']), 422);
-                $user = (new User(['namalengkap' => $data['name'], 'nomorhp' => $data['nomorhp'], 'email' => $email, 'password' => $data['password']]))
-                    ->forceFill(['role' => 'owner']);
+                $googleId = $data['google_id'] ?? null;
+                abort_unless(isset($data['name'], $data['nomorhp']) && (isset($data['password']) || $googleId !== null), 422);
+                if ($googleId !== null && User::where('google_id', $googleId)->exists()) {
+                    throw ValidationException::withMessages(['email' => 'Akun Google ini sudah terhubung ke akun BookQu lain.']);
+                }
+                $user = (new User(['namalengkap' => $data['name'], 'nomorhp' => $data['nomorhp'], 'email' => $email, 'password' => $data['password'] ?? null]))
+                    ->forceFill(['role' => 'owner', 'google_id' => $googleId]);
                 $user->save();
             } else {
                 $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
