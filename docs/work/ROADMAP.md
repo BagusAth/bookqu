@@ -22,6 +22,15 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 | 7 | **After the launch** | [BQ-171](BQ-171-remaining-audit-polish.md) | Tech Lead |
 | – | **Open product decisions** | D-037 (hourly rental, [BQ-194](BQ-194-hourly-rental-fixes.md), already built), D-034 (header pattern, already built), D-033, D-003 (admin scope beyond payouts and refunds), D-021 items | Product Lead |
 
+## Branches until the next two releases
+
+| Release | Branch | Contains | New work for it |
+|---|---|---|---|
+| First | `agathan-akun-dan-paket` | BQ-199 to BQ-202, BQ-204, BQ-205, BQ-206 (D-038); **not** BQ-203 | Start a new branch from this one, in its own worktree |
+| Second, once the first is stable | `agathan` | BQ-199 to BQ-203 | Only work that may wait for this release |
+
+Never merge `agathan` into the first release: the previous code still uses columns that BQ-203 drops, so a rollback would fail (ADR-0015). When `agathan` follows, keep every row of `docs/work/done.md` and run the whole suite, because the two branches have not been tested together. Remove this section after the second release.
+
 ## Phases
 
 | Phase | Goal | Gate owner | State |
