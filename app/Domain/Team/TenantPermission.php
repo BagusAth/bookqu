@@ -62,7 +62,8 @@ final class TenantPermission
         if ($route === 'settings.account.delete') {
             return 'business.delete';
         }
-        if (in_array($route, ['settings.account', 'settings.notification-preferences'], true)) {
+        // The member's own account, sign-in methods included: every role manages its own.
+        if ($route === 'settings.account' || $route === 'settings.notification-preferences' || str_starts_with((string) $route, 'settings.account.')) {
             return 'account.manage';
         }
         if ($route === 'settings' && $method === 'GET') {

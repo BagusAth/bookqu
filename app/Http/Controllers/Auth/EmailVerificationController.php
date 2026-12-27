@@ -29,7 +29,8 @@ class EmailVerificationController extends Controller
     }
 
     /**
-     * Mark the user's email address as verified.
+     * Mark the user's email address as verified. The link proves the mailbox and signing in proves the account,
+     * so a link opened by somebody who did not create the account activates nothing (BQ-206).
      */
     public function verify(Request $request, string $id, string $hash): RedirectResponse
     {
@@ -39,16 +40,26 @@ class EmailVerificationController extends Controller
             abort(403, 'Link verifikasi tidak valid.');
         }
 
+        if (Auth::check() && Auth::id() !== $user->id) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        if (Auth::guest()) {
+            return $user->hasVerifiedEmail()
+                ? redirect()->route('login')->with('status', 'Akun sudah aktif. Silakan masuk.')
+                : redirect()->guest(route('login'))->with('status', 'Satu langkah lagi: masuk untuk mengaktifkan akun Anda.');
+        }
+
         if (! $user->hasVerifiedEmail()) {
             $user->markEmailAsVerified();
             event(new Verified($user));
         }
 
-        if (Auth::check() && Auth::id() !== $user->id) {
-            Auth::logout();
-        }
-
-        return redirect()->route('login')->with('status', 'Akun sudah aktif. Silakan masuk.');
+        return $user->isOwner()
+            ? redirect()->route('owner.dashboard')->with('sukses', 'Email Anda sudah aktif.')
+            : redirect('/');
     }
 
     /**

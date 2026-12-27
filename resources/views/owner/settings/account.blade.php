@@ -8,9 +8,14 @@
         </div>
         <div class="grid gap-4 sm:grid-cols-2 @4xl/page:grid-cols-3">
             <x-ui.field label="Nama lengkap" for="account-name" name="namalengkap"><x-ui.input id="account-name" name="namalengkap" required :value="old('namalengkap', $accountUser?->namalengkap)" autocomplete="name" /></x-ui.field>
-            <x-ui.field label="Email" for="account-email" name="email" :hint="$accountHasPassword ? 'Email baru perlu diverifikasi lagi.' : null"><x-ui.input type="email" id="account-email" name="email" required :value="old('email', $accountUser?->email)" autocomplete="email" :readonly="! $accountHasPassword" /></x-ui.field>
+            <x-ui.field label="Email" for="account-email" name="email" :hint="$accountHasPassword ? 'Email lama tetap dipakai sampai email baru dikonfirmasi.' : 'Buat kata sandi dulu untuk mengganti email.'"><x-ui.input type="email" id="account-email" name="email" required :value="old('email', $accountUser?->email)" autocomplete="email" :readonly="! $accountHasPassword" /></x-ui.field>
             <x-ui.field label="Nomor HP" for="account-phone" name="nomorhp"><x-ui.input type="tel" id="account-phone" name="nomorhp" required :value="old('nomorhp', $accountUser?->nomorhp)" autocomplete="tel" /></x-ui.field>
         </div>
+        @if ($accountUser?->pending_email)
+            <x-ui.banner class="mt-4" :title="'Menunggu konfirmasi '.$accountUser->pending_email" description="Buka link yang kami kirim ke email itu. Belum masuk? Simpan lagi email yang sama untuk mengirim ulang.">
+                <x-slot:action><x-ui.button type="submit" form="settings-pending-email">Batalkan</x-ui.button></x-slot:action>
+            </x-ui.banner>
+        @endif
     </section>
 
     @if ($accountHasPassword)
@@ -26,19 +31,15 @@
             <div><h2 id="confirm-title" class="text-bq-section text-bq-ink">Pastikan ini Anda</h2><p class="text-bq-text-muted">Wajib diisi untuk menyimpan perubahan apa pun di tab ini, termasuk nama dan nomor HP.</p></div>
             <x-ui.field label="Kata sandi saat ini" for="account-current" name="current_password"><x-ui.input type="password" id="account-current" name="current_password" autocomplete="current-password" required /></x-ui.field>
         </section>
-    @else
-        {{-- BQ-172 (D-029): an account created through Google sets its first password through the email link. --}}
-        <section class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-labelledby="password-title">
-            <div class="min-w-0 flex-1 basis-72"><h2 id="password-title" class="font-bold text-bq-ink">Akun ini belum punya kata sandi</h2><p class="text-bq-text-muted">Diperlukan untuk mengganti email, mengubah rekening, atau menghapus akun. Link dikirim ke <span class="break-all">{{ $accountUser?->email }}</span>; Anda akan keluar, lalu masuk lagi setelah membuatnya.</p></div>
-            <x-ui.button type="submit" variant="primary" form="settings-password-link">Kirim link ke email</x-ui.button>
-        </section>
     @endif
     @include('owner.settings.save', ['save' => 'Simpan akun'])
 </form>
 
-@unless ($accountHasPassword)
-    <form id="settings-password-link" method="POST" action="{{ route('owner.settings.account.password-link') }}" class="hidden">@csrf</form>
-@endunless
+@if ($accountUser?->pending_email)
+    <form id="settings-pending-email" method="POST" action="{{ route('owner.settings.account.pending-email') }}" class="hidden">@csrf @method('DELETE')</form>
+@endif
+
+@include('owner.settings.sign-in')
 
 @if ($canDeleteBusiness && $accountHasPassword)
     <section class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-bq-panel border border-bq-danger/40 bg-bq-surface p-4 sm:px-5" aria-labelledby="delete-title">

@@ -16,6 +16,7 @@ use App\Http\Requests\Account\UpdateOwnerAccountRequest;
 use App\Http\Requests\Tenant\StoreInitialProfileRequest;
 use App\Http\Requests\Tenant\UpdateBusinessProfileRequest;
 use App\Models\Tenant;
+use App\Support\GoogleConfirmation;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,7 +36,7 @@ class OwnerSettingController extends Controller
             $this->resolveTenant() ?? new Tenant,
             $request->user(),
             is_string($request->query('tab')) ? $request->query('tab') : '',
-        ));
+        ) + ['googleConfirmed' => GoogleConfirmation::isConfirmed($request)]);
     }
 
     public function legacyBusiness(Request $request): RedirectResponse
@@ -98,7 +99,7 @@ class OwnerSettingController extends Controller
         }
 
         return redirect()->route('owner.settings', ['tab' => 'account'])->with('sukses', $emailChanged
-            ? 'Akun diperbarui. Cek email baru Anda untuk verifikasi.'
+            ? 'Akun disimpan. Buka link di email baru Anda untuk mengganti email.'
             : 'Akun diperbarui.');
     }
 

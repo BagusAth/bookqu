@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminRefundController;
 use App\Http\Controllers\Admin\AdminSecurityController;
 use App\Http\Controllers\Admin\AdminTrialCodeController;
 use App\Http\Controllers\Admin\AdminTwoFactorController;
+use App\Http\Controllers\Auth\AccountEmailController;
 use App\Http\Controllers\Auth\AdminTwoFactorChallengeController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
@@ -49,6 +50,7 @@ use App\Http\Controllers\Owner\OwnerScheduleController;
 use App\Http\Controllers\Owner\OwnerServiceController;
 use App\Http\Controllers\Owner\OwnerSettingController;
 use App\Http\Controllers\Owner\OwnerShellController;
+use App\Http\Controllers\Owner\OwnerSignInMethodController;
 use App\Http\Controllers\Owner\OwnerStaffController;
 use App\Http\Controllers\Owner\OwnerSubscriptionController;
 use App\Http\Controllers\Owner\OwnerTeamController;
@@ -96,17 +98,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,1,auth-register:')->name('register.store');
     // BQ-172 (FR-AUTH-009): sign in and register with Google.
     Route::prefix('auth/google')->middleware('throttle:10,1,auth-google:')->group(function () {
-        Route::get('/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
-        Route::get('/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
         Route::get('/lengkapi', [GoogleAuthController::class, 'complete'])->name('auth.google.complete');
         Route::post('/lengkapi', [GoogleAuthController::class, 'store'])->middleware('throttle:5,1,auth-register:')->name('auth.google.complete.store');
     });
 
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:5,1,auth-password:')->name('password.email');
-    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
-    Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:5,1,auth-password:')->name('password.store');
-    Route::post('/reset-password-update', [NewPasswordController::class, 'store'])->middleware('throttle:5,1,auth-password:')->name('password.update');
 
     // BQ-177 (D-031): second step of an admin sign-in; the admin is pending, not signed in.
     Route::prefix('admin/two-factor')->group(function () {
@@ -114,6 +111,15 @@ Route::middleware('guest')->group(function () {
         Route::post('/challenge', [AdminTwoFactorChallengeController::class, 'store'])->middleware('throttle:10,1,admin-two-factor:')->name('admin.two-factor.challenge.store');
     });
 });
+
+// Open to signed-in users too: they confirm a Google account from the settings and open mailed password links (BQ-205).
+Route::prefix('auth/google')->middleware('throttle:10,1,auth-google:')->group(function () {
+    Route::get('/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+});
+Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:5,1,auth-password:')->name('password.store');
+Route::post('/reset-password-update', [NewPasswordController::class, 'store'])->middleware('throttle:5,1,auth-password:')->name('password.update');
 
 Route::get('/email/verify', [EmailVerificationController::class, 'notice'])
     ->middleware('auth')
@@ -126,6 +132,11 @@ Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 've
 Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
     ->middleware(['auth', 'throttle:6,1'])
     ->name('verification.send');
+
+// BQ-206: the new address of an account applies only when its owner, signed in, opens the mailed link.
+Route::get('/email/ganti/{id}/{hash}', [AccountEmailController::class, 'confirm'])
+    ->middleware(['auth', 'signed', 'throttle:6,1'])
+    ->name('account.email.confirm');
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
@@ -165,7 +176,11 @@ Route::prefix('owner')
         Route::post('/profile/complete', [OwnerSettingController::class, 'storeProfile'])->name('owner.profile.complete');
         Route::post('/settings/profile', [OwnerSettingController::class, 'updateBusinessProfile'])->name('owner.settings.profile');
         Route::post('/settings/account/password-link', [OwnerPasswordSetupController::class, 'store'])->middleware('throttle:5,1,auth-password:')->name('owner.settings.account.password-link');
+        Route::post('/settings/account/google-confirm', [OwnerSignInMethodController::class, 'confirmGoogle'])->middleware('throttle:10,1,auth-google:')->name('owner.settings.account.google-confirm');
+        Route::post('/settings/account/password', [OwnerSignInMethodController::class, 'storePassword'])->middleware('throttle:5,1,auth-password:')->name('owner.settings.account.password');
+        Route::delete('/settings/account/pending-email', [AccountEmailController::class, 'cancel'])->name('owner.settings.account.pending-email');
         Route::middleware('throttle:current-password')->group(function () {
+            Route::delete('/settings/account/google', [OwnerSignInMethodController::class, 'disconnectGoogle'])->name('owner.settings.account.google');
             Route::post('/settings/account', [OwnerSettingController::class, 'updateAccount'])->name('owner.settings.account');
             Route::delete('/settings/account', [OwnerSettingController::class, 'deleteAccount'])->name('owner.settings.account.delete');
         });
@@ -228,6 +243,7 @@ Route::prefix('owner')
             });
             Route::get('/subscription', [OwnerSubscriptionController::class, 'index'])->name('owner.subscription');
             Route::post('/subscription/trial-code', [OwnerSubscriptionController::class, 'redeemTrialCode'])->middleware('throttle:5,1,trial-code:')->name('owner.subscription.trial-code');
+            Route::post('/subscription/early-access', [OwnerSubscriptionController::class, 'startEarlyAccessTrial'])->middleware('throttle:5,1,trial-code:')->name('owner.subscription.early-access');
 
             // ── Extended Core Business Modules (Tahap 2) ──
             Route::get('/calendar', [OwnerCalendarController::class, 'index'])->name('owner.calendar');

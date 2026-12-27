@@ -249,7 +249,8 @@ class OwnerApplicationActionsTest extends TestCase
         ]);
 
         $this->assertEquals('Owner Sukses Baru', $updated->namalengkap);
-        $this->assertEquals('owner_baru@example.com', $updated->email);
+        $this->assertEquals('owner_baru@example.com', $updated->pending_email);
+        $this->assertNotEquals('owner_baru@example.com', $updated->email);
         $this->assertTrue(Hash::check('newpassword123', $updated->password));
     }
 

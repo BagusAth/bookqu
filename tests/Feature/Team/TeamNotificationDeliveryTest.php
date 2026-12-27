@@ -8,7 +8,9 @@ use App\Models\Tenant;
 use App\Models\TenantMember;
 use App\Models\User;
 use App\Notifications\AccountEmailChangedNotification;
+use App\Notifications\AccountSecurityNotification;
 use App\Notifications\AdminTwoFactorChangedNotification;
+use App\Notifications\ConfirmNewEmailNotification;
 use App\Notifications\NewPayoutRequestNotification;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,6 +30,8 @@ class TeamNotificationDeliveryTest extends TestCase
     /** Sent to platform admins or to a bare mail address, never to a team member. */
     private const array NOT_FOR_TEAM_MEMBERS = [
         AccountEmailChangedNotification::class,
+        AccountSecurityNotification::class,
+        ConfirmNewEmailNotification::class,
         AdminTwoFactorChangedNotification::class,
         NewPayoutRequestNotification::class,
     ];

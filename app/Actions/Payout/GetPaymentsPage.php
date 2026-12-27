@@ -77,6 +77,8 @@ class GetPaymentsPage
             'summary' => $this->summary($tenant),
             'accounts' => $accounts,
             'maxAccounts' => (int) config('payouts.max_accounts', 3),
+            // Every account change repeats the password; one made through Google may not have it yet (BQ-205).
+            'accountHasPassword' => $tenant->user?->hasPassword() ?? true,
             'eligibilityReasons' => $eligibilityReasons,
             'payoutRules' => $this->payoutRules($tenant),
             'requestKey' => (string) Str::uuid(),

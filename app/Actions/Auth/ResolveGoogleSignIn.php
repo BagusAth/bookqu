@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Actions\Auth;
 
 use App\Models\User;
+use App\Notifications\AccountSecurityNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ResolveGoogleSignIn
 {
+    public function __construct(private NotifyAccountSecurity $notifySecurity) {}
+
     /**
      * Find the user a Google account signs in as (FR-AUTH-009, D-029). The first sign-in links an
      * existing account with the same email, but only when Google verified that email. Admin
@@ -48,10 +51,15 @@ class ResolveGoogleSignIn
         // Google proves only its own address; another account email is verified through its own link.
         $provesAccountEmail = strcasecmp((string) $user->email, $email) === 0;
 
+        $linked = $user->google_id === null;
         $user->forceFill([
             'google_id' => $googleId,
             'email_verified_at' => $user->email_verified_at ?? ($provesAccountEmail ? now() : null),
         ])->save();
+
+        if ($linked) {
+            $this->notifySecurity->execute($user, AccountSecurityNotification::GOOGLE_LINKED);
+        }
 
         return $user;
     }

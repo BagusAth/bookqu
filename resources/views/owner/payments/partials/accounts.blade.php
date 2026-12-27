@@ -1,7 +1,7 @@
 {{-- Payout accounts (D-004): rows in one panel, the primary one named, and beside them what a payout
     asks for. Adding, changing and deleting ask for the password. --}}
 @php
-    $canAdd = $accounts->count() < $maxAccounts;
+    $canAdd = $accountHasPassword && $accounts->count() < $maxAccounts;
     $deleting = old('_action') === 'delete_account' && $errors->has('current_password');
     $blank = ['id' => null, 'bank_kode' => '', 'nomor_rekening' => '', 'nama_pemilik_rekening' => ''];
     $refused = old('_action') === 'save_account' && $errors->hasAny(['bank_kode', 'nomor_rekening', 'nama_pemilik_rekening', 'current_password']);
@@ -27,6 +27,13 @@
     }"
     @if ($deleting) x-init="$nextTick(() => remove(deleteId, null))" @endif
 >
+    @unless ($accountHasPassword)
+        <x-ui.banner title="Buat kata sandi dulu" description="Rekening hanya bisa ditambah atau diubah dengan kata sandi, supaya saldo Anda aman. Anda tetap bisa masuk dengan Google.">
+            <x-slot:action><x-ui.button variant="primary" :href="route('owner.settings', ['tab' => 'account']).'#cara-masuk'">Buat kata sandi</x-ui.button></x-slot:action>
+        </x-ui.banner>
+    @endunless
+
+    @if ($accountHasPassword)
     <x-owner.inline-form id="rekening-form" title="Tambah rekening" title-expr="account.id ? 'Ubah rekening' : 'Tambah rekening'" description="Uang dari BookQu ditransfer ke sini." :initially-open="$refused">
         <form id="payout-account-form" method="POST" x-bind:action="account.id ? url(@js(route('owner.payout-accounts.update', ['account' => '__ID__'])), account.id) : @js(route('owner.payout-accounts.store'))" class="grid max-w-xl grid-cols-[minmax(0,1fr)] gap-4">
             @csrf
@@ -59,10 +66,13 @@
             <x-ui.button type="submit" form="payout-account-form" variant="primary">Simpan rekening</x-ui.button>
         </x-slot:footer>
     </x-owner.inline-form>
+    @endif
 
     @if ($accounts->isEmpty())
         <x-owner.first-time scene="rapat" title="Belum ada rekening" description="Tambahkan rekening bank supaya saldo bisa dicairkan. Anda bisa menyimpan sampai {{ $maxAccounts }} rekening.">
-            <x-slot:action><x-ui.button variant="primary" icon="plus" id="payout-account-create" x-on:click="edit(null, $el)">Tambah rekening</x-ui.button></x-slot:action>
+            @if ($accountHasPassword)
+                <x-slot:action><x-ui.button variant="primary" icon="plus" id="payout-account-create" x-on:click="edit(null, $el)">Tambah rekening</x-ui.button></x-slot:action>
+            @endif
         </x-owner.first-time>
     @else
         <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_21rem]">
@@ -79,8 +89,10 @@
                             @unless ($account->is_default)
                                 <form method="POST" action="{{ route('owner.payout-accounts.default', $account->id) }}">@csrf<x-ui.button type="submit">Jadikan utama</x-ui.button></form>
                             @endunless
+                            @if ($accountHasPassword)
                             <x-ui.button x-on:click="edit({{ \Illuminate\Support\Js::from($edit) }}, $el)" :aria-label="'Ubah rekening '.$account->bank_kode.' '.$account->masked_number">Ubah</x-ui.button>
                             <x-ui.button variant="ghost" class="text-bq-danger hover:bg-bq-danger-bg" x-on:click="remove({{ $account->id }}, $el)" :aria-label="'Hapus rekening '.$account->bank_kode.' '.$account->masked_number">Hapus</x-ui.button>
+                            @endif
                         </div>
                     </li>
                 @endforeach

@@ -72,7 +72,7 @@
                 @if ($startStep === 0)
                     <p class="mb-4 text-bq-form">Demi keamanan, ketik lagi kata sandi Anda.</p>
                 @else
-                    @include('auth.partials.google-button', ['label' => 'Daftar dengan Google'])
+                    @include('auth.partials.google-button', ['label' => 'Daftar dengan Google', 'origin' => 'daftar'])
                 @endif
                 <div class="grid gap-4">
                     <x-auth.text-field name="name" label="Nama lengkap" autocomplete="name" maxlength="100" />

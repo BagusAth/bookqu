@@ -7,12 +7,11 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 
 /**
- * An account created through Google has no password (D-029). The owner sets one through the
- * FR-AUTH-007 reset link, so confirming sensitive changes still needs access to the mailbox.
+ * Mails the FR-AUTH-007 link to the signed-in member's own address: for a forgotten password, and as the other way
+ * to a first password for an account made through Google (D-029, D-038). The member stays signed in.
  */
 class OwnerPasswordSetupController extends Controller
 {
@@ -20,14 +19,13 @@ class OwnerPasswordSetupController extends Controller
     {
         $user = $request->user();
 
-        abort_if($user === null || $user->hasPassword(), 404);
+        abort_if($user === null, 403);
 
-        Password::sendResetLink(['email' => $user->email]);
+        $status = Password::sendResetLink(['email' => $user->email]);
+        $settings = redirect()->to(OwnerSignInMethodController::settingsUrl());
 
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('login')->with('status', 'Link untuk membuat kata sandi sudah dikirim ke email Anda. Buka link itu, lalu masuk kembali.');
+        return $status === Password::RESET_LINK_SENT
+            ? $settings->with('sukses', 'Link sudah dikirim ke '.$user->email.'. Setelah kata sandi dibuat lewat link itu, masuk lagi.')
+            : $settings->with('pesan', 'Link baru saja dikirim, jadi belum dikirim ulang. Periksa folder spam, atau coba lagi dalam 1 menit.');
     }
 }

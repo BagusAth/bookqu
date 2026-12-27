@@ -7,7 +7,7 @@ namespace Tests\Feature\Owner;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\AccountEmailChangedNotification;
-use Illuminate\Auth\Notifications\VerifyEmail;
+use App\Notifications\ConfirmNewEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
@@ -128,7 +128,7 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
         $this->assertTrue(Hash::check('password', $this->user->fresh()->password));
     }
 
-    public function test_email_change_with_current_password_resets_verification_and_mails_both_addresses(): void
+    public function test_email_change_waits_for_confirmation_and_mails_both_addresses(): void
     {
         Notification::fake();
 
@@ -140,9 +140,14 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $fresh = $this->user->fresh();
-        $this->assertSame('new-owner@example.com', $fresh->email);
-        $this->assertNull($fresh->email_verified_at);
-        Notification::assertSentTo($fresh, VerifyEmail::class);
+        $this->assertSame('owner@example.com', $fresh->email);
+        $this->assertSame('new-owner@example.com', $fresh->pending_email);
+        $this->assertNotNull($fresh->email_verified_at);
+        Notification::assertSentTo(
+            new AnonymousNotifiable,
+            ConfirmNewEmailNotification::class,
+            fn (ConfirmNewEmailNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'new-owner@example.com'
+        );
         Notification::assertSentTo(
             new AnonymousNotifiable,
             AccountEmailChangedNotification::class,

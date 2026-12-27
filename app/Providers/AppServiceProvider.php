@@ -42,6 +42,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Observers\BookingIntegrationObserver;
 use App\Policies\TenantResourcePolicy;
+use App\Support\AccountMailLinks;
 use App\Support\CustomerBookingRoutes;
 use App\Support\RequestMemo;
 use App\Support\StorefrontBranding;
@@ -62,7 +63,6 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -257,18 +257,7 @@ class AppServiceProvider extends ServiceProvider
         ResetPassword::createUrlUsing(fn (object $user, string $token): string => app(CustomerAccessLinks::class)
             ->canonical(route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)));
 
-        VerifyEmail::createUrlUsing(function (object $user): string {
-            // The signature covers the absolute URL, so it is signed on the APP_URL origin it is opened at.
-            URL::forceRootUrl(app(CustomerAccessLinks::class)->canonical(''));
-
-            try {
-                return URL::temporarySignedRoute('verification.verify', now()->addMinutes((int) config('auth.verification.expire', 60)), [
-                    'id' => $user->getKey(),
-                    'hash' => sha1($user->getEmailForVerification()),
-                ]);
-            } finally {
-                URL::forceRootUrl(null);
-            }
-        });
+        VerifyEmail::createUrlUsing(fn (object $user): string => app(AccountMailLinks::class)
+            ->signed('verification.verify', $user, (string) $user->getEmailForVerification()));
     }
 }

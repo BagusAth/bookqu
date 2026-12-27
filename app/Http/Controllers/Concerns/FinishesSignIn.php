@@ -21,7 +21,8 @@ trait FinishesSignIn
         $user = $request->user();
 
         if ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()) {
-            return redirect()->route('verification.notice');
+            // The intended page may be the verification link itself (BQ-206); every other page leads back here.
+            return redirect()->intended(route('verification.notice'));
         }
 
         if ($user?->isAdmin()) {
