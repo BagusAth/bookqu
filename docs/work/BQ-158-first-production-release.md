@@ -12,7 +12,7 @@ lane: heavy
 approval: tech-lead
 decision: D-018
 launch-blocker: true
-depends-on: [BQ-017, BQ-019, BQ-020, BQ-021, BQ-022, BQ-157]
+depends-on: [BQ-017, BQ-019, BQ-020, BQ-021, BQ-022, BQ-157, BQ-199, BQ-200, BQ-201, BQ-202, BQ-203]
 ---
 
 # BQ-158: First production release of the redesigned BookQu
@@ -26,7 +26,7 @@ Production runs the code of 2026-11-23. Everything finished since then is in `in
 ## Plan
 
 1. Confirm every epic item is done and every launch blocker is closed.
-2. Before migrating production, run this read-only check. Any row is an account with several businesses, which ADR-0016 locks out, so the Tech Lead resolves it first: `SELECT iduser, COUNT(*) FROM tenants GROUP BY iduser HAVING COUNT(*) > 1;`
+2. Before migrating production, run this read-only check. Any row is an account with several businesses, which ADR-0016 locks out, so the Tech Lead resolves it first: `SELECT iduser, COUNT(*) FROM tenants GROUP BY iduser HAVING COUNT(*) > 1;` Run the duplicate-slot queries of `operations.md` §3 (BQ-200) at the same time.
 3. Set every redesign module to `released`; run the release steps of ADR-0015 with backup and smoke tests.
 4. Check that `APP_URL` names the server's own host, since any other host counts as a business domain, and that the active payment gateway has its server key.
 5. Open the landing page and `/booking` on one real connected domain (BQ-195, BQ-196); so far they were checked locally only.
