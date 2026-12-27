@@ -1,5 +1,5 @@
 <x-public.landing.layout title="Syarat & Ketentuan - BookQu">
-    <x-public.landing.legal title="Syarat & Ketentuan" updated="24 September 2026" picture="dokumen" :sections="[
+    <x-public.landing.legal title="Syarat & Ketentuan" updated="28 Desember 2026" picture="dokumen" :sections="[
         'Tentang BookQu',
         'Akun Pengguna',
         'Penggunaan Layanan',
@@ -32,7 +32,7 @@
                 <li>Tidak memberikan akses akun kepada pihak yang tidak berwenang</li>
                 <li>Segera menghubungi BookQu apabila terjadi penggunaan akun yang tidak sah</li>
             </ul>
-            <p>Pengguna bertanggung jawab atas aktivitas yang dilakukan melalui akunnya.</p>
+            <p>Pengguna bertanggung jawab atas aktivitas yang dilakukan melalui akunnya. Pemilik bisnis juga bertanggung jawab atas anggota tim yang ia undang dan peran yang ia berikan.</p>
         </x-public.landing.legal-section>
 
         <x-public.landing.legal-section :number="3" title="Penggunaan Layanan">
@@ -57,21 +57,36 @@
                 <li>Pelaksanaan layanan kepada pelanggan</li>
             </ul>
             <p>BookQu menyediakan teknologi untuk membantu proses booking, tetapi tidak menjadi pihak yang menyediakan layanan utama antara bisnis dan pelanggan.</p>
+            <p>Booking yang dibayar online menjadi pasti setelah pembayaran diterima. Pembayaran yang tidak selesai sampai batas waktunya membuat booking batal dan jadwalnya terbuka kembali.</p>
+            <p>Pelanggan dapat mengubah jadwal sesuai kebijakan bisnis yang dipesan.</p>
         </x-public.landing.legal-section>
 
         <x-public.landing.legal-section :number="5" title="Pembayaran">
-            <p>Pembayaran yang dilakukan melalui BookQu dapat diproses oleh penyedia pembayaran pihak ketiga.</p>
-            <p>Biaya transaksi, refund, settlement, dan ketentuan pembayaran mengikuti ketentuan penyedia pembayaran yang digunakan serta paket atau layanan BookQu yang berlaku.</p>
+            <p>Pembayaran online diproses oleh penyedia pembayaran pihak ketiga. Pelanggan membayar sesuai harga yang ditampilkan bisnis, tanpa biaya tambahan dari BookQu.</p>
+            <h3>Biaya dan Saldo Pemilik Bisnis</h3>
+            <ul>
+                <li>Pembayaran yang berhasil masuk ke saldo pemilik bisnis setelah dikurangi biaya layanan pembayaran {{ str_replace('.', ',', (string) config('payment.provider_fee_percent')) }}% dan, pada paket Basic, biaya platform {{ \App\Support\Rupiah::format((int) config('plans.basic.platform_fee')) }} per pembayaran</li>
+                <li>Pemilik bisnis dapat meminta pencairan saldo ke rekening yang ia simpan. Setiap permintaan diperiksa oleh BookQu sebelum ditransfer</li>
+            </ul>
+            <h3>Pengembalian Dana</h3>
+            <ul>
+                <li>Bila bisnis membatalkan booking yang dibayar online, pelanggan menerima kembali seluruh pembayarannya</li>
+                <li>Bila bisnis menerima pengajuan pengembalian dana, pelanggan dapat mengajukannya sebelum batas waktu di kebijakan bisnis tersebut. Bisnis memutuskan untuk mengembalikan 100%, 50%, atau menolaknya</li>
+                <li>Pengembalian dana dipotong dari saldo pemilik bisnis. Biaya yang sudah dikenakan tidak dikembalikan, kecuali pengembalian terjadi karena kesalahan BookQu</li>
+                <li>Bila saldo menjadi kurang dari nol, kekurangannya ditutup dari pembayaran booking berikutnya</li>
+            </ul>
         </x-public.landing.legal-section>
 
         <x-public.landing.legal-section :number="6" title="Paket dan Biaya Layanan">
-            <p>BookQu dapat menyediakan beberapa paket layanan berbayar.</p>
+            <p>BookQu menyediakan paket Basic yang gratis serta paket berbayar Basic+ dan Premium. Harga dan isi setiap paket ditampilkan di halaman depan BookQu.</p>
+            <p>Bila masa uji coba atau paket berbayar berakhir, bisnis dilanjutkan di paket Basic. Data tetap tersimpan, sedangkan fitur di luar Basic terkunci sampai paket berbayar dibeli kembali.</p>
             <p>Harga, fitur, batas penggunaan, dan ketentuan masing-masing paket dapat berubah dari waktu ke waktu.</p>
             <p>Setiap perubahan harga atau fitur akan diinformasikan melalui kanal resmi BookQu.</p>
         </x-public.landing.legal-section>
 
         <x-public.landing.legal-section :number="7" title="Konten dan Data Pengguna">
             <p>Pengguna tetap bertanggung jawab atas data, informasi, gambar, deskripsi layanan, dan konten lain yang dimasukkan ke dalam platform.</p>
+            <p>Pemilik bisnis hanya boleh memakai data pelanggannya untuk melayani pelanggan tersebut dan sesuai hukum yang berlaku. Penjelasan tentang data ada di <a href="{{ route('privacy-policy') }}" class="bq-link underline">Kebijakan Privasi</a>.</p>
             <p>Pengguna memberikan BookQu izin yang diperlukan untuk menyimpan dan memproses data tersebut sejauh diperlukan untuk menyediakan layanan.</p>
         </x-public.landing.legal-section>
 
@@ -105,7 +120,7 @@
                 <li>Menyalahgunakan layanan</li>
                 <li>Melakukan tindakan yang dapat mengganggu keamanan atau pengguna lain</li>
             </ul>
-            <p>Pengguna juga dapat mengajukan penghentian akun melalui kontak resmi BookQu.</p>
+            <p>Pemilik bisnis dapat menghapus akunnya sendiri di menu Pengaturan setelah saldo, refund, dan booking yang masih berjalan selesai, atau memintanya melalui kontak resmi BookQu.</p>
         </x-public.landing.legal-section>
 
         <x-public.landing.legal-section :number="12" title="Perubahan Syarat & Ketentuan">
