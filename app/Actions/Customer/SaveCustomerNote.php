@@ -5,43 +5,26 @@ declare(strict_types=1);
 namespace App\Actions\Customer;
 
 use App\Domain\Customer\CustomerIdentity;
-use App\Models\CustomerNote;
+use App\Models\Customer;
 use App\Models\Tenant;
 use App\Support\TenantContext;
-use Illuminate\Support\Facades\DB;
 
 class SaveCustomerNote
 {
     /**
-     * Save or update an internal owner note for a customer.
-     * IDOR-protected by checking customer booking ownership.
+     * Save the owner's internal note about a customer of this business.
      */
-    public function execute(Tenant $tenant, string $customerIdentifier, ?string $notes): CustomerNote
+    public function execute(Tenant $tenant, string $customerIdentifier, ?string $notes): Customer
     {
         app(TenantContext::class)->setTenantId($tenant->id);
 
-        $identifier = strtolower(trim($customerIdentifier));
-
-        // IDOR guard before write
-        $exists = DB::table('bookings')
-            ->where('idtenant', $tenant->id)
-            ->where(function ($q) use ($identifier) {
-                $q->whereRaw(CustomerIdentity::sql().' = ?', [$identifier]);
-            })
-            ->exists();
-
-        if (! $exists) {
+        $customer = Customer::query()->where('idtenant', $tenant->id)
+            ->where('identity', CustomerIdentity::normalize($customerIdentifier))->whereHas('bookings')->first();
+        if ($customer === null) {
             abort(403, 'Akses tidak diizinkan.');
         }
+        $customer->update(['notes' => $notes ?? '']);
 
-        return CustomerNote::updateOrCreate(
-            [
-                'idtenant' => $tenant->id,
-                'customer_identifier' => $identifier,
-            ],
-            [
-                'notes' => $notes ?? '',
-            ]
-        );
+        return $customer;
     }
 }

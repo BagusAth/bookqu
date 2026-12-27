@@ -149,14 +149,13 @@ class GetPaymentsPage
             ->when($filters['to'] ?? null, fn (Builder $query, string $to) => $query->where(DateIs::until('created_at', $to)))
             ->when($filters['search'] ?? '', function (Builder $query, string $search) use ($tenant): void {
                 $term = '%'.$search.'%';
-                $matchBooking = fn (string $id): QueryBuilder => DB::table('bookings')->select($id)->where('bookings.idtenant', $tenant->id)
+                $matchingPayments = DB::table('bookings')->select('bookings.idpayment')->whereNotNull('bookings.idpayment')->where('bookings.idtenant', $tenant->id)
                     ->where(fn (QueryBuilder $details) => $details->whereLike('booking_code', $term)->orWhereLike('namapelanggan', $term));
                 $query->where(fn (Builder $matching) => $matching->whereLike('order_id', $term)
                     ->orWhereLike('nama_pembayar', $term)
-                    ->orWhereIn('id', $matchBooking('bookings.idpayment')->whereNotNull('bookings.idpayment'))
-                    ->orWhereIn('idbooking', $matchBooking('bookings.id')));
+                    ->orWhereIn('id', $matchingPayments));
             })
-            ->with(['bookings:id,idpayment,idlayanan,booking_code,namapelanggan', 'bookings.layanan:id,namalayanan,image_url', 'booking:id,idlayanan,booking_code,namapelanggan', 'booking.layanan:id,namalayanan,image_url'])
+            ->with(['bookings:id,idpayment,idlayanan,booking_code,namapelanggan', 'bookings.layanan:id,namalayanan,image_url'])
             ->latest('created_at')
             ->latest('id')
             ->paginate($perPage)
@@ -169,7 +168,7 @@ class GetPaymentsPage
             ->pluck('total', 'payment_id');
 
         return $payments->through(function (Payment $payment) use ($refunded): array {
-            $bookings = $payment->bookings->isNotEmpty() ? $payment->bookings : collect([$payment->booking])->filter();
+            $bookings = $payment->bookings;
             $first = $bookings->first();
             $refund = (float) ($refunded[$payment->id] ?? 0);
 

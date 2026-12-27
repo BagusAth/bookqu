@@ -179,7 +179,7 @@ class CreateBooking
                     }
 
                     if (! empty($createdBookings)) {
-                        $payment->update(['idbooking' => $createdBookings[0]->id, 'price_breakdown' => $quote]);
+                        $payment->update(['price_breakdown' => $quote]);
                     }
 
                     app(BookingPricingReservations::class)->reserve($payment);
@@ -224,7 +224,7 @@ class CreateBooking
                 }
 
                 if (! empty($createdBookings)) {
-                    $payment->update(['idbooking' => $createdBookings[0]->id, 'price_breakdown' => $quote]);
+                    $payment->update(['price_breakdown' => $quote]);
                 }
 
                 app(BookingPricingReservations::class)->reserve($payment);

@@ -10,7 +10,7 @@ Canonical BookQu terms and the legacy names that still appear in the code.
 |---|---|---|---|
 | **Tenant** | One business operating inside BookQu; the isolation boundary. UI may say "Business" / "Bisnis". | `tenants` table; `idtenant` FK; `namabisnis`, `jenisbisnis`, `alamat`, `nomorhp`, `slug_usaha` (route param) | a separate `Business` entity |
 | **Owner** | The authenticated user who runs a tenant. | `users.role = 'owner'`; `users.namalengkap`; `Tenant::user()` via `iduser` | Seller, Merchant |
-| **Customer** | Person who makes or receives a booking. Not a `User`; has no account. | `bookings.namapelanggan`, `bookings.nomorhp`, `bookings.email`; `payments.nama_pembayar`, `email_pembayar`, `hp_pembayar` | Customer-as-User, Member |
+| **Customer** | Person who makes or receives a booking. Not a `User`; has no account. | `customers`, linked by `bookings.idcustomer` (ADR-0026); `bookings.namapelanggan`, `bookings.nomorhp`, `bookings.email`; `payments.nama_pembayar`, `email_pembayar`, `hp_pembayar` | Customer-as-User, Member |
 | **Platform Admin** | BookQu staff with platform-wide oversight. | `users.role = 'admin'` | — |
 | **Team member** | A user invited by the owner to work in one tenant with a role (D-011, FR-TEAM). Not a service provider. | not implemented yet (BQ-126); the `staff` table holds bookable people (see Staff member) | Staff (for a person who signs in), Employee, Agent |
 | **Role** (Pemilik, Manajer, Kasir) | What a user may do inside one tenant: Pemilik = the owner; Manajer = operations and configuration without money, plan or team; Kasir = the counter, without revenue figures (FR-TEAM-002). | not implemented yet | custom role names |

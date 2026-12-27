@@ -9,7 +9,7 @@ use App\Domain\Booking\BookingSeats;
 use App\Models\AdditionalItem;
 use App\Models\Booking;
 use App\Models\Category;
-use App\Models\CustomerNote;
+use App\Models\Customer;
 use App\Models\OpeningHour;
 use App\Models\Payment;
 use App\Models\Plan;
@@ -99,7 +99,7 @@ class DemoBusinessSeeder extends Seeder
             $this->seedBookings($tenant, $business, $services);
             $this->seedReviews($tenant, $business['reviews']);
 
-            CustomerNote::create(['idtenant' => $tenant->id, 'customer_identifier' => $this->phone(0), 'notes' => $business['note']]);
+            Customer::where('idtenant', $tenant->id)->where('phone', $this->phone(0))->update(['notes' => $business['note']]);
             // The ledger total of these rows: only credited payments so far, no refunds or payouts.
             $tenant->forceFill(['saldo_platform' => Payment::where('idtenant', $tenant->id)->whereNotNull('balance_credited_at')->sum('jumlah')])->save();
         });
@@ -249,7 +249,6 @@ class DemoBusinessSeeder extends Seeder
         ])->save();
         // The model event places the seats too; this covers a run with model events muted.
         BookingSeats::place($booking);
-        DB::table('payments')->where('id', $payment->id)->update(['idbooking' => $booking->id]);
     }
 
     /** @param list<array{0: int, 1: string, 2: ?string}> $reviews */

@@ -8,7 +8,7 @@ use App\Models\AdditionalItem;
 use App\Models\Asset;
 use App\Models\Booking;
 use App\Models\Category;
-use App\Models\CustomerNote;
+use App\Models\Customer;
 use App\Models\OwnerBlockedDate;
 use App\Models\Payment;
 use App\Models\Plan;
@@ -713,19 +713,6 @@ class BramaStudioSeeder extends Seeder
             );
         }
 
-        // ── 11. Customer CRM Notes ───────────────────────────────────────────
-        $crmNotes = [
-            ['customer_identifier' => '081234567801', 'notes' => 'Klien langganan podcast mingguan segmen teknologi. Minta disiapkan 3 mic.'],
-            ['customer_identifier' => '081234567802', 'notes' => 'Suka background tematik warm/beige. Lebih nyaman dengan fotografer Bella.'],
-            ['customer_identifier' => '081234567803', 'notes' => 'Produksi video klip indie. Selalu pesan ekstra fog smoke machine.'],
-        ];
-        foreach ($crmNotes as $cn) {
-            CustomerNote::updateOrCreate(
-                ['idtenant' => $tenant->id, 'customer_identifier' => $cn['customer_identifier']],
-                array_merge($cn, ['idtenant' => $tenant->id])
-            );
-        }
-
         // ── 12. Dummy Assets ─────────────────────────────────────────────────
         $dummyAssets = [
             ['title' => 'Logo Brama Digital Studio HD', 'category' => 'logo', 'file_path' => 'assets/brama-logo.png', 'mime_type' => 'image/png', 'file_size' => 245000, 'dimensions' => '512x512'],
@@ -841,7 +828,6 @@ class BramaStudioSeeder extends Seeder
                 ]);
 
                 if ($payId) {
-                    Payment::where('id', $payId)->update(['idbooking' => $booking->id]);
                 }
             }
         }
@@ -927,7 +913,6 @@ class BramaStudioSeeder extends Seeder
                 $booking->save();
 
                 if ($payId) {
-                    Payment::where('id', $payId)->update(['idbooking' => $booking->id]);
                 }
             }
         }
@@ -996,7 +981,6 @@ class BramaStudioSeeder extends Seeder
                     ]);
 
                     if ($payId) {
-                        Payment::where('id', $payId)->update(['idbooking' => $booking->id]);
                     }
                 }
             }
@@ -1082,7 +1066,6 @@ class BramaStudioSeeder extends Seeder
                 ]);
 
                 if ($payId) {
-                    Payment::where('id', $payId)->update(['idbooking' => $booking->id]);
                 }
             }
         }
@@ -1124,6 +1107,15 @@ class BramaStudioSeeder extends Seeder
                 'is_hidden' => false,
             ],
         ];
+
+        // Internal customer notes; the customers exist once their bookings do (ADR-0026).
+        foreach ([
+            '081234567801' => 'Klien langganan podcast mingguan segmen teknologi. Minta disiapkan 3 mic.',
+            '081234567802' => 'Suka background tematik warm/beige. Lebih nyaman dengan fotografer Bella.',
+            '081234567803' => 'Produksi video klip indie. Selalu pesan ekstra fog smoke machine.',
+        ] as $phone => $note) {
+            Customer::where('idtenant', $tenant->id)->where('phone', $phone)->update(['notes' => $note]);
+        }
 
         $firstFewBookings = Booking::where('idtenant', $tenant->id)->where('status', 'completed')->take(4)->get();
         foreach ($firstFewBookings as $idx => $fb) {

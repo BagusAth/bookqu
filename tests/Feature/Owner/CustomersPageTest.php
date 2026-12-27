@@ -6,7 +6,7 @@ namespace Tests\Feature\Owner;
 
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Booking;
-use App\Models\CustomerNote;
+use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -67,7 +67,7 @@ class CustomersPageTest extends TestCase
     private function pay(Booking $booking, float $amount, string $status = 'sukses'): Payment
     {
         $payment = Payment::create([
-            'idtenant' => $booking->idtenant, 'idbooking' => $booking->id, 'tipe' => 'booking', 'jumlah' => $amount,
+            'idtenant' => $booking->idtenant, 'tipe' => 'booking', 'jumlah' => $amount,
             'status' => $status, 'metode' => 'manual', 'order_id' => 'ORD-'.$booking->id.'-'.uniqid(),
         ]);
         $booking->forceFill(['idpayment' => $payment->id])->save();
@@ -120,7 +120,7 @@ class CustomersPageTest extends TestCase
         $this->assertSame(2, (int) $rows->firstWhere('identifier', 'rani@example.com')->total_bookings);
 
         $this->postJson(route('owner.customers.note'), ['customer_identifier' => 'rani@example.com', 'notes' => 'Suka sesi pagi'])->assertOk();
-        $this->assertDatabaseHas('customer_notes', ['idtenant' => $this->tenant->id, 'customer_identifier' => 'rani@example.com']);
+        $this->assertDatabaseHas('customers', ['idtenant' => $this->tenant->id, 'identity' => 'rani@example.com']);
 
         $this->getJson(route('owner.customers.panel', ['identifier' => 'rani@example.com']))
             ->assertOk()
@@ -290,7 +290,7 @@ class CustomersPageTest extends TestCase
 
         $this->actingAs($this->owner)->postJson(route('owner.customers.note'), ['customer_identifier' => 'rani@example.com', 'notes' => str_repeat('a', 2001)])
             ->assertUnprocessable();
-        $this->assertSame(0, CustomerNote::withoutGlobalScopes()->count());
+        $this->assertSame(0, Customer::withoutGlobalScopes()->whereNotNull('notes')->count());
     }
 
     public function test_shell_search_opens_the_customer_panel(): void

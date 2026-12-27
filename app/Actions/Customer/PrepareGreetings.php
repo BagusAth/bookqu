@@ -24,8 +24,8 @@ final class PrepareGreetings
     private const DAYS_AHEAD = 7;
 
     /**
-     * @param  array<string, Service>  $usualServices  the usual service per customer identifier
-     * @return callable(string $identifier, string $name): list<array{label: string, text: string}>
+     * @param  array<int, Service>  $usualServices  the usual service per customer id
+     * @return callable(int $customerId, string $name): list<array{label: string, text: string}>
      */
     public function execute(Tenant $tenant, array $usualServices, ?string $bookingUrl): callable
     {
@@ -34,14 +34,14 @@ final class PrepareGreetings
             ->first(fn (Voucher $voucher): bool => $voucher->isValid((float) $voucher->min_spending));
         $open = $this->nextOpenHours($tenant, array_values(array_unique(array_map(fn (Service $service): int => (int) $service->id, $usualServices))));
 
-        return function (string $identifier, string $name) use ($tenant, $usualServices, $link, $voucher, $open): array {
+        return function (int $customerId, string $name) use ($tenant, $usualServices, $link, $voucher, $open): array {
             $hello = 'Halo Kak '.explode(' ', trim($name), 2)[0].', sudah lama tidak mampir ke '.$tenant->namabisnis.'.';
             $greetings = [['label' => 'Apa kabar', 'text' => $hello.' Mau kami bantu pilih jadwal?'.$link]];
             if ($voucher !== null) {
                 $value = $voucher->discount_type === 'percentage' ? (float) $voucher->discount_value.'%' : Rupiah::format((float) $voucher->discount_value);
                 $greetings[] = ['label' => 'Tawarkan promo', 'text' => $hello.' Pakai kode '.$voucher->code.' untuk potongan '.$value.'.'.$link];
             }
-            $service = $usualServices[$identifier] ?? null;
+            $service = $usualServices[$customerId] ?? null;
             if ($service !== null && isset($open[$service->id])) {
                 $greetings[] = ['label' => 'Kabari jam kosong', 'text' => $hello.' '.$service->namalayanan.' masih kosong '.$open[$service->id].'. Mau saya simpankan?'.$link];
             }

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Actions\Integrations;
 
-use App\Domain\Customer\CustomerIdentity;
 use App\Domain\Schedule\AvailabilityRules;
 use App\Models\Booking;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -43,11 +43,9 @@ final class ReadOwnerApi
     /** @return LengthAwarePaginator<int, mixed> */
     private function customers(int $tenantId): LengthAwarePaginator
     {
-        $bookings = DB::table('bookings')->where('idtenant', $tenantId)
-            ->select('namapelanggan')->selectRaw(CustomerIdentity::sql().' AS identifier');
-
-        return DB::query()->fromSub($bookings, 'customer_bookings')
-            ->selectRaw('identifier, MAX(namapelanggan) AS name')->groupBy('identifier')
-            ->orderBy('identifier')->paginate(50);
+        return DB::table('customers')->where('customers.idtenant', $tenantId)
+            ->whereExists(fn (Builder $bookings) => $bookings->selectRaw('1')->from('bookings')
+                ->where('bookings.idtenant', $tenantId)->whereColumn('bookings.idcustomer', 'customers.id'))
+            ->select(['identity AS identifier', 'name'])->orderBy('identity')->paginate(50);
     }
 }

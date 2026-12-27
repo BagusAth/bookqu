@@ -13,7 +13,7 @@ use App\Actions\Payout\RequestOwnerPayout;
 use App\Actions\Tenant\UpdateAppearanceSettings;
 use App\Actions\Tenant\UpdateBusinessProfile;
 use App\Models\Booking;
-use App\Models\CustomerNote;
+use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -98,11 +98,11 @@ class OwnerApplicationActionsTest extends TestCase
         $action = app(SaveCustomerNote::class);
         $note = $action->execute($this->tenant, 'siti@example.com', 'Alergi minyak kayu putih');
 
-        $this->assertInstanceOf(CustomerNote::class, $note);
+        $this->assertInstanceOf(Customer::class, $note);
         $this->assertEquals('Alergi minyak kayu putih', $note->notes);
-        $this->assertDatabaseHas('customer_notes', [
+        $this->assertDatabaseHas('customers', [
             'idtenant' => $this->tenant->id,
-            'customer_identifier' => 'siti@example.com',
+            'identity' => 'siti@example.com',
             'notes' => 'Alergi minyak kayu putih',
         ]);
     }

@@ -154,7 +154,7 @@ final class OwnerPageFiguresTest extends TestCase
 
     public function test_a_greeting_offers_only_what_is_true_now(): void
     {
-        $greet = fn (): array => app(PrepareGreetings::class)->execute($this->tenant, ['wa:1' => $this->service], 'https://bookqu.test/uji')('wa:1', 'Rani Putri');
+        $greet = fn (): array => app(PrepareGreetings::class)->execute($this->tenant, [7 => $this->service], 'https://bookqu.test/uji')(7, 'Rani Putri');
         $this->assertSame(['Apa kabar'], array_column($greet(), 'label'));
 
         $this->slot('2026-11-21', '14:00', '15:00');

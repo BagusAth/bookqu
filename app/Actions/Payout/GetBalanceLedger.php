@@ -71,14 +71,6 @@ class GetBalanceLedger
         foreach (DB::table('bookings')->where('idtenant', $tenantId)->whereIn('idpayment', $paymentIds)->get(['id', 'idpayment', 'booking_code']) as $booking) {
             $keep((int) $booking->idpayment, $booking);
         }
-        // Older payments name their booking themselves.
-        $named = DB::table('payments')->join('bookings', 'bookings.id', '=', 'payments.idbooking')
-            ->where('payments.idtenant', $tenantId)->where('bookings.idtenant', $tenantId)->whereIn('payments.id', $paymentIds)
-            ->get(['payments.id as payment_id', 'bookings.id', 'bookings.booking_code']);
-        foreach ($named as $booking) {
-            $keep((int) $booking->payment_id, $booking);
-        }
-
         foreach ($rows->where('kind', 'payment') as $row) {
             $row->booking_code = $first[intdiv((int) $row->sort_key, 4)]->booking_code ?? null;
         }

@@ -463,9 +463,9 @@ class OwnerModulesCrudTest extends TestCase
             'notes' => 'Customer VIP, minta lighting hangat.',
         ]);
         $res->assertOk()->assertJsonFragment(['success' => true]);
-        $this->assertDatabaseHas('customer_notes', [
+        $this->assertDatabaseHas('customers', [
             'idtenant' => $this->tenantA->id,
-            'customer_identifier' => '081234567890',
+            'identity' => '081234567890',
             'notes' => 'Customer VIP, minta lighting hangat.',
         ]);
     }

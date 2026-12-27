@@ -6,8 +6,8 @@ namespace App\Actions\Owner;
 
 use App\Actions\Booking\GetBookingBadges;
 use App\Actions\Subscription\TenantHasFeature;
-use App\Domain\Customer\CustomerIdentity;
 use App\Models\Booking;
+use App\Models\Customer;
 use App\Models\Tenant;
 use App\Support\ServiceArtwork;
 use Illuminate\Support\Carbon;
@@ -52,11 +52,11 @@ final class SearchOwnerRecords
             })
             ->orderByDesc('tanggalbooking')
             ->orderByDesc('id')
-            ->limit(50)
+            ->limit(self::LIMIT)
             ->get(['id', 'idlayanan', 'booking_code', 'namapelanggan', 'email', 'nomorhp', 'tanggalbooking', 'jam', 'status', 'idpayment']);
 
-        $badges = $this->badges->execute((int) $tenant->id, $matches->take(self::LIMIT)->toBase());
-        $bookings = $matches->take(self::LIMIT)->map(fn (Booking $booking): array => [
+        $badges = $this->badges->execute((int) $tenant->id, $matches->toBase());
+        $bookings = $matches->map(fn (Booking $booking): array => [
             'code' => (string) $booking->booking_code,
             'customer' => (string) $booking->namapelanggan,
             'service' => (string) ($booking->layanan->namalayanan ?? ''),
@@ -68,19 +68,26 @@ final class SearchOwnerRecords
             'href' => route('owner.bookings', ['katakunci' => $booking->booking_code]),
         ])->values()->all();
 
-        $customers = $matches
-            ->filter(fn (Booking $booking): bool => stripos((string) $booking->namapelanggan, $query) !== false
-                || (strlen($digits) >= 4 && str_contains(preg_replace('/\D+/', '', (string) $booking->nomorhp) ?? '', $digits)))
-            ->unique(fn (Booking $booking): string => CustomerIdentity::forBooking($booking))
-            ->take(self::LIMIT)
-            ->map(fn (Booking $booking): array => [
-                'name' => (string) $booking->namapelanggan,
-                'phone' => (string) $booking->nomorhp,
-                'email' => $booking->email,
-                'panel_url' => $withCustomerPages ? route('owner.customers.panel', ['identifier' => CustomerIdentity::forBooking($booking)]) : null,
+        $customers = Customer::query()
+            ->where('idtenant', $tenant->id)
+            ->whereHas('bookings')
+            ->where(function ($builder) use ($like, $digits): void {
+                $builder->where('name', 'like', $like);
+                if (strlen($digits) >= 4) {
+                    $builder->orWhere('phone', 'like', '%'.$digits.'%');
+                }
+            })
+            ->orderByDesc('updated_at')->orderByDesc('id')
+            ->limit(self::LIMIT)
+            ->get()
+            ->map(fn (Customer $customer): array => [
+                'name' => $customer->name,
+                'phone' => (string) $customer->phone,
+                'email' => $customer->email,
+                'panel_url' => $withCustomerPages ? route('owner.customers.panel', ['identifier' => $customer->identity]) : null,
                 'href' => $withCustomerPages
-                    ? route('owner.customers', ['search' => $booking->namapelanggan])
-                    : route('owner.bookings', ['katakunci' => $booking->namapelanggan]),
+                    ? route('owner.customers', ['search' => $customer->name])
+                    : route('owner.bookings', ['katakunci' => $customer->name]),
             ])->values()->all();
 
         return ['bookings' => $bookings, 'customers' => $customers];

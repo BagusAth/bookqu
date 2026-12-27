@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  *   period on successful booking payments (AC-LAP-01). A refund of money paid twice (`double-payment`)
  *   returns money that was never revenue and is left out. Walk-in means a payment recorded by the
  *   business (`provider = manual`); every other provider is online.
- * - **Customer:** the one customer identity (`CustomerIdentity`); new means the first booking was made in
+ * - **Customer:** the one customer identity (`customers`, ADR-0026); new means the first booking was made in
  *   the period, returning means an earlier booking exists.
  * - **Occupancy:** seats held over total slot capacity (`BookingRules`).
  */

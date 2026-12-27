@@ -6,7 +6,6 @@ namespace App\Actions\Report;
 
 use App\Actions\Customer\GetCustomerPanel;
 use App\Domain\Booking\BookingState;
-use App\Domain\Customer\CustomerIdentity;
 use App\Domain\Payment\PaymentState;
 use App\Models\Payment;
 use App\Models\Tenant;
@@ -17,7 +16,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Customers of Laporan by the one customer identity (`CustomerIdentity`), with what the Pelanggan tab
+ * Customers of Laporan by the one customer row (ADR-0026), with what the Pelanggan tab
  * adds: promo use, payments to follow up and how far ahead they book (definitions in GetReport).
  */
 final class GetReportCustomers
@@ -67,11 +66,11 @@ final class GetReportCustomers
         $customers = DB::table('bookings')->where('idtenant', $tenantId)
             ->whereIn('idpayment', $used(DB::table('payments')->select('payments.id')))
             ->select('idpayment')->selectRaw('MAX(namapelanggan) AS name')
-            ->selectRaw('MIN('.CustomerIdentity::sql().') AS identifier')->groupBy('idpayment');
+            ->selectRaw('MIN(idcustomer) AS idcustomer')->groupBy('idpayment');
         $payments = Payment::query()
             ->leftJoinSub($customers, 'payment_customers', 'payment_customers.idpayment', '=', 'payments.id')
             ->tap(fn (EloquentBuilder $payments) => $used($payments->getQuery()))
-            ->select(['payments.id', 'payments.nama_pembayar', 'payments.price_breakdown', 'payment_customers.name AS customer_name', 'payment_customers.identifier AS customer_identifier'])
+            ->select(['payments.id', 'payments.nama_pembayar', 'payments.price_breakdown', 'payment_customers.name AS customer_name', 'payment_customers.idcustomer AS customer_id'])
             ->lazyById(column: 'payments.id', alias: 'id');
         $promos = [];
         foreach ($payments as $payment) {
@@ -81,7 +80,7 @@ final class GetReportCustomers
             }
 
             $code = (string) $promo['code'];
-            $identifier = (string) ($payment->getAttribute('customer_identifier') ?? 'payment-'.$payment->id);
+            $identifier = (string) ($payment->getAttribute('customer_id') ?? 'payment-'.$payment->id);
             $name = (string) ($payment->getAttribute('customer_name') ?? $payment->nama_pembayar ?? 'Pelanggan');
             $key = $identifier.'|'.$code;
             $promos[$key] ??= ['customer' => $name, 'code' => $code, 'uses' => 0, 'discount' => 0];
@@ -111,7 +110,7 @@ final class GetReportCustomers
                 ->whereColumn('later.idtenant', 'unpaid.idtenant')
                 ->whereIn('later.status', [BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED])
                 ->whereColumn('later.created_at', '>', 'unpaid.created_at')
-                ->whereRaw(CustomerIdentity::sql('later').' = '.CustomerIdentity::sql('unpaid')))
+                ->whereColumn('later.idcustomer', 'unpaid.idcustomer'))
             ->orderByDesc('unpaid.created_at')
             ->orderByDesc('unpaid.id')
             ->get(['unpaid.idpayment', 'unpaid.namapelanggan', 'unpaid.nomorhp', 'unpaid.tanggalbooking', 'services.namalayanan'])
@@ -143,27 +142,20 @@ final class GetReportCustomers
         return $average === null ? null : round((float) $average, 1);
     }
 
-    /**
-     * One row per customer identity with a booking made in the period. The identity is computed in a
-     * derived table because MariaDB's ONLY_FULL_GROUP_BY rejects grouping by a repeated expression.
-     */
+    /** One row per customer with a booking made in the period; returning means an earlier booking exists. */
     private function customerQuery(int $tenantId, ReportPeriod $period): Builder
     {
-        [$from, $to] = $period->dateTimeBounds();
-        $bookings = DB::table('bookings')
-            ->select(['namapelanggan', 'created_at'])
-            ->selectRaw("CASE WHEN idpayment IS NULL THEN CONCAT('b', id) ELSE CONCAT('p', idpayment) END AS group_key")
-            ->selectRaw(CustomerIdentity::sql().' AS identifier')
-            ->where('idtenant', $tenantId)
-            ->where('created_at', '<=', $to);
+        [$from] = $bounds = $period->dateTimeBounds();
+        $booked = DB::table('bookings')->where('idtenant', $tenantId)->whereBetween('created_at', $bounds)->whereNotNull('idcustomer')
+            ->select('idcustomer')
+            ->selectRaw("COUNT(DISTINCT CASE WHEN idpayment IS NULL THEN CONCAT('b', id) ELSE CONCAT('p', idpayment) END) AS period_bookings")
+            ->groupBy('idcustomer');
+        $earlier = DB::table('bookings as earlier')->selectRaw('1')->where('earlier.idtenant', $tenantId)
+            ->whereColumn('earlier.idcustomer', 'booked.idcustomer')->where('earlier.created_at', '<', $from);
 
-        return DB::query()
-            ->fromSub($bookings, 'customer_bookings')
-            ->select('identifier')
-            ->selectRaw('MAX(namapelanggan) AS name')
-            ->selectRaw('COUNT(DISTINCT CASE WHEN created_at >= ? THEN group_key END) AS period_bookings', [$from])
-            ->selectRaw('CASE WHEN MIN(created_at) < ? THEN 1 ELSE 0 END AS is_returning', [$from])
-            ->groupBy('identifier')
-            ->havingRaw('MAX(created_at) >= ?', [$from]);
+        return DB::query()->fromSub($booked, 'booked')
+            ->join('customers', 'customers.id', '=', 'booked.idcustomer')
+            ->select(['customers.name', 'booked.period_bookings'])
+            ->selectRaw('CASE WHEN EXISTS ('.$earlier->toSql().') THEN 1 ELSE 0 END AS is_returning', $earlier->getBindings());
     }
 }

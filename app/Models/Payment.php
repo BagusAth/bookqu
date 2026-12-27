@@ -22,7 +22,6 @@ class Payment extends Model
     protected $fillable = [
         'idtenant',
         'idplan',
-        'idbooking',
         'tipe',
         'jumlah',
         'status',
@@ -73,16 +72,6 @@ class Payment extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'idpayment');
-    }
-
-    /**
-     * Backward-compatibility relasi single booking.
-     *
-     * @deprecated Use bookings() for booking payments.
-     */
-    public function booking(): BelongsTo
-    {
-        return $this->belongsTo(Booking::class, 'idbooking');
     }
 
     /**

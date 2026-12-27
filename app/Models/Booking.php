@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Domain\Booking\BookingPricing;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingSeats;
+use App\Domain\Customer\CustomerDirectory;
 use App\Support\Rupiah;
 use App\Support\TenantContext;
 use App\Traits\BelongsToTenant;
@@ -63,6 +64,19 @@ class Booking extends Model
         // Seats follow the booking so the seat index guards every writer (ADR-0017 decision 2).
         static::created(fn (Booking $booking) => BookingSeats::place($booking));
         static::updated(fn (Booking $booking) => BookingSeats::sync($booking));
+
+        // So does its customer row (ADR-0026).
+        static::creating(fn (Booking $booking) => CustomerDirectory::assign($booking));
+        static::created(function (Booking $booking): void {
+            if ($booking->idcustomer === null) {
+                CustomerDirectory::link($booking);
+            }
+        });
+        static::updated(function (Booking $booking): void {
+            if ($booking->wasChanged(['email', 'nomorhp', 'namapelanggan'])) {
+                CustomerDirectory::link($booking);
+            }
+        });
     }
 
     // ── Relationships ──────────────────────────────────────────────────────────
@@ -70,6 +84,12 @@ class Booking extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'idtenant');
+    }
+
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'idcustomer');
     }
 
     public function layanan(): BelongsTo

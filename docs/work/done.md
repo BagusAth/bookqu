@@ -197,3 +197,4 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-197 | Keep pages fast and schedules fair when many customers use BookQu | improvement | booking | selesai |
 | BQ-199 | Index the business lists and rewrite the queries that read whole tables | improvement | booking | selesai |
 | BQ-200 | Let the database refuse duplicate slots and duplicate reviews | improvement | schedule | selesai |
+| BQ-201 | Give customers rows of their own and payments one link to their bookings | improvement | customers-reviews | selesai |
