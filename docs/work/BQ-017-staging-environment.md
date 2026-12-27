@@ -19,7 +19,7 @@ Environment model decided in [ADR-0015](../technical/adr/ADR-0015-environments-a
 
 ## Problem
 
-There is no staging environment; every push to `main` deploys straight to `bookqu.my.id` (`docs/operations/operations.md` §3).
+There is no staging environment yet, so nothing can be tried on the real hosting before it reaches `bookqu.my.id`. The deploy workflow is ready; the subdomain, database and secrets are missing.
 
 ## Plan
 

@@ -21,7 +21,7 @@ Application operations live in `app/Actions/CustomerAccess`; profiles, operation
 - A session keeps the newest grant plus up to four earlier live grants (BQ-083), so a second booking in the same browser does not lock the customer out of the first payment, invoice or management page. Each request picks the newest grant that covers the exact subject and operation; every candidate is re-validated and keeps its own idle/absolute timeout.
 - TenantMiddleware consumes the verified context, rejects a conflicting storefront tenant and clears it afterwards. Private routes reject custom-domain origins; checkout hands off to the configured platform origin. Production cookies are host-only, Secure, HttpOnly and SameSite=Lax.
 - Mutations revalidate grants inside their transaction under `ClaimSlots::lockTenant`. Pending-payment cancel delegates to PaymentLifecycle; status/callback delegate to PaymentOutcomeIntake. GETs do not query providers or issue credentials.
-- Confirmation/reschedule flows persist delivery intent with recipient, members, generation and any source grant. After commit, an ID-only job is queued and mints immediately before sending; no mail transport runs under the tenant lock and no raw credential is queued. Attempts are bounded at three, stale/revoked sources fail closed, and retries do not revoke earlier links. BQ-013 implements background delivery; BQ-020 still requires production worker verification.
+- Confirmation/reschedule flows persist delivery intent with recipient, members, generation and any source grant. After commit, an ID-only job is queued and mints immediately before sending; no mail transport runs under the tenant lock and no raw credential is queued. Attempts are bounded at three, stale/revoked sources fail closed, and retries do not revoke earlier links. Proof of the worker in production is open (BQ-020).
 - Legacy getters/issuers are removed. Retained legacy columns are hidden from serialization and never authorize access. Diagnostic issuance is restricted to local/testing.
 - Invalid private access is generic 404 with rate limits. Private responses use no-store, no-referrer and noindex. HTML, invoice, Calendar/WhatsApp and provider return URLs contain no customer credentials or broader grants.
 
@@ -47,8 +47,7 @@ Functional: Implemented for the BQ-001 scope · Verification: automated HTTP/HTM
 | Gap | Tracking |
 |---|---|
 | Expired-link recovery and per-family rate limits | Explicitly deferred by the Tech Lead's BQ-001 scope |
-| Background delivery and operations verification | BQ-013, BQ-020 |
-| Drop legacy credential columns | Later contract migration after cutover |
-| Customer reschedule availability query still needs architectural alignment | BQ-012 follow-up / Phase 6 |
+| Proof of the queue worker on the server | BQ-020 |
+| Drop the unread legacy credential columns | BQ-203 |
 
 See [BQ-001 Evidence](../../work/done.md), [BQ-052](../../work/done.md) and [BQ-053](../../work/done.md).

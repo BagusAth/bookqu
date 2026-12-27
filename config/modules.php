@@ -1,9 +1,9 @@
 <?php
 
 /*
-| Module registry (ADR-0011, ADR-0023). States: released | locked | hidden.
+| Module registry (ADR-0011, ADR-0024). States: released | locked | hidden.
 | hidden → every route answers 404; locked → GET only, writes answer 403.
-| A module missing here is hidden. Every module is released (ADR-0023); the env value is an
+| A module missing here is hidden. Every module is released (ADR-0024); the env value is an
 | emergency switch per environment. Plan limits stay in EntitlementRules.
 */
 

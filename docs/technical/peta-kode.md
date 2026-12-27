@@ -31,7 +31,7 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 |---|---|---|---|---|
 | Beranda | `Owner/OwnerDashboardController` | `Actions/Dashboard` | `owner/dashboard` | [insights](domains/insights.md) |
 | Kalender | `Owner/OwnerCalendarController` | `Actions/Calendar` | `owner/calendar` | [schedule](domains/schedule.md) |
-| Booking | `Owner/OwnerBookingController`, `Owner/BookingCancellationController` | `Actions/Booking`, `Domain/Booking` | `owner/bookings` | [booking](domains/booking.md) |
+| Booking | `Owner/OwnerBookingController`, `Owner/BookingCancellationController`, booking mingguan di `Owner/OwnerRecurringBookingController` | `Actions/Booking`, `Domain/Booking` | `owner/bookings` | [booking](domains/booking.md) |
 | Pelanggan | `Owner/OwnerCustomerController` | `Actions/Customer`, `Domain/Customer` | `owner/customers` | [customers-reviews](domains/customers-reviews.md) |
 | Layanan dan kategori | `Owner/OwnerServiceController`, `Owner/OwnerCategoryController` | `Actions/Service`, `Actions/Category` | `owner/services` | [catalog](domains/catalog.md) |
 | Tambahan (add-on) | `Owner/OwnerAdditionalItemController` | `Actions/AdditionalItem`, `Domain/Booking/BookingPricing` | `owner/services/add-ons` | [catalog](domains/catalog.md) |
@@ -58,7 +58,7 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 | Pilih jadwal | `Customer/BookingScheduleController` | `Actions/Schedule/GetAvailableSchedules` | `customer/booking/schedule-selection` |
 | Isi data | `Customer/BookingCheckoutController` | `Actions/Booking/CreateBooking`, `QuoteBooking` | `customer/booking/checkout` |
 | Bayar, invoice | `Customer/BookingPaymentController` | `Actions/Payment` | `customer/booking/payment` |
-| Kelola, ubah jadwal, batal | `Customer/BookingManageController` | `Actions/CustomerAccess`, `Actions/Booking` | `customer/manage` |
+| Kelola, ubah jadwal, ajukan refund | `Customer/BookingManageController` | `Actions/CustomerAccess`, `Actions/Booking` | `customer/manage` |
 
 ### Lainnya
 
@@ -66,8 +66,10 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 |---|---|---|---|
 | Notifikasi dari SingaPay dan Midtrans | `Webhook/` | `Actions/Payment/ProcessSingaPayWebhook`, `ProcessMidtransWebhook`, `PaymentLifecycle` | [payment](domains/payment.md) |
 | Daftar, masuk, lupa password | `Auth/` | `Actions/Auth`, `Actions/Auth/RegisterOwner` | [auth](domains/auth.md) |
-| Admin platform | `Admin/` | `Actions/Admin`, `Actions/Payment` | [admin](domains/admin.md) |
-| Halaman depan, demo, early access | `EarlyAccessController`, `PublicCountController`, `SitemapController` | `Actions/EarlyAccess`, `Actions/PublicSite` | [public-site](domains/public-site.md) |
+| Admin platform: ringkasan, pencairan, refund, kode trial, early access, keamanan | `Admin/` | `Actions/Admin`, `Actions/Payment`, `Actions/Payout`, `Actions/Subscription` | [admin](domains/admin.md) |
+| Halaman depan, demo, early access | `EarlyAccessController`, `PublicCountController`, `SitemapController` | `Actions/EarlyAccess`, `Actions/PublicSite`, `Domain/EarlyAccess`, `Domain/PublicSite`; tampilan di `public` dan `components/public` | [public-site](domains/public-site.md) |
+| Pengingat sehari sebelum sesi | — | `Actions/Booking/RemindTomorrowSessions`, `Domain/Notifications/SessionReminder` | [notifications](domains/notifications.md) |
+| Fitur yang bisa dimatikan darurat | — | `config/modules.php`, `Domain/Modules` | [staged-modules](domains/staged-modules.md) |
 | Tugas terjadwal | `app/Console/Commands`, [routes/console.php](../../routes/console.php) | Memanggil Action | [operations](../operations/operations.md) §4 |
 
 ## Folder lain di `app/`

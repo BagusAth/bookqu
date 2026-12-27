@@ -7,7 +7,7 @@ How changes to BookQu are planned, approved, implemented, verified and documente
 | Role | Responsibility |
 |---|---|
 | Product Lead | Decides what BookQu offers, priorities, pricing and when to release |
-| Tech Lead | Owns architecture, technical rules, `AGENTS.md`, `docs/*.md`, `.ai/rules` and ADRs; assigns tasks; audits and merges the other developer's heavy-lane PRs into `integration`; executes releases and production operations |
+| Tech Lead | Owns architecture, technical rules, `AGENTS.md`, the authority docs (`docs/product/`, `docs/technical/`, `docs/operations/`), `.ai/rules` and ADRs; assigns tasks; audits and merges the other developer's heavy-lane PRs into `integration`; executes releases and production operations |
 | Developer | Implements assigned tasks in their own branch; decides implementation details; merges their own light-lane PRs |
 | Agent | Turns the developer's instructions into changes; asks the developer running the session; never decides what the table in `AGENTS.md` reserves for another role |
 
@@ -33,7 +33,7 @@ Every task runs in one of two lanes. When unsure, use the heavy lane.
 
 | | Light lane | Heavy lane |
 |---|---|---|
-| **Covers** | UI and copy, tests, non-authority docs, behaviour-preserving refactors, small bug fixes outside the areas on the right | Domain rules (booking, availability, payment, subscription), DB schema, security and auth, tenancy, provider integration, authority docs (`AGENTS.md`, `docs/*.md`, ADRs, `.ai/rules`), product changes |
+| **Covers** | UI and copy, tests, non-authority docs, behaviour-preserving refactors, small bug fixes outside the areas on the right | Domain rules (booking, availability, payment, subscription), DB schema, security and auth, tenancy, provider integration, authority docs (`AGENTS.md`, `docs/product/`, `docs/technical/`, `docs/operations/`, ADRs, `.ai/rules`), product changes |
 | **Work item** | Not needed; the PR description is the record | Required: `docs/work/BQ-NNN-slug.md` |
 | **Decision** | Developer | Tech Lead before coding (Product Lead for product changes) |
 | **Tests** | Related tests while working, full suite once before the PR | Narrow → related → full suite; MySQL suite for concurrency claims |
@@ -94,6 +94,8 @@ Rules for own branches, so they never drift far from `integration` (a branch 90 
 2. **Merge small and often:** one finished task per PR; do not batch many features.
 3. **Sync again before the PR**, so conflicts are resolved in your branch, not in `integration`.
 
+While a release has a branch of its own, `docs/work/ROADMAP.md` says which branch carries which release and where new work starts.
+
 Releases: the Product Lead decides; the Tech Lead opens the release PR `integration` → `main`, tags `vMAJOR.MINOR.PATCH` and updates `docs/operations/release-notes/`. Hotfixes branch from `main`, merge into `main` by PR, then merge back into `integration`.
 
 Commits follow Conventional Commits: `type(scope): summary` with types `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`; mention the item when there is one: `fix(payment): reconcile late success (BQ-003)`.
@@ -144,10 +146,12 @@ Update only what changed:
 | When you change… | Update |
 |---|---|
 | A question or decision for the Product Lead | `docs/product/product-decisions.md` (§5) |
-| What BookQu offers or a release tier | `docs/product/product.md` |
+| What BookQu offers or what a plan contains | `docs/product/product.md`; the plan itself in `config/plans.php` |
+| An owner page, or the meaning of a colour | `docs/product/owner-portal.md` |
 | Required behaviour or a business rule | `docs/product/requirements.md` |
 | A structural rule or layer boundary | `docs/technical/architecture.md` (+ ADR if significant) |
 | How a domain works, its entry points, invariants, tests or status | `docs/technical/domains/<domain>.md` |
+| Which folder or file a feature lives in | `docs/technical/peta-kode.md` |
 | A term or legacy name | `docs/product/glossary.md` |
 | Deployment, scheduler, queue, environment, backups | `docs/operations/operations.md` |
 | A rule for editing certain paths | `.ai/rules/<area>.md`, then regenerate `.ai/rules/index.md` (command in `.ai/rules/documentation.md`) |

@@ -16,7 +16,7 @@ This section is the BookQu part of this file. Everything after it is the Laravel
 
 | Question | Source |
 |---|---|
-| What is BookQu, which features are released (Tier 1/2/3)? | `docs/product/product.md` |
+| What is BookQu, and what does each plan contain? | `docs/product/product.md` |
 | Which owner pages exist, what each contains, who may use them, where a feature belongs? (approved, D-007) | `docs/product/owner-portal.md` |
 | What must the system do? (`FR-*`, `BR-*`, `NFR-*`) | `docs/product/requirements.md` |
 | What is each code folder for, and which files belong to a feature? | `docs/technical/peta-kode.md` |
@@ -34,7 +34,7 @@ This section is the BookQu part of this file. Everything after it is the Laravel
 
 1. **Tenant isolation.** No tenant may read or change another tenant's data (INV-TEN-01). Tenant context comes only from `TenantMiddleware`/`TenantContext`; never trust a tenant id from the request.
 2. **User-supplied identifiers are untrusted.** Check existence, ownership, tenant and eligibility for every id, `order_id` and `booking_code`. A public identifier alone never grants access — require a customer access grant (ADR-0006).
-3. **Authorization is server-side.** A hidden menu, disabled button or Alpine state is not authorization. Team roles (Pemilik, Manajer, Kasir) are decided only by `TenantPermission` (ADR-0016, once implemented); never compare role names elsewhere.
+3. **Authorization is server-side.** A hidden menu, disabled button or Alpine state is not authorization. Team roles (Pemilik, Manajer, Kasir) are decided only by `TenantPermission` (ADR-0016); never compare role names elsewhere.
 4. **Booking states** are `pending`, `paid`, `cancelled`, `completed` and `no_show` (ADR-0018); change them only through `BookingState::canTransition` (INV-BOOK-01/02).
 5. **One occupancy rule.** "Slot occupied", "slot full" (capacity), unit conflicts (ADR-0017) and the pending hold (payment deadline + settlement margin, ADR-0009) live only in `App\Domain\Booking\BookingRules`; never re-implement them (INV-BOOK-03).
 6. **No double booking.** Booking writes lock the tenant and schedules in a transaction, evict stale pending first, and rely on the seat index on `booking_seats` (ADR-0017) as the final guard (INV-BOOK-04/05).
@@ -69,7 +69,7 @@ The agent asks **the developer running the session**. When the decision belongs 
 | Change | Decided by |
 |---|---|
 | Implementation inside an assigned task: UI, copy, tests, internal structure, docs typos | Developer — agent may proceed |
-| Domain rules (booking, availability, payment, subscription), DB schema, security, auth, `AGENTS.md`, authority docs (`docs/product/`, `docs/technical/`, `docs/operations/`), `.ai/rules`, ADRs, new dependencies, releasing a Tier 2/3 module | Tech Lead, **before** coding |
+| Domain rules (booking, availability, payment, subscription), DB schema, security, auth, `AGENTS.md`, authority docs (`docs/product/`, `docs/technical/`, `docs/operations/`), `.ai/rules`, ADRs, new dependencies, hiding or adding a module in `config/modules.php` | Tech Lead, **before** coding |
 | Anything not in `docs/product/product.md` / `docs/product/requirements.md`, plan pricing, release to production | Product Lead, through a `D-NNN` entry in `docs/product/product-decisions.md`; no work item until approved |
 
 ## How work flows

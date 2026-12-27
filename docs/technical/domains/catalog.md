@@ -21,9 +21,7 @@ Owns what customers can book: services and their categories.
 
 ## Data
 
-`services`: `idtenant`, `namalayanan`, `harga`, `durasi`, `deskripsi`, `kapasitas`, `satuan_harga`, `satuan_durasi`, `idcategory`, `is_active`, `is_popular`, `image_url`. `categories`: `idtenant`, `name`, `slug`, `description`, `color`, `image_url` (public disk `categories/`), `sort_order` (storefront order, then name), `is_active`. Pivots to units, staff and additional items. `staff`: `idtenant`, `name`, `image_path` (gallery file), `is_active`, `position` (owner's order), `working_hours` (JSON, ISO weekday => start and end; null follows every open slot).
-
-`Service::hasActiveFulfillment()` always answers true since BQ-157.
+`services`: `idtenant`, `namalayanan`, `harga`, `durasi`, `deskripsi`, `kapasitas`, `satuan_harga`, `satuan_durasi`, `idcategory`, `is_active`, `is_popular`, `image_url`, `booking_mode`, `max_people`, `auto_open_slots`. `categories`: `idtenant`, `name`, `slug`, `description`, `color`, `image_url` (public disk `categories/`), `sort_order` (storefront order, then name), `is_active`. Pivots to units, staff and additional items. `staff`: `idtenant`, `name`, `image_path` (gallery file), `is_active`, `position` (owner's order), `working_hours` (JSON, ISO weekday => start and end; null follows every open slot).
 
 BQ-194: `services.booking_mode` is chosen by the owner. `private` ("Disewa satu pihak") sells the slot to one party for one price and stores capacity 1, or the number of parallel bookings when the service has staff. `shared` ("Dipakai bersama per orang") sells seats per person. `null` is an older service with capacity above 1: it works as `shared` until the owner chooses. `max_people` is information for customers only. Rule: `App\Domain\Booking\BookingMode`. Evidence: `Owner/ServiceBookingModeTest`.
 
@@ -51,6 +49,6 @@ Functional: Implemented · Verification: Verified · Architecture: Target
 
 | Gap | Item |
 |---|---|
-| Legacy "program" naming in the controller and storefront booking flow | BQ-036 |
+| Legacy "program" names in storefront routes and session keys; kept on purpose (ADR-0012) | — |
 
-BQ-150 backend: add-ons linked to the selected service can enter the booking quote when the module and plan allow it. A null stock in the existing owner form means unlimited. Finite stock accounts for pending payment reservations and is decremented on settlement.
+Add-ons linked to the selected service enter the booking quote when the plan allows it (BQ-150). A null stock in the existing owner form means unlimited. Finite stock accounts for pending payment reservations and is decremented on settlement.

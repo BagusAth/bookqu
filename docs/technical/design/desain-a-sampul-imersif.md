@@ -2,7 +2,7 @@
 
 Spesifikasi tampilan untuk semua halaman yang dilihat pelanggan: toko (`/{slug}`), pilih jadwal, data & pembayaran, menunggu pembayaran, berhasil & invoice, kelola reservasi, ubah jadwal, status pembayaran, tautan akses, dan halaman error. Dipakai oleh [BQ-165](../../work/done.md).
 
-- **Status:** disetujui Tech Lead pada 21 Nov 2026 sebagai acuan implementasi. Bagian template siap pakai menunggu [D-028](../../product/product-decisions.md).
+- **Status:** disetujui Tech Lead pada 21 Nov 2026 sebagai acuan implementasi. Template siap pakai disetujui lewat [D-028](../../product/product-decisions.md). Semua bagian sudah dibangun (BQ-165).
 - **Sumber:** audit `audit-ui-2026-11-20.md` (tag `archive/docs-2026-12`), audit desain revisi 2 (21 Nov 2026), dan mockup kanvas pribadi Tech Lead. Dokumen ini berdiri sendiri; implementasi tidak perlu membuka kanvas.
 - **Berlaku di atas** aturan desain pelanggan BQ-164. Bila berbeda, dokumen ini yang dipakai (lihat §10).
 
@@ -81,7 +81,7 @@ Mengatur semua **permukaan**: kartu layanan, ringkasan, tiket, panel kalender da
 
 Ukuran sentuh minimal 44 px, warna status, aturan kontras, jarak antarelemen, dan ukuran huruf.
 
-### 3.4 Template siap pakai (menunggu D-028)
+### 3.4 Template siap pakai (D-028)
 
 Template mengisi tiga pengaturan sekaligus; warna merek tetap milik bisnis.
 
@@ -207,7 +207,7 @@ Teks yang ditulis di sini adalah teks final, kecuali data contoh.
 
 ## 9. Di luar cakupan
 
-Landing page Pro, situs pemasaran BookQu, portal owner selain Tampilan (§3.4), dan semua aturan harga, ketersediaan, pembayaran, pembatalan, dan refund.
+Halaman depan bisnis (Premium), situs pemasaran BookQu, portal owner selain Tampilan (§3.4), dan semua aturan harga, ketersediaan, pembayaran, pembatalan, dan refund.
 
 ## 10. Perbedaan dari aturan desain pelanggan BQ-164
 

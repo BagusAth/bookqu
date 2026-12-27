@@ -19,12 +19,12 @@ The central domain: creating, changing and ending reservations, including multi-
 |---|---|
 | `GetScheduleSelection` | Builds 31 Indonesian date entries and morning/afternoon/evening slots through `GetAvailableSchedules`; shared by page and AJAX. AJAX service comes only from the tenant-scoped session; closed dates expose no slots, only the reason written by the owner. |
 | `ValidateBookingDate` | Shared POST date-window, monthly-quota, owner-closed and availability checks before session mutation. The controller's shared `storeSelectedTime` path validates both new and legacy slot submissions; legacy POST time ignores request-supplied dates. |
-| `CreateBooking` | One transaction: lock subscription/tenant row and check monthly quota (`EntitlementRules::canCreateBooking`), lock schedules, evict stale pending, validate tenant/service/date/status/past/occupancy, check contiguity, quote through `BookingPricing::quote` (ADR-0019 decision 1) inside the lock and store it as `payments.price_breakdown`, create one payment + N bookings (`pending`, or `paid` when free). After commit: initialize the gateway payment; on failure mark payment `gagal` and bookings `cancelled`; clear availability cache. |
+| `CreateBooking` | One transaction: lock subscription/tenant row and check monthly quota (`EntitlementRules::canCreateBooking`), lock schedules, evict stale pending, validate tenant/service/date/status/past/occupancy, check contiguity, quote through `BookingPricing::quote` (ADR-0019 decision 1) inside the lock and store it as `payments.price_breakdown`, create one payment + N bookings (`pending`, or `paid` when free). After commit: initialize the gateway payment; on failure mark payment `gagal` and bookings `cancelled`. |
 | `CreateWalkInBooking` | Owner booking of one slot or several contiguous slots with one payment (`schedule_ids`): lock tenant and subscription, check the booking quota for the selected slot's month, then lock the slot, evict stale pending and check capacity and unit conflicts before recording a `paid` booking and a successful manual payment. An exhausted quota returns a field error (`quota`) for JSON and form requests before any booking or payment is written. |
 | `MarkBookingNoShow` | Under the tenant lock: a `paid` booking becomes `no_show` together with the `paid` sessions of its run (INV-BOOK-08), once the last of them has ended (`BookingRules::sessionHasEnded`); payment, balance and refunds stay untouched (ADR-0018). Every role may do it. |
 | `CompleteBookings` | Bulk and automatic completion (FR-BOOKING-024/025, BQ-162): only `paid` bookings whose session has ended (`BookingRules::sessionHasEnded`), without an open refund request or a pending cancellation request; each goes through `UpdateBookingStatus` without the per-booking owner mail and returns `{completed, skipped}`. Selected rows take the ended sessions of their run along (INV-BOOK-08), each counted once; "all ended" and the scheduler judge every session by its own end. The hourly `bookings:complete-ended` command runs it per tenant context for tenants with `auto_complete_bookings` (default on), 6 hours after the session ended (`AUTO_COMPLETE_AFTER_HOURS`); log actor `system`. |
 | `UpdateBookingStatus` | Owner status change through `BookingState::canTransition`; completion also requires `BookingRules::sessionHasStarted`, the same check used on Beranda and in the booking panel. Completion takes the started sessions of the run along (INV-BOOK-08) and sends one owner notification; repeating a status changes and sends nothing. `cancelled` delegates to `CancelBooking`, `no_show` to `MarkBookingNoShow`. |
-| `CancelBooking` | Actor `customer` or `owner`. Customers cannot cancel multi-slot bookings and must pass `BookingRules::canCancel` (paid, before `cancel_before_hours`). Owners cancel the whole payment group. Creates a `Refund` only for customer cancellation of a successful payment (one per payment). |
+| `CancelBooking` | The business cancels the whole payment group: a booking paid online gets one full refund (D-001). A customer cannot cancel a paid booking directly; the management page submits a refund request (`BookingRules::canRequestRefund`), and an accepted request cancels the group with the decided amount. |
 | `RescheduleBooking` | Moves a whole payment group from one chosen start slot (BQ-194). `SlotRun` finds the adjacent slots with the same total duration; every booking moves or none does. The paid amount stays; `price_breakdown.moved_slots` maps the new slots to the frozen session amounts. |
 | `PlanRecurringBooking`, `CreateRecurringBooking` | Weekly booking of 2–12 meetings, recorded by the business only (BQ-194). The plan marks each date ready, to be opened or in conflict. Each meeting has its own `WLK-` payment, pending until a week after the meeting (`payUntil`), and shares `bookings.series_id`. The customer's maximum days ahead does not apply. |
 | `Actions/Staff/ClaimStaff` | Runs after `ClaimSlots` in the same transaction: gives every slot of one checkout to one free staff member of `StaffRoster` (the chosen person, or the free one with the fewest bookings that day) and closes that person's expired holds at the same time on other slots. |
@@ -35,7 +35,7 @@ Unexpected checkout/reschedule failures return generic Indonesian messages to cu
 
 ## Rules (authoritative)
 
-`App\Domain\Booking\BookingState` (states, transitions, labels) · `App\Domain\Booking\BookingRules` (pending hold from the payment deadline, occupancy condition, room for participants against the service capacity, unit conflicts, contiguity, cancel/reschedule policy, no-show time condition) · `App\Domain\Booking\StaffRoster` (who can serve a slot: does the service, active, inside the plan limit, at work, free) · `App\Domain\Booking\BookingSeats` (seat rows that follow each booking).
+`App\Domain\Booking\BookingState` (states, transitions, labels) · `App\Domain\Booking\BookingRules` (pending hold from the payment deadline, occupancy condition, room for participants against the service capacity, unit conflicts, contiguity, refund-request and reschedule policy, no-show time condition) · `App\Domain\Booking\StaffRoster` (who can serve a slot: does the service, active, inside the plan limit, at work, free) · `App\Domain\Booking\BookingSeats` (seat rows that follow each booking).
 
 `App\Rules\PhoneNumber` is the one format of a saved WhatsApp or phone number (FR-BOOKING-004).
 
@@ -76,7 +76,7 @@ The lists of a business read `bookings` through `(idtenant, status, tanggalbooki
 
 ## Evidence
 
-`tests/Unit/Domain/BookingRulesTest.php`, `BookingStateTest.php`, `tests/Feature/Booking/CoreFlowIntegrationTest.php`, `Customer/BookingFlowTest.php`, `Customer/ProductionLogicSpecificationTest.php`, `Owner/BookingManagementTest.php`. Concurrency is only exercised on SQLite, where `lockForUpdate` has no effect.
+`tests/Unit/Domain/BookingRulesTest.php`, `BookingStateTest.php`, `tests/Feature/Booking/CoreFlowIntegrationTest.php`, `Customer/BookingFlowTest.php`, `Customer/ProductionLogicSpecificationTest.php`, `Owner/BookingManagementTest.php`. Locks are proven on MySQL and MariaDB by `CreateBookingLockingTest`; SQLite ignores `lockForUpdate`.
 
 `tests/Feature/Customer/SafeOperationErrorsTest.php` verifies generic checkout/session and reschedule/JSON errors, Exception/Error cleanup, preserved slot-refusal messages and redacted diagnostics with fake providers.
 
@@ -92,17 +92,13 @@ Functional: Implemented · Verification: Verified (whole suite on SQLite, MySQL 
 
 ## Known gaps
 
-| Gap | Item |
-|---|---|
-
-
-| The customer reschedule calendar counts capacity but not unit conflicts (advisory; the time list and the claim do) | BQ-152 |
+None open.
 
 Implemented decisions: [ADR-0005](../adr/ADR-0005-slot-bookability-module.md) (slot claims, BQ-012) and [ADR-0009](../adr/ADR-0009-pending-payment-lifetime.md) (pending hold derived from the payment deadline, BQ-071). BQ-029 uses a typed checkout draft and separates catalog, schedule, checkout and payment routes. The session adapter retains the legacy shape, and placement retains the BQ-083 quote fingerprint and transactional slot claim.
 
 BQ-114 (Tech Lead decision 2026-11-04): an existing booking keeps the range of the slots it booked. `Domain/Booking/BookingTimeRange` owns the rule: first slot start to last slot end; a stored end whose length is 4 minutes over a multiple of 5 is inclusive and ends one minute later (14:00–14:59 → 15:00); a booking without a slot shows its start only. `Actions/Booking/GetBookingTimeRanges` prepares `timeRange` and `sessionRanges` for the customer manage, invoice, payment and group pages and the group invoice mail, including the Google Calendar and share text. Contiguity (`BookingRules::validateContiguousSlots`, INV-BOOK-06) requires each slot to start at the previous slot's end instead of comparing with the service's current duration. Evidence: `Unit/Domain/BookingTimeRangeTest`, `Customer/BookingTimeRangeAfterDurationChangeTest`.
 
-BQ-086: storefront date selection and booking creation require an effective subscription through `EntitlementRules`, independent of scheduler status cleanup; existing payment outcomes and access grants are unaffected.
+Storefront date selection and booking creation read the plan that counts now through `EntitlementRules`, independent of scheduler status cleanup; an ended plan counts as Basic with its monthly quota (FR-PUBLIC-008); existing payment outcomes and access grants are unaffected.
 
 BQ-121: `GetInvoiceAmounts` projects customer invoice and share totals from `payments.jumlah`. Legacy groups show no invented per-session amounts and explicitly identify the whole-transaction total. Catalog and schedule overrides are not historical charge evidence. HTTP regressions: `BookingManageTest`.
 

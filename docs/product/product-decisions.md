@@ -27,6 +27,12 @@ Halaman admin saat ini hanya menampilkan ringkasan dan memproses permintaan penc
 
 *Jawaban Product Lead:* —
 
+---
+
+## Sudah dijawab, dengan isi lengkap
+
+Tidak ada yang perlu dijawab di bagian ini. Entrinya disimpan utuh karena dokumen lain merujuk ke nomor poinnya.
+
 ### D-031 · Verifikasi dua langkah untuk admin platform
 
 *Status:* Disetujui · *Diajukan:* 7 Des 2026 · *Diputuskan:* 7 Des 2026 · *Menahan rilis:* tidak

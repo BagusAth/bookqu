@@ -23,7 +23,7 @@ Middleware: `auth`, `verified`, `role:owner` / `role:admin` (`RoleMiddleware`), 
 
 ## Requirements
 
-FR-AUTH-001…006; FR-AUTH-007 (password reset) and FR-AUTH-008 (rate limiting) are `Proposed`; FR-AUTH-009 (Google sign-in, BQ-172); FR-AUTH-010 (admin two-step verification, BQ-177).
+FR-AUTH-001…006; FR-AUTH-007 (password reset); FR-AUTH-008 (rate limiting); FR-AUTH-009 (Google sign-in, BQ-172); FR-AUTH-010 (admin two-step verification, BQ-177).
 
 ## Evidence
 

@@ -2,13 +2,13 @@
 
 What each owner page is for, what it contains, who may use it, and which plan unlocks it. `product.md` says which capabilities BookQu offers; `requirements.md` says how they must behave; this document arranges them into pages so that no two pages do the same job. Each page contract (§8) is the acceptance criteria for the owner UI work that builds it.
 
-> **Status: Approved (2026-11-04).** Written in BQ-126 phase 3 from the owner portal redesign approved by the Product Lead (`docs/work/done/BQ-126/rancangan-ulang-portal-owner.md`), the feature inventory (`docs/work/done/BQ-126/inventaris-fitur.md`; both files are kept under the Git tag `archive/docs-2026-12`) and the decisions in `product-decisions.md`; the page map was approved as D-007 Revisi 1. The page contracts in §8 are the acceptance criteria for owner UI work, and `.ai/rules/frontend.md` points owner views here.
+> **Status: Approved and built.** Approved as D-007 Revisi 1; every page below exists. Written in BQ-126 phase 3 from the owner portal redesign approved by the Product Lead (`docs/work/done/BQ-126/rancangan-ulang-portal-owner.md`), the feature inventory (`docs/work/done/BQ-126/inventaris-fitur.md`; both files are kept under the Git tag `archive/docs-2026-12`) and the decisions in `product-decisions.md`. The page contracts in §8 are the acceptance criteria for owner UI work, and `.ai/rules/frontend.md` points owner views here.
 
 ## 1. How to use this document
 
-- **Building a page:** implement its contract in §8, including every acceptance criterion (`AC-…`). A work item names the criteria it delivers; every criterion belongs to exactly one work item (BQ-126 phase 8).
+- **Building a page:** implement its contract in §8, including every acceptance criterion (`AC-…`). A work item names the criteria it delivers.
 - **Adding something:** a new page, tab, section or action is added here first, then built (§14). Owner UI not described here is out of scope (`AGENTS.md` rule 15).
-- **Sources disagree:** `product-decisions.md` wins over this document, and this document wins over the prototype (`docs/work/BQ-126/prototype-portal-owner.html`), which shows structure and flow only, not the final visual design.
+- **Sources disagree:** `product-decisions.md` wins over this document. The former prototypes are archived and no longer decide anything.
 - **Server rules stay where they are:** booking states, occupancy, payment, entitlement and tenancy rules live in `requirements.md`, the ADRs and `app/Domain`. A contract says what the page shows and offers; it never re-defines those rules.
 
 ## 2. Owner jobs
@@ -55,20 +55,20 @@ These rules decide where anything new goes. Breaking one needs a Tech Lead decis
 | — | Booking | `/owner/bookings` | bookings needing action |
 | — | Pelanggan | `/owner/customers` | — |
 | Bisnis saya | Layanan | `/owner/services` (tabs Layanan, Kategori, Add-on) | — |
-| Bisnis saya | Unit | `/owner/units` (new) | — |
+| Bisnis saya | Unit | `/owner/units` | — |
 | Bisnis saya | Jam Buka & Harga | `/owner/schedule` (tabs Jam Buka, Harga, Libur & Tutup, Slot) | runway warning |
-| Pemasaran | Halaman Booking | `/owner/booking-page` (new) | — |
+| Pemasaran | Halaman Booking | `/owner/booking-page` | — |
 | Pemasaran | Promo | `/owner/promos` (new; replaces `/owner/vouchers`) | — |
 | Pemasaran | Ulasan | `/owner/reviews` | unanswered reviews |
 | Keuangan | Pembayaran | `/owner/payments` (new; tabs Saldo & pencairan, Transaksi, Rekening, Cara kerja) | — |
 | Keuangan | Laporan | `/owner/analytics` (tabs Ringkasan, Pendapatan, Jam ramai, Layanan, Pelanggan, Staf) | — |
 | Lainnya | Pengaturan | `/owner/settings` (tabs Profil Bisnis, Kebijakan Booking, Notifikasi, Integrasi, Akun, Tim) | — |
 | Lainnya | Paket & Tagihan | `/owner/subscription` | trial days left |
-| Lainnya | Bantuan | `/owner/help` (new) | — |
+| Lainnya | Bantuan | `/owner/help` | — |
 
 - From 768 px the sidebar is an 88 px rail with the menu name under each icon; from 1200 px it shows groups and labels at 232 px (BQ-162). Below 768 px the bottom navigation replaces it (§4.3).
 - A menu the viewer's role may not open is not shown (§5).
-- A menu above the plan is shown with a lock and opens the upgrade prompt, except Unit, which is hidden below Pro.
+- A menu above the plan is shown with a lock and opens the upgrade prompt, except Unit, which is hidden on Basic.
 - Tabs keep their state in the URL (`?tab=…`), so links and reloads land on the same tab.
 - The old paths of merged pages redirect permanently (§10.2).
 
@@ -77,7 +77,7 @@ These rules decide where anything new goes. Breaking one needs a Tech Lead decis
 | Element | Behaviour | Roles |
 |---|---|---|
 | Bell (Notifikasi) | Unread count; dropdown with the latest items; "Lihat semua" opens `/owner/notifications` (§8.16) | all |
-| **Catat booking** (BQ-162; was "Walk-in") | Opens the walk-in form (§9) from any page | all; hidden when the subscription has ended (§12) |
+| **Catat booking** (BQ-162; was "Walk-in") | Opens the walk-in form (§9) from any page | all |
 | Search | Booking code, customer name or phone number; results open the booking or customer panel | all |
 | Account menu | Name and role of the signed-in user, link to Pengaturan → Akun, sign out | all |
 
@@ -128,8 +128,6 @@ Every create, change and state action records the user and role ("Walk-in dicata
 ## 6. Plans
 
 Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `EntitlementRules` (INV-SUB-01). This table lists where each gate shows.
-
-**Reading older text in this document:** "Medium and up" now means Basic+ and Premium, "Pro" means Premium (units: Basic+ and up), and "Small" means Basic.
 
 | Feature | Basic | Basic+ | Premium | Where |
 |---|---|---|---|---|
@@ -193,7 +191,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
 - **Actions:** each with the condition that allows it.
 - **Not here:** what must not be added to this page.
 - **Empty states.**
-- **Source:** where the content comes from in `inventaris-fitur.md` §2.
+- **Source:** where the content came from in the archived `inventaris-fitur.md` §2 (Git tag `archive/docs-2026-12`).
 - **Requirements.**
 - **Acceptance criteria.**
 
@@ -213,11 +211,12 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
 - **Path:** `/owner/dashboard`. **Access:** all roles (Kasir without revenue). **Plan:** all.
 - **Contents:**
   1. **One status banner**, chosen by priority (only the first that applies is shown):
-     1. subscription ended (§12);
-     2. trial ends within 3 days;
-     3. a service has no open slot in the next 7 days;
-     4. no payout account saved (Pemilik only);
-     5. monthly booking limit at 80% or more.
+     1. the online booking quota of this month is used up (Basic);
+     2. the trial or paid plan ended in the last 14 days (§12);
+     3. the trial or paid plan ends within 7 days;
+     4. a service has no open slot in the next 7 days (roles that manage the schedule);
+     5. no payout account saved (Pemilik only);
+     6. monthly booking limit at 80% or more.
   2. **Today in four figures:**
      - bookings today (online and walk-in);
      - waiting for payment;
@@ -231,7 +230,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
      - payout status changes (Pemilik only).
   4. **Jadwal hari ini.** Bookings in time order: time, customer, service, participants, booking status and payment status. The booking happening now is marked "Sedang berlangsung". Below it, a summary of tomorrow (count, first booking).
   5. **Booking link card** with copy and share buttons. These are the same as Halaman Booking (§8.8).
-  6. **Quick actions:** + Booking, + Layanan, + Promo (Medium and up), + Anggota tim (Pemilik, Medium and up).
+  6. **Quick actions:** + Booking, + Layanan, + Promo (Basic+ and up), + Anggota tim (Pemilik, Basic+ and up).
   7. **New owner guide.** Shown instead of sections 2–4 until completed, then never again. A business that already has a booking is not a new owner: its guide counts as done (T-04, approved by the Tech Lead on 21 Nov 2026). Four steps, each ticked from real data:
      1. complete the business profile (`owner.profile.complete` fields: business name, business type, phone, address);
      2. add a service;
@@ -266,7 +265,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
   - **Day view (default on phones):** a grid of hours × services. On a phone it becomes a list per hour.
   - **Week view and month view.**
   - **"Now" line,** a "Hari ini" button and date navigation. Month navigation never overflows (BQ-117).
-  - **Filters:** service, unit (Pro), booking status.
+  - **Filters:** service, unit (Basic+ and up), booking status.
   - **Week strip** above the day: how full each day is (share of its slots with a booking) and closed days.
   - **Dividers** between columns and hours, and a band over a closed break between two opening intervals.
   - **Keyboard shortcuts:** arrows, T, H/M/B, L/U and F. `?` lists them and switches them off for this device.
@@ -290,7 +289,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
 ### 8.3 Booking
 
 - **Question:** "Which bookings exist, and which do I have to handle?"
-- **Path:** `/owner/bookings`. **Access:** all roles. **Plan:** all; export for Medium and up.
+- **Path:** `/owner/bookings`. **Access:** all roles. **Plan:** all; export for Basic+ and up.
 - **Contents:**
   - **Tabs by task, each with a count:**
     - **Perlu tindakan:** refund requests, Kasir cancellation requests, paid bookings that have ended without an outcome;
@@ -301,11 +300,11 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
     - **Semua.**
   - **Search:** booking code, customer name, phone, email.
   - **Filters:** date range, service, source (online or walk-in), sort.
-  - **Rows:** date and time, customer, service, participants, unit (Pro), amount paid (rule 8), booking status, payment status. On a phone, the rows become cards.
+  - **Rows:** date and time, customer, service, participants, unit, amount paid (rule 8), booking status, payment status. On a phone, the rows become cards.
 - **Actions:**
   - open the booking panel;
   - + Booking;
-  - **Ekspor CSV** of the filtered list (Medium and up). The export is formula-safe (BQ-111).
+  - **Ekspor CSV** of the filtered list (Basic+ and up). The export is formula-safe (BQ-111).
   - **Tandai selesai** in bulk on Perlu tindakan: tick rows or "Tandai selesai semua (n)" for ended paid bookings (FR-BOOKING-025). Each manual submission processes at most 500 candidates and reports when that limit is reached so the owner can review the remaining list. Rows with an open refund or a pending cancellation request are skipped and counted in the result message. No email per booking.
 - **Automatic completion (FR-BOOKING-024):** when Pengaturan → Kebijakan Booking → "Tandai selesai otomatis" is on (default), an hourly job marks paid bookings completed 6 hours after the session ended, with the same skips. Only sessions ending at or after activation or reactivation are included (D-027). Older sessions can be completed manually.
 - **Not here:** charts and totals over time (Laporan), customer notes (Pelanggan), slot editing.
@@ -318,7 +317,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
   - **AC-BKG-01:** Each tab's count equals the number of rows it shows.
   - **AC-BKG-02:** The amount shown equals the paid amount on the payment record, even after the service or slot price changes.
   - **AC-BKG-03:** Search finds a booking by code, name, phone or email.
-  - **AC-BKG-04:** Below Medium, the export is refused on the server, not only hidden.
+  - **AC-BKG-04:** On Basic, the export is refused on the server, not only hidden.
   - **AC-BKG-05:** An exported cell that starts with `=`, `+`, `-` or `@` is neutralised.
   - **AC-BKG-06:** Bulk and automatic completion change only paid, ended bookings without an open refund or cancellation request, each through `BookingState::canTransition`.
 
@@ -328,7 +327,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 
 - **Contents:**
   - booking code, status and source;
-  - **session:** service, date, time; every slot of a multi-slot booking; participants; unit (Pro);
+  - **session:** service, date, time; every slot of a multi-slot booking; participants; unit;
   - **customer:** name, phone with a WhatsApp link, email, link to the customer panel;
   - **payment:**
     - status, method, amount paid;
@@ -370,7 +369,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 ### 8.5 Pelanggan
 
 - **Question:** "Who are my customers, and how do I reach them?"
-- **Path:** `/owner/customers`. **Access:** all roles (Kasir without spending totals). **Plan:** all.
+- **Path:** `/owner/customers`. **Access:** all roles (Kasir without spending totals). **Plan:** Basic+ and up.
 - **Contents:**
   - **Summary:** total customers, new this month, returning.
   - **Quick filters:** new, regular (3 or more bookings), not seen for 60 days.
@@ -396,9 +395,9 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 ### 8.6 Layanan
 
 - **Question:** "What do I sell?"
-- **Path:** `/owner/services`. **Access:** Pemilik, Manajer. **Plan:** all; number of services limited by plan; Add-on tab Medium and up.
+- **Path:** `/owner/services`. **Access:** Pemilik, Manajer. **Plan:** all; number of services limited by plan; Add-on tab Basic+ and up.
 - **Tab Layanan:**
-  - **List:** image, name, category, base price and price unit, duration, capacity, units (Pro), active, popular.
+  - **List:** image, name, category, base price and price unit, duration, capacity, units, active, popular.
   - **Usage meter:** for example "3 dari 5 layanan".
   - **Form fields:**
 
@@ -411,8 +410,8 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
     | Duration | 5–480 |
     | Duration unit | `satuan_durasi`, default "menit" |
     | Capacity per slot | Default 1 |
-    | Units used (Pro, D-012) | — |
-    | Linked add-ons (Medium and up) | — |
+    | Units used (Basic+ and up, D-012) | — |
+    | Linked add-ons (Basic+ and up) | — |
     | Description | Up to 1000 characters |
     | Image | Picked from the gallery or uploaded into it |
     | Popular | Shown as a badge on the booking page |
@@ -446,7 +445,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **AC-LYN-01:** Creating a service above the plan limit is refused on the server, and the upgrade prompt shows.
   - **AC-LYN-02:** A service with bookings cannot be deleted, only deactivated.
   - **AC-LYN-03:** Changing price or duration does not change existing bookings or their amounts.
-  - **AC-LYN-04:** The Add-on tab and the add-on field are refused below Medium.
+  - **AC-LYN-04:** The Add-on tab and the add-on field are refused on Basic.
   - **AC-LYN-05:** An add-on with stock 0 cannot be chosen at checkout. An unlimited add-on never runs out.
   - **AC-LYN-06:** Adding or activating a staff member above the plan limit is refused on the server; staff already above it are kept.
   - **AC-LYN-07:** On a smaller plan only the first active staff in the owner's order can be booked, existing bookings stay, and an upgrade brings everyone back without a change by the owner.
@@ -455,7 +454,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 ### 8.7 Unit
 
 - **Question:** "Which courts, rooms or tools do my services use?"
-- **Path:** `/owner/units`. **Access:** Pemilik, Manajer. **Plan:** Pro.
+- **Path:** `/owner/units`. **Access:** Pemilik, Manajer. **Plan:** Basic+ and up.
 - **Contents:**
   - **List:** name, type, capacity, location, services using it, share used today, active.
   - **Conflict list:** bookings that already overlap on the same unit, in existing data, with links to their booking panels.
@@ -468,12 +467,12 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 - **Acceptance criteria:**
   - **AC-UNT-01:** A second booking on the same unit and time is refused at checkout, at walk-in and at reschedule.
   - **AC-UNT-02:** The conflict list shows every existing overlap.
-  - **AC-UNT-03:** The page and its routes are refused below Pro.
+  - **AC-UNT-03:** The page and its routes are refused on Basic.
 
 ### 8.8 Jam Buka & Harga
 
 - **Question:** "When am I open, what does it cost, and when am I closed?"
-- **Path:** `/owner/schedule`. **Access:** Pemilik, Manajer. **Plan:** all. When the subscription has ended, nothing new can be opened (§12).
+- **Path:** `/owner/schedule`. **Access:** Pemilik, Manajer. **Plan:** all.
 - **Header:** the runway per service, for example "Slot terbuka sampai 14 Des". A warning shows when it is less than 7 days away.
 - **Tab Jam Buka:**
   - weekly opening hours per day, with breaks;
@@ -517,7 +516,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 ### 8.9 Halaman Booking
 
 - **Question:** "How do customers find me, and what do they see?"
-- **Path:** `/owner/booking-page`. **Access:** Pemilik, Manajer. **Plan:** all; landing page and domain Pro.
+- **Path:** `/owner/booking-page`. **Access:** Pemilik, Manajer. **Plan:** all; landing page and domain Premium.
 - **Section Link & QR:**
   - the booking link with copy, open and "Bagikan ke WhatsApp";
   - a QR code to download;
@@ -534,12 +533,12 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - all images of the business: upload (image up to 10 MB), title, category (`logo`, `cover`, `service`, `gallery`, `other`), delete;
   - the same gallery opens as the image picker in Layanan, Unit and the landing page;
   - deleting an image that is in use asks for confirmation and clears the reference.
-- **Section Landing page (Pro):**
+- **Section Landing page (Premium):**
   - a status: live at the domain, or what is still needed (publish, connect a domain), with a preview of the page and "Atur halaman depan";
   - "Atur halaman depan" opens an own page with the controls beside a live preview (on phone below it): Template (Arena, Etalase, Teduh, Bingkai, drawn with the business's own data), Warna & gaya, Bagian & isi. Clicking a part of the preview opens its settings (D-036);
   - changes are saved as a draft by themselves, with undo and redo; "Terbitkan" shows them to customers. The other menu takes the page offline, returns to the published version or starts over;
   - the page appears only on the home of the connected own domain; the link and QR code keep opening the booking page (D-035).
-- **Section Domain sendiri (Pro, D-005):**
+- **Section Domain sendiri (Premium, D-005):**
   - domain field (unique);
   - DNS instructions;
   - an automatic check that shows connected or not connected;
@@ -551,7 +550,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 - **Acceptance criteria:**
   - **AC-HBK-01:** A change saved in Tampilan appears on the public booking page.
   - **AC-HBK-02:** The QR code and poster encode the current booking link.
-  - **AC-HBK-03:** Landing page and domain are refused below Pro.
+  - **AC-HBK-03:** Landing page and domain are refused below Premium.
   - **AC-HBK-04:** A domain is accepted only once across all businesses, and the check reports its real DNS state.
   - **AC-HBK-05:** Images are stored per business; no business can pick another business's image.
   - **AC-HBK-06:** The landing page never appears on a booking page, and its status names the domain where customers see it (D-035).
@@ -560,7 +559,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 ### 8.10 Promo
 
 - **Question:** "How do I give a promotion, and does it work?"
-- **Path:** `/owner/promos` (`/owner/vouchers` redirects). **Access:** Pemilik, Manajer. **Plan:** Medium and up.
+- **Path:** `/owner/promos` (`/owner/vouchers` redirects). **Access:** Pemilik, Manajer. **Plan:** Basic+ and up.
 - **Contents:**
   - **Figures:** active promos, times used, total discount given, revenue from bookings with a promo.
   - **Tabs:** Aktif, Terjadwal, Berakhir, Semua.
@@ -584,13 +583,13 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **AC-PRM-01:** A valid code at checkout reduces the payment amount by exactly the computed discount, capped by the maximum discount.
   - **AC-PRM-02:** The quota cannot be exceeded, even when two customers pay at the same time.
   - **AC-PRM-03:** An expired or scheduled promo is refused at checkout.
-  - **AC-PRM-04:** The page and its routes are refused below Medium.
+  - **AC-PRM-04:** The page and its routes are refused on Basic.
   - **AC-PRM-05:** A code limited to days and hours is refused at checkout when any slot starts outside them.
 
 ### 8.11 Ulasan
 
 - **Question:** "What do customers say, and have I answered?"
-- **Path:** `/owner/reviews`. **Access:** Pemilik, Manajer. **Plan:** all.
+- **Path:** `/owner/reviews`. **Access:** Pemilik, Manajer. **Plan:** Basic+ and up.
 - **Contents:**
   - average rating and distribution;
   - **tabs:** Belum dibalas, Semua, Disembunyikan;
@@ -610,7 +609,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 ### 8.12 Pembayaran
 
 - **Question:** "How do I receive money, how much is mine, and when can I withdraw it?"
-- **Path:** `/owner/payments`. `/owner/settings/balance` redirects to the Saldo & Pencairan tab. **Access:** Pemilik only. **Plan:** all, also when the subscription has ended (D-002).
+- **Path:** `/owner/payments`. `/owner/settings/balance` redirects to the Saldo & Pencairan tab. **Access:** Pemilik only. **Plan:** all.
 - **Tab Transaksi:** every customer payment with order id, time, customer, service, amount paid by the customer, method, status, and refund amount if any. Below the amount: SingaPay fee, platform fee and what entered the balance.
 - **Tab Saldo & pencairan (first tab):**
   - the balance that can be withdrawn, the payout on its way with its stages, the split of an online payment of Rp100.000, and successful, waiting, failed and refunded payments;
@@ -647,26 +646,26 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 ### 8.13 Laporan
 
 - **Question:** "How is my business performing, and what can I improve?"
-- **Path:** `/owner/analytics`. `/owner/schedule-report` redirects to the Jam ramai tab. **Access:** Pemilik, Manajer. **Plan:** Medium and up; Small sees a blurred preview with the upgrade prompt.
+- **Path:** `/owner/analytics`. `/owner/schedule-report` redirects to the Jam ramai tab. **Access:** Pemilik, Manajer. **Plan:** Basic+ and up; Basic sees a blurred preview with the upgrade prompt.
 - **One period filter** shared by all tabs: this month, last month, 3, 6 or 12 months, or custom.
-- **Tab Ringkasan:** revenue per week, busy and quiet hours, the services that earn most, bookings that were never paid, bookings, new customers, cancellation rate, completion rate, no-show rate, average rating, top service, most used unit (Pro).
+- **Tab Ringkasan:** revenue per week, busy and quiet hours, the services that earn most, bookings that were never paid, bookings, new customers, cancellation rate, completion rate, no-show rate, average rating, top service, most used unit.
 - **Tab Pendapatan:** revenue per period, online versus walk-in, per service, refunds, net. All from payments (rule 8).
 - **Tab Jam ramai:**
   - occupancy rate, total, booked and free slots;
   - heat map of busy and quiet hours and days;
   - the quietest day and hour, with a link to create a promo for them (D-026);
-  - utilisation per unit (Pro).
+  - utilisation per unit.
 - **Tab Layanan:** ranking by bookings and revenue.
-- **Tab Pelanggan:** new versus returning customers; promo usage (Medium and up); **Belum jadi membayar** (C-11): bookings in the period whose payment the system closed as `gagal`, without an owner cancellation or a later paid booking by the same customer, newest first, each with a WhatsApp link.
+- **Tab Pelanggan:** new versus returning customers; promo usage; **Belum jadi membayar** (C-11): bookings in the period whose payment the system closed as `gagal`, without an owner cancellation or a later paid booking by the same customer, newest first, each with a WhatsApp link.
 - **Tab Staf** (Premium, D-032 point 6): completed bookings, net revenue and occupancy per staff member. Money and bookings without a staff member are one row, "Tanpa staf". Below Premium the tab shows the upgrade prompt.
-- **Actions:** CSV export per tab. Formula-safe, refused below Medium, and computed without double counting (BQ-111).
+- **Actions:** CSV export per tab. Formula-safe, refused on Basic, and computed without double counting (BQ-111).
 - **Not here:** today's operations (Beranda), individual bookings (Booking).
 - **Source:** inventory §2.12 (analytics, export), §2.13 (schedule report, export), and the charts removed from the dashboard (§2.1).
 - **Requirements:** FR-ANALYTICS-001 to FR-ANALYTICS-006, FR-REPORT-001 to FR-REPORT-003.
 - **Acceptance criteria:**
   - **AC-LAP-01:** Revenue for a period equals the sum of successful booking payments minus refunds in that period.
   - **AC-LAP-02:** A booking is counted once, even when it has several slots.
-  - **AC-LAP-03:** Export and data routes are refused below Medium.
+  - **AC-LAP-03:** Export and data routes are refused on Basic.
   - **AC-LAP-04:** The figures for one period are the same on every tab.
   - **AC-LAP-05:** Below Premium no figure per staff member is read, and the Staf export is refused.
 
@@ -682,7 +681,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 | **Integrasi** | "Which of my tools are connected?" | Google Analytics and Meta Pixel (booking page), saved as one form; Google Calendar (bookings into the owner's calendar) with connect, test, disconnect, shown as not available until it is set up; payments and email shown as "Dikelola BookQu" | Pemilik, Manajer; a plan without it sees the offer |
 | **API** | "How does my own system read BookQu?" | API keys (shown once), webhook endpoints with a signed test, latest deliveries with redeliver | Pemilik, Manajer; a plan without it sees the offer |
 | **Akun** | "How do I sign in?" | Name, email, phone, new password with confirmation; the current password is required for a new email or password (BQ-098). A new email waits for its confirmation. "Cara masuk" shows Google and password: set the first password, mail a password link, disconnect Google (D-038). Pemilik also sees "Hapus akun bisnis", which requires the account email and the current password and is refused while the balance is not zero, a payout is in progress, a booking from today onwards is unpaid or paid, or an online payment can still arrive (BQ-122, BQ-197) | every user for their own account; delete: Pemilik |
-| **Tim** | "Who else may sign in?" | Members with role and status; what each role may do, answered by `TenantPermission`; invite by email with a role; change role; revoke access; seat usage against the plan; activity log of all members (§5.3) | Pemilik; Medium and up |
+| **Tim** | "Who else may sign in?" | Members with role and status; what each role may do, answered by `TenantPermission`; invite by email with a role; change role; revoke access; seat usage against the plan; activity log of all members (§5.3) | Pemilik; Basic+ and up |
 
 - **Not here:** subscription (Paket & Tagihan), balance and accounts (Pembayaran), booking page look (Halaman Booking), payment gateways (removed).
 - **Source:**
@@ -690,7 +689,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - the notification preferences that were not saved become real;
   - §2.20: the integrations route;
   - §2.8: the staff routes are replaced by Tim.
-- **Pro webhook actions (D-024):** send a signed test event to a saved endpoint and redeliver a terminal delivery to its original endpoint when the event data is available. The event ID stays the same on redelivery. Booking and refund replay data is retained for up to seven days.
+- **Webhook actions (Premium, D-024):** send a signed test event to a saved endpoint and redeliver a terminal delivery to its original endpoint when the event data is available. The event ID stays the same on redelivery. Booking and refund replay data is retained for up to seven days.
 - **Requirements:** FR-TENANT-004, FR-TENANT-005, FR-TENANT-008, FR-BOOKING-012, FR-BOOKING-013, FR-BOOKING-022, FR-BOOKING-025, FR-NOTIFICATION-001 to FR-NOTIFICATION-008, FR-AUTH-006, FR-INTEGRATION, FR-API, FR-TEAM, FR-REFUND.
 - **Acceptance criteria:**
   - **AC-SET-01:** The cancellation and reschedule deadlines saved here are the ones `BookingRules` and the customer access page enforce.
@@ -700,7 +699,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **AC-SET-05:** Inviting beyond the plan's seats is refused on the server.
   - **AC-SET-06:** A revoked member's session ends at their next request.
   - **AC-SET-07:** Integration secrets are never shown again after saving and are never logged.
-  - **AC-SET-08:** A permitted Pro user can queue a signed test and redeliver an eligible event for their own endpoint. Delivery rechecks the endpoint and plan. The UI explains when replay data has expired or is unavailable.
+  - **AC-SET-08:** A permitted Premium user can queue a signed test and redeliver an eligible event for their own endpoint. Delivery rechecks the endpoint and plan. The UI explains when replay data has expired or is unavailable.
 
 ### 8.15 Paket & Tagihan
 
@@ -775,9 +774,11 @@ Built once (epic E1) and used by every page above.
 
 In-place forms submit a hidden `_form` key, including the record ID for an edit. After a validation redirect, the matching form restores its previous input and shows field errors inline. The shared form accepts `reopen-for` for a fixed form key, and `x-owner.field-error` can scope a message to a form. The toast summarizes the error.
 
-**Visual system (BQ-161, BQ-162, restyled to Variation 4 in December 2026).** Every owner page uses one token set and one component set, so pages look and behave alike. The reference prototype is archived at Git tag `archive/docs-2026-12` (`docs/design/papan-jadwal/prototype/`); its decisions are in `docs/technical/design/papan-jadwal-keputusan.md`:
+### Visual system
 
-- Tokens in `resources/css/shared/base.css`: one meaning per colour. Violet `bq-primary` (from the logo) is what can be pressed: solid only on the one main action of a page, otherwise as text, edge or tint. What is chosen (tab, filter, date, option, active menu) is a tint with violet text and a thin edge (`bq-selected`), never a solid fill. Teal `bq-data` is the business itself: confirmed bookings, money received, filled hours, charts, switches that are on. Marigold `bq-accent` is only "now" and "needs you", always with a label. Cream is a warning, not a suggestion; red is danger only. The phone header is a light violet band. Paper background with white cards; the existing AA status pairs. Typeface Plus Jakarta Sans (`font-owner`); Barlow Semi Condensed for clock times and headline figures, tabular figures for amounts (`bq-num`). Radius 12 px controls, 18 px cards, 22 px overlays. Cards have a soft shadow (`shadow-bq-card`), overlays a deeper one (`shadow-bq`). Shell widths `bq-rail` 88 px and `bq-sidebar` 232 px (§4.1).
+Every owner page uses one token set and one component set, so pages look and behave alike. The components are listed in `resources/views/components/owner/README.md`; the decisions behind the look are in `docs/technical/design/papan-jadwal-keputusan.md`:
+
+- Tokens in `resources/css/shared/base.css`: one meaning per colour. Violet `bq-primary` (from the logo) is what can be pressed: solid only on the one main action of a page, otherwise as text, edge or tint. What is chosen (tab, filter, date, option, active menu) is a tint with violet text and a thin edge (`bq-selected`), never a solid fill. Teal `bq-data` is the business itself: confirmed bookings, money received, filled hours, charts, switches that are on. Marigold `bq-accent` is only "now" and "needs you", always with a label. Red is danger only. The soft version of each colour keeps the same meaning (see "Soft colours" below). The phone header is a light violet band. Paper background with white cards; the existing AA status pairs. Typeface Plus Jakarta Sans (`font-owner`); Barlow Semi Condensed for clock times and headline figures, tabular figures for amounts (`bq-num`). Radius 12 px controls, 18 px cards, 22 px overlays. Cards have a soft shadow (`shadow-bq-card`), overlays a deeper one (`shadow-bq`). Shell widths `bq-rail` 88 px and `bq-sidebar` 232 px (§4.1).
 - Four habits hold on every page: the service picture appears wherever a service is named and matches what customers see; a thin line always means "how full"; the page heading says how things stand; an empty list shows a picture, one sentence and one action.
 - Components in `resources/views/components/ui`, listed with their use in `resources/views/components/owner/README.md`: buttons, form fields, switch, checkbox, radio card, segmented control, form section, panel, stat, badge, status dot, list row, filter bar (filters behind "Filter (n)" on phones), table with rows and cells (selectable, grouped, phone layout), table note, key-value list, banner, error block, menu, sheet, mini bar, duration, empty state, avatar, skeleton. Markup that cannot use a component uses the same classes (`bq-btn`, `bq-input`, `bq-panel`, `bq-badge`, `bq-table`, `bq-link`, `bq-num`).
 - Use `x-ui.savebar` for the actions of a long form. On a phone the fields stack and the save controls stay in the form flow.
@@ -786,42 +787,39 @@ In-place forms submit a hidden `_form` key, including the record ID for an edit.
 - Kalender's day view uses the day grid (`x-ui.day-grid`); Beranda shows today as a board with one row per service. Both carry the marigold "now" line.
 - Every error state offers a way to recover (retry, or keep the input), and every truncated text carries its full `title`.
 
-## 10. From the current portal to the new one
+### Soft colours
 
-### 10.1 Page map
+Soft colours may be used, not only the full ones, on every page that wears the BookQu look: the owner portal, the admin portal, the sign-in pages and the public pages. They are the pale version of a colour that already has a meaning, and they keep that meaning.
 
-Every current page and route is placed. The route-level detail is in `inventaris-fitur.md` §2.
+| Soft colour | Token | Use it for | Text on it |
+|---|---|---|---|
+| Violet | `bq-primary-light` `#EEECFD`, edge `bq-primary-border` `#D6D1F9` | What is chosen, icon tiles, an area that invites to an action | `bq-primary` or ink |
+| Teal | `bq-data-bg` `#CFEEE8`, `bq-data-soft` `#EAF6F4` | Confirmed bookings, filled hours, money received | `bq-data-text` or ink |
+| Mint | `bq-success-bg` `#DDF3EF` | It worked, it is on | `bq-success` or ink |
+| Cream | `bq-accent-bg`, `bq-warning-bg` `#FFF3DC` | "Now", "needs you", a warning | `bq-warning` or ink |
+| Pink | `bq-danger-bg` `#FCE8ED` | Danger and errors only | `bq-danger` or ink |
+| Sky | `bq-info-bg` `#E6F1FC` | Neutral information | `bq-info` or ink |
+| Grey violet | `bq-surface-2` `#EEEEF6` | Past, closed or not available | `bq-text-muted` or ink |
 
-| Current | Target | Inventory |
-|---|---|---|
-| Dashboard | Beranda | §2.1 |
-| Calendar | Kalender | §2.2 |
-| Bookings | Booking + booking panel | §2.3 |
-| Schedule | Jam Buka & Harga | §2.4 |
-| Services, Programs | Layanan → Layanan | §2.5 |
-| Categories | Layanan → Kategori | §2.6 |
-| Additional Items | Layanan → Add-on | §2.7 |
-| Staff & Resources | Staff → Pengaturan → Tim (new meaning); Resources → Unit | §2.8 |
-| Customers | Pelanggan | §2.9 |
-| Vouchers | Promo | §2.10 |
-| Reviews | Ulasan | §2.11 |
-| Analytics | Laporan | §2.12 |
-| Schedule Report | Laporan → Okupansi | §2.13 |
-| Settings | Pengaturan → Profil Bisnis, Akun | §2.14 |
-| Appearance | Halaman Booking → Tampilan | §2.15 |
-| Assets | Halaman Booking → Galeri media | §2.16 |
-| Landing Page | Halaman Booking → Landing page, Domain sendiri | §2.17 |
-| Payment settings | Pembayaran → Transaksi; gateway removed | §2.18 |
-| Saldo & withdraw | Pembayaran | §2.19 |
-| Integrations | Pengaturan → Integrasi | §2.20 |
-| Subscription, checkout | Paket & Tagihan | §2.21 |
-| Notifications | Bell + `/owner/notifications` | §2.22 |
-| Top bar, sidebar | App shell | §2.23 |
-| — | Unit, Halaman Booking (link, QR, materials), Promo statistics, Bantuan, + Booking, search, bottom navigation, Tim | new |
+- A soft colour may fill a whole band, panel, tile or table column, or sit behind text and icons. It is a surface, not a button: the main action stays solid violet.
+- Take the token, never a new hex value. A new soft colour is added to `resources/css/shared/base.css` and to this table first.
+- Beside each other, use at most three soft colours in one view, with paper or white between them. A page is not a rainbow.
+- Colour never carries the message alone: a state also has a word or an icon.
+- Text on every pair in the table reaches at least 4.5:1 (WCAG AA). Marigold, coral and the edge colours are not text colours.
+- Fill flat. A gradient is allowed only when it draws something, such as the split of a bar, never as decoration.
+- The public pages use soft colours more freely, as scenery (`docs/technical/domains/public-site.md`, "Look of the public pages"). The customer pages of a business do not use these tokens: their soft tints come from the colour of that business (`docs/technical/design/desain-a-sampul-imersif.md` §2).
 
-### 10.2 Paths that change
+## 10. Paths
 
-| Old path or route name | New | How |
+### 10.1 Current paths
+
+The path of each page is in §4 and in its contract (§8).
+
+### 10.2 Old paths
+
+Bookmarks of the former portal keep working.
+
+| Old path | New | How |
 |---|---|---|
 | `/owner/programs` | `/owner/services` | Permanent GET redirect |
 | `/owner/vouchers` | `/owner/promos` | Redirect |
@@ -833,52 +831,20 @@ Every current page and route is placed. The route-level detail is in `inventaris
 | `/owner/settings/integrations` | `/owner/settings?tab=integrasi` | Redirect |
 | `/owner/settings/business` | `/owner/settings` | Permanent GET redirect |
 
-Every other path stays as it is.
+## 11. Removed on purpose
 
-## 11. Inventory decisions
-
-### 11.1 Orphans (inventory §3)
-
-| ID | Decision |
-|---|---|
-| YATIM-1 default price per service | Base price in Layanan, plus "Terapkan harga dasar ke slot terbuka" in Jam Buka & Harga → Harga |
-| YATIM-2 `is_popular` | Kept: Layanan field "Populer", shown as a badge on the booking page |
-| YATIM-3 `satuan_durasi`, `satuan_harga` | Kept as Layanan fields, shown to customers. The price computation itself follows D-014 |
-| YATIM-4 category colour | Kept as a colour label in Kategori |
-| YATIM-5 unit location | Kept in Unit |
-| YATIM-6 cancellation and reschedule hours without a form | Pengaturan → Kebijakan Booking |
-| YATIM-7 Recent Activity | Booking panel history and Tim → Aktivitas |
-
-### 11.2 Current features missing from the prototype (inventory §4)
-
-Each is kept and placed:
-
-| Feature | Placed in |
-|---|---|
-| Bulk slots with start time, end time, interval, daily or range | §8.8 Slot |
-| Weekend `multiplier` | §8.8 Harga |
-| Button style, card style, font | §8.9 Tampilan |
-| Phone and new-password confirmation in Akun | §8.14 Akun |
-| Asset category and title | §8.9 Galeri media |
-| Payer data at plan checkout | §8.15 |
-| Payout minimum Rp 10.000 and up to 3 accounts | §8.12 |
-| Refund on owner cancellation follows D-001 | §8.4 |
-| Delete account confirmation | §8.14 Akun: email and current password |
-
-The one feature deliberately dropped is "Salin URL" for assets, because images are used through the picker.
-
-### 11.3 Removed
+Do not bring these back without a product decision.
 
 | Removed | Reason |
 |---|---|
-| Payment gateway selection and stored Midtrans credentials | D-016. The credentials are deleted from storage, not only hidden (inventory §5) |
-| Staff as service providers in their old form: staff fields, shifts, `staff_ids[]` on services | D-011. Bookable staff came back in a new form with D-032 (§8.6 Tab Staf). Existing staff rows are archived, and owners invite team members again (inventory §5) |
-| Bulk price adjustment panel on Schedule | No backend |
-| Old withdrawal form on the payment settings page | Replaced by BQ-123 to BQ-125 |
-| Duplicate routes (`owner.programs.*`, `owner.settings.payment-setting`) | One path per page (§10.2) |
-| "Salin URL" in assets | §11.2 |
+| Payment gateway selection and stored Midtrans credentials | D-016. The credentials are deleted from storage, not only hidden |
+| Staff as service providers in their old form (shifts, staff fields on services) | D-011. Bookable staff came back in a new form with D-032 (§8.6 Tab Staf) |
+| Bulk price adjustment panel on the schedule page | No backend |
+| Withdrawal form on the payment settings page | Replaced by the payout request in Pembayaran (§8.12) |
+| Duplicate routes for one page | One path per page (§10.2) |
+| "Salin URL" for images | Images are used through the picker (§8.9) |
 
-## 12. When the paid period has ended (D-002, amended by D-032)
+## 12. When a trial or paid plan ends (D-002, amended by D-032)
 
 The business continues on Basic from the moment the trial or paid period ends. Nothing is closed and nothing is deleted.
 
@@ -896,19 +862,9 @@ Acceptance criteria:
 - **AC-END-02:** The storefront keeps taking bookings within the monthly quota, and shows a neutral message once it is full.
 - **AC-END-03:** Buying a plan again brings back every paused account, staff member and setting without re-entering anything.
 
-## 13. Build order
+## 13. When a page is done
 
-The epics and their work items are defined in `docs/work/ROADMAP.md` (BQ-126 phase 8). The order follows dependency:
-
-1. shell and shared blocks;
-2. core loop pages;
-3. approved decisions D-001, D-002, D-006;
-4. trust and acquisition pages;
-5. Medium value;
-6. Pro value;
-7. release.
-
-A page is done when every acceptance criterion in its contract passes, and `OwnerSidebarNavigationTest` matches §4.
+A page is done when every acceptance criterion in its contract passes and `OwnerSidebarNavigationTest` matches §4. Open work is listed in `docs/work/ROADMAP.md`.
 
 ## 14. Changing this document
 

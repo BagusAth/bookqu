@@ -6,10 +6,10 @@ How BookQu is run, deployed, verified and recovered. Statements here are facts f
 
 | Environment | Where | Notes |
 |---|---|---|
-| Local | Laragon (Windows), `composer run dev` (server, queue listener, Pail logs, Vite) | `.env` from `.env.example`; SingaPay sandbox by default |
+| Local | Laragon (Windows, PHP 8.3 or newer), `composer run dev` (server, queue listener, Pail logs, Vite) | `.env` from `.env.example`; SingaPay sandbox by default |
 | Test / CI | GitHub Actions `tests.yml` — PHP 8.3, Node 22; quality checks, then the suite on in-memory SQLite, MySQL 8 and MariaDB 11.4 | Runs on push to `integration`, on every PR, and before each production deploy |
-| Staging | **Target** (BQ-017) | Needed before launch: sandbox payments, same hosting type |
-| Production | HostData shared hosting, `bookqu.my.id` (`~/domains/bookqu.my.id/laravel`, web root `public_html`); PHP 8.4, MariaDB 11.4 (checked 2026-10-30) | Not launched to real customers yet; receives every push to `main` |
+| Staging | **Target** (BQ-017): `deploy-staging.yml` is ready and stays off until the repository variable `STAGING_ENABLED` is `true` | Needed before launch: sandbox payments, same hosting type |
+| Production | HostData shared hosting, `bookqu.my.id` (`~/domains/bookqu.my.id/laravel`, web root `public_html`); PHP 8.4, MariaDB 11.4 (checked 2026-10-30) | Not launched to real customers yet; receives every push to `main`; last release 2026-11-23 |
 
 Never copy production secrets into local or CI environments.
 
@@ -56,6 +56,12 @@ The values below describe what to fill in; they are not secrets. Verify on the s
 | `SINGAPAY_CLIENT_ID`, `SINGAPAY_CLIENT_SECRET`, `SINGAPAY_API_KEY`, `SINGAPAY_ACCOUNT_ID` | The platform's live credentials |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth web client of Google sign-in (BQ-172), from the Google Cloud project `bookqu`; separate from `GOOGLE_CALENDAR_*` |
 | `GOOGLE_REDIRECT_URI` | `https://bookqu.my.id/auth/google/callback`, registered exactly in the OAuth client. Locally `http://127.0.0.1:8000/auth/google/callback`, so local Google sign-in works only when the app is opened at that origin (Google does not accept `.test` hosts) |
+| `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET` | OAuth client of the Google Calendar integration; callback `/owner/settings/integrations/calendar/callback` on `APP_URL`. Without them the page shows the calendar as not available |
+| `SUPPORT_WHATSAPP`, `SUPPORT_EMAIL`, `SUPPORT_HOURS` | Contacts on the owner's Bantuan page and the public pages (`config/support.php`) |
+| `SUPPORT_PAYOUT_TIME` | How long a payout takes, shown on the public pages. Leave it out until it is decided; the sentence is then not shown |
+| `PAYOUT_MIN_AMOUNT`, `PAYOUT_MAX_OPEN`, `PAYOUT_MAX_AMOUNT_PER_REQUEST`, `PAYOUT_MAX_REQUESTS_PER_DAY`, `PAYOUT_MAX_ACCOUNTS` | Payout limits; the defaults are Rp10.000, 1 open request, no cap, no daily limit, 3 accounts |
+| `CUSTOM_DOMAIN_CNAME_TARGET`, `CUSTOM_DOMAIN_A_RECORDS` | What the DNS of a business's own domain must point to. With neither set, no domain is ever connected (§8) |
+| `MODULE_<NAME>` | Leave out. Emergency switch to hide or lock one module (`docs/product/product.md` §8) |
 | `TRUSTED_PROXIES` | Empty by default; set comma-separated verified IP/CIDR of the hosting proxy only if customer links answer 404 because HTTPS ends at a proxy |
 
 Remove the obsolete `SINGAPAY_PAYMENT_EXPIRY_MINUTES`. Never set `TRUSTED_PROXIES=*` unless the origin is reachable only through trusted proxies; the setting lets Laravel read HTTPS from forwarded headers, and an empty value keeps ignoring headers from untrusted senders.
@@ -74,7 +80,7 @@ MIDTRANS_IS_PRODUCTION=false  MIDTRANS_IS_SANITIZED=true  MIDTRANS_IS_3DS=true
 PAYMENT_BOOKING_DEADLINE_MINUTES=15  PAYMENT_SUBSCRIPTION_DEADLINE_MINUTES=60  PAYMENT_SETTLEMENT_MARGIN_MINUTES=2
 ```
 
-One deadline per payment (ADR-0009): `payments.expired_at` is set from these values. The provider link, the slot hold, the sweep and the countdowns all follow it. The obsolete `SINGAPAY_PAYMENT_EXPIRY_MINUTES` setting must be removed; the booking window uses `PAYMENT_BOOKING_DEADLINE_MINUTES`.
+One deadline per payment (ADR-0009): `payments.expired_at` is set from these values. The provider link, the slot hold, the sweep and the countdowns all follow it.
 
 Webhook URLs to register with the providers: `https://bookqu.my.id/api/webhooks/singapay/transaction` and `https://bookqu.my.id/midtrans/webhook`.
 
@@ -84,7 +90,7 @@ Switching the active provider: set `PAYMENT_GATEWAY_DRIVER` → `php artisan con
 
 `.github/workflows/deploy-production.yml` runs on every push to `main` (ADR-0015, BQ-018):
 
-1. **Tests first.** The `tests` job calls `tests.yml` (quality checks, SQLite suite, MySQL suite). The `deploy` job needs it, so a red CI never deploys.
+1. **Tests first.** The `tests` job calls `tests.yml` (quality checks, then the suite on SQLite, MySQL 8 and MariaDB 11.4). The `deploy` job needs it, so a red CI never deploys.
 2. Build Vite assets on the runner and validate the manifest.
 3. Archive the source (excluding `.git`, `.env*`, `node_modules`, `vendor`, `storage`, `public/build`) and the build; copy both to the server over SSH.
 4. On the server, before anything changes:
@@ -98,6 +104,8 @@ Uploaded images are served through the symlink `public_html/storage` → `larave
 Prerequisite: `mysqldump` on the server. Run the manual `test-ssh.yml` workflow once; it reports the PHP and `mysqldump` versions. Without `mysqldump` every deploy fails at the backup step, by design. Checked 2026-10-30: present as the MariaDB 11.4 client (PHP 8.4.27); the database server is MariaDB 11.4.10, which CI also tests (BQ-073).
 
 Migrations must stay backward compatible with the previous release's code (expand → migrate data → contract in a later release), because a rollback restores code, not schema.
+
+Before a rollback, let the mail queue run empty (`php artisan queue:work --stop-when-empty`): older code may not know a queued mail and could send a session reminder as a confirmation (BQ-207).
 
 ### BQ-200: duplicate slots before the release
 
@@ -132,21 +140,37 @@ Remaining gaps:
 | Gap | Item |
 |---|---|
 | No staging environment | BQ-017 |
-| No scheduled backups and no restore drill on the server; `storage/app` uploads not backed up | BQ-019 |
+| No scheduled backups and no restore drill on the server; until then a copy exists only from the last deploy | BQ-019 |
 
 Other workflows: `validate-deploy.yml` (manual: build and transfer test), `test-ssh.yml` (manual: SSH and deploy prerequisites).
 
 ## 4. Scheduler and queue
 
-| Command | Schedule (`routes/console.php`) | Purpose |
+| Command | Schedule, WIB (`routes/console.php`) | Purpose |
 |---|---|---|
-| `bookings:expire-payments` | every minute | Reclaim booking and subscription payments past `expired_at` + settlement margin. It asks the payment's provider first: a success is applied, anything else expires the payment and cancels its bookings (`--dry-run` available). Oldest first, at most 45 seconds per run; a payment that could not be checked waits 5 minutes (BQ-202) |
-| `bookings:remind-tomorrow` | hourly 09:00–16:00 | Email customers about their paid sessions of tomorrow, once per payment and day (BQ-207). The first run sends almost all; later runs pick up what failed, was moved to tomorrow or did not fit in the 45 seconds per run (`--dry-run` counts only) |
-| `data:prune` | daily 02:30 | Delete expired cache entries, customer access that expired over 90 days ago and failed jobs older than 30 days, 1,000 rows at a time. Booking logs, payments, refunds, activity logs and notifications are kept |
-| `app:check-expired-subscriptions` | daily | Expire trials and subscriptions; warn trials about to end |
 | `ops:scheduler-heartbeat` | every minute | Record a timestamp in shared cache for the `/up` health check (retained for one day) |
+| `bookings:expire-payments` | every minute | Reclaim booking and subscription payments past `expired_at` + settlement margin. It asks the payment's provider first: a success is applied, anything else expires the payment and cancels its bookings (`--dry-run` available). Oldest first, at most 45 seconds per run; a payment that could not be checked waits 5 minutes (BQ-202) |
+| `bookings:complete-ended` | hourly | Mark paid sessions completed 6 hours after they ended, for businesses that keep this on (FR-BOOKING-024) |
+| `domains:check` | hourly | Check the DNS of every own domain again (BQ-154) |
+| `bookings:remind-tomorrow` | hourly 09:00–16:00 | Email customers about their paid sessions of tomorrow, once per payment and day (BQ-207). The first run sends almost all; later runs pick up what failed, was moved to tomorrow or did not fit in the 45 seconds per run (`--dry-run` counts only) |
+| `app:check-expired-subscriptions` | daily 00:00 | End trials and paid plans that ran out; remind at 7, 3 and 1 days before the end |
+| `refunds:remind-open` | daily 00:00 | Remind the team of refund requests that still wait for a decision |
+| `plans:apply-change` | daily 00:10 | Move businesses from a retired plan once their 30-day notice has passed |
+| `slots:open-automatic` | daily 01:00 | Open slots from the opening hours for services with automatic opening (FR-SCHEDULE-015) |
+| `data:prune` | daily 02:30 | Delete expired cache entries, customer access that expired over 90 days ago and failed jobs older than 30 days, 1,000 rows at a time. Booking logs, payments, refunds, activity logs and notifications are kept |
+| `webhooks:prune` | daily | Delete webhook delivery records past their retention of 30 days |
+| `owners:weekly-summary` | Monday 07:00 | Email the owner a summary of last week (FR-NOTIFICATION-008) |
 
-Implemented (ADR-0013, BQ-013/020): scheduled commands use named `Schedule::call()` callbacks calling `Artisan::call()` in-process, with cache-based `withoutOverlapping()` locks. No child process or `proc_open` is needed; `OperationsReadinessTest` fails on any `Schedule::command`. Each lock expires before the job's next run (10 minutes for every-minute jobs, 50 for hourly, 120 for daily and weekly), so a run the host kills cannot stop the job for a day (BQ-173). The payment sweep remains every minute; subscription expiry remains daily.
+Run by hand when needed:
+
+| Command | Purpose |
+|---|---|
+| `plans:announce-change` (`--dry-run` first) | Tell businesses on a retired plan about the move; it follows by itself 30 days later. The Product Lead picks the day |
+| `customers:link` | Give bookings written without a customer their customer row (ADR-0026) |
+| `data:find-duplicates` | List duplicate slots (§3) |
+| `admin:two-factor-reset <email>` | Reset an admin's two-step verification (§7) |
+
+Implemented (ADR-0013, BQ-013/020): scheduled commands use named `Schedule::call()` callbacks calling `Artisan::call()` in-process, with cache-based `withoutOverlapping()` locks. No child process or `proc_open` is needed; `OperationsReadinessTest` fails on any `Schedule::command`. Each lock expires before the job's next run (10 minutes for every-minute jobs, 50 for hourly, 120 for daily and weekly), so a run the host kills cannot stop the job for a day (BQ-173).
 
 The Tech Lead installs **two cron entries, each every minute**, in the HostData panel (not yet done):
 
@@ -155,9 +179,9 @@ cd ~/domains/bookqu.my.id/laravel && php artisan schedule:run >> /dev/null 2>&1
 cd ~/domains/bookqu.my.id/laravel && php artisan queue:work --stop-when-empty --max-time=50 --tries=3 >> /dev/null 2>&1
 ```
 
-Without the queue entry **no e-mail is sent**, including customer access links. The four owner/trial notifications and the cancellation e-mail are queued after commit. Customer confirmation, invoice and reschedule mail goes through `SendManagementAccess`, which carries only the delivery id; the access link is minted when the job sends. Mailables that contain credentials are never `ShouldQueue`, so raw links never sit in the queue payload. The worker uses the database connection and stops when the queue is empty or its time limit is reached; target mail delay ≤1 minute when cron, queue capacity and SMTP are healthy.
+Without the queue entry **no e-mail is sent**, including customer access links. Owner and trial notifications and the cancellation e-mail are queued after commit. Customer confirmation, invoice and reschedule mail goes through `SendManagementAccess`, which carries only the delivery id; the access link is minted when the job sends. Mailables that contain credentials are never `ShouldQueue`, so raw links never sit in the queue payload. The worker uses the database connection and stops when the queue is empty or its time limit is reached; target mail delay ≤1 minute when cron, queue capacity and SMTP are healthy.
 
-Verification (BQ-020 is **in-progress**): run `php artisan schedule:list` to see the three callbacks and their schedules, wait for cron, open `/up`, then confirm one queued e-mail actually arrives. `/up` answers 500 when an existing heartbeat is **older than five minutes**; a fresh heartbeat or exactly five minutes answers 200. A heartbeat that never existed, expired after one day or was removed by a cache clear does not fail the check: a 200 alone does not prove cron is installed. The cache must be persistent and shared by CLI and web (`CACHE_STORE=database`).
+Verification (BQ-020 is **in-progress**): run `php artisan schedule:list` to see the twelve callbacks and their schedules, wait for cron, open `/up`, then confirm one queued e-mail actually arrives. `/up` answers 500 when an existing heartbeat is **older than five minutes**; a fresh heartbeat or exactly five minutes answers 200. A heartbeat that never existed, expired after one day or was removed by a cache clear does not fail the check: a 200 alone does not prove cron is installed. The cache must be persistent and shared by CLI and web (`CACHE_STORE=database`).
 
 If the worker stops, check `jobs` / `failed_jobs`, cron and logs; `/up` monitors the scheduler, not SMTP. The Tech Lead records cron and e-mail evidence before release. Never use `schedule:work` or a persistent worker on this shared hosting.
 
@@ -173,7 +197,7 @@ Configuration and the health check are ready; BQ-021 stays **in-progress** until
 
 Every production deploy writes `~/domains/bookqu.my.id/db-backups/bookqu-<timestamp>.sql.gz` and `uploads-<timestamp>.tar.gz` (`storage/app`: gallery, logos, payout proofs; BQ-173) before migrating (§3) and keeps 14 days. **Target** (BQ-019): scheduled backups between deploys, and a restore drill on the server. A backup counts only after a successful restore test.
 
-Since BQ-004, `APP_KEY` also decrypts tenant gateway credentials. An encrypted database backup is usable only with its matching `APP_KEY` (or that key retained in `APP_PREVIOUS_KEYS`). Back up the key separately in protected secret storage; do not commit it or include it in diagnostic output. Rotation requires a new `APP_KEY` plus the previous key in `APP_PREVIOUS_KEYS`, followed by config-cache rebuild and worker restart. Keep previous keys until all dependent database values and relevant backups can be decrypted without them; `key:generate` alone would make existing tenant credentials unreadable.
+`APP_KEY` decrypts sessions and every encrypted column: bank accounts, integration tokens, webhook secrets and the admins' two-step secrets. An encrypted database backup is usable only with its matching `APP_KEY` (or that key retained in `APP_PREVIOUS_KEYS`). Back up the key separately in protected secret storage; do not commit it or include it in diagnostic output. Rotation requires a new `APP_KEY` plus the previous key in `APP_PREVIOUS_KEYS`, followed by config-cache rebuild and worker restart. Keep previous keys until all dependent database values and relevant backups can be decrypted without them; `key:generate` alone would make these values unreadable.
 
 Restore a deploy backup (verified locally on MySQL 8.4 on 2026-10-30; take a fresh dump of the current state first):
 
@@ -185,7 +209,6 @@ rm ~/restore.cnf
 ```
 
 Then restore the matching code from `deploy-backups/<timestamp>/` (or redeploy that commit), run `php artisan optimize`, `php artisan up`, and check §9. Restoring a dump overwrites everything written since it was taken: bookings and payment webhooks received after the dump must be reconciled from the provider dashboards.
-
 
 When data looks inconsistent:
 
@@ -213,8 +236,7 @@ Protect data integrity first, then restore service. Never "fix" an incident by c
 All must be checked before the first real customer (gate G5 in `docs/work/ROADMAP.md`):
 
 - [ ] Every `launch-blocker: true` work item is `done`
-- [ ] CI green, including the MySQL integrity suite (BQ-023)
-- [ ] Deploy waits for CI and backs up the database first (BQ-018)
+- [ ] CI green on all four jobs (quality, SQLite, MySQL, MariaDB)
 - [ ] Backup restore tested (BQ-019)
 - [ ] Scheduler and queue running on the server (BQ-020)
 - [ ] Production mail and error alerting working (BQ-021)
@@ -228,11 +250,11 @@ All must be checked before the first real customer (gate G5 in `docs/work/ROADMA
 - [ ] The hosting's bot check lets machines through. On 2026-12-25 `https://bookqu.my.id` answered non-browser clients with a "One moment, please…" page and status 200, which would swallow payment webhooks. Exempt `/midtrans/webhook`, `/api/*`, `/up`, `/robots.txt`, `/sitemap.xml` and `/build/*`, then prove it with `curl -s https://bookqu.my.id/robots.txt` (must print the real file) and one sandbox webhook
 - [ ] The uptime monitor and the post-deploy check look for a text of the page, not only for status 200, because the bot check page also answers 200
 - [ ] Own domains (BQ-154): `CUSTOM_DOMAIN_CNAME_TARGET` and/or `CUSTOM_DOMAIN_A_RECORDS` set, TLS certificates issued by the server for custom domains (for example on-demand certificates), and `php artisan domains:check` run right after the migration, because domains saved before BQ-154 do not resolve until a check connects them and their owners have added the `_bookqu` TXT record
-- [ ] Smoke test: public page, booking with payment, management link (view/cancel/reschedule), owner portal, subscription checkout
+- [ ] Smoke test: public home, `/demo`, `/early-access`, booking with payment, management link (view, reschedule, refund request), owner portal, subscription checkout
 - [ ] Legal pages reviewed
 
 ## 9. After every deployment
 
-For BQ-163, migrate before restarting scheduler workers. The migration sets the automatic-completion boundary to deployment time for enabled tenants, so older paid sessions remain for manual review (D-027). Each of the three owner automation commands reports tenant errors and continues. Weekly summaries require an effective plan. Booking logs use the application clock for new rows. Before interpreting older MySQL logs, inspect `@@session.time_zone` and `@@system_time_zone` through a read-only database query; older SQLite defaults were UTC. Do not apply a blanket offset to historical logs.
+For BQ-163, migrate before restarting scheduler workers. The migration sets the automatic-completion boundary to deployment time for enabled tenants, so older paid sessions remain for manual review (D-027). Each owner automation command reports tenant errors and continues. Booking logs use the application clock for new rows. Before interpreting older MySQL logs, inspect `@@session.time_zone` and `@@system_time_zone` through a read-only database query; older SQLite defaults were UTC. Do not apply a blanket offset to historical logs.
 
 Application responds · owner login works · a public storefront loads with availability · a booking can start payment · scheduler and queue are alive · `laravel.log` shows no new critical errors.

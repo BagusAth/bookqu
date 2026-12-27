@@ -7,7 +7,7 @@ Owns plans, the tenant's subscription state, trials and promo codes, feature ent
 | Kind | Where |
 |---|---|
 | Overview | `owner.subscription` → `Owner/OwnerSubscriptionController` → `Actions/Subscription/GetSubscriptionOverview` |
-| Checkout | `owner.checkout*` → `Owner/OwnerCheckoutController` → `Actions/Payment/CreateSubscriptionPayment`; activation via `SynchronizePaymentStatus` → `ActivateSubscription` |
+| Checkout | `owner.checkout*` → `Owner/OwnerCheckoutController` → `Actions/Payment/CreateSubscriptionPayment`; activation via `PaymentLifecycle` → `Lifecycle/SubscriptionConsequences` → `ActivateSubscription` |
 | New account | Registration → `Actions/Subscription/StartAccountPlan`: Basic, or a Premium trial for an eligible early-access email |
 | Existing account with early access | `owner.subscription.early-access` → `StartEarlyAccessTrial`, once, also for a Basic account that never had a trial (BQ-204) |
 | Promo code | `owner.subscription.trial-code` → `RedeemTrialCode`; managed at `admin.trial-codes` |
