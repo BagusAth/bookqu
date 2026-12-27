@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Owner;
 
 use App\Actions\Report\GetReport;
+use App\Actions\Report\GetReportRevenue;
 use App\Models\Booking;
 use App\Models\BookingLog;
 use App\Models\Payment;
@@ -239,6 +240,33 @@ class ReportsPageTest extends TestCase
         $this->assertEquals(0, $this->report('pendapatan', ['periode' => 'bulan-lalu'])['revenue']['refunds']);
         $custom = $this->report('pendapatan', ['periode' => 'kustom', 'dari' => '2026-10-01', 'sampai' => '2026-11-30'])['revenue'];
         $this->assertEquals(560000, $custom['net']);
+    }
+
+    public function test_net_revenue_leaves_out_the_fees_of_online_payments_everywhere(): void
+    {
+        $this->seedMonth();
+        $period = ReportPeriod::fromQuery(['periode' => 'bulan-ini']);
+        $revenue = app(GetReportRevenue::class);
+        $before = $revenue->execute((int) $this->tenant->id, $period);
+        $refund = Refund::withoutGlobalScopes()->where('jumlah', 40000)->firstOrFail();
+        $online = Payment::withoutGlobalScopes()->where('status', 'sukses')->where(fn ($query) => $query->whereNull('provider')->orWhere('provider', '!=', 'manual'))->whereBetween('created_at', $period->dateTimeBounds())->firstOrFail();
+        Payment::withoutGlobalScopes()->whereKey($online->id)->update(['provider_fee' => 700, 'platform_fee' => 1000]);
+
+        $after = $revenue->execute((int) $this->tenant->id, $period);
+        $this->assertSame([$before['gross'], $before['refunds'], 1700.0, $before['net'] - 1700], [$after['gross'], $after['refunds'], (float) $after['fees'], $after['net']]);
+        $this->assertEquals($after['net'], array_sum(array_column($after['series'], 'net')));
+        $this->assertEquals($after['net'], array_sum(array_column($after['perService'], 'net')));
+        $this->assertEquals($after['net'], $revenue->totals((int) $this->tenant->id, $period)['net']);
+        $this->assertEquals($after['net'], array_sum($revenue->netPerStaff((int) $this->tenant->id, $period)));
+        $this->assertEquals($after['net'], $this->report('ringkasan')['summary']['revenue']);
+        $this->actingAs($this->owner)->get(route('owner.analytics', ['tab' => 'pendapatan']))->assertOk()->assertSee('−Rp1.700');
+        $this->assertContains(['Biaya layanan', '1700'], $this->csv($this->get(route('owner.analytics.export', ['tab' => 'pendapatan']))->assertOk()));
+
+        // BookQu caused the refund, so it gave the fees back.
+        Refund::withoutGlobalScopes()->whereKey($refund->id)->update(['fees_returned' => 1700]);
+        $this->assertEquals($before['net'], $revenue->execute((int) $this->tenant->id, $period)['net']);
+        $this->assertEquals($before['net'], $revenue->totals((int) $this->tenant->id, $period)['net']);
+        $this->assertEquals($before['net'], array_sum($revenue->netPerStaff((int) $this->tenant->id, $period)));
     }
 
     public function test_ac_lap_02_a_booking_of_several_slots_is_counted_once(): void

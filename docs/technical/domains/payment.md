@@ -8,7 +8,7 @@ Owns money movement for booking and subscription payments through the unified ga
 |---|---|
 | SingaPay webhook | `POST /api/webhooks/singapay/transaction` (`singapay.webhook.transaction`) → `Webhook/SingaPayWebhookController` → `Actions/Payment/ProcessSingaPayWebhook` (timestamp + HMAC) → `PaymentOutcomeIntake::receive` |
 | Midtrans webhook | `POST /midtrans/webhook` (`midtrans.webhook`) → `Webhook/MidtransWebhookController` → `Actions/Payment/ProcessMidtransWebhook` (SHA-512 signature with the payment's key) → `PaymentOutcomeIntake::receive` |
-| Customer status poll / callback | `Customer/BookingController::checkPaymentStatus`, `handleCallback` → `PaymentOutcomeIntake::check` |
+| Customer status poll / callback | `Customer/BookingPaymentController::checkPaymentStatus`, `handleCallback` → `PaymentOutcomeIntake::check` |
 | Owner subscription status | `Owner/OwnerCheckoutController::checkPaymentStatus`, `handleCallback` → `PaymentOutcomeIntake::check`; the browser's payload is ignored (BQ-070) |
 | Expiry | `bookings:expire-payments` every minute, booking and subscription payments past `expired_at` + margin (`Console/Commands/ExpireBookingPayments`) → `PaymentOutcomeIntake::check` (provider first, then `Expired`); GET pages only display stored state |
 
@@ -23,7 +23,7 @@ CSRF is disabled only for the webhook paths (`bootstrap/app.php`).
 - `recordSettled(attributes)` for payments settled at creation (free `gratis`, walk-in).
 - `refundCancelledBooking(booking)` — at most one refund per payment, only when the payment succeeded.
 - `RefundCause` (`refunds.cause`) decides who pays the fees of a refunded payment (D-032 point 18): `business_cancel` and `customer_request` leave them with the owner; `late_success` and `double-payment` are caused by BookQu and return them.
-- Consequences go through an internal seam: `Lifecycle/BookingGroupConsequences` (whole group paid or cancelled, customer-access delivery intent, usage log, owner notification + invoice for provider success) and `Lifecycle/SubscriptionConsequences` (activate the plan).
+- Consequences go through an internal seam: `Lifecycle/BookingGroupConsequences` (whole group paid or cancelled, customer-access delivery intent, owner notification + invoice for provider success) and `Lifecycle/SubscriptionConsequences` (activate the plan).
 - A provider success for a payment already `gagal`, or for a group with a cancelled booking, records one refund owed, keeps the bookings cancelled, notifies the owner (`PaymentRefundOwedOwnerNotification`) and logs `critical`.
 - Payer cancel, expiry and owner settlement request gateway cancellation after commit (`PaymentGatewayInterface::cancel`). Midtrans expires the Snap transaction; SingaPay has no cancel call and does nothing. A failure is logged and never reverses the local decision.
 
@@ -87,7 +87,7 @@ A verified failure, or a Midtrans refund or chargeback status, for a payment tha
 
 Additional payer-cancel evidence: tests/Feature/Customer/CancelCheckoutPaymentTest.php and tests/Feature/Actions/CustomerAccess/CancelCheckoutPaymentTransactionTest.php (real commit visibility, released tenant mutex and rollback suppression on MySQL).
 
-BQ-005: subscription checkout returns a generic payment failure to the owner; the failed payment still uses InitiationFailed. Midtrans/SingaPay initiation, status and cancellation diagnostics retain payment/order identifiers, exception type or HTTP status, without raw remote response bodies/messages. `tests/Feature/Customer/SafeOperationErrorsTest.php` covers both gateway layers and user-facing responses. BQ-077: `bookings:expire-payments` reports a failed expiry with the payment and tenant ids and the exception type/location, in the log and on the console, and continues with the next payment; `CreateService` does the same for a failed usage record. Neither writes the exception message. Evidence: `tests/Feature/Console/RedactedOperationalDiagnosticsTest.php`.
+BQ-005: subscription checkout returns a generic payment failure to the owner; the failed payment still uses InitiationFailed. Midtrans/SingaPay initiation, status and cancellation diagnostics retain payment/order identifiers, exception type or HTTP status, without raw remote response bodies/messages. `tests/Feature/Customer/SafeOperationErrorsTest.php` covers both gateway layers and user-facing responses. BQ-077: `bookings:expire-payments` reports a failed expiry with the payment and tenant ids and the exception type/location, in the log and on the console, and continues with the next payment. It never writes the exception message. Evidence: `tests/Feature/Console/RedactedOperationalDiagnosticsTest.php`.
 
 BQ-157 (D-011, D-016): every payment uses the platform gateway keys. `MidtransPaymentGateway` no longer reads tenant keys, the owner payment mode and its settings action are removed, and a migration erases the stored `tenants.midtrans_*` keys.
 
@@ -95,7 +95,7 @@ BQ-157 (D-011, D-016): every payment uses the platform gateway keys. `MidtransPa
 
 ## Status
 
-Functional: Implemented · Verification: Verified (partial) · Architecture: Partially aligned (lifecycle module, outcome intake and one payment deadline done; Slot bookability BQ-012 and payer-cancel BQ-002 verified)
+Functional: Implemented · Verification: Verified (partial) · Architecture: Target (lifecycle module, outcome intake, one payment deadline)
 
 ## Known gaps
 
@@ -103,10 +103,10 @@ Functional: Implemented · Verification: Verified (partial) · Architecture: Par
 |---|---|
 | The SingaPay status query uses endpoints confirmed against the sandbox API and a community SDK, not official vendor documentation. Its history list ignores filters, so a payment older than the newest 500 link payments of the merchant stays `unknown` | BQ-074 |
 | `payments.provider` is backfilled but still nullable | BQ-074 |
-| SingaPay payment links are not cancelled at the gateway (unsupported: ADR-0007 no-op; late success is refunded) | BQ-049 |
+| SingaPay payment links are not cancelled at the gateway (SingaPay has no such call, ADR-0007; a late success is refunded) | — |
 | Production credentials and webhook URLs not yet verified | BQ-022 |
 
-Target decisions: [ADR-0004](../adr/ADR-0004-payment-lifecycle-module.md) (one lifecycle module, implemented by BQ-067), [ADR-0007](../adr/ADR-0007-provider-outcome-intake.md) (provider outcomes through one intake, BQ-032; late success BQ-003; owner callback BQ-070; gateway cancel BQ-002/BQ-049) and [ADR-0009](../adr/ADR-0009-pending-payment-lifetime.md) (one payment deadline, provider-first sweep for booking and subscription payments, BQ-071). ADR-0004, ADR-0007 and ADR-0009 are implemented (BQ-067, BQ-032, BQ-071).
+Implemented decisions: [ADR-0004](../adr/ADR-0004-payment-lifecycle-module.md) (one lifecycle module, implemented by BQ-067), [ADR-0007](../adr/ADR-0007-provider-outcome-intake.md) (provider outcomes through one intake, BQ-032; late success BQ-003; owner callback BQ-070; gateway cancel BQ-002/BQ-049) and [ADR-0009](../adr/ADR-0009-pending-payment-lifetime.md) (one payment deadline, provider-first sweep for booking and subscription payments, BQ-071).
 
 BQ-087 (ADR-0023): owner status changes wait for the existing online hold. Owner settlement is limited to unlinked payments, and cancellation after the hold expires the payment in the same transaction. A verified provider success after a historical cash settlement records one double-payment refund and alerts the owner.
 

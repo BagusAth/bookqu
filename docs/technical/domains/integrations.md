@@ -1,6 +1,6 @@
 # Owner integrations
 
-The settings routes are gated by the Integrasi module, the active plan and the member's integration permission. The storefront publishes only validated measurement IDs and only while that module and entitlement are active.
+The settings routes are gated by the `integrations` module, the plan (Basic+ and up) and the member's integration permission. The storefront publishes only validated measurement IDs and only while that module and entitlement are active.
 
 Google Calendar uses OAuth authorization code with PKCE and one-use state bound to the tenant and member. Access and refresh tokens are encrypted in owner_integrations. The settings response exposes connection status only. Disconnect revokes the provider grant and clears its credentials.
 
@@ -10,7 +10,7 @@ Evidence: Owner/OwnerIntegrationsTest. Configure GOOGLE_CALENDAR_CLIENT_ID and G
 
 ## API and webhooks
 
-The hidden API module and the Pro entitlement gate owner management and API access. The read-only API exposes paginated services, schedules, bookings and customers under `/api/v1`. Each bearer key belongs to one tenant, is stored as a SHA-256 digest, can be revoked and has a limit of 60 requests per minute.
+The `api` module and the Premium entitlement (also held by the retired Pro plan) gate owner management and API access. The read-only API exposes paginated services, schedules, bookings and customers under `/api/v1`. Each bearer key belongs to one tenant, is stored as a SHA-256 digest, can be revoked and has a limit of 60 requests per minute.
 
 An endpoint receives booking and refund events after commit. The JSON fields are `id`, `event` and `subject_id`. The receiver can deduplicate using `X-BookQu-Event-Id` and verify `X-BookQu-Signature` as `sha256=` followed by the HMAC-SHA256 hex digest of the value in `X-BookQu-Timestamp`, a dot and the raw HTTP body. Each endpoint has its own encrypted signing secret. Keys and secrets are shown once at creation.
 

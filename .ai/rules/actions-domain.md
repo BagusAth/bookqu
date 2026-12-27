@@ -12,7 +12,7 @@ paths:
 Context: `docs/technical/architecture.md` → Layers.
 
 ## Actions
-One Action = one meaningful operation (`CreateBooking`, `ExpirePayment`) with a `execute(...)` entry point, defined inputs, predictable errors and its own transaction boundary. No generic "manager" or "helper" actions. Search `app/Actions` before creating one.
+One Action = one meaningful operation (`CreateBooking`, `RescheduleBooking`) with an `execute(...)` entry point, defined inputs, predictable errors and its own transaction boundary. No generic "manager" or "helper" actions. Search `app/Actions` before creating one.
 
 ## Domain rules
 `app/Domain/<Area>` holds pure business rules (states, transitions, calculations, policies) with no HTTP or view dependencies. Every critical rule has exactly one home here.

@@ -32,17 +32,18 @@ Dengan BookQu, setiap pemilik bisnis (*Tenant/Owner*) memiliki halaman etalase p
 | Bagian | Untuk siapa | Isi |
 | :--- | :--- | :--- |
 | Portal owner (`/owner`) | Pemilik, manajer, kasir | Beranda, Kalender, Booking (termasuk walk-in), Pelanggan, Layanan, Unit, Jam Buka & Harga, Halaman Booking, Promo, Ulasan, Pembayaran, Laporan, Pengaturan, Paket & Tagihan, Bantuan |
-| Halaman pelanggan (`/{nama-bisnis}` atau domain sendiri) | Pelanggan, tanpa akun | Pilih layanan → pilih jadwal → isi data dan bayar. Ubah jadwal atau batal lewat tautan aman di email |
-| Admin platform (`/admin`) | Tim BookQu | Ringkasan tenant dan langganan, pencairan saldo, pengembalian dana, pendaftar early access |
+| Halaman pelanggan (`/{nama-bisnis}` atau domain sendiri) | Pelanggan, tanpa akun | Pilih layanan → pilih jadwal → isi data dan bayar. Ubah jadwal atau ajukan pengembalian dana lewat tautan aman di email |
+| Admin platform (`/admin`) | Tim BookQu | Ringkasan tenant dan langganan, pencairan saldo, pengembalian dana, kode trial, pendaftar early access dan jumlah kunjungan halaman publik, keamanan akun |
+| Halaman publik (`/`, `/demo`, `/early-access`) | Calon pengguna | Penjelasan BookQu, demo yang bisa dicoba, harga paket, tanya jawab, pendaftaran early access |
 
-Semua modul sudah dirilis (ADR-0024). Fitur yang bisa dipakai sebuah bisnis ditentukan oleh paketnya: Small, Medium, atau Pro. Isi tiap paket ada di [`docs/product/product.md`](docs/product/product.md) §7.
+Semua modul sudah dirilis (ADR-0024). Fitur yang bisa dipakai sebuah bisnis ditentukan oleh paketnya: Basic (gratis), Basic+, atau Premium. Isi tiap paket ada di [`docs/product/product.md`](docs/product/product.md) §7.
 
 ---
 
 ## 🛠️ Tech Stack
 
 * **Backend**: [Laravel 13](https://laravel.com) (PHP 8.3+)
-* **Database**: MySQL 8.0+ / MariaDB 10.4+
+* **Database**: MariaDB 11.4 di produksi; MySQL 8.0+ atau MariaDB di lokal
 * **Frontend**: [Tailwind CSS v4](https://tailwindcss.com), [Alpine.js 3.x](https://alpinejs.dev), Blade Templating
 * **Asset Bundler**: [Vite 8](https://vitejs.dev)
 * **Payment Gateway**: SingaPay (HTTP API) dan [Midtrans PHP SDK](https://github.com/Midtrans/midtrans-php) di balik `PaymentGatewayInterface` (ADR-0001)
@@ -59,7 +60,7 @@ Pastikan perangkat Anda telah terpasang:
 * **PHP >= 8.3** dengan ekstensi aktif:
   - `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`, `gd` / `imagick`
 * **Composer** (versi 2.x) 👉 [https://getcomposer.org](https://getcomposer.org)
-* **Node.js** (LTS versi 18 atau 20+) & **NPM** 👉 [https://nodejs.org](https://nodejs.org)
+* **Node.js** (versi 22, sama dengan CI) & **NPM** 👉 [https://nodejs.org](https://nodejs.org)
 * **MySQL / MariaDB** (dapat menggunakan **Laragon**, **XAMPP**, atau MySQL Standalone)
 * **Git** 👉 [https://git-scm.com](https://git-scm.com)
 
@@ -197,6 +198,8 @@ Setelah menjalankan seeder, Anda dapat langsung masuk (*login*) menggunakan kred
 | **Owner (Studio)** | `brama@bookqu.test` | `password` | Akses Dashboard Owner (`/owner`) Tenant Brama Studio Creative |
 | **Owner (Lapangan)**| `badminton.owner@bookqu.test` | `password` | Akses Dashboard Owner (`/owner`) Tenant Sewa Lapangan Badminton |
 | **Owner (Musik)** | `studio.owner@bookqu.test` | `password` | Akses Dashboard Owner (`/owner`) Tenant Studio Musik Harmoni |
+| **Manajer (Studio)** | `manajer@bookqu.test` | `password` | Anggota tim Brama Studio Creative (dari `BramaStudioSeeder`) |
+| **Kasir (Studio)** | `kasir@bookqu.test` | `password` | Anggota tim Brama Studio Creative (dari `BramaStudioSeeder`) |
 
 Akun tambahan dari `DemoAdminSeeder` (password `password`):
 
@@ -209,7 +212,7 @@ Akun tambahan dari `DemoAdminSeeder` (password `password`):
 ### Contoh Halaman Etalase Publik Pelanggan:
 * `http://localhost:8000/sewa-lapangan-badminton`
 * `http://localhost:8000/studio-musik`
-* `http://localhost:8000/brama-studio-creative` (jika menjalankan `BramaStudioSeeder`)
+* `http://localhost:8000/brama-studio` (jika menjalankan `BramaStudioSeeder`)
 
 ---
 
@@ -223,6 +226,7 @@ Akun tambahan dari `DemoAdminSeeder` (password `password`):
 | `config/` | Pengaturan aplikasi, isi paket, dan menu owner |
 | `database/` | Struktur database dan data contoh |
 | `tests/` | Pengecekan otomatis |
+| `scripts/` | Skrip server: backup harian, uji pemulihan, penyiapan staging |
 | `docs/` | Dokumentasi, mulai dari [`docs/README.md`](docs/README.md) |
 | `.github/` | Pengecekan dan deploy otomatis |
 | `AGENTS.md`, `.ai/`, `.agents/`, `.claude/` | Aturan kerja untuk developer dan alat AI |

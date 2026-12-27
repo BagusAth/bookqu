@@ -7,16 +7,16 @@ Owns tenant isolation, tenant resolution (slug and custom domain), and the busin
 | Kind | Where |
 |---|---|
 | Middleware `tenant` | `app/Http/Middleware/TenantMiddleware.php` — owner routes: tenant of the logged-in owner; public routes: `{slug_usaha}` or the request host as custom domain, only while its DNS check is `connected` (BQ-154); a slug on an own domain answers 404 (D-035) |
-| Middleware `owner.profile` | `app/Http/Middleware/EnsureOwnerProfileComplete.php` — requires `namabisnis`, `slug`, `jenisbisnis`, `nomorhp`; also checks direct-gateway keys when `payment_mode = owner` |
+| Middleware `owner.profile` | `app/Http/Middleware/EnsureOwnerProfileComplete.php` — requires `namabisnis`, `slug`, `jenisbisnis`, `nomorhp` |
 | Routes | `owner.settings*`, `owner.profile.complete`, `owner.settings.profile` (`routes/web.php`); public `{slug_usaha}` group (`/` = booking page) and `Route::domain('{custom_domain}')` group (`/` = `customer.booking.landing`, `/booking` = `customer.booking.program`) |
 | Controllers | `Owner/OwnerSettingController`, `Customer/LandingPageController` |
 
 ## Operations
 
-`Actions/Tenant/CreateInitialProfile`, `UpdateBusinessProfile` (also uploads logo), `UpdatePaymentSettings` (Tier 3), `UpdateAppearanceSettings` (Tier 3).
+`Actions/Tenant/CreateInitialProfile`, `UpdateBusinessProfile`, `UpdateBookingPolicy`, `UpdateAppearanceSettings`, `UpdateCustomDomain`, `SaveLandingPage` (`public-site.md`).
 Registration derives the slug from the business name and appends a numeric suffix for taken or reserved slugs. `ReservedTenantSlugs` uses registered route prefixes and reserved words. Owner profile creation and updates also refuse reserved slugs.
 
-`GetStorefrontTenant` loads a public-field projection under `tenant:public:v2:{id}` using the tenant id already verified by middleware. Profile, appearance, landing-page and payment-setting writes invalidate it. Missing middleware context fails closed; a slug used as an unregistered hostname is not a custom-domain mapping.
+`GetStorefrontTenant` loads a public-field projection under `tenant:public:v2:{id}` using the tenant id already verified by middleware. Profile, policy, appearance and landing-page writes invalidate it. Missing middleware context fails closed; a slug used as an unregistered hostname is not a custom-domain mapping.
 
 ## Mechanism
 
@@ -25,13 +25,13 @@ Registration derives the slug from the business name and appends a numeric suffi
 - `App\Traits\ResolvesOwnerTenant::resolveTenant()` — controllers get the owner's tenant and re-check `iduser`.
 - `App\Support\CustomerBookingRoutes` — builds storefront URLs for slug vs custom domain. `customer.booking.program` is the booking page on both; `storefront()` returns the public address of the business, the home of its connected domain or its BookQu address.
 - `App\Domain\Tenant\CustomDomain` — shares the host rule across route matching, tenant lookup, storefront URLs and domain registration. Platform hosts come from `custom-domains.platform_hosts` and the host in `app.url`. Their subdomains stay on platform routing. `isTenantHost()` is any other host except an IP address.
-- Models without the scope: `Tenant`, `User`, `Plan`, `Refund`, `BookingLog`, `UsageLog` (reach them through an owned parent).
+- Models without the scope: `Tenant`, `User`, `Plan`, `Refund`, `BookingLog` (reach them through an owned parent).
 
 ## Data
 
-`tenants`: `iduser`, `namabisnis`, `slug` (unique), `custom_domain`, `jenisbisnis`, `alamat`, `deskripsi`, `nomorhp`, `logo_path`, `banner_path`, `cancel_before_hours`, `reschedule_before_hours`, `weekend_price_type/value`, `saldo_platform`, appearance fields, direct-gateway fields (`payment_mode`, `midtrans_*`).
+`tenants`: `iduser`, `namabisnis`, `slug` (unique), `custom_domain`, `jenisbisnis`, `alamat`, `deskripsi`, `nomorhp`, `logo_path`, `banner_path`, `cancel_before_hours`, `reschedule_before_hours`, `weekend_price_type/value`, `saldo_platform`, appearance fields, `payment_mode` (always `platform`) and the emptied `midtrans_*` columns, which BQ-203 drops.
 
-The four Midtrans sandbox/production client/server key columns use encrypted casts and nullable TEXT storage; all four are hidden from model array/JSON serialization. Gateway code reads decrypted attributes explicitly. The BQ-004 migration handles legacy backfill and reversible decryption; rollback order and APP_KEY retention are mandatory in `docs/operations/operations.md` §3/§6.
+The four Midtrans sandbox/production client/server key columns use encrypted casts and nullable TEXT storage; all four are hidden from model array/JSON serialization, empty since BQ-157 and read by no code. The BQ-004 migration handles legacy backfill and reversible decryption; rollback order and APP_KEY retention are mandatory in `docs/operations/operations.md` §3/§6.
 
 ## Invariants
 
@@ -54,9 +54,7 @@ Functional: Implemented · Verification: Needs Verification · Architecture: Tar
 
 | Gap | Item |
 |---|---|
-| Owner views write `/owner/...` URLs by hand; storefront links bypass `CustomerBookingRoutes` | BQ-128 |
-| Renaming the business changes the slug and breaks old links (no redirect); old slug cache not cleared | BQ-144 |
-| TLS certificates for custom domains are not issued by the application; the server needs on-demand certificates before the feature is released | Tech Lead (ops) |
+| TLS certificates for custom domains are not issued by the application; the server needs on-demand certificates (`operations.md` §8) | Tech Lead (ops) |
 
 BQ-009 limits explicit scope bypasses to platform-admin reads, tenant discovery, cross-tenant candidate scans before the runner, and customer-access resolution. The architecture test checks the reviewed files and call counts. Payment route binding and normal tenant-owned relationships keep their scopes. See [ADR-0010](../adr/ADR-0010-authorization-and-tenant-scoping.md) and the [BQ-009 inventory](../../work/done.md).
 

@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  *   one payment and count as one booking (AC-LAP-02).
  * - **Revenue:** successful booking payments created in the period minus the refunds recorded in the
  *   period on successful booking payments (AC-LAP-01). A refund of money paid twice (`double-payment`)
- *   returns money that was never revenue and is left out. Walk-in means a payment recorded by the
+ *   returns money that was never revenue and is left out. Net revenue also leaves out the fees kept from
+ *   each payment, on the day of the payment, plus what BookQu gave back with a refund (D-040). Walk-in means a payment recorded by the
  *   business (`provider = manual`); every other provider is online.
  * - **Customer:** the one customer identity (`customers`, ADR-0026); new means the first booking was made in
  *   the period, returning means an earlier booking exists.

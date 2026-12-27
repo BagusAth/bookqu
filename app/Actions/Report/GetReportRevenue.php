@@ -12,18 +12,24 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Money of Laporan: successful booking payments minus their refunds, for the Pendapatan tab, its
- * comparison and its export (AC-LAP-01, definitions in GetReport).
+ * Money of Laporan: successful booking payments minus their refunds and the fees the
+ * owner pays (D-040), for the Pendapatan tab, its comparison and its export (AC-LAP-01, definitions in GetReport).
  */
 final class GetReportRevenue
 {
+    /** Fees kept from a payment: null for money received at the business and for payments older than the fees. */
+    private const PAYMENT_FEE = '(COALESCE(payments.provider_fee, 0) + COALESCE(payments.platform_fee, 0))';
+
+    /** Fees BookQu gave back with a refund it caused itself (D-032 point 18). */
+    private const RETURNED_FEE = 'COALESCE(refunds.fees_returned, 0)';
+
     public function __construct(private ReportServiceNames $serviceNames) {}
 
     /**
-     * Gross, refunds and net revenue with the series, the channel split and the per-service rows.
+     * Gross, refunds, fees and net revenue with the series, the channel split and the per-service rows.
      *
      * @param  array<int, string>|null  $names  service names by id, when the caller has them already
-     * @return array{gross: float, refunds: float, net: float, online: float, walkIn: float, daily: bool, series: list<array{label: string, gross: float, refunds: float, net: float}>, perService: list<array{name: string, gross: float, refunds: float, net: float}>}
+     * @return array{gross: float, refunds: float, fees: float, net: float, online: float, walkIn: float, daily: bool, series: list<array{label: string, gross: float, refunds: float, fees: float, net: float}>, perService: list<array{name: string, gross: float, refunds: float, fees: float, net: float}>}
      */
     public function execute(int $tenantId, ReportPeriod $period, ?array $names = null): array
     {
@@ -32,30 +38,33 @@ final class GetReportRevenue
 
         [$payments, $refunds] = $this->revenueRows($tenantId, $period);
         $payments->selectSub($this->ofPaymentBookings('idlayanan'), 'idlayanan')
-            ->selectRaw("'gross' AS kind, CASE WHEN payments.provider = 'manual' THEN 1 ELSE 0 END AS walk_in, {$bucket('payments.created_at')} AS bucket, payments.jumlah AS amount");
+            ->selectRaw("'gross' AS kind, CASE WHEN payments.provider = 'manual' THEN 1 ELSE 0 END AS walk_in, {$bucket('payments.created_at')} AS bucket, payments.jumlah AS amount, ".self::PAYMENT_FEE.' AS fee');
         $refunds->selectSub($this->ofPaymentBookings('idlayanan'), 'idlayanan')
-            ->selectRaw("'refunds' AS kind, 0 AS walk_in, {$bucket('refunds.created_at')} AS bucket, refunds.jumlah AS amount");
+            ->selectRaw("'refunds' AS kind, 0 AS walk_in, {$bucket('refunds.created_at')} AS bucket, refunds.jumlah AS amount, 0 - ".self::RETURNED_FEE.' AS fee');
 
         $series = [];
         foreach ($this->buckets($period) as $key => $label) {
-            $series[$key] = ['label' => $label, 'gross' => 0.0, 'refunds' => 0.0, 'net' => 0.0];
+            $series[$key] = ['label' => $label, 'gross' => 0.0, 'refunds' => 0.0, 'fees' => 0.0, 'net' => 0.0];
         }
         $perService = [];
         $online = 0.0;
         $walkIn = 0.0;
 
         $grouped = DB::query()->fromSub($payments->unionAll($refunds), 'money')
-            ->selectRaw('kind, idlayanan, walk_in, bucket, SUM(amount) AS total')
+            ->selectRaw('kind, idlayanan, walk_in, bucket, SUM(amount) AS total, SUM(fee) AS fees')
             ->groupBy('kind', 'idlayanan', 'walk_in', 'bucket')
             ->get();
         foreach ($grouped as $row) {
             $kind = $row->kind === 'gross' ? 'gross' : 'refunds';
             $amount = round((float) $row->total, 2);
+            $fees = round((float) $row->fees, 2);
             $name = $row->idlayanan !== null ? ($names[(int) $row->idlayanan] ?? ReportServiceNames::NONE) : ReportServiceNames::NONE;
-            $perService[$name] ??= ['name' => $name, 'gross' => 0.0, 'refunds' => 0.0, 'net' => 0.0];
+            $perService[$name] ??= ['name' => $name, 'gross' => 0.0, 'refunds' => 0.0, 'fees' => 0.0, 'net' => 0.0];
             $perService[$name][$kind] += $amount;
+            $perService[$name]['fees'] += $fees;
             if (isset($series[(string) $row->bucket])) {
                 $series[(string) $row->bucket][$kind] += $amount;
+                $series[(string) $row->bucket]['fees'] += $fees;
             }
             if ($kind === 'gross' && (int) $row->walk_in === 1) {
                 $walkIn += $amount;
@@ -64,16 +73,18 @@ final class GetReportRevenue
             }
         }
 
-        $series = array_map(fn (array $point): array => ['net' => $point['gross'] - $point['refunds']] + $point, array_values($series));
-        $perService = array_map(fn (array $row): array => ['net' => $row['gross'] - $row['refunds']] + $row, array_values($perService));
+        $series = array_map(fn (array $point): array => ['net' => $point['gross'] - $point['refunds'] - $point['fees']] + $point, array_values($series));
+        $perService = array_map(fn (array $row): array => ['net' => $row['gross'] - $row['refunds'] - $row['fees']] + $row, array_values($perService));
         usort($perService, fn (array $a, array $b): int => [$b['net'], $a['name']] <=> [$a['net'], $b['name']]);
         $gross = $online + $walkIn;
         $refunded = array_sum(array_column($perService, 'refunds'));
+        $fees = array_sum(array_column($perService, 'fees'));
 
         return [
             'gross' => $gross,
             'refunds' => $refunded,
-            'net' => $gross - $refunded,
+            'fees' => $fees,
+            'net' => $gross - $refunded - $fees,
             'online' => $online,
             'walkIn' => $walkIn,
             'daily' => $period->isDaily(),
@@ -86,7 +97,7 @@ final class GetReportRevenue
      * The series as at most a handful of bars: per week when it is daily and longer than ten days. `now` is the bar
      * that is still running; days that have not come yet are left out.
      *
-     * @param  list<array{label: string, gross: float, refunds: float, net: float}>  $series
+     * @param  list<array{label: string, gross: float, refunds: float, fees: float, net: float}>  $series
      * @return list<array{label: string, net: float, now: bool}>
      */
     public function bars(ReportPeriod $period, array $series): array
@@ -119,8 +130,8 @@ final class GetReportRevenue
     public function netPerStaff(int $tenantId, ReportPeriod $period): array
     {
         [$payments, $refunds] = $this->revenueRows($tenantId, $period);
-        $payments->selectSub($this->ofPaymentBookings('idstaff'), 'idstaff')->selectRaw('payments.jumlah AS amount');
-        $refunds->selectSub($this->ofPaymentBookings('idstaff'), 'idstaff')->selectRaw('-refunds.jumlah AS amount');
+        $payments->selectSub($this->ofPaymentBookings('idstaff'), 'idstaff')->selectRaw('payments.jumlah - '.self::PAYMENT_FEE.' AS amount');
+        $refunds->selectSub($this->ofPaymentBookings('idstaff'), 'idstaff')->selectRaw(self::RETURNED_FEE.' - refunds.jumlah AS amount');
 
         return DB::query()->fromSub($payments->unionAll($refunds), 'money')
             ->selectRaw('idstaff, SUM(amount) AS total')->groupBy('idstaff')->get()
@@ -136,13 +147,13 @@ final class GetReportRevenue
     {
         [$payments, $refunds] = $this->revenueRows($tenantId, $period);
         $total = DB::query()->fromSub(
-            $payments->selectRaw('payments.jumlah AS gross, 0 AS refund')
-                ->unionAll($refunds->selectRaw('0 AS gross, refunds.jumlah AS refund')),
+            $payments->selectRaw('payments.jumlah AS gross, '.self::PAYMENT_FEE.' AS deducted')
+                ->unionAll($refunds->selectRaw('0 AS gross, refunds.jumlah - '.self::RETURNED_FEE.' AS deducted')),
             'previous_money',
-        )->selectRaw('SUM(gross) AS gross, SUM(refund) AS refund')->first();
+        )->selectRaw('SUM(gross) AS gross, SUM(deducted) AS deducted')->first();
         $gross = (float) ($total->gross ?? 0);
 
-        return ['net' => round($gross - (float) ($total->refund ?? 0), 2), 'gross' => $gross];
+        return ['net' => round($gross - (float) ($total->deducted ?? 0), 2), 'gross' => $gross];
     }
 
     /**

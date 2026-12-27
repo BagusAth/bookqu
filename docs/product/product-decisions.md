@@ -27,6 +27,12 @@ Halaman admin saat ini hanya menampilkan ringkasan dan memproses permintaan penc
 
 *Jawaban Product Lead:* —
 
+---
+
+## Sudah dijawab, dengan isi lengkap
+
+Tidak ada yang perlu dijawab di bagian ini. Entrinya disimpan utuh karena dokumen lain merujuk ke nomor poinnya.
+
 ### D-031 · Verifikasi dua langkah untuk admin platform
 
 *Status:* Disetujui · *Diajukan:* 7 Des 2026 · *Diputuskan:* 7 Des 2026 · *Menahan rilis:* tidak
@@ -271,6 +277,14 @@ Perubahan teknis yang terlihat oleh owner atau pelanggan, diputuskan Tech Lead:
 
 ## Sudah diputuskan
 
+- D-040 · Keputusan sebelum rilis pertama · Disetujui Product Lead dan Tech Lead pada 28 Des 2026, disampaikan Tech Lead:
+  1. Rilis pertama diuji di situs percobaan (staging) dulu, baru ke situs asli → BQ-017
+  2. Saldo bisnis yang minus karena biaya refund tertutup dari booking berikutnya. Kalau bisnis itu berhenti memakai BookQu, sisanya ditanggung BookQu
+  3. "Pendapatan bersih" di Laporan, ekspor, dan email ringkasan mingguan dikurangi biaya layanan pembayaran online → BQ-209
+  4. Pilihan "bayar di tempat" saat booking online belum diputuskan. Dibahas lagi bersama DP setelah rilis pertama dan belum pasti dibuat, jadi jangan dijanjikan
+  5. Pelanggan paket lama tidak diberi pemberitahuan khusus karena belum ada yang berlangganan. Daftarnya tetap dicek sekali saat rilis
+  6. Kebijakan Privasi dan Syarat & Ketentuan dicocokkan dengan fitur sekarang; naskahnya disetujui dulu sebelum tayang → BQ-210
+  7. Durasi layanan tetap bebas dalam menit, dan satu pembayaran tetap mendapat satu ulasan → BQ-171 ditutup
 - D-039 · Halaman depan baru, jalan ke early access, dan pengingat lewat email · Disetujui pada 28 Des 2026, disampaikan Tech Lead: halaman depan memuat demo yang bisa dicoba, juga di alamat `/demo`. Selama early access dibuka, tombol "Mulai gratis" menuju pendaftaran early access supaya akun baru langsung mendapat Premium; setelah ditutup, tombol kembali menjadi "Buat akun gratis" dan menuju pendaftaran biasa. Tombol paket di daftar harga tetap menuju pendaftaran biasa. Pendaftar early access menerima satu email konfirmasi berisi langkah berikutnya. Pelanggan menerima satu email pengingat sehari sebelum jadwalnya, untuk semua paket; pengingat WhatsApp otomatis tetap ditunda (D-021). Lama pencairan dan nama tim ditunda dan belum tampil di halaman → BQ-207, BQ-208
 - D-037 · Sewa per jam untuk lapangan dan studio · Disetujui pada 28 Des 2026, disampaikan Tech Lead: owner memilih cara jual tiap layanan, disewa satu pihak dengan satu harga atau dipakai bersama dengan harga per orang, dan layanan lama tidak berubah sampai owner memilih; jam tutup boleh 24.00 atau lewat tengah malam, dan slot dihitung pada tanggal mulainya; booking beberapa jam dipindah sekaligus; owner bisa mencatat beberapa jam berurutan dengan satu pembayaran, dan booking mingguan 2 sampai 12 pertemuan; semua paket, tanpa uang muka → BQ-194
 - D-034 · Pola header halaman booking · Disetujui pada 28 Des 2026, disampaikan Tech Lead: delapan pola garis; bawaannya mengikuti jenis bisnis, owner bisa memilih sendiri dengan pratinjau langsung, dan foto sampul tetap menggantikan pola di halaman utama; semua paket

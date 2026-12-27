@@ -24,14 +24,15 @@
                 <div class="flex justify-between gap-3"><dt class="flex items-center gap-2"><span class="size-2.5 rounded-sm {{ $color }}" aria-hidden="true"></span>{{ $term }} <span class="text-bq-text-muted">{{ round($value / $in * 100) }}%</span></dt><dd class="bq-num font-semibold text-bq-ink">{{ $rupiah($value) }}</dd></div>
             @endforeach
             <div class="flex justify-between gap-3"><dt>Refund</dt><dd @class(['bq-num font-semibold', 'text-bq-danger' => $revenue['refunds'] > 0, 'text-bq-ink' => $revenue['refunds'] <= 0])>{{ $revenue['refunds'] > 0 ? '−' : '' }}{{ $rupiah($revenue['refunds']) }}</dd></div>
+            <div class="flex justify-between gap-3"><dt>Biaya layanan</dt><dd class="bq-num font-semibold text-bq-ink">{{ $revenue['fees'] > 0 ? '−' : '' }}{{ $rupiah($revenue['fees']) }}</dd></div>
             <div class="flex justify-between gap-3 border-t border-bq-border pt-2.5 font-bold text-bq-ink"><dt>Bersih</dt><dd class="bq-num">{{ $rupiah($revenue['net']) }}</dd></div>
         </dl>
-        <p class="mt-3 text-bq-small text-bq-text-muted">Sebelum biaya SingaPay dan biaya BookQu.</p>
+        <p class="mt-3 text-bq-small text-bq-text-muted">Biaya layanan adalah biaya SingaPay dan biaya BookQu untuk pembayaran online.</p>
     </section>
     <section class="bq-rows" aria-labelledby="service-title">
         <h2 id="service-title" class="px-4 pt-4 pb-3 text-bq-section text-bq-ink sm:px-5">Per layanan</h2>
         @forelse (array_slice($revenue['perService'], 0, 6) as $row)
-            <div class="flex items-center gap-3 border-t border-bq-border px-4 py-2.5 sm:px-5" title="Kotor {{ $rupiah($row['gross']) }}, refund {{ $rupiah($row['refunds']) }}">
+            <div class="flex items-center gap-3 border-t border-bq-border px-4 py-2.5 sm:px-5" title="Kotor {{ $rupiah($row['gross']) }}, refund {{ $rupiah($row['refunds']) }}, biaya {{ $rupiah($row['fees']) }}">
                 <x-ui.service-image :src="$report['pictures'][$row['name']] ?? null" :name="$row['name']" />
                 <span class="line-clamp-2 min-w-0 flex-1 font-semibold text-bq-ink">{{ $row['name'] }}</span>
                 <b class="bq-num shrink-0 text-bq-ink">{{ $rupiah($row['net']) }}</b>

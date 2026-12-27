@@ -51,9 +51,8 @@ Second release: deposit payments (point 17). Later: branches, white-label, autom
 ## Before release
 
 - Part 9 must be live in production before the first invitations are sent, because an invited person has 14 days to create the account.
-- Booking payments are credited at a 0% fee in production today (D-004). Existing owners must be told before part 8 goes live.
-- `php artisan plans:announce-change --dry-run` lists the businesses that would be told about the move. The Product Lead picks the day; running it without `--dry-run` sends the notice, and the move follows by itself 30 days later.
-- Questions for the Product Lead: a booking that is paid at the business (today every pending booking has an online payment, so "Lunas" rarely applies); who covers a balance that a refund leaves negative by the fees; whether "Pendapatan bersih" in Laporan should also subtract the fees.
+- Nobody subscribes to a retired plan, so no announcement is planned (D-040). At the release run `php artisan plans:announce-change --dry-run` once; it must list nobody. If it lists someone, the Product Lead picks the day of the notice before the move.
+- Settled by D-040: a balance below zero is covered by the next bookings, and "Pendapatan bersih" is after fees (BQ-209). Paying at the business when booking online stays undecided.
 
 ## Invariants at risk
 

@@ -205,3 +205,5 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-194 | Make hourly rentals (courts, studios) work without workarounds (D-037) | product-change | booking | selesai |
 | BQ-207 | Remind customers by email one day before their session (D-039) | product-change | notifications | selesai |
 | BQ-208 | New public home, demo and early access page, with a confirmation email and one way to start (D-033, D-039) | product-change | public-site | selesai |
+| BQ-171 | Finish the audit polish items still open after the redesign (last two choices settled by D-040) | improvement | booking | selesai |
+| BQ-209 | Take the fees of online payments off net revenue in Laporan, its exports and the weekly summary (D-040) | product-change | insights | selesai |

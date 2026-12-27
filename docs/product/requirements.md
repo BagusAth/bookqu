@@ -9,7 +9,7 @@ What BookQu must do. Product meaning is in `docs/product/product.md`; how the cu
 - Requirements describe behaviour, not classes. Implementation status lives in the domain files, not here.
 - Entries marked **Proposed** describe behaviour that exists in code or is needed but has not been formally accepted; the Product Lead accepts or rejects them.
 - A requirement is never marked verified because a screen or code path exists; verification needs evidence (`docs/operations/workflow.md` §7).
-- Entries marked **Accepted 2026-11-04, D-NNN** come from the owner portal redesign (BQ-126). Which page offers each capability is in `docs/product/owner-portal.md`; the plan that unlocks it is in `docs/product/product.md` §7.
+- Entries marked **Accepted 2026-11-04, D-NNN** come from the owner portal redesign (BQ-126). Which page offers each capability is in `docs/product/owner-portal.md`; the plan that unlocks it is in `docs/product/product.md` §7. Plan names in this file are the current ones (Basic, Basic+, Premium, D-032); a retired plan keeps what FR-SUB-016 says.
 - A requirement that no longer applies is marked **Withdrawn**, with the date, the decision and its replacement. It is never deleted, and its ID is never reused.
 
 ## Actors
@@ -217,7 +217,7 @@ Where supported and configured, a tenant may expose its public page through a cu
 
 The custom domain must resolve to the correct tenant.
 
-Amended 2026-11-04 (D-005): the custom domain is a Pro feature, set on the Halaman Booking page with DNS instructions and an automatic check that reports whether the domain is connected. A domain can belong to only one tenant. Until it is connected, every public link uses the BookQu address.
+Amended 2026-11-04 (D-005): the custom domain is a Premium feature, set on the Halaman Booking page with DNS instructions and an automatic check that reports whether the domain is connected. A domain can belong to only one tenant. Until it is connected, every public link uses the BookQu address.
 
 Amended 2026-12-24 (D-035): on a connected custom domain `/` is the business's landing page (FR-PUBLIC-007) and `/booking` is its booking page. While there is no landing page to show, `/` redirects temporarily to `/booking`. The BookQu address `/{slug}` is always the booking page, for every plan. A custom domain never opens a page by business slug, nor BookQu's early access page.
 
@@ -315,7 +315,7 @@ A service may contain:
 * image;
 * category association where applicable.
 
-Amended 2026-11-04 (D-012, D-014, D-015): a service also has a price unit and a duration unit shown to customers, a capacity per slot (default 1, FR-BOOKING-021), a "popular" flag shown on the public page, the units it uses (Pro, FR-UNIT-002) and linked add-ons (FR-ADDON-004). Changing price or duration affects only new bookings (FR-BOOKING-023).
+Amended 2026-11-04 (D-012, D-014, D-015): a service also has a price unit and a duration unit shown to customers, a capacity per slot (default 1, FR-BOOKING-021), a "popular" flag shown on the public page, the units it uses (Basic+ and Premium, FR-UNIT-002) and linked add-ons (FR-ADDON-004). Changing price or duration affects only new bookings (FR-BOOKING-023).
 
 ### FR-SERVICE-003 — Update Service
 
@@ -530,7 +530,7 @@ The owner shall be able to create a booking on behalf of a customer who books di
 
 Walk-in booking remains part of the same booking domain as online customer booking.
 
-Amended 2026-11-04 (D-011, D-014, D-015): any role of the tenant may record a walk-in. The walk-in records the customer's name, phone, optional email and note, the payment method (`cash`, `transfer`, `manual` or `qris`), the number of participants and, from Medium, add-ons.
+Amended 2026-11-04 (D-011, D-014, D-015): any role of the tenant may record a walk-in. The walk-in records the customer's name, phone, optional email and note, the payment method (`cash`, `transfer`, `manual` or `qris`), the number of participants and, on Basic+ and Premium, add-ons.
 
 ### FR-BOOKING-011 — Owner Reschedule
 
@@ -871,7 +871,7 @@ An additional item may be associated with eligible services.
 
 Where enabled, a customer shall be able to select eligible additional items during checkout.
 
-Amended 2026-11-04 (D-015): add-ons are a Medium and Pro feature. The customer chooses add-ons in the Data & Pembayaran step; each chosen add-on is a line item of the payment, the invoice and the frozen booking amount (FR-BOOKING-023). An add-on has a price, a stock or "unlimited", and linked services. Stock decreases only when the booking is paid; an add-on with no stock left cannot be chosen.
+Amended 2026-11-04 (D-015): add-ons are a Basic+ and Premium feature. The customer chooses add-ons in the Data & Pembayaran step; each chosen add-on is a line item of the payment, the invoice and the frozen booking amount (FR-BOOKING-023). An add-on has a price, a stock or "unlimited", and linked services. Stock decreases only when the booking is paid; an add-on with no stock left cannot be chosen.
 
 ## Voucher Requirements
 
@@ -902,13 +902,13 @@ A voucher belonging to one tenant shall not be usable by another tenant.
 
 The system shall calculate the resulting booking price according to the accepted voucher rules.
 
-Amended 2026-11-04 (D-015): vouchers are offered to owners as **Promo**, for Medium and Pro. A promo has a code, a percentage or fixed discount, a minimum order, a maximum discount, a quota, a period and the services it applies to. The discount is computed on the server before payment and is part of the payment amount. The quota is never exceeded, also when customers pay at the same time. The owner sees how often each promo was used, the total discount and the revenue from bookings with a promo.
+Amended 2026-11-04 (D-015): vouchers are offered to owners as **Promo**, on Basic+ and Premium. A promo has a code, a percentage or fixed discount, a minimum order, a maximum discount, a quota, a period and the services it applies to. The discount is computed on the server before payment and is part of the payment amount. The quota is never exceeded, also when customers pay at the same time. The owner sees how often each promo was used, the total discount and the revenue from bookings with a promo.
 
 Amended 2026-11-17 (D-026): a promo can also be limited to days and hours; see FR-VOUCHER-006.
 
 ### FR-VOUCHER-006 — Quiet-Hour Promo (Accepted 2026-11-17, D-025, D-026)
 
-On Medium and Pro, a promo can be limited to chosen days of the week and a time range. It applies only when every slot in the booking starts inside that range; otherwise the code is refused with a clear reason. The discount is a percentage or a fixed amount, follows every other rule of FR-VOUCHER-005, and is frozen with the booking (FR-BOOKING-023). Laporan → Okupansi may suggest the quietest days and hours of the period, with a shortcut that opens a new promo prefilled with them; the system never creates or activates a promo by itself.
+On Basic+ and Premium, a promo can be limited to chosen days of the week and a time range. It applies only when every slot in the booking starts inside that range; otherwise the code is refused with a clear reason. The discount is a percentage or a fixed amount, follows every other rule of FR-VOUCHER-005, and is frozen with the booking (FR-BOOKING-023). Laporan → Jam ramai may suggest the quietest days and hours of the period, with a shortcut that opens a new promo prefilled with them; the system never creates or activates a promo by itself.
 
 ## Staff and Resource Requirements
 
@@ -979,7 +979,7 @@ A Kasir can request the cancellation of a booking with a reason. A Pemilik or Ma
 
 ### FR-UNIT-001 — Unit Management (Accepted 2026-11-04, D-012)
 
-A Pro tenant can create, edit, activate, deactivate and delete units (court, room or tool) with a name, type, capacity, location and image. A unit with future bookings cannot be deleted.
+A Basic+ or Premium tenant can create, edit, activate, deactivate and delete units (court, room or tool) with a name, type, capacity, location and image. A unit with future bookings cannot be deleted.
 
 ### FR-UNIT-002 — Shared Use (Accepted 2026-11-04, D-012)
 
@@ -1081,7 +1081,7 @@ The calendar shall show relevant schedule availability.
 
 Where supported, the calendar shall allow filtering by relevant operational dimensions.
 
-Amended 2026-11-04 (D-012, D-014): filters are service, unit (Pro) and booking status, and each slot shows participants against capacity when the capacity is above 1.
+Amended 2026-11-04 (D-012, D-014): filters are service, unit (Basic+ and Premium) and booking status, and each slot shows participants against capacity when the capacity is above 1.
 
 ### FR-CALENDAR-006 — Walk-In Operation
 
@@ -1115,7 +1115,7 @@ Analytics must derive from the same authoritative operational records used by th
 
 ### FR-ANALYTICS-007 — Reports (Accepted 2026-11-04, D-013, D-017)
 
-Reports are a Medium and Pro feature; Small sees a blurred preview with the upgrade prompt. One period filter applies to every tab: summary, revenue (online and walk-in, per service, refunds, net), occupancy (rate, busy and quiet hours, per unit for Pro), services, customers (new and returning, promo use). Revenue comes from payments; a multi-slot booking counts once; the no-show rate is shown.
+Reports are a Basic+ and Premium feature; Basic sees a blurred preview with the upgrade prompt. One period filter applies to every tab: summary, revenue (online and walk-in, per service, refunds, net), occupancy (rate, busy and quiet hours, per unit), services, customers (new and returning, promo use). Revenue comes from payments; a multi-slot booking counts once; the no-show rate is shown.
 
 ## Reporting Requirements
 
@@ -1131,7 +1131,7 @@ Where supported, the owner shall be able to filter reports by relevant time peri
 
 The system shall support export of supported report data.
 
-Amended 2026-11-04 (D-007 Revisi 1, D-017): the schedule report becomes the occupancy tab of the reports (FR-ANALYTICS-007). Exports exist per report tab and for the filtered booking list, are refused below Medium on the server, and neutralise cells that start with `=`, `+`, `-` or `@`.
+Amended 2026-11-04 (D-007 Revisi 1, D-017): the schedule report becomes the occupancy tab of the reports (FR-ANALYTICS-007). Exports exist per report tab and for the filtered booking list, are refused on Basic by the server, and neutralise cells that start with `=`, `+`, `-` or `@`.
 
 ## Appearance Requirements
 
@@ -1356,11 +1356,11 @@ Integration credentials are stored encrypted, are never shown again after saving
 
 ### FR-API-001 — API Keys (Accepted 2026-11-04, D-019, D-017)
 
-A Pro tenant can create and revoke API keys that give access only to its own tenant's data.
+A Premium tenant can create and revoke API keys that give access only to its own tenant's data.
 
 ### FR-API-002 — Webhooks (Accepted 2026-11-04, D-019, D-017)
 
-A Pro tenant can register webhook URLs that receive signed booking and payment events, with retries and a delivery log.
+A Premium tenant can register webhook URLs that receive signed booking and payment events, with retries and a delivery log.
 
 ## Owner Portal Shell Requirements
 

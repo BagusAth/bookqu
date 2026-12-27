@@ -102,18 +102,19 @@ class ExportReport
         $put(['Online', $revenue['online']]);
         $put(['Walk-in', $revenue['walkIn']]);
         $put(['Refund', $revenue['refunds']]);
+        $put(['Biaya layanan', $revenue['fees']]);
         $put(['Pendapatan bersih', $revenue['net']]);
         $put([]);
 
-        $put([$revenue['daily'] ? 'Hari' : 'Bulan', 'Kotor', 'Refund', 'Bersih']);
+        $put([$revenue['daily'] ? 'Hari' : 'Bulan', 'Kotor', 'Refund', 'Biaya layanan', 'Bersih']);
         foreach ($revenue['series'] as $point) {
-            $put([$point['label'], $point['gross'], $point['refunds'], $point['net']]);
+            $put([$point['label'], $point['gross'], $point['refunds'], $point['fees'], $point['net']]);
         }
         $put([]);
 
-        $put(['Layanan', 'Kotor', 'Refund', 'Bersih']);
+        $put(['Layanan', 'Kotor', 'Refund', 'Biaya layanan', 'Bersih']);
         foreach ($revenue['perService'] as $row) {
-            $put([$row['name'], $row['gross'], $row['refunds'], $row['net']]);
+            $put([$row['name'], $row['gross'], $row['refunds'], $row['fees'], $row['net']]);
         }
         $put([]);
 

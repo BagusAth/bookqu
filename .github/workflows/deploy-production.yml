@@ -346,6 +346,9 @@ jobs:
             done
             cp -a "$SOURCE_DIR/composer.json" "$LARAVEL_DIR/composer.json"
             cp -a "$SOURCE_DIR/composer.lock" "$LARAVEL_DIR/composer.lock"
+            # Backup and restore-check scripts for the hosting cron (BQ-019).
+            rm -rf "$LARAVEL_DIR/scripts"
+            cp -a "$SOURCE_DIR/scripts" "$LARAVEL_DIR/scripts"
 
             # Static assets go to the web root and to Laravel's own public_path(),
             # so server-side reads of public files work too (BQ-174). JavaScript is

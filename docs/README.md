@@ -26,6 +26,7 @@ BookQu adalah aplikasi booking untuk banyak bisnis sekaligus. Setiap bisnis (**t
 | Bagaimana kode harus disusun? | [technical/architecture.md](technical/architecture.md) |
 | Bagaimana booking, pembayaran, jadwal, dan lainnya bekerja sekarang? (`INV-`) | [technical/domains/](technical/domains/README.md), satu file per domain |
 | Kenapa dulu diputuskan begitu? (`ADR-`) | [technical/adr/](technical/adr/README.md) |
+| Warna apa yang boleh dipakai, termasuk warna lembut? | [product/owner-portal.md](product/owner-portal.md) §9 "Soft colours"; untuk halaman publik juga [public-site](technical/domains/public-site.md) |
 | Seperti apa acuan tampilannya? | [portal owner](technical/design/papan-jadwal-keputusan.md), [halaman pelanggan](technical/design/desain-a-sampul-imersif.md) |
 | Bagaimana cara merilis, backup, dan menangani insiden? | [operations/operations.md](operations/operations.md) |
 | Bagaimana tim merencanakan, meninjau, dan menggabungkan pekerjaan? | [operations/workflow.md](operations/workflow.md) |

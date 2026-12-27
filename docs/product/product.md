@@ -1,6 +1,6 @@
 # Product
 
-What BookQu is, who it serves, which capabilities belong to it, and which are released. Required behaviour is in `docs/product/requirements.md`; terms are defined in `docs/product/glossary.md`.
+What BookQu is, who it serves, and which capabilities belong to it. Required behaviour is in `docs/product/requirements.md`; terms are defined in `docs/product/glossary.md`.
 
 **Principle:** code implements the product; code never silently redefines it. A route, screen, table or half-built feature does not make something part of the product (and absence from an older spec does not remove an accepted capability). New capabilities go through a product change (`docs/operations/workflow.md` §2).
 
@@ -44,34 +44,34 @@ Fifteen menus in five groups. The contents of each page, who may use it and its 
 
 | Group | Menus | Area |
 |---|---|---|
-| — | Beranda (today and needs action), Kalender, Booking (with the shared booking panel: complete, no-show, reschedule, cancel, refund decisions), Pelanggan | Core |
-| Bisnis saya | Layanan (services, categories, add-ons), Unit, Jam Buka & Harga (opening hours, price rules, closed dates, slots) | Core; Unit and add-ons Basic+ and up |
-| Pemasaran | Halaman Booking (link, QR, promotion materials, appearance, media gallery, landing page and custom domain for Premium), Promo, Ulasan | Core; Promo Basic+ and up |
+| — | Beranda (today and needs action), Kalender, Booking (with the shared booking panel: complete, no-show, reschedule, cancel, refund decisions), Pelanggan | Core; Pelanggan Basic+ and up |
+| Bisnis saya | Layanan (services, categories, add-ons, bookable staff), Unit, Jam Buka & Harga (opening hours, price rules, closed dates, slots) | Core; Unit and add-ons Basic+ and up |
+| Pemasaran | Halaman Booking (link, QR, promotion materials, appearance, media gallery, landing page and custom domain for Premium), Promo, Ulasan | Core; Promo and Ulasan Basic+ and up |
 | Keuangan | Pembayaran (transactions, balance and payouts, payout accounts), Laporan | Platform; Laporan Basic+ and up |
 | Lainnya | Pengaturan (business profile, booking policy, notifications, integrations, account, team), Paket & Tagihan, Bantuan | Core; team accounts Basic+ and up; API Premium |
 
-Every page has the notification bell, a "+ Booking" walk-in action and a search; phones use a bottom navigation bar.
+Every page has the notification bell, a "Catat booking" walk-in action and a search; phones use a bottom navigation bar.
 
 ### Customer portal (`/{slug}` or custom domain)
 
-Three steps: **Layanan** (select service) → **Jadwal** (pick a date, then one or several contiguous slots, on one page) → **Data & Pembayaran** (contact details, participants, add-ons and promo code from Medium, price, payment) → confirmation and invoice. The page shows the business's own branding (D-009) and its booking policy before payment. A customer who leaves an unpaid checkout can resume it until the payment deadline. Afterwards, through the access link: view booking and payment, request a refund when the business allows it (D-001), reschedule to a slot of the same or a lower price (D-006), view the invoice, submit a review.
+The booking page is at `/{slug}`, or at `/booking` of the business's own domain, whose home shows the landing page (D-035). Three steps: **Layanan** (select service) → **Jadwal** (pick a date, then one or several contiguous slots, on one page) → **Data & Pembayaran** (contact details, participants, staff member, add-ons and promo code when the plan of the business includes them, price, payment) → confirmation and invoice. The page shows the business's own branding (D-009) and its booking policy before payment. A customer who leaves an unpaid checkout can resume it until the payment deadline. Afterwards, through the access link: view booking and payment, request a refund when the business allows it (D-001), reschedule to a slot of the same or a lower price (D-006), view the invoice, submit a review.
 
 - **Walk-in booking:** the owner or a team member records a booking for an on-site customer; same booking rules, created as paid.
 - **Multi-slot booking:** several contiguous slots form one reservation with one payment and one invoice; it is cancelled or rescheduled as a whole or not at all.
 
 ### Admin portal (`/admin`)
 
-Platform-level dashboard (tenants, subscriptions, subscription revenue, waiting payouts and refunds), withdrawal review (`/admin/payouts`: approve, record the transfer and proof, or reject with a reason) and refund processing (D-001, FR-ADMIN-005). Admin permissions are separate from owner permissions. Further admin capabilities wait for D-003.
+Platform-level dashboard (tenants, subscriptions, subscription revenue, waiting payouts and refunds), withdrawal review (`/admin/payouts`: approve, record the transfer and proof, or reject with a reason), refund processing (`/admin/refunds`, D-001, FR-ADMIN-005), promo codes for a Premium trial (`/admin/trial-codes`, D-032), early access sign-ups with their closing time and the visit totals of the public pages (`/admin/early-access`, FR-ADMIN-006), and optional two-step verification (`/admin/security`, D-031). Admin permissions are separate from owner permissions. Further admin capabilities wait for D-003, which is postponed.
 
 ### Public site
 
-BookQu landing page with plan pricing, privacy policy, terms and conditions, sitemap.
+BookQu's own home page with a demo to try, plan prices and frequent questions; the same demo at `/demo`; early access sign-up at `/early-access`, open until its closing time; privacy policy, terms and conditions, sitemap (D-030, D-033, D-039).
 
 ## 6. Payment model
 
 - Two payment purposes: **booking payment** (customer pays the tenant) and **subscription payment** (tenant pays BookQu). They are different operations even when they use the same provider.
 - **Platform escrow:** all payments run through BookQu's own gateway account — SingaPay by default, Midtrans as alternative, switchable by configuration (ADR-0001). Tenant-owned gateways are not offered, and stored tenant gateway credentials are removed (D-016).
-- Successful booking payments become the tenant's platform balance (fee 0%), withdrawn to a saved payout account after admin review (D-004).
+- Successful booking payments become the tenant's platform balance after the provider fee and the platform fee of the plan (§7), and are withdrawn without a further fee to a saved payout account after admin review (D-004).
 - **Refunds:** optional per tenant. Customers request; the owner decides 100%, 50% or rejects. A business cancellation of a booking paid online is always a full refund. The admin transfers the money and the balance is debited (D-001).
 - Free services skip the gateway.
 
@@ -114,26 +114,18 @@ When a trial or paid plan ends, the business continues on Basic. Nothing is dele
 
 Automatic completion starts with sessions ending after activation, including reactivation. Owners can manually close older sessions (D-027).
 
-## 8. Release tiers
+## 8. Released modules
 
-BookQu releases capabilities in stages to keep booking and payment stable (ADR-0002). The server enforces each module's tier through the registry `config/modules.php` and the `module:<name>` middleware (ADR-0011): `hidden` answers 404, `locked` shows the lock page and refuses writes. `tests/Feature/Owner/OwnerSidebarNavigationTest.php` enforces the navigation.
+Every module is released (ADR-0024). Which plan may use a capability is decided by §7. `config/modules.php` with the `module:<name>` middleware stays as an emergency switch per environment: `hidden` answers 404, `locked` shows the lock page and refuses writes.
 
-| Tier | Meaning | Capabilities |
-|---|---|---|
-> **Since ADR-0024 (2026-11-16)** every module is released; the table below is history. Plan limits (`config/plans.php`, `EntitlementRules`) still decide which plan may use a capability, and `config/modules.php` is only an emergency switch per environment.
-
-| **1 — Live** | Released, in navigation | Dashboard & notifications, calendar & schedules, services & categories, bookings (status, walk-in, reschedule, cancel), customers & notes, reviews, business profile & account, unified payment gateway, customer self-service portal, subscription & checkout, platform balance & withdrawals |
-| **2 — Locked** | Visible with a "Fitur Sedang Dikembangkan" / "Coming Soon" notice | Analytics (`/owner/analytics`), schedule report (`/owner/schedule-report`), integrations (WhatsApp, Google Calendar) |
-| **3 — Hidden** | Backend exists, no navigation entry, routes answer 404 | Vouchers, additional items, staff & resources, appearance, direct payment-gateway settings, media assets, landing-page builder |
-
-**Target at the first production release (D-018):** production is released only after every capability of the owner portal redesign is built and tested. At that release every capability in §5 and §7 is Tier 1 for the plans that include it; direct payment-gateway settings are removed (D-016) and the integrations page is replaced by real integrations (D-019). How the module registry and plan gates represent this is decided in ADR-0021 (BQ-126 phase 6). Until then the table above describes the current code.
-
-**Rules:** do not unhide Tier 3 or remove Tier 2 locks without a release plan approved by the Product Lead and Tech Lead. Promoting a module whose requirements already exist (e.g. vouchers, FR-VOUCHER-*) is a **release decision**; changing its behaviour beyond those requirements is a **product change**. Both start as a `proposed` work item. Promoting a module: finish its end-to-end flow, change its state in `config/modules.php`, update `OwnerSidebarNavigationTest`, then this table, `requirements.md` and the domain file.
+A released module is hidden again, or a new one added hidden, only with approval from the Product Lead and the Tech Lead. Production is released through BQ-158 with the Product Lead's go (D-018).
 
 ## 9. Scope
 
-**Out of scope** unless accepted as a product change: accounting / financial management, ERP, general-purpose CRM, inventory, social-media management, marketing automation, AI-made business decisions, unspecified integrations, multi-location management, advanced payment automation, tenant-owned payment gateways (D-016), customers choosing a staff member or unit.
+**Out of scope** unless accepted as a product change: accounting / financial management, ERP, general-purpose CRM, inventory, social-media management, marketing automation, AI-made business decisions, unspecified integrations, multi-location management, advanced payment automation, tenant-owned payment gateways (D-016), customers choosing a unit.
 
-**Deferred until after the first production release (D-021):** automatic slot opening from opening hours, automatic closing on national holidays, automatic suggestions in reports, down payments, automatic WhatsApp reminders and the WhatsApp Business integration, custom roles.
+**Undecided (D-040):** paying at the business when booking online. Do not promise it.
+
+**Deferred (D-021):** automatic closing on national holidays, down payments (second release, D-032), automatic WhatsApp reminders and the WhatsApp Business integration, custom roles.
 
 **Possible future directions** (not requirements): additional payment providers, multi-location, advanced analytics and segmentation, AI-assisted insights.

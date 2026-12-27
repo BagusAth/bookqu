@@ -11,7 +11,7 @@ Context: `docs/operations/workflow.md` §7.
 Behaviour changes need tests for the happy path, validation, authorization, tenant isolation and state transitions; booking and payment changes also cover stale pending, concurrency, cross-booking access, duplicate webhooks and driver switching.
 
 ## Names describe behaviour
-`test_customer_cannot_cancel_with_reschedule_token`, not `test_cancel`.
+`test_owner_cannot_access_other_tenant_bookings`, not `test_access`.
 
 ## Failing tests are evidence
 Do not weaken an assertion to make a test pass; decide first whether code, requirement or test is wrong.
