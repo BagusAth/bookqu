@@ -140,7 +140,7 @@ Remaining gaps:
 | Gap | Item |
 |---|---|
 | No staging environment | BQ-017 |
-| No scheduled backups and no restore drill on the server; until then a copy exists only from the last deploy | BQ-019 |
+| No scheduled backups and no restore drill on the server; until the daily cron is installed a copy exists only from the last deploy | BQ-019 |
 
 Other workflows: `validate-deploy.yml` (manual: build and transfer test), `test-ssh.yml` (manual: SSH and deploy prerequisites).
 
@@ -195,7 +195,17 @@ Configuration and the health check are ready; BQ-021 stays **in-progress** until
 
 ## 6. Backups and recovery
 
-Every production deploy writes `~/domains/bookqu.my.id/db-backups/bookqu-<timestamp>.sql.gz` and `uploads-<timestamp>.tar.gz` (`storage/app`: gallery, logos, payout proofs; BQ-173) before migrating (§3) and keeps 14 days. **Target** (BQ-019): scheduled backups between deploys, and a restore drill on the server. A backup counts only after a successful restore test.
+Every production deploy writes `~/domains/bookqu.my.id/db-backups/bookqu-<timestamp>.sql.gz` and `uploads-<timestamp>.tar.gz` (`storage/app`: gallery, logos, payout proofs; BQ-173) before migrating (§3) and keeps 14 days. A backup counts only after a successful restore test.
+
+**Daily backup (BQ-019).** `scripts/backup.sh` writes the same two files to `db-backups/daily/` and keeps 14 days of the database and 7 of the uploads, removing old files only after the new ones are checked. It is a shell script because the hosting disables `proc_open`. **Target** until this cron line is installed and one file is seen on the server:
+
+```bash
+30 3 * * * bash ~/domains/bookqu.my.id/laravel/scripts/backup.sh >> ~/domains/bookqu.my.id/db-backups/backup.log 2>&1
+```
+
+These files are on the same server as the site, so download the newest pair to another place at least once a month.
+
+**Restore check.** Create an empty database in the hosting panel, give the application's database user access to it, then run `bash scripts/restore-check.sh <backup.sql.gz> <empty database>`. It refuses the database of the application and any database that is not empty, restores the file, compares the number of tables and prints the rows of the main ones. Both scripts were proven locally on MySQL 8.4 on 2026-12-28; the drill on the server is open (BQ-019).
 
 `APP_KEY` decrypts sessions and every encrypted column: bank accounts, integration tokens, webhook secrets and the admins' two-step secrets. An encrypted database backup is usable only with its matching `APP_KEY` (or that key retained in `APP_PREVIOUS_KEYS`). Back up the key separately in protected secret storage; do not commit it or include it in diagnostic output. Rotation requires a new `APP_KEY` plus the previous key in `APP_PREVIOUS_KEYS`, followed by config-cache rebuild and worker restart. Keep previous keys until all dependent database values and relevant backups can be decrypted without them; `key:generate` alone would make these values unreadable.
 

@@ -124,6 +124,8 @@ A released module is hidden again, or a new one added hidden, only with approval
 
 **Out of scope** unless accepted as a product change: accounting / financial management, ERP, general-purpose CRM, inventory, social-media management, marketing automation, AI-made business decisions, unspecified integrations, multi-location management, advanced payment automation, tenant-owned payment gateways (D-016), customers choosing a unit.
 
+**Undecided (D-040):** paying at the business when booking online. Do not promise it.
+
 **Deferred (D-021):** automatic closing on national holidays, down payments (second release, D-032), automatic WhatsApp reminders and the WhatsApp Business integration, custom roles.
 
 **Possible future directions** (not requirements): additional payment providers, multi-location, advanced analytics and segmentation, AI-assisted insights.

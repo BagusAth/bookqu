@@ -24,7 +24,7 @@ ADR-0025 decisions 6 and 7, D-032 points 8 and 18 (BQ-181). The customer always 
 - **Very small payments.** The provider fee is taken first, then as much of the platform fee as is left; the net amount is never negative.
 - **No fee:** free bookings, walk-ins and payments marked "Lunas". Payments credited before BQ-181 keep fee 0 and a null `net_amount`, which means the full amount; nothing is recalculated.
 - **Refund.** `debitRefund` takes the full refunded amount from the balance and writes `refunds.fees_returned` in the same guarded way. The value is 0 for `business_cancel` and `customer_request`, and both fees for `late_success` and `double-payment`. Refunds of these two causes belong to money that was never credited, so today they move no balance at all; the rule covers a credited payment as well. A failed or reopened transfer does not touch the balance.
-- **What the owner reads.** Net: the balance, the ledger and "Masuk saldo". Gross, what customers paid: "Dibayar pelanggan" on Pembayaran, "Dibayar" on the booking panel and lists, the revenue of Beranda and Laporan. `Support/PaymentFeeLines` prepares the breakdown for Pembayaran and, for the Pemilik only, the booking panel.
+- **What the owner reads.** Net: the balance, the ledger and "Masuk saldo". Gross, what customers paid: "Dibayar pelanggan" on Pembayaran, "Dibayar" on the booking panel and lists, the revenue of Beranda and "Pendapatan kotor" of Laporan. "Pendapatan bersih" of Laporan is after fees and refunds (D-040). `Support/PaymentFeeLines` prepares the breakdown for Pembayaran and, for the Pemilik only, the booking panel.
 
 ## Data
 
@@ -52,6 +52,6 @@ Functional: Implemented (BQ-015, BQ-103, BQ-122, BQ-123, BQ-124, BQ-125) · Veri
 | Gap | Item |
 |---|---|
 | Transfers are manual (no disbursement API); the admin records the reference and proof | — (v1 decision) |
-| A refund can drive the balance below zero when the owner has already withdrawn, and always by the fees that stay with the owner when nothing else is in the balance; the admin settles it outside the app | — (v1 decision) |
+| A refund can drive the balance below zero when the owner has already withdrawn, and always by the fees that stay with the owner when nothing else is in the balance; the next bookings of the business cover it, no payout is possible meanwhile, and BookQu carries what is left when the business stops (D-040) | — (decided) |
 
 BQ-138: an accepted partial refund debits the recorded refund amount. Admin failure and retry change transfer status and leave the existing debit in place.

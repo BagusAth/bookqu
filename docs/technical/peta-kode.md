@@ -93,6 +93,7 @@ Controller ada di `app/Http/Controllers/`, tampilan di `resources/views/`.
 | `resources/css/`, `resources/js/` | Gaya dan perilaku halaman dipisah per role (`owner/`, `customer/`, `admin/`, `auth/`, `public/`, `shared/`), dibangun oleh Vite | Jalankan `npm run build` setelah menarik kode |
 | `public/` | File yang langsung bisa dibuka browser | |
 | `tests/` | Pengecekan otomatis. `Guardrails/` menjaga aturan arsitektur dan tautan dokumen | |
+| `scripts/` | Skrip server: backup harian, uji pemulihan, penyiapan staging | Dijalankan di hosting, lihat [operations](../operations/operations.md) §6 |
 | `lang/` | Pesan validasi berbahasa Indonesia | |
 | `.github/` | CI, deploy, dan format PR | |
 | `.ai/rules/` | Aturan per area kode untuk agent AI | |

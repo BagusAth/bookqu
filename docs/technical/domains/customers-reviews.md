@@ -40,4 +40,4 @@ Functional: Implemented · Verification: Verified · Architecture: Target
 
 | Gap | Item |
 |---|---|
-| None open. A payment group shows one review form after its last session; a review per session is a product choice (BQ-171) | — |
+| None open. A payment group shows one review form after its last session; one review per payment is the rule (D-040) | — |

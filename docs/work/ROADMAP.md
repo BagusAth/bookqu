@@ -14,13 +14,13 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 | Order | Track | Items | Owner |
 |---|---|---|---|
 | 1 | **Next release** | `integration` to `main` as soon as the release steps of [BQ-158](BQ-158-first-production-release.md) allow it | Tech Lead (execution), Product Lead (go) |
-| 2 | **New plans** | [BQ-181](BQ-181-freemium-plans.md) (D-032) is built; tell the owners about fees and the plan move before the release | Product Lead, Tech Lead |
+| 2 | **New plans** | [BQ-181](BQ-181-freemium-plans.md) (D-032) is built; at the release check that nobody is on a retired plan (D-040) | Product Lead, Tech Lead |
 | 3 | **Operations** | BQ-017 staging, BQ-019 backup and restore, BQ-020 scheduler and queue, BQ-021 mail and monitoring, BQ-022 production payment, BQ-074 step 2, [BQ-174](BQ-174-deploy-public-assets-and-storage-link.md) public files at deploy; the hosting bot check, which currently also stops payment webhooks (`docs/operations/operations.md` §8); TLS and `CUSTOM_DOMAIN_*` for own domains (`docs/operations/operations.md` §8); branch protection on `main` and `integration` | Tech Lead |
 | 4 | **Database** | BQ-199 to BQ-202 are built and go out in one release, after the duplicate-slot check of `docs/operations/operations.md` §3; [BQ-203](BQ-203-drop-former-tables.md), which includes [BQ-198](BQ-198-drop-former-landing-page-columns.md), in the release after it, both before the launch | Tech Lead |
-| 5 | **Launch** | BQ-158: regression pass on staging against every `AC-*`, screen-reader pass, real mail clients | Tech Lead (execution), Product Lead (go) |
-| 6 | **Early access** | Page is live (BQ-175) and sign-ups close by themselves on 31 January 2027 (BQ-185); invitations with the Premium trial are built and wait for the next release | Tech Lead, Product Lead |
-| 7 | **After the launch** | [BQ-171](BQ-171-remaining-audit-polish.md) | Tech Lead |
-| – | **Open product decisions** | D-003 (admin scope beyond payouts and refunds, postponed on 2026-12-28), the payout time and team names on the public pages (postponed), the remaining D-021 items | Product Lead |
+| 5 | **Legal pages** | BQ-210: texts matched to today's features, waiting for approval | Product Lead, Tech Lead |
+| 6 | **Launch** | BQ-158: regression pass on staging against every `AC-*`, screen-reader pass, real mail clients | Tech Lead (execution), Product Lead (go) |
+| 7 | **Early access** | Page is live (BQ-175) and sign-ups close by themselves on 31 January 2027 (BQ-185); invitations with the Premium trial are built and wait for the next release | Tech Lead, Product Lead |
+| – | **Open product decisions** | D-003 (admin scope beyond payouts and refunds, postponed on 2026-12-28), the payout time and team names on the public pages (postponed), the remaining D-021 items, paying at the business (D-040) | Product Lead |
 
 ## Branches until the next two releases
 
@@ -43,7 +43,7 @@ Never merge `agathan` into the first release: the previous code still uses colum
 | **5 — Launch** | Release v1.0.0 and stabilize (E7, D-018) | Product Lead (go/no-go), Tech Lead (execution) | next |
 | **6 — Architecture alignment** | Structural refactor toward the ADRs | Tech Lead (PR audits) | done (BQ-016, BQ-034, BQ-035, BQ-075) |
 | **7 — Cleanup** | Dead code, old branches | Tech Lead | withdrawn modules removed (BQ-157), legacy paths removed (ADR-0024); old branches per BQ-085 |
-| **8 — Continuous evolution** | New features and routine care | per decision table | BQ-171, D-003, D-021 items and future items |
+| **8 — Continuous evolution** | New features and routine care | per decision table | D-003, D-021 items, deposits and paying at the business (undecided, D-040) |
 
 ```text
 0 → 1 → 2 → 3 → 4 → 5 → 8

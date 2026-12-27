@@ -649,7 +649,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 - **Path:** `/owner/analytics`. `/owner/schedule-report` redirects to the Jam ramai tab. **Access:** Pemilik, Manajer. **Plan:** Basic+ and up; Basic sees a blurred preview with the upgrade prompt.
 - **One period filter** shared by all tabs: this month, last month, 3, 6 or 12 months, or custom.
 - **Tab Ringkasan:** revenue per week, busy and quiet hours, the services that earn most, bookings that were never paid, bookings, new customers, cancellation rate, completion rate, no-show rate, average rating, top service, most used unit.
-- **Tab Pendapatan:** revenue per period, online versus walk-in, per service, refunds, net. All from payments (rule 8).
+- **Tab Pendapatan:** revenue per period, online versus walk-in, per service, refunds, fees, net. All from payments (rule 8).
 - **Tab Jam ramai:**
   - occupancy rate, total, booked and free slots;
   - heat map of busy and quiet hours and days;
@@ -663,7 +663,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 - **Source:** inventory §2.12 (analytics, export), §2.13 (schedule report, export), and the charts removed from the dashboard (§2.1).
 - **Requirements:** FR-ANALYTICS-001 to FR-ANALYTICS-006, FR-REPORT-001 to FR-REPORT-003.
 - **Acceptance criteria:**
-  - **AC-LAP-01:** Revenue for a period equals the sum of successful booking payments minus refunds in that period.
+  - **AC-LAP-01:** Net revenue for a period equals the sum of successful booking payments minus the refunds and the fees of online payments in that period (D-040).
   - **AC-LAP-02:** A booking is counted once, even when it has several slots.
   - **AC-LAP-03:** Export and data routes are refused on Basic.
   - **AC-LAP-04:** The figures for one period are the same on every tab.

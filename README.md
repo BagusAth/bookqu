@@ -226,6 +226,7 @@ Akun tambahan dari `DemoAdminSeeder` (password `password`):
 | `config/` | Pengaturan aplikasi, isi paket, dan menu owner |
 | `database/` | Struktur database dan data contoh |
 | `tests/` | Pengecekan otomatis |
+| `scripts/` | Skrip server: backup harian, uji pemulihan, penyiapan staging |
 | `docs/` | Dokumentasi, mulai dari [`docs/README.md`](docs/README.md) |
 | `.github/` | Pengecekan dan deploy otomatis |
 | `AGENTS.md`, `.ai/`, `.agents/`, `.claude/` | Aturan kerja untuk developer dan alat AI |
