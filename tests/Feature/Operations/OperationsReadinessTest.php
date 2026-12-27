@@ -29,6 +29,8 @@ class OperationsReadinessTest extends TestCase
         Artisan::shouldReceive('call')->once()->with('slots:open-automatic')->andReturn(0);
         Artisan::shouldReceive('call')->once()->with('owners:weekly-summary')->andReturn(0);
         Artisan::shouldReceive('call')->once()->with('webhooks:prune')->andReturn(0);
+        // BQ-202: expired technical records.
+        Artisan::shouldReceive('call')->once()->with('data:prune')->andReturn(0);
 
         // HostData disables proc_open, so no event may spawn a child `php artisan` process.
         foreach ($events as $event) {
@@ -48,7 +50,7 @@ class OperationsReadinessTest extends TestCase
      */
     public function test_overlap_locks_expire_before_the_next_run_is_due(): void
     {
-        $maxMinutes = ['* * * * *' => 10, '0 * * * *' => 50, '0 0 * * *' => 120, '10 0 * * *' => 120, '0 1 * * *' => 120, '0 7 * * 1' => 120];
+        $maxMinutes = ['* * * * *' => 10, '0 * * * *' => 50, '0 0 * * *' => 120, '10 0 * * *' => 120, '0 1 * * *' => 120, '30 2 * * *' => 120, '0 7 * * 1' => 120];
 
         foreach (app(Schedule::class)->events() as $event) {
             if (! $event->withoutOverlapping) {

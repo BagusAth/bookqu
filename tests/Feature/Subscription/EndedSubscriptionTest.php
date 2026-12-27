@@ -93,7 +93,7 @@ class EndedSubscriptionTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-10 10:00:00', 'Asia/Jakarta'));
         $this->assertSame(1, $action->execute());
         Notification::assertSentToTimes($tenant->user, SubscriptionReminderNotification::class, 3);
-        $this->assertDatabaseCount('subscription_reminders', 3);
+        $this->assertDatabaseCount('sent_notices', 3);
     }
 
     public function test_plan_change_and_trial_purchase_start_on_payment_day(): void

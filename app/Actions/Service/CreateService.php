@@ -10,12 +10,10 @@ use App\Domain\Subscription\EntitlementRules;
 use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
-use App\Models\UsageLog;
 use App\Support\ServiceCache;
 use App\Support\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class CreateService
@@ -70,19 +68,6 @@ class CreateService
 
         if (! empty($data['additional_item_ids'])) {
             $service->additionalItems()->sync($data['additional_item_ids']);
-        }
-
-        try {
-            UsageLog::record($tenant->id, 'layanan');
-        } catch (\Exception $e) {
-            // BQ-077: log the exception type and location, never its message.
-            Log::error('CreateService: Failed to record service usage', [
-                'tenant_id' => $tenant->id,
-                'service_id' => $service->id,
-                'exception_type' => $e::class,
-                'exception_file' => $e->getFile(),
-                'exception_line' => $e->getLine(),
-            ]);
         }
 
         ServiceCache::forget($tenant->id, $service->id);

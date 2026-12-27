@@ -10,8 +10,8 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\BookingQuotaNotification;
+use App\Support\SentNotice;
 use App\Support\TenantContext;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -49,10 +49,7 @@ final class NotifyBookingQuota
             return;
         }
 
-        $first = DB::table('booking_quota_notices')->insertOrIgnore([
-            'idtenant' => $tenant->id, 'month' => now('Asia/Jakarta')->format('Y-m'), 'level' => $level, 'created_at' => now(),
-        ]);
-        if ($first === 1) {
+        if (SentNotice::claim((int) $tenant->id, SentNotice::BOOKING_QUOTA, now('Asia/Jakarta')->format('Y-m').':'.$level)) {
             $owner->notify(new BookingQuotaNotification($used, $limit));
         }
     }

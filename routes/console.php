@@ -84,6 +84,12 @@ Schedule::call(fn () => Artisan::call('webhooks:prune'))
     ->daily()
     ->withoutOverlapping(120);
 
+// BQ-202: expired cache entries, old customer access and old failed jobs.
+Schedule::call(fn () => Artisan::call('data:prune'))
+    ->name('data:prune')
+    ->dailyAt('02:30')
+    ->withoutOverlapping(120);
+
 // BQ-162 (FR-BOOKING-024, D-026): paid sessions that ended 6 hours ago are completed for
 // tenants that keep automatic completion on. Each booking goes through CompleteBookings.
 Artisan::command('bookings:complete-ended', function (CompleteBookings $completeBookings): void {
