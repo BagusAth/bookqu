@@ -199,3 +199,6 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-200 | Let the database refuse duplicate slots and duplicate reviews | improvement | schedule | selesai |
 | BQ-201 | Give customers rows of their own and payments one link to their bookings | improvement | customers-reviews | selesai |
 | BQ-202 | Keep scheduled work within a minute, prune expired records and merge the sent-notice tables | improvement | payment | selesai |
+| BQ-204 | Correct plan end dates and offer early access to existing accounts once | improvement | subscription | selesai |
+| BQ-205 | Sign in with Google and with a password, managed in Pengaturan → Akun | improvement | auth | selesai |
+| BQ-206 | Confirm a new email before it applies, limit password attempts per account and accept a team invitation with Google | improvement | auth | selesai |

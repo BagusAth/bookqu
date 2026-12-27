@@ -107,6 +107,8 @@ The system shall support email verification where required by the authentication
 
 An account requiring verification shall not be treated as fully verified before the verification requirement is satisfied.
 
+Amended 2026-12-27 (D-038): the verification link activates the account only while its owner is signed in; anyone else signs in first. A new email address replaces the present one only after the signed-in owner opens the link mailed to the new address. Until then the present address stays valid, and the owner can cancel the change. Both addresses are told. Applying it ends every other session.
+
 ### FR-AUTH-005 — Role-Based Access
 
 The system shall distinguish at least:
@@ -125,6 +127,8 @@ Passwords shall never be stored as plaintext.
 
 Passwords shall use a secure password hashing mechanism.
 
+Amended 2026-12-27 (D-038): the account's address receives an email when its password is set, changed or reset, and when a Google account is first linked or disconnected.
+
 ### FR-AUTH-007 — Password Reset (Accepted 2026-11-04, D-022)
 
 An owner who forgot the password can request a reset link by e-mail and set a new password with a valid, expiring token. Implemented in commit `ab24193`.
@@ -135,9 +139,13 @@ Amended 2026-12-25 (BQ-197): the request form answers the same for every e-mail 
 
 Login, registration, password-reset requests and other public state-changing endpoints are rate limited per account and per IP. Tracked in BQ-007.
 
+Amended 2026-12-27 (D-038): after 10 password attempts for one email within 10 minutes, further attempts are refused until that time has passed, also with the correct password and from any IP. A successful sign-in or a password reset clears the count. The answer is the same for an unknown email.
+
 ### FR-AUTH-009 — Sign in and register with Google (Accepted 2026-11-22, D-029)
 
 An owner or team member (Manajer, Kasir) can sign in with a Google account whose email Google reports as verified. A platform admin cannot. The first Google sign-in links an existing account with the same email. A new owner who registers through Google still completes the business data and terms of FR-AUTH-001, receives the normal trial, and is treated as email-verified. An account without a password must set one through FR-AUTH-007 before any action that requires the current password. Tracked in BQ-172.
+
+Amended 2026-12-27 (D-038): an account without a password can set its first one in Pengaturan → Akun after confirming with the linked Google account in the last 10 minutes, or through a link mailed to its address. The Google account stays linked and both ways work. Until a password exists, name and phone can be saved, and the pages that need the password say how to set one. Google can be disconnected with the password; signing in with Google and the same email links it again. Registering with Google with an email that already has an account signs in to that account and says so.
 
 ### FR-AUTH-010 — Two-step verification for platform admins (Accepted 2026-12-07, D-031)
 
@@ -924,6 +932,8 @@ The Pemilik can invite a person by email with a role (Manajer or Kasir), change 
 
 Amended 2026-12-22 (D-032 point 13): the plan decides which roles exist and how many accounts each may have. An account outside the plan keeps its membership but cannot open the portal until the plan includes it again; when a role is above its limit, the accounts that joined first stay active.
 
+Amended 2026-12-27 (D-038): the invitation can be accepted with a Google account of the invited email. A new member then needs no password and opens no business.
+
 ### FR-TEAM-002 — Role Permissions (Accepted 2026-11-04, D-011)
 
 | Capability | Pemilik | Manajer | Kasir |
@@ -1266,6 +1276,8 @@ When the trial or subscription has ended, the owner and team can still sign in, 
 
 Replaced 2026-12-22 (D-032 point 12): when a trial or paid plan ends, the business continues on Basic the same moment. Features outside Basic are refused on the server and their content is kept; the owner chooses the one staff member who stays bookable. Buying a plan again brings everything back as it was.
 
+Amended 2026-12-27 (D-038): an active subscription without its own end date ends when its trial ended. The remaining time is shown in calendar days (WIB).
+
 ### FR-SUB-013 — Renewal and Plan Change (Accepted 2026-11-04, D-002)
 
 Buying a plan during the trial starts the paid period that day and ends the trial. Renewing the same plan extends from the current end date, so no paid day is lost. Changing to another plan starts on the payment date.
@@ -1279,6 +1291,8 @@ Amended 2026-12-22 (D-032 points 7 and 14): planned features may be listed with 
 ### FR-SUB-015 — Trial Eligibility (Accepted 2026-12-15, D-032)
 
 A new account gets one 30-day Premium trial, counted from the creation of the account, when its email signed up for early access before sign-ups closed and the account is created while early access is open or within 14 days after the invitation was sent. Every other new account starts on Basic. The platform admin can create promo codes that give a trial of a chosen length; a code has an expiry date and a maximum number of uses, and an account that already had a trial cannot use one. Codes are not mentioned on public pages.
+
+Amended 2026-12-27 (D-038): an account that already existed when its email signed up for early access can start the 30-day Premium trial once from the subscription page, under the same dates, also when it used the trial of a former plan. It is not offered while a paid period is running, or after a Premium trial or promo code.
 
 ### FR-SUB-016 — Retired Plans (Accepted 2026-12-15, D-032)
 

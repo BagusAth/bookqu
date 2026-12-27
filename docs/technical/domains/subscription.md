@@ -9,6 +9,7 @@ Owns plans, the tenant's subscription state, trials and promo codes, feature ent
 | Overview | `owner.subscription` → `Owner/OwnerSubscriptionController` → `Actions/Subscription/GetSubscriptionOverview` |
 | Checkout | `owner.checkout*` → `Owner/OwnerCheckoutController` → `Actions/Payment/CreateSubscriptionPayment`; activation via `SynchronizePaymentStatus` → `ActivateSubscription` |
 | New account | Registration → `Actions/Subscription/StartAccountPlan`: Basic, or a Premium trial for an eligible early-access email |
+| Existing account with early access | `owner.subscription.early-access` → `StartEarlyAccessTrial`, once (BQ-204) |
 | Promo code | `owner.subscription.trial-code` → `RedeemTrialCode`; managed at `admin.trial-codes` |
 | Feature gate | middleware `subscription:<feature>` (`CheckSubscription`) on routes; `Actions/Subscription/TenantHasFeature` inside other actions |
 | Booking quota notice | `Actions/Subscription/NotifyBookingQuota`, after an online booking is confirmed |
@@ -37,7 +38,8 @@ Owns plans, the tenant's subscription state, trials and promo codes, feature ent
 
 - **INV-SUB-01**: feature access and limits are decided by `EntitlementRules`.
 - Ending or buying a plan changes no other row. Content outside the plan is refused where it is used, and stays stored.
-- A trial is given once per account, by early access or by a code.
+- A Premium trial is given once per account, by early access or by a code. The trial of a former plan does not count against early access (D-038).
+- An active row ends on `langganan_berakhir`, else on `trial_berakhir` (`SubscriptionState::periodEnd`). A row with neither is logged by the daily sweep and decided by a person (BQ-204).
 - A renewal is recorded once per payment under the tenant lock. The same plan, or the plan that replaces a retired one, extends the paid-through date; another plan starts at payment.
 
 ## How the parts behave
@@ -49,7 +51,7 @@ Owns plans, the tenant's subscription state, trials and promo codes, feature ent
 
 ## Evidence
 
-`tests/Feature/Subscription/FreemiumPlansTest.php` (quota, badge, paused accounts, trials, codes, former subscribers, fee), `SubscriptionActionTest`, `SubscriptionRulesAndMechanismsTest`, `ExpiredEntitlementTest`, `Owner/CheckoutMidtransTest`, `Owner/SubscriptionNotificationsAndHelpTest`, `tests/Unit/Domain/EntitlementRulesTest`, `PlanCapabilityTest`, `SubscriptionStateTest`.
+`tests/Feature/Subscription/PlanPeriodTest.php` (end dates, early access for existing accounts), `FreemiumPlansTest.php` (quota, badge, paused accounts, trials, codes, former subscribers, fee), `SubscriptionActionTest`, `SubscriptionRulesAndMechanismsTest`, `ExpiredEntitlementTest`, `Owner/CheckoutMidtransTest`, `Owner/SubscriptionNotificationsAndHelpTest`, `tests/Unit/Domain/EntitlementRulesTest`, `PlanCapabilityTest`, `SubscriptionStateTest`.
 
 ## Status
 
