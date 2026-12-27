@@ -6,8 +6,11 @@ namespace App\Actions\EarlyAccess;
 
 use App\Domain\EarlyAccess\EarlyAccessWindow;
 use App\Models\EarlyAccessSignup;
+use App\Notifications\EarlyAccessSignupNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Stores an early access sign-up (BQ-175, FR-PUBLIC-009). The input is already validated and
@@ -30,7 +33,7 @@ class CreateEarlyAccessSignup
         }
 
         try {
-            return EarlyAccessSignup::create([
+            $signup = EarlyAccessSignup::create([
                 'full_name' => $data['full_name'],
                 'business_name' => $data['business_name'],
                 'business_type' => $data['business_type'],
@@ -39,6 +42,20 @@ class CreateEarlyAccessSignup
             ]);
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['email' => self::ALREADY_SIGNED_UP]);
+        }
+
+        $this->confirm($signup);
+
+        return $signup;
+    }
+
+    /** The sign-up counts even when the confirmation cannot be sent. */
+    private function confirm(EarlyAccessSignup $signup): void
+    {
+        try {
+            Notification::route('mail', $signup->email)->notify(new EarlyAccessSignupNotification);
+        } catch (Throwable $exception) {
+            report($exception);
         }
     }
 }

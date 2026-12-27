@@ -133,7 +133,7 @@
                                     @csrf
                                     @method('PATCH')
                                     <input type="hidden" name="status" value="completed">
-                                    <x-ui.button variant="soft" icon="check" x-on:click="$dispatch('open-confirm', { title: 'Tandai sesi ini selesai?', message: row.customer + ', ' + row.service + '. Pakai ini bila pelanggan sudah selesai dilayani.', formId: 'counter-complete', tone: 'primary', confirmText: 'Tandai selesai', trigger: $el })">Tandai selesai</x-ui.button>
+                                    <x-ui.button variant="soft" icon="check" x-on:click="$dispatch('open-confirm', { title: 'Tandai sesi ini selesai?', message: row.customer + ', ' + row.service + '. Pakai ini bila pelanggan sudah selesai dilayani. Jam berurutan yang sudah dimulai di booking yang sama ikut ditandai.', formId: 'counter-complete', tone: 'primary', confirmText: 'Tandai selesai', trigger: $el })">Tandai selesai</x-ui.button>
                                 </form>
                             </template>
                             <x-ui.button x-on:click="open(row, $el)">Buka booking</x-ui.button>

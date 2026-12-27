@@ -6,9 +6,12 @@ namespace Tests\Feature\EarlyAccess;
 
 use App\Models\EarlyAccessSignup;
 use App\Models\User;
+use App\Notifications\EarlyAccessSignupNotification;
 use App\Support\ReservedTenantSlugs;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -47,6 +50,37 @@ class EarlyAccessSignupTest extends TestCase
             ->assertSeeInOrder(['id="hero-title"', 'id="daftar"', 'id="langkah-title"', 'href="'.route('demo').'"', 'id="faq-title"'], false);
 
         $this->assertSame(1, substr_count($response->getContent(), '<h1'));
+    }
+
+    public function test_sign_up_sends_one_confirmation_without_the_typed_names(): void
+    {
+        $this->travelTo('2026-12-28 10:00:00');
+        Notification::fake();
+        $payload = $this->validPayload(['business_name' => 'https://jahat.example']);
+
+        $this->post('/early-access', $payload);
+        $this->post('/early-access', $payload)->assertSessionHasErrors('email');
+
+        Notification::assertSentOnDemandTimes(EarlyAccessSignupNotification::class, 1);
+        Notification::assertSentOnDemand(EarlyAccessSignupNotification::class, function (EarlyAccessSignupNotification $notification, array $channels, AnonymousNotifiable $notifiable): bool {
+            $mail = $notification->toMail($notifiable);
+            $text = implode(' ', [...$mail->introLines, ...$mail->outroLines]);
+
+            return $notifiable->routes['mail'] === 'bowo@example.com'
+                && $mail->actionUrl === route('register')
+                && str_contains($text, '31 Januari 2027 pukul 23.59 WIB')
+                && ! str_contains($text, 'jahat.example');
+        });
+    }
+
+    public function test_sign_up_counts_when_the_confirmation_cannot_be_queued(): void
+    {
+        $this->travelTo('2026-12-28 10:00:00');
+        Notification::shouldReceive('route')->andThrow(new \RuntimeException('queue down'));
+
+        $this->post('/early-access', $this->validPayload())->assertSessionHas('early_access_registered');
+
+        $this->assertDatabaseCount('early_access_signups', 1);
     }
 
     public function test_valid_sign_up_is_stored_normalized_and_confirmed(): void

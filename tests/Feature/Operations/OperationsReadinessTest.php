@@ -26,6 +26,8 @@ class OperationsReadinessTest extends TestCase
         Artisan::shouldReceive('call')->once()->with('domains:check')->andReturn(0);
         // BQ-162 (D-026): automatic completion, automatic slots and the weekly summary.
         Artisan::shouldReceive('call')->once()->with('bookings:complete-ended')->andReturn(0);
+        // BQ-207: reminder email one day before the session.
+        Artisan::shouldReceive('call')->once()->with('bookings:remind-tomorrow')->andReturn(0);
         Artisan::shouldReceive('call')->once()->with('slots:open-automatic')->andReturn(0);
         Artisan::shouldReceive('call')->once()->with('owners:weekly-summary')->andReturn(0);
         Artisan::shouldReceive('call')->once()->with('webhooks:prune')->andReturn(0);
@@ -50,7 +52,7 @@ class OperationsReadinessTest extends TestCase
      */
     public function test_overlap_locks_expire_before_the_next_run_is_due(): void
     {
-        $maxMinutes = ['* * * * *' => 10, '0 * * * *' => 50, '0 0 * * *' => 120, '10 0 * * *' => 120, '0 1 * * *' => 120, '30 2 * * *' => 120, '0 7 * * 1' => 120];
+        $maxMinutes = ['* * * * *' => 10, '0 * * * *' => 50, '0 9-16 * * *' => 50, '0 0 * * *' => 120, '10 0 * * *' => 120, '0 1 * * *' => 120, '30 2 * * *' => 120, '0 7 * * 1' => 120];
 
         foreach (app(Schedule::class)->events() as $event) {
             if (! $event->withoutOverlapping) {

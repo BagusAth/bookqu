@@ -4,63 +4,11 @@ Dokumen ini berisi keputusan yang perlu divalidasi Product Lead, dan catatan kep
 
 **Cara menjawab:** balas dengan nomor entri dan poinnya, misalnya "D-001 setuju semua" atau "D-001 setuju kecuali poin 3: …". Setelah disetujui, Tech Lead membuat pekerjaannya. Keputusan yang sudah diambil bisa dibuka lagi kapan saja dengan menyebut nomornya.
 
-Terakhir diperbarui: 25 Desember 2026
+Terakhir diperbarui: 28 Desember 2026
 
 ---
 
 ## Menunggu keputusan
-
-### D-037 · Sewa per jam untuk lapangan dan studio
-
-*Status:* Menunggu · *Diajukan:* 25 Des 2026 · *Menahan rilis:* tidak
-
-*Masalah*
-Bisnis sewa per jam (lapangan, studio) harus mengakali aplikasi: lapangan berkapasitas 10 bisa terpesan orang yang tidak saling kenal, slot tidak bisa berakhir pukul 24.00, booking beberapa jam tidak bisa dipindah, dan pelanggan tetap harus dicatat satu per satu.
-
-*Usulan keputusan*
-1. Owner memilih cara jual tiap layanan: disewa satu pihak dengan satu harga, atau dipakai bersama dengan harga per orang. Layanan lama tidak berubah sampai owner memilih.
-2. Jam tutup boleh 24.00 atau lewat tengah malam. Slot dihitung pada tanggal mulainya.
-3. Booking beberapa jam dipindah sekaligus, oleh owner maupun pelanggan.
-4. Owner bisa mencatat beberapa jam berurutan dengan satu pembayaran.
-5. Owner bisa mencatat booking mingguan, 2 sampai 12 pertemuan, masing-masing dengan pembayarannya sendiri.
-6. Berlaku untuk semua paket. Uang muka tidak termasuk.
-
-*Catatan 25 Des 2026:* sudah dikerjakan di branch atas persetujuan Tech Lead (BQ-194), belum masuk ke versi utama.
-
-*Jawaban Product Lead:* —
-
-### D-034 · Pola header halaman booking
-
-*Status:* Menunggu · *Diajukan:* 24 Des 2026 · *Menahan rilis:* tidak
-
-*Masalah*
-Bagian atas halaman booking memakai pola tiga lingkaran yang sama untuk semua bisnis. Klinik, lapangan, dan studio musik terlihat serupa.
-
-*Usulan keputusan*
-1. Ada delapan pola: gelombang, garis lapangan, bidik dan sorot, gelombang suara, garis miring, tanda plus, jalan, dan lingkaran.
-2. Bawaannya "Otomatis": pola mengikuti jenis bisnis. Bisnis yang jenisnya tidak dikenali tetap memakai lingkaran.
-3. Owner bisa memilih pola sendiri di Halaman Booking → Tampilan, dengan pratinjau langsung.
-4. Foto sampul tetap menggantikan pola di halaman utama; halaman jadwal dan pembayaran tetap memakai pola.
-5. Berlaku untuk semua paket, sama seperti pengaturan tampilan lain (D-009, D-028).
-
-*Catatan 24 Des 2026:* sudah dikerjakan di branch atas permintaan Tech Lead, belum masuk ke versi utama.
-
-*Jawaban Product Lead:* —
-
-### D-033 · Bunyi penawaran early access setelah ada paket Basic gratis
-
-*Status:* Menunggu · *Diajukan:* 24 Des 2026 · *Menahan rilis:* tidak
-
-*Masalah*
-Halaman early access ditulis sebelum paket Basic gratis ada (D-032). Tertulis "gratis 1 bulan", lalu pendaftar memilih "lanjut berlangganan atau berhenti". Aturan yang berlaku sekarang: pendaftar mendapat Premium selama 30 hari, lalu bisnisnya lanjut di Basic yang gratis. Halaman itu juga menjanjikan "Harga spesial setelah uji coba" tanpa menyebut harga atau syaratnya.
-
-*Usulan keputusan*
-1. Penawaran ditulis "Premium gratis 30 hari, tanpa kartu kredit".
-2. Jawaban "Apakah benar-benar gratis?" menjelaskan bahwa setelah 30 hari bisnis lanjut di Basic yang gratis, dan pemilik bebas memilih paket berbayar.
-3. Product Lead menentukan harga spesial dan masa berlakunya, atau janji itu dihapus dari halaman.
-4. Tanggal tutup 31 Januari 2027 pukul 23.59 WIB tidak berubah.
-
-*Jawaban Product Lead:* —
 
 ### D-003 · Apa saja yang bisa dilakukan admin platform di v1
 
@@ -74,6 +22,8 @@ Halaman admin saat ini hanya menampilkan ringkasan dan memproses permintaan penc
 2. Menonaktifkan bisnis, masuk sebagai owner, dan mengubah langganan secara manual ditunda setelah rilis.
 
 *Catatan 4 Nov 2026:* D-001 sudah disetujui, jadi pemrosesan refund oleh admin ikut dikerjakan sebagai bagian dari D-001. Yang masih menunggu di sini hanya fitur admin di luar pencairan saldo dan refund. Product Lead sengaja menunda entri ini.
+
+*Catatan 28 Des 2026:* tugas admin tetap seperti sekarang untuk sementara (pencairan saldo dan refund). Entri ini dibahas lagi nanti.
 
 *Jawaban Product Lead:* —
 
@@ -321,6 +271,10 @@ Perubahan teknis yang terlihat oleh owner atau pelanggan, diputuskan Tech Lead:
 
 ## Sudah diputuskan
 
+- D-039 · Halaman depan baru, jalan ke early access, dan pengingat lewat email · Disetujui pada 28 Des 2026, disampaikan Tech Lead: halaman depan memuat demo yang bisa dicoba, juga di alamat `/demo`. Selama early access dibuka, tombol "Mulai gratis" menuju pendaftaran early access supaya akun baru langsung mendapat Premium; setelah ditutup, tombol kembali menjadi "Buat akun gratis" dan menuju pendaftaran biasa. Tombol paket di daftar harga tetap menuju pendaftaran biasa. Pendaftar early access menerima satu email konfirmasi berisi langkah berikutnya. Pelanggan menerima satu email pengingat sehari sebelum jadwalnya, untuk semua paket; pengingat WhatsApp otomatis tetap ditunda (D-021). Lama pencairan dan nama tim ditunda dan belum tampil di halaman → BQ-207, BQ-208
+- D-037 · Sewa per jam untuk lapangan dan studio · Disetujui pada 28 Des 2026, disampaikan Tech Lead: owner memilih cara jual tiap layanan, disewa satu pihak dengan satu harga atau dipakai bersama dengan harga per orang, dan layanan lama tidak berubah sampai owner memilih; jam tutup boleh 24.00 atau lewat tengah malam, dan slot dihitung pada tanggal mulainya; booking beberapa jam dipindah sekaligus; owner bisa mencatat beberapa jam berurutan dengan satu pembayaran, dan booking mingguan 2 sampai 12 pertemuan; semua paket, tanpa uang muka → BQ-194
+- D-034 · Pola header halaman booking · Disetujui pada 28 Des 2026, disampaikan Tech Lead: delapan pola garis; bawaannya mengikuti jenis bisnis, owner bisa memilih sendiri dengan pratinjau langsung, dan foto sampul tetap menggantikan pola di halaman utama; semua paket
+- D-033 · Bunyi penawaran early access · Disetujui pada 28 Des 2026, disampaikan Tech Lead: "Premium gratis 30 hari, tanpa kartu kredit", lalu bisnis lanjut di Basic yang gratis. Janji harga spesial dihapus dari halaman. Tanggal tutup tetap 31 Januari 2027 pukul 23.59 WIB
 - D-038 · Cara masuk ke akun, dan early access untuk akun lama · Disetujui Product Lead dan Tech Lead pada 27 Des 2026: akun yang dibuat lewat Google bisa membuat kata sandi langsung di Pengaturan → Akun setelah mengonfirmasi akun Google yang sama, atau lewat link di email; Google tetap terhubung dan keduanya bisa dipakai. Akun Google bisa diputus kalau kata sandi sudah ada. Email akun baru berganti setelah email baru dikonfirmasi oleh pemilik akun, dan link verifikasi mengaktifkan akun setelah pemiliknya masuk. Percobaan kata sandi dibatasi per akun. Undangan tim bisa diterima dengan Google. Pemilik diberi tahu lewat email saat cara masuknya berubah. Akun lama yang mendaftar early access boleh memulai Premium 30 hari sekali dari halaman Langganan, walau dulu pernah memakai masa percobaan paket lama. Langganan aktif tanpa tanggal akhir berakhir pada tanggal akhir masa percobaannya. Mengubah D-029 dan D-032 → BQ-204, BQ-205, BQ-206
 - D-036 · Empat template halaman depan dan layar pengaturannya · Disetujui pada 24 Des 2026, disampaikan developer setelah melihat keempat contoh tampilan: Arena (tegas), Etalase (seperti depan toko), Teduh (tenang), dan Bingkai (gambar jadi bintang) menggantikan tiga template lama. Halaman terisi otomatis dari data bisnis, lalu owner bisa mengganti warna, huruf, sudut, tombol, latar, urutan dan isi tiap bagian, serta menambah sampai 3 bagian bebas, sambil melihat pratinjaunya. Perubahan tersimpan otomatis sebagai draf; pelanggan baru melihatnya setelah owner menekan Terbitkan. Bagian tanpa data tidak tampil. Ulasan yang tampil adalah tiga terbaru yang tidak disembunyikan, dengan nama belakang disingkat; nilai rata-ratanya menghitung semua ulasan. Promo tampil hanya kalau dipilih owner dan masih berlaku. Halaman depan lama yang sudah terbit otomatis memakai template baru yang paling mirip. Hak paket tidak berubah: Premium. Mengganti pilihan template di D-009 → BQ-196
 - D-035 · Halaman depan di domain sendiri, terpisah dari halaman booking · Disetujui Product Lead dan dikonfirmasi Tech Lead pada 24 Des 2026: alamat utama domain bisnis membuka halaman depan, dan pemesanan ada di alamat yang sama dengan akhiran /booking. Link BookQu hanya membuka halaman booking, untuk semua paket. Kalau halaman depan belum diterbitkan atau paketnya tidak termasuk, domain bisnis langsung membuka halaman booking. Halaman depan yang sudah diterbitkan tanpa domain yang terhubung belum terlihat pelanggan, tetapi isinya tetap tersimpan dan owner bisa melihat pratinjaunya. Bagian bawah halaman depan memuat "© tahun dan nama bisnis · Didukung oleh BookQu"; badge di halaman booking tetap mengikuti D-032. Hak paket tidak berubah: Premium. Melengkapi D-005 dan D-009. Template dan pengaturan tampilan yang baru menyusul lewat keputusan terpisah → BQ-195

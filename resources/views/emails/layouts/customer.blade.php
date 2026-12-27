@@ -3,9 +3,12 @@
     [$stateLabel, $stateBg, $stateInk] = match (trim($__env->yieldContent('state'))) {
         'cancelled' => ['Dibatalkan', '#FCE7EA', '#B0163F'],
         'moved' => ['Jadwal baru', '#FFF3DC', '#855000'],
+        'reminder' => ['Besok', '#FFF3DC', '#855000'],
         default => ['Terkonfirmasi', '#DDF2EC', '#0B6E63'],
     };
     $isCancelled = trim($__env->yieldContent('state')) === 'cancelled';
+    // A reminder may list only part of what was paid, so it shows no total.
+    $showsTotal = trim($__env->yieldContent('state')) !== 'reminder';
 @endphp
 <!doctype html>
 <html lang="id">
@@ -49,12 +52,14 @@
                             <span style="display:inline-block;margin-top:4px;font-size:17px;line-height:25px;font-weight:bold;{{ $isCancelled ? 'color:#5D5A78;text-decoration:line-through;' : '' }}">{{ $session['date'] }}<br>{{ $session['time'] }}</span>
                         </td></tr>
                     @endforeach
+                    @if ($showsTotal)
                     <tr><td style="padding:10px 0;border-top:1px solid #E2E1EE;">
                         Total <strong>{{ $totalLabel }}</strong>
                         @if ($paymentMethod)
                             <br>Metode pembayaran {{ $paymentMethod }}
                         @endif
                     </td></tr>
+                    @endif
                 </table>
 
                 @yield('extra')

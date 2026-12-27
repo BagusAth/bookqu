@@ -8,7 +8,7 @@
     'visit' => null,
 ])
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth scroll-pt-16 md:scroll-pt-[76px]" @if ($visit) data-visit="{{ $visit }}" @endif>
+<html lang="id" class="motion-safe:scroll-smooth scroll-pt-16 md:scroll-pt-[76px]" @if ($visit) data-visit="{{ $visit }}" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

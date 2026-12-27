@@ -21,6 +21,7 @@ Owns owner in-app notifications, dashboard polling, and e-mails to customers and
 | `BookingCancelledMail` | queued mail | `CancelBooking` |
 | `BookingRescheduledMail` | mail inside ID-only job | `DeliverManagementAccess`, requested after reschedule |
 | `BookingConfirmedMail` | mail | `DeliverManagementAccess` (management link for a booking without payment) |
+| `BookingReminderMail` | mail inside ID-only job | `DeliverManagementAccess`, requested by `RemindTomorrowSessions` from `bookings:remind-tomorrow` (BQ-207, below) |
 | `OwnerPayoutStatusChangedNotification` | database + mail (on success/failed/rejected) | `ProcessOwnerPayout` (admin payout review, BQ-015, BQ-125) |
 | `NewPayoutRequestNotification` | database | `RequestOwnerPayout` (BQ-125) |
 | `PayoutAccountChangedNotification` | mail | `SaveTenantPayoutAccount`, `DeleteTenantPayoutAccount` (BQ-123) |
@@ -28,11 +29,21 @@ Owns owner in-app notifications, dashboard polling, and e-mails to customers and
 
 Sends happen after the main transaction and dispatch failures are wrapped in `try/catch`, so mail failure does not undo the booking or payment. The owner/trial mail notifications and `OwnerPayoutStatusChangedNotification` implement `ShouldQueue` with `afterCommit()` (database channels on those notifications are queued too); database-only notifications like `NewPayoutRequestNotification` stay synchronous. `BookingCancelledMail` is queued after commit.
 
-Customer confirmation/invoice/reschedule flows persist delivery intent, then queue `SendManagementAccess` with only the delivery ID after commit. The worker validates the family, mints a fresh link and sends `BookingConfirmedMail`, `BookingGroupInvoiceMail` or `BookingRescheduledMail` synchronously inside the job; these credential-bearing mailables must not implement `ShouldQueue`. SMTP delivery therefore runs outside checkout and webhook requests when `QUEUE_CONNECTION=database` (§4 of operations).
+Customer confirmation/invoice/reschedule flows persist delivery intent, then queue `SendManagementAccess` with only the delivery ID after commit. The worker validates the family, mints a fresh link and sends `BookingConfirmedMail`, `BookingGroupInvoiceMail`, `BookingRescheduledMail` or `BookingReminderMail` synchronously inside the job; these credential-bearing mailables must not implement `ShouldQueue`. SMTP delivery therefore runs outside checkout and webhook requests when `QUEUE_CONNECTION=database` (§4 of operations).
+
+## Reminder one day before the session (BQ-207, D-039)
+
+`Domain/Notifications/SessionReminder` decides who is reminded: a `paid` booking with a customer email on the booking itself and a session tomorrow in WIB, on every plan and also after a subscription ended. The payment's address is not enough, because a booking recorded without one stores the address of the business there. A booking made less than 24 hours before its session, or after 09:00 on the day of the run, is left out: its confirmation has just been sent. A group with an undecided refund or cancellation request waits (`BookingRules::hasUndecidedRequest`).
+
+- One mail per payment and day lists all sessions of that day. The receipt is `sent_notices` kind `session-reminder`, reference `<date>:payment-<id>` (or `booking-<id>`), claimed under the tenant lock in the transaction that stores the delivery. The date is part of it, so a moved booking is reminded for its new day. Receipts of past days are deleted by the next run of that business.
+- The claim is given back when the job cannot be queued. A failing booking or business is reported and the rest continues.
+- The worker checks the sessions again and drops a reminder whose booking was cancelled, moved or completed in the meantime, or whose day has come.
+
+Evidence: `Booking/SessionReminderTest`.
 
 ## Customer email layout (BQ-164)
 
-The four customer booking mails share a responsive table layout with inline styling. The mail presenter supplies the business identity, absolute logo when present, contrast-safe button text, booked session ranges, an Indonesian date, total and address with directions when present. Mail views use those prepared fields. The confirmation, payment receipt and reschedule emails receive the existing send-time management link. The cancellation email links to the business service list.
+The five customer booking mails share a responsive table layout with inline styling. The mail presenter supplies the business identity, absolute logo when present, contrast-safe button text, booked session ranges, an Indonesian date, total and address with directions when present. Mail views use those prepared fields. The confirmation, payment receipt and reschedule emails receive the existing send-time management link. The cancellation email links to the business service list. The reminder shows the contact of the business and no total.
 
 ## Evidence
 

@@ -1,13 +1,17 @@
 <?php
 
 use App\Actions\Booking\CompleteBookings;
+use App\Actions\Booking\RemindTomorrowSessions;
 use App\Actions\Notifications\SendWeeklySummary;
 use App\Actions\Payment\RemindOpenRefundRequests;
 use App\Actions\Schedule\OpenAutomaticSlots;
 use App\Actions\Subscription\MoveRetiredPlans;
 use App\Actions\Tenant\CheckCustomDomain;
+use App\Domain\Booking\BookingState;
+use App\Domain\Notifications\SessionReminder;
 use App\Domain\Subscription\EntitlementRules;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -117,6 +121,41 @@ Artisan::command('bookings:complete-ended', function (CompleteBookings $complete
 Schedule::call(fn () => Artisan::call('bookings:complete-ended'))
     ->name('bookings:complete-ended')
     ->hourly()
+    ->withoutOverlapping(50);
+
+// BQ-207 (D-039): customers with a paid session tomorrow get one reminder email. Every plan, also after a
+// subscription ended, because those bookings are still served. The later runs of the day pick up what is left.
+Artisan::command('bookings:remind-tomorrow {--dry-run : Count the reminders without sending anything}', function (RemindTomorrowSessions $remind): void {
+    $dryRun = (bool) $this->option('dry-run');
+    $deadline = $dryRun ? null : now()->addSeconds(45);
+    $total = 0;
+    Tenant::query()->whereExists(DB::table('bookings')->selectRaw('1')->whereColumn('bookings.idtenant', 'tenants.id')
+        ->where('bookings.status', BookingState::STATUS_PAID)->where(DateIs::on('bookings.tanggalbooking', SessionReminder::day())))
+        ->select(['id'])->chunkById(100, function ($tenants) use ($remind, $dryRun, $deadline, &$total): bool {
+            foreach ($tenants as $tenant) {
+                if ($deadline !== null && now() >= $deadline) {
+                    return false;
+                }
+                try {
+                    $count = $remind->execute($tenant, $dryRun, $deadline);
+                    $total += $count;
+                    if ($dryRun && $count > 0) {
+                        $this->line('Bisnis '.$tenant->id.': '.$count);
+                    }
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
+
+            return true;
+        });
+    $this->info(($dryRun ? 'Pengingat yang akan dikirim: ' : 'Pengingat masuk antrean: ').$total.'.');
+})->purpose('Email customers about their paid sessions of tomorrow');
+
+Schedule::call(fn () => Artisan::call('bookings:remind-tomorrow'))
+    ->name('bookings:remind-tomorrow')
+    ->cron('0 '.SessionReminder::FIRST_RUN_HOUR.'-16 * * *')
+    ->timezone('Asia/Jakarta')
     ->withoutOverlapping(50);
 
 // BQ-162 (FR-SCHEDULE-015, D-026): every night, open the missing slots of services that switched on

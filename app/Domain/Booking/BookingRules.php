@@ -12,6 +12,7 @@ use App\Models\Service;
 use App\Models\Tenant;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class BookingRules
@@ -579,10 +580,42 @@ class BookingRules
         }
 
         return $group->every(fn (Booking $booking): bool => $booking->schedule instanceof Schedule)
-            && $group->unique(fn (Booking $booking): string => implode('|', [
-                $booking->status, $booking->idlayanan, $booking->idstaff, $booking->peserta, Carbon::parse($booking->tanggalbooking)->toDateString(),
-            ]))->count() === 1
+            && $group->unique(fn (Booking $booking): string => $booking->status.'|'.self::runKey($booking))->count() === 1
             && self::validateContiguousSlots($group->map(fn (Booking $booking) => $booking->schedule)->all());
+    }
+
+    private static function rangeOf(Booking $booking): BookingTimeRange
+    {
+        return BookingTimeRange::forBooking($booking, $booking->schedule instanceof Schedule ? $booking->schedule : null);
+    }
+
+    /** What the sessions of one run share besides their payment (BQ-194). */
+    private static function runKey(Booking $booking): string
+    {
+        return implode('|', [$booking->idlayanan, $booking->idstaff, $booking->peserta, Carbon::parse($booking->tanggalbooking)->toDateString()]);
+    }
+
+    /**
+     * The other sessions that take the same outcome when the team marks one session `completed` or `no_show`
+     * (BQ-171): the confirmed sessions of the same payment on adjacent slots of the same date, alike as in
+     * `canMoveTogether`. A session that has not started is never completed along; for `no_show` the caller
+     * waits until the returned sessions have ended too.
+     *
+     * @param  iterable<Booking>  $group  every booking of the payment, with their slots
+     * @return list<Booking>
+     */
+    public static function outcomeFollowers(Booking $booking, iterable $group, string $status): array
+    {
+        $run = collect($group)
+            ->filter(fn (Booking $member): bool => $member->schedule instanceof Schedule && self::runKey($member) === self::runKey($booking))
+            ->sortBy(fn (Booking $member): string => self::rangeOf($member)->startTime())->values()
+            ->chunkWhile(fn (Booking $member, int $index, Collection $chunk): bool => self::validateContiguousSlots([$chunk->last()->schedule, $member->schedule]))
+            ->first(fn (Collection $chunk): bool => $chunk->contains(fn (Booking $member): bool => $member->id === $booking->id)) ?? collect();
+
+        return array_values($run->filter(fn (Booking $member): bool => $member->id !== $booking->id
+            && $member->status === BookingState::STATUS_PAID
+            && BookingState::canTransition($member->status, $status)
+            && ($status !== BookingState::STATUS_COMPLETED || self::sessionHasStarted(self::rangeOf($member))))->all());
     }
 
     /** Without a range, the deadline is measured from the first slot of the booking's payment group. */

@@ -202,3 +202,6 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-204 | Correct plan end dates and offer early access to existing accounts once | improvement | subscription | selesai |
 | BQ-205 | Sign in with Google and with a password, managed in Pengaturan → Akun | improvement | auth | selesai |
 | BQ-206 | Confirm a new email before it applies, limit password attempts per account and accept a team invitation with Google | improvement | auth | selesai |
+| BQ-194 | Make hourly rentals (courts, studios) work without workarounds (D-037) | product-change | booking | selesai |
+| BQ-207 | Remind customers by email one day before their session (D-039) | product-change | notifications | selesai |
+| BQ-208 | New public home, demo and early access page, with a confirmation email and one way to start (D-033, D-039) | product-change | public-site | selesai |

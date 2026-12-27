@@ -252,7 +252,7 @@ Branding may include:
 
 Amended 2026-11-04 (D-009): branding is available to every plan. It also covers button style, card style, font and description, with a live phone-sized preview. Images come from the tenant's media gallery (FR-ASSET-005).
 
-Amended 2026-12-24 (Tech Lead, D-034 waiting for the Product Lead): the header carries a line pattern that follows the business type until the owner chooses one.
+Amended 2026-12-24 (D-034): the header carries a line pattern that follows the business type until the owner chooses one.
 
 ### FR-PUBLIC-004 — Booking Entry Point
 
@@ -291,6 +291,8 @@ BookQu's page `/early-access` invites businesses to early access and is indexabl
 Amended 2026-12-22 (D-032 point 19): sign-ups close by themselves on 31 January 2027 at 23.59 WIB. The page announces that time; afterwards it shows that sign-ups are closed and the server refuses the form. The platform admin can change the time or close earlier, on the Product Lead's decision.
 
 Amended 2026-12-27: while sign-ups are open, the BookQu landing page shows visitors without an account the offer (30 days of Premium, then the free Basic) with a link to `/early-access`. The section disappears by itself at the closing time. Someone who signed up keeps seeing the next step, creating the account, also after a refresh. An email that signed up before is told so, with links to create the account or sign in.
+
+Amended 2026-12-28 (D-039): a new sign-up receives one confirmation email with the closing time and a link to create the account. It repeats nothing the visitor typed, and a sign-up counts even when the email cannot be sent. While sign-ups are open, the main button of the public pages reads "Mulai gratis" and leads to this form; afterwards it reads "Buat akun gratis" and leads to registration. The buttons of the plan cards always lead to registration.
 
 ## Service Requirements
 
@@ -519,6 +521,8 @@ Booking details shall provide relevant customer, service, schedule, payment, and
 The owner shall be able to perform supported booking status transitions.
 
 Invalid state transitions shall be rejected.
+
+Amended 2026-12-28 (BQ-171, Tech Lead): marking one hour of a booking of several consecutive hours as completed or no-show also applies to its other confirmed hours. An hour that has not started stays confirmed when the booking is completed; a no-show waits until the last hour has ended. Other meetings of the same payment keep their own status.
 
 ### FR-BOOKING-010 — Walk-In Booking
 
@@ -1204,6 +1208,10 @@ Each user chooses per event (new booking, payment success, cancellation, resched
 The Pemilik is reminded 3 days and 1 day before the trial or subscription ends, and on the day it ends, in-app and by email.
 
 Amended 2026-12-22 (D-032 point 12): the reminders are sent 7, 3 and 1 days before the end and say what changes on Basic. On Basic the Pemilik is told when 40 of the 50 online bookings are used, and when all are.
+
+### FR-NOTIFICATION-009 — Booking Reminder by Email (Accepted 2026-12-28, D-039)
+
+One day before their session, a customer with a paid booking and an email address receives one reminder with the business, service, date, hours and the link to manage the booking. Several sessions of one payment on the same day are one email. A booking made on or after the day before needs no reminder. A booking moved to another day is reminded for its new day, and nobody is reminded twice for the same day. It applies to every plan. Automatic WhatsApp reminders stay deferred (D-021).
 
 ### FR-NOTIFICATION-008 — Weekly Summary (Accepted 2026-11-17, D-025, D-026)
 

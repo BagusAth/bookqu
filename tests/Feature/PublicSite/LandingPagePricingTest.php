@@ -102,6 +102,16 @@ class LandingPagePricingTest extends TestCase
         $response->assertSee(route('login'));
     }
 
+    public function test_start_button_leads_to_early_access_until_it_closes(): void
+    {
+        $this->travelTo('2026-12-28 10:00:00');
+        $this->get('/')->assertSeeInOrder(['href="'.route('early-access').'#daftar"', 'Mulai gratis'], false);
+
+        $this->travelTo('2027-02-01 10:00:00');
+        $this->get('/')->assertDontSee(route('early-access').'#daftar', false)
+            ->assertSee('href="'.route('register').'"', false);
+    }
+
     public function test_registration_page_shows_selected_plan_banner_when_plan_parameter_present(): void
     {
         $response = $this->get(route('register', ['plan' => 'basic-plus']));

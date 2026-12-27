@@ -32,7 +32,7 @@ Owns plans, the tenant's subscription state, trials and promo codes, feature ent
 - `subscriptions`: the latest row is the current one. **No row, or a period that ended, means Basic.** No plan row exists for a business on Basic that never paid.
 - `trial_codes`: code, length, maximum uses, uses, expiry. `early_access_signups.invited_at`: start of the 14 days in which an invited person gets the trial.
 - `tenants.premium_price`, `premium_price_until`: the promised price of a former Medium subscriber.
-- `sent_notices`: one row per message already sent to a business (`App\Support\SentNotice`), for quota messages and subscription reminders (BQ-202). `plan_changes`: one row per moved business.
+- `sent_notices`: one row per message already sent to a business (`App\Support\SentNotice`), for quota messages, subscription reminders (BQ-202) and session reminders to customers (BQ-207). `plan_changes`: one row per moved business.
 
 ## Invariants
 

@@ -55,6 +55,7 @@ Invariants are the rules that must hold at all times. Each one has a home domain
 | INV-BOOK-05 | Stale pending bookings are evicted inside the booking transaction before a new booking claims the slot. | booking |
 | INV-BOOK-06 | A multi-slot booking is contiguous, all-or-nothing, and shares one payment. | booking |
 | INV-BOOK-07 | A booking is not completed or marked no-show while a refund or cancellation request of its payment is undecided. | booking |
+| INV-BOOK-08 | A run of hours of one payment takes one outcome: `completed` and `no_show` also apply to its other eligible sessions. | booking |
 | INV-PAY-01 | Payment state is separate from booking state. | payment |
 | INV-PAY-02 | Payment status is `pending`, `sukses` or `gagal`; `sukses` and `gagal` are terminal; expiry sets `gagal`. | payment |
 | INV-PAY-03 | Repeated provider events produce no duplicate state change, refund, notification or booking side effect. | payment |

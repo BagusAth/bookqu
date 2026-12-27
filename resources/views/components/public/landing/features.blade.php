@@ -6,7 +6,7 @@
     $chats = ['Jam 7 kosong?', 'Berapa harganya?', 'Besok buka?'];
     $payments = [['Nadia', 'QRIS', 'qr'], ['Bayu', 'Virtual account', 'card'], ['Rini', 'E-wallet', 'phone'], ['Oki', 'Tunai', 'wallet']];
     $busy = [['09.00', 6], ['11.00', 9], ['13.00', 8], ['15.00', 14], ['17.00', 21], ['19.00', 32], ['21.00', 17]];
-    $more = [['user', 'Pelanggan memilih staf'], ['whatsapp', 'Pengingat lewat WhatsApp Anda'], ['tag', 'Promo'], ['star', 'Ulasan'], ['calendar', 'Google Calendar'], ['customers', 'Akun kasir'], ['globe', 'Website usaha']];
+    $more = [['user', 'Pelanggan memilih staf'], ['mail', 'Pengingat email otomatis'], ['tag', 'Promo'], ['star', 'Ulasan'], ['calendar', 'Google Calendar'], ['customers', 'Akun kasir'], ['globe', 'Website usaha']];
 @endphp
 
 <section id="features" aria-labelledby="features-title" class="mx-auto max-w-[1296px] px-4 py-20 md:px-8 md:py-24 xl:px-12">

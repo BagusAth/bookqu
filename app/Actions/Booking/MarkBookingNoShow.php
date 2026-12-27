@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Marks a paid booking whose session has ended as `no_show` (FR-BOOKING-020, ADR-0018).
- * The whole payment group changes together; payment, balance and refunds stay untouched.
+ * The confirmed sessions of the same run change together, once the last of them has ended
+ * (`BookingRules::outcomeFollowers`); payment, balance and refunds stay untouched.
  */
 class MarkBookingNoShow
 {
@@ -25,42 +26,27 @@ class MarkBookingNoShow
             ClaimSlots::lockTenant((int) $booking->idtenant);
             $booking->refresh();
 
-            $group = $this->group($booking);
-            foreach ($group as $member) {
-                if (! BookingState::canTransition($member->status, BookingState::STATUS_NO_SHOW)) {
-                    return ['success' => false, 'error' => 'Hanya booking terkonfirmasi yang bisa ditandai tidak datang.'];
-                }
+            if (! BookingState::canTransition($booking->status, BookingState::STATUS_NO_SHOW)) {
+                return ['success' => false, 'error' => 'Hanya booking terkonfirmasi yang bisa ditandai tidak datang.'];
             }
-            if (! BookingRules::sessionHasEnded($group)) {
+            if ($booking->status === BookingState::STATUS_NO_SHOW) {
+                return ['success' => true, 'booking' => $booking];
+            }
+
+            $followers = BookingRules::outcomeFollowers($booking, $booking->paymentGroup(), BookingState::STATUS_NO_SHOW);
+            if (! BookingRules::sessionHasEnded([$booking->load('schedule'), ...$followers])) {
                 return ['success' => false, 'error' => 'Booking baru bisa ditandai tidak datang setelah sesinya selesai.'];
             }
             if (BookingRules::hasUndecidedRequest($booking)) {
                 return ['success' => false, 'error' => 'Putuskan dulu permintaan refund atau pembatalan untuk booking ini.'];
             }
 
-            foreach ($group as $member) {
-                if ($member->status !== BookingState::STATUS_NO_SHOW) {
-                    $member->update(['status' => BookingState::STATUS_NO_SHOW]);
-                    BookingLog::record($member->id, BookingState::STATUS_NO_SHOW, 'Pelanggan tidak datang.');
-                }
+            foreach ([$booking, ...$followers] as $index => $member) {
+                $member->update(['status' => BookingState::STATUS_NO_SHOW]);
+                BookingLog::record($member->id, BookingState::STATUS_NO_SHOW, 'Pelanggan tidak datang.', $index === 0 ? [] : ['follows_group' => true]);
             }
 
-            return ['success' => true, 'booking' => $booking->refresh()];
+            return ['success' => true, 'booking' => $booking];
         }));
-    }
-
-    /** @return list<Booking> the booking and every booking that shares its payment */
-    private function group(Booking $booking): array
-    {
-        if (empty($booking->idpayment)) {
-            return [$booking];
-        }
-
-        return Booking::where('idtenant', $booking->idtenant)
-            ->where('idpayment', $booking->idpayment)
-            ->with('schedule')
-            ->orderBy('id')
-            ->get()
-            ->all();
     }
 }

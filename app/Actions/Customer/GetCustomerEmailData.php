@@ -101,6 +101,8 @@ final class GetCustomerEmailData
             'previousSession' => $previous,
             'address' => $address,
             'mapUrl' => $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($address) : null,
+            'businessPhone' => trim((string) $tenant->nomorhp),
+            'businessEmail' => trim((string) $tenant->business_email),
             'totalLabel' => Rupiah::format($amount),
             'paymentMethod' => PaymentMethodLabel::for($groupPayment?->metode),
             'refundLabel' => $refund instanceof Refund ? Rupiah::format($refund->jumlah) : null,

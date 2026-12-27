@@ -31,9 +31,10 @@ Production runs the code of 2026-11-23. Everything finished since then is in `in
    On staging, check with a real Google account: sign in, set the first password, disconnect Google, change the email, accept a team invitation (BQ-205, BQ-206).
 3. Set every redesign module to `released`; run the release steps of ADR-0015 with backup and smoke tests.
 4. Check that `APP_URL` names the server's own host, since any other host counts as a business domain, and that the active payment gateway has its server key.
-5. Open the landing page and `/booking` on one real connected domain (BQ-195, BQ-196); so far they were checked locally only.
-6. After the first deploy, compare `build/manifest.json` in `public_html/` and `laravel/public/`; a rollback restores both (BQ-179).
-7. Product Lead go/no-go (D-018).
+5. Send one booking reminder and one early access confirmation on staging and read them in a real mail client (BQ-207, BQ-208). Both need the scheduler and the queue of BQ-020. Before a rollback, let the queue run empty: the old code would send a waiting reminder as a confirmation.
+6. Open the landing page and `/booking` on one real connected domain (BQ-195, BQ-196); so far they were checked locally only.
+7. After the first deploy, compare `build/manifest.json` in `public_html/` and `laravel/public/`; a rollback restores both (BQ-179).
+8. Product Lead go/no-go (D-018).
 
 ## Scope
 

@@ -141,6 +141,7 @@ Other workflows: `validate-deploy.yml` (manual: build and transfer test), `test-
 | Command | Schedule (`routes/console.php`) | Purpose |
 |---|---|---|
 | `bookings:expire-payments` | every minute | Reclaim booking and subscription payments past `expired_at` + settlement margin. It asks the payment's provider first: a success is applied, anything else expires the payment and cancels its bookings (`--dry-run` available). Oldest first, at most 45 seconds per run; a payment that could not be checked waits 5 minutes (BQ-202) |
+| `bookings:remind-tomorrow` | hourly 09:00–16:00 | Email customers about their paid sessions of tomorrow, once per payment and day (BQ-207). The first run sends almost all; later runs pick up what failed, was moved to tomorrow or did not fit in the 45 seconds per run (`--dry-run` counts only) |
 | `data:prune` | daily 02:30 | Delete expired cache entries, customer access that expired over 90 days ago and failed jobs older than 30 days, 1,000 rows at a time. Booking logs, payments, refunds, activity logs and notifications are kept |
 | `app:check-expired-subscriptions` | daily | Expire trials and subscriptions; warn trials about to end |
 | `ops:scheduler-heartbeat` | every minute | Record a timestamp in shared cache for the `/up` health check (retained for one day) |

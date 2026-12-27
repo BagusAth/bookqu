@@ -159,17 +159,19 @@ final class GetOwnerBookingPanel
             && BookingState::canTransition($booking->status, BookingState::STATUS_COMPLETED)) {
             $actions[] = [
                 'label' => 'Tandai selesai', 'url' => $statusUrl, 'method' => 'PATCH', 'fields' => ['status' => 'completed'], 'group' => 'attendance', 'primary' => true,
-                'confirm' => ['title' => 'Tandai booking selesai?', 'message' => 'Pastikan sesi pelanggan sudah selesai.'],
+                'confirm' => ['title' => 'Tandai booking selesai?', 'message' => 'Pastikan sesi pelanggan sudah selesai.'
+                    .(BookingRules::outcomeFollowers($booking, $family, BookingState::STATUS_COMPLETED) === [] ? '' : ' Jam lain yang berurutan dan sudah dimulai ikut ditandai selesai.')],
             ];
         }
 
+        $absent = BookingRules::outcomeFollowers($booking, $family, BookingState::STATUS_NO_SHOW);
         if ($allowed('bookings.no_show') && ! $undecided && $booking->status === BookingState::STATUS_PAID
-            && collect($family)->every(fn (Booking $row): bool => BookingState::canTransition($row->status, BookingState::STATUS_NO_SHOW))
-            && BookingRules::sessionHasEnded(collect($family)->values()->all())) {
+            && BookingRules::sessionHasEnded([$booking->loadMissing('schedule'), ...$absent])) {
             $actions[] = [
                 'label' => 'Tidak datang', 'url' => $statusUrl, 'method' => 'PATCH',
                 'fields' => ['status' => BookingState::STATUS_NO_SHOW], 'group' => 'attendance',
-                'confirm' => ['title' => 'Tandai tidak datang?', 'message' => 'Pastikan pelanggan tidak datang pada sesi ini.'],
+                'confirm' => ['title' => 'Tandai tidak datang?', 'message' => 'Pastikan pelanggan tidak datang pada sesi ini.'
+                    .($absent === [] ? '' : ' Jam lain yang berurutan ikut ditandai tidak datang.')],
             ];
         }
 

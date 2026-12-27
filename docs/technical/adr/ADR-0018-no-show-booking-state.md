@@ -23,7 +23,7 @@ Today the booking states are `pending`, `paid`, `cancelled`, `completed`, and on
 3. **The time condition lives in `BookingRules`**, not in the state machine: the session end has passed. The `MarkBookingNoShow` Action checks it under the tenant lock.
 4. **`no_show` occupies the slot**, like `completed` (ADR-0017 decision 3). This keeps history consistent and keeps the seat index valid.
 5. **Payment and balance do not change.** The payment stays `sukses`, the balance credit stays, and no refund is created.
-6. **Multi-slot groups:** marking a no-show applies to every booking of the payment group, like completion.
+6. **Multi-slot groups:** marking a no-show applies to every booking of the payment group, like completion. *Amended 2026-12-28 (BQ-171):* both outcomes apply to the run of consecutive hours the booking belongs to, not to other meetings of the same payment (INV-BOOK-08).
 7. **Who may mark it:** every role (FR-TEAM-002, ADR-0016).
 8. **Visibility:** reports count `no_show` separately; the customer access page shows the label.
 
