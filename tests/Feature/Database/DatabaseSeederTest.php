@@ -16,6 +16,7 @@ use App\Models\Voucher;
 use App\Support\TenantContext;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -62,6 +63,9 @@ class DatabaseSeederTest extends TestCase
     {
         Storage::fake('public');
         $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(0, DB::table('bookings')->whereNull('idcustomer')->count(), 'every booking has its customer');
+        $this->assertSame(0, DB::table('bookings')->whereNotIn('id', DB::table('booking_seats')->select('idbooking'))->count(), 'every booking has its seats');
 
         foreach (Tenant::withoutGlobalScopes()->whereIn('slug', ['brama-digital', 'brama-studio', 'brama-agency'])->get() as $tenant) {
             $closedWithBookings = OwnerBlockedDate::withoutGlobalScopes()->where('idtenant', $tenant->id)->get()

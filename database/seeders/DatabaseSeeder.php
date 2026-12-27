@@ -3,9 +3,13 @@
 namespace Database\Seeders;
 
 use App\Actions\Team\CreateOwnerMembership;
+use App\Domain\Booking\BookingSeats;
+use App\Domain\Customer\CustomerDirectory;
+use App\Models\Booking;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\TenantContext;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -195,6 +199,13 @@ class DatabaseSeeder extends Seeder
         $this->call(BramaStudioSeeder::class);
 
         // Every seeded owner needs an active Pemilik membership, or TenantMiddleware refuses /owner.
-        Tenant::query()->each(fn (Tenant $tenant) => app(CreateOwnerMembership::class)->execute($tenant));
+        // Its bookings need the seats and the customer the muted model events would have made.
+        Tenant::query()->each(function (Tenant $tenant): void {
+            app(CreateOwnerMembership::class)->execute($tenant);
+            app(TenantContext::class)->run((int) $tenant->id, fn () => Booking::query()->eachById(function (Booking $booking): void {
+                BookingSeats::place($booking);
+                CustomerDirectory::link($booking);
+            }));
+        });
     }
 }
