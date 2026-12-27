@@ -47,6 +47,7 @@ Invariants are the rules that must hold at all times. Each one has a home domain
 | INV-TEN-04 | On an own domain the business comes only from the host; a storefront slug there answers 404. | tenancy |
 | INV-SCH-01 | A schedule is bookable only if it is `tersedia`, in the future, not on a blocked date, its service is active with active fulfillment, and it is not occupied. | schedule |
 | INV-SCH-02 | Deleting a slot never erases payment, refund or refund-request history. | schedule |
+| INV-SCH-03 | A service has at most one slot per date and start time; the database refuses a second. | schedule |
 | INV-BOOK-01 | Booking status is one of `pending`, `paid`, `cancelled`, `completed`. | booking |
 | INV-BOOK-02 | Booking status changes only through `BookingState::canTransition`: pending→paid/cancelled/completed, paid→completed/cancelled; `cancelled` and `completed` are terminal. | booking |
 | INV-BOOK-03 | A booking occupies its schedule when `paid`, `completed`, or `pending` while its payment is within its deadline (`payments.expired_at`) plus the settlement margin (ADR-0009). Defined only in `BookingRules`. | booking |

@@ -105,7 +105,7 @@ class BookingManagementTest extends TestCase
         $queries = count(DB::getQueryLog());
         DB::disableQueryLog();
         $this->assertSame(1, $first['slots'][0]['seats_left']);
-        Schedule::factory()->count(3)->create([
+        Schedule::factory()->count(3)->sequence(['jam_mulai' => '10:00:00'], ['jam_mulai' => '11:00:00'], ['jam_mulai' => '12:00:00'])->create([
             'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => '2026-11-05',
         ]);
         DB::enableQueryLog();

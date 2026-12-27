@@ -99,6 +99,17 @@ Prerequisite: `mysqldump` on the server. Run the manual `test-ssh.yml` workflow 
 
 Migrations must stay backward compatible with the previous release's code (expand → migrate data → contract in a later release), because a rollback restores code, not schema.
 
+### BQ-200: duplicate slots before the release
+
+The migration of the unique slot index stops the deployment while duplicates are left. Production does not have the check command before that release, so run these read-only queries there first. Both must return no rows:
+
+```sql
+SELECT idtenant, idlayanan, tanggal, jam_mulai, COUNT(*) FROM schedules GROUP BY idtenant, idlayanan, tanggal, jam_mulai HAVING COUNT(*) > 1;
+SELECT idbooking, COUNT(*) FROM reviews GROUP BY idbooking HAVING COUNT(*) > 1;
+```
+
+Elsewhere, `php artisan data:find-duplicates` lists the same rows and `--remove-empty` deletes duplicate slots that have no booking to keep. When both slots have one, the Tech Lead decides; bookings are never moved automatically.
+
 ### BQ-004: tenant credential encryption release
 
 Tech Lead-approved exception to ADR-0015: migration `2026_11_01_001033_encrypt_tenant_gateway_credentials` encrypts four tenant Midtrans client/server keys in place. Previous code expects plaintext and cannot run against these encrypted rows. Before releasing, verify the database dump, preserve the matching `APP_KEY`, pause queue/scheduler entry points and let running workers finish. Keep requests in maintenance mode during the migration and any reversal. Never print tenant keys or dump their model attributes into logs.

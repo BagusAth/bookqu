@@ -44,6 +44,7 @@ None. Free slots depend on the clock and on holds that expire by themselves, so 
 
 - **INV-SCH-01** — bookable only if `tersedia`, in the future, not blocked, service active with active fulfillment, with room for the participants, no shared unit busy at that time, and a free staff member when the service has staff (`StaffRoster`).
 - **INV-SCH-02** — deleting a slot never erases money history: `DeleteSchedule` (single and bulk) refuses, under the tenant lock and after eviction, a slot with a booking whose payment group has a settled payment, a refund or a refund request (`ScheduleConflictRules::hasRecordsToKeep`). The owner is told to close the slot instead. Slots with only unpaid expired or cancelled bookings stay deletable.
+- **INV-SCH-03** — a service has at most one slot per date and start time. Writers check overlaps under the tenant lock; the unique index `schedules_service_start_unique` is the final guard (BQ-200).
 
 ## Evidence
 

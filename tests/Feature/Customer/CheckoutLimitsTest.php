@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\DateIs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -90,11 +91,15 @@ class CheckoutLimitsTest extends TestCase
     {
         $this->flushSession();
         $date = now('Asia/Jakarta')->addDays($day)->toDateString();
-        $slots = array_map(fn (int $index): Schedule => Schedule::firstOrCreate([
-            'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => $date,
-            'jam_mulai' => sprintf('%02d:%02d:00', 8 + intdiv($index, 2), $index % 2 * 30),
-            'jam_selesai' => sprintf('%02d:%02d:00', 8 + intdiv($index + 1, 2), ($index + 1) % 2 * 30),
-        ], ['status' => 'tersedia']), range(0, $sessions - 1));
+        $slots = array_map(function (int $index) use ($date): Schedule {
+            $start = sprintf('%02d:%02d:00', 8 + intdiv($index, 2), $index % 2 * 30);
+
+            return Schedule::withoutGlobalScopes()->where('idlayanan', $this->service->id)->where(DateIs::on('tanggal', $date))->where('jam_mulai', $start)->first()
+                ?? Schedule::create([
+                    'idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => $date, 'jam_mulai' => $start,
+                    'jam_selesai' => sprintf('%02d:%02d:00', 8 + intdiv($index + 1, 2), ($index + 1) % 2 * 30), 'status' => 'tersedia',
+                ]);
+        }, range(0, $sessions - 1));
 
         $this->post('/lapangan-uji/booking/select-program', ['service_id' => $this->service->id]);
         $chosen = $this->post('/lapangan-uji/booking/select-schedule', [

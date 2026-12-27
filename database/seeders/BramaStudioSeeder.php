@@ -1023,11 +1023,16 @@ class BramaStudioSeeder extends Seeder
                 $hourStr = sprintf('%02d:00', $hourInt);
                 $endHourStr = sprintf('%02d:00', min(23, $hourInt + $durHours));
 
+                // A service has one slot per start time (BQ-200).
+                if (Schedule::where('idlayanan', $service->id)->whereDate('tanggal', $randDate)->where('jam_mulai', $hourStr.':00')->exists()) {
+                    continue;
+                }
+
                 $sched = Schedule::create([
                     'idtenant' => $tenant->id,
                     'idlayanan' => $service->id,
                     'tanggal' => $randDate->toDateString(),
-                    'jam_mulai' => $hourStr,
+                    'jam_mulai' => $hourStr.':00',
                     'jam_selesai' => $endHourStr,
                     'status' => 'tersedia',
                     'harga_override' => $service->harga,
