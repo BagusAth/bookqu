@@ -15,6 +15,9 @@ use Illuminate\Validation\ValidationException;
  */
 class CreateEarlyAccessSignup
 {
+    /** Shown for an address that signed up before. The page adds the ways on: create the account, or sign in. */
+    public const ALREADY_SIGNED_UP = 'Email ini sudah terdaftar. Buat akun dengan email ini untuk mengaktifkan Premium.';
+
     /**
      * @param  array{full_name: string, business_name: string, business_type: string, email: string, whatsapp_number: string}  $data
      *
@@ -35,9 +38,7 @@ class CreateEarlyAccessSignup
                 'whatsapp_number' => $data['whatsapp_number'],
             ]);
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages([
-                'email' => 'Email ini sudah terdaftar early access. Kami akan menghubungi Anda segera.',
-            ]);
+            throw ValidationException::withMessages(['email' => self::ALREADY_SIGNED_UP]);
         }
     }
 }

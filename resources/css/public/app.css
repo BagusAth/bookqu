@@ -4,5 +4,9 @@
 @import './landing/dial.css';
 @import './landing/day.css';
 @import './landing/demo.css';
-@import './landing/sections.css';
-@import './landing/scroll.css';
+@import './landing/kinds.css';
+@import './landing/how.css';
+@import './landing/features.css';
+@import './landing/money.css';
+@import './landing/pricing.css';
+@import './landing/early-access.css';

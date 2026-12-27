@@ -9,7 +9,7 @@ Owns plans, the tenant's subscription state, trials and promo codes, feature ent
 | Overview | `owner.subscription` → `Owner/OwnerSubscriptionController` → `Actions/Subscription/GetSubscriptionOverview` |
 | Checkout | `owner.checkout*` → `Owner/OwnerCheckoutController` → `Actions/Payment/CreateSubscriptionPayment`; activation via `SynchronizePaymentStatus` → `ActivateSubscription` |
 | New account | Registration → `Actions/Subscription/StartAccountPlan`: Basic, or a Premium trial for an eligible early-access email |
-| Existing account with early access | `owner.subscription.early-access` → `StartEarlyAccessTrial`, once (BQ-204) |
+| Existing account with early access | `owner.subscription.early-access` → `StartEarlyAccessTrial`, once, also for a Basic account that never had a trial (BQ-204) |
 | Promo code | `owner.subscription.trial-code` → `RedeemTrialCode`; managed at `admin.trial-codes` |
 | Feature gate | middleware `subscription:<feature>` (`CheckSubscription`) on routes; `Actions/Subscription/TenantHasFeature` inside other actions |
 | Booking quota notice | `Actions/Subscription/NotifyBookingQuota`, after an online booking is confirmed |

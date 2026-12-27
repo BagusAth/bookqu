@@ -1,22 +1,20 @@
 {{--
-    Temporary offer on the public home (FR-PUBLIC-009). It follows EarlyAccessWindow: when sign-ups close, the section
-    disappears by itself. Someone with an account cannot use the offer any more, so only guests see it.
-    `$isOpen` and `$closesAtLabel` come from the view composer in AppServiceProvider.
+    Temporary offer inside the pricing of the public home (FR-PUBLIC-009). It follows EarlyAccessWindow: when sign-ups close,
+    it disappears by itself. Visitors with an account find the offer on their subscription page, so only guests see it here.
+    `$isOpen`, `$closesAtLabel` and `$trialDays` come from the view composer in AppServiceProvider.
 --}}
 @if ($isOpen && auth()->guest())
-    <section id="early-access" aria-labelledby="early-access-title" class="lp-band mt-20 bg-bq-accent md:mt-24">
-        <div class="mx-auto max-w-[1296px] px-4 py-20 md:px-8 md:py-24 xl:px-12">
-            <div class="grid items-end gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-                <div>
-                    <p class="text-base font-bold">Early access, sampai {{ $closesAtLabel }}</p>
-                    <h2 id="early-access-title" class="mt-3 max-w-[13ch] text-[42px] leading-none font-bold tracking-[-.04em] text-balance md:text-[72px] xl:text-[84px]">Paket Premium gratis {{ $trialDays }} hari</h2>
-                </div>
-                <div class="lg:pb-2">
-                    <p class="text-base md:text-lg">Tanpa kartu kredit, dan kami bantu menyiapkan halaman booking Anda. Setelah {{ $trialDays }} hari, usaha Anda lanjut di paket Basic yang tetap gratis.</p>
-                    <a href="{{ route('early-access') }}" class="bq-btn mt-6 min-h-14 bg-bq-ink px-7 text-base text-white hover:bg-bq-primary-hover focus-visible:outline-bq-ink max-sm:w-full">Daftar Premium gratis</a>
-                </div>
+    <div id="early-access" class="mt-10 rounded-[28px] bg-bq-primary-light p-5 md:mt-12 md:p-8 lg:p-10">
+        <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+            <div class="min-w-0">
+                <h3 class="text-[30px] leading-[1.05] font-bold tracking-[-.035em] text-balance md:text-[44px]">Coba Premium {{ $trialDays }} hari, gratis</h3>
+                <p class="mt-3 max-w-[56ch] text-base">Tanpa kartu kredit, dan setelahnya Anda lanjut di Basic yang gratis.</p>
             </div>
-            <x-public.landing.free-days :days="$trialDays" class="mt-12 md:mt-16" />
+            <div class="max-sm:w-full">
+                <a href="{{ route('early-access') }}" class="bq-btn bq-btn-primary min-h-14 px-7 text-base max-sm:w-full">Coba Premium gratis</a>
+                <p class="mt-2 text-bq-small text-bq-text-muted">Daftar sampai {{ $closesAtLabel }}</p>
+            </div>
         </div>
-    </section>
+        <x-public.landing.free-days :days="$trialDays" class="mt-7 md:mt-9" />
+    </div>
 @endif

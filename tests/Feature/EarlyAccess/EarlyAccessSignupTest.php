@@ -44,7 +44,7 @@ class EarlyAccessSignupTest extends TestCase
             ->assertSee('<meta property="og:title"', false)
             ->assertSee('"@type":"FAQPage"', false)
             ->assertSee('action="'.route('early-access.store').'"', false)
-            ->assertSeeInOrder(['id="hero-title"', 'id="daftar"', 'id="benefit-title"', 'id="langkah-title"', 'id="demo"', 'id="faq-title"'], false);
+            ->assertSeeInOrder(['id="hero-title"', 'id="daftar"', 'id="langkah-title"', 'href="'.route('demo').'"', 'id="faq-title"'], false);
 
         $this->assertSame(1, substr_count($response->getContent(), '<h1'));
     }
@@ -68,11 +68,19 @@ class EarlyAccessSignupTest extends TestCase
         ]);
 
         $this->get('/early-access')
-            ->assertSee('Pendaftaran early access Anda sudah kami terima')
+            ->assertSee('Satu langkah lagi: buat akun')
             ->assertSeeInOrder(['Bowo Barbershop', 'bowo@example.com', 'href="'.route('register').'"'], false)
             ->assertDontSee('action="'.route('early-access.store').'"', false);
 
-        // The confirmation belongs to this one visit; afterwards the page offers the form again.
+        // A refresh keeps the next step, until the account exists; a shared device can ask for the form.
+        $this->get('/early-access')
+            ->assertSeeInOrder(['Bowo Barbershop', 'bowo@example.com', 'href="'.route('register').'"'], false)
+            ->assertDontSee('action="'.route('early-access.store').'"', false);
+        $this->get('/early-access?baru=1')
+            ->assertDontSee('bowo@example.com')
+            ->assertSee('action="'.route('early-access.store').'"', false);
+
+        $this->flushSession();
         $this->get('/early-access')
             ->assertDontSee('bowo@example.com')
             ->assertSee('action="'.route('early-access.store').'"', false);
@@ -121,10 +129,17 @@ class EarlyAccessSignupTest extends TestCase
 
     public function test_an_email_signs_up_only_once(): void
     {
-        EarlyAccessSignup::factory()->create(['email' => 'bowo@example.com']);
+        $signup = EarlyAccessSignup::factory()->create(['email' => 'bowo@example.com', 'full_name' => 'Pendaftar Lama', 'business_name' => 'Usaha Lama']);
 
         $this->post('/early-access', $this->validPayload(['email' => 'BOWO@example.com']))
-            ->assertSessionHasErrors(['email' => 'Email ini sudah terdaftar early access. Kami akan menghubungi Anda segera.']);
+            ->assertSessionHasErrors(['email' => 'Email ini sudah terdaftar. Buat akun dengan email ini untuk mengaktifkan Premium.']);
+
+        $this->followingRedirects()->post('/early-access', $this->validPayload(['email' => 'bowo@example.com']))
+            ->assertSee('Email ini sudah terdaftar')
+            ->assertSee('href="'.route('register').'"', false)
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertDontSee($signup->full_name)
+            ->assertDontSee($signup->business_name);
 
         $this->assertDatabaseCount('early_access_signups', 1);
     }
@@ -176,12 +191,12 @@ class EarlyAccessSignupTest extends TestCase
     public function test_sign_ups_close_by_themselves_at_the_announced_time(): void
     {
         $this->travelTo(CarbonImmutable::parse('2027-01-31 23:58:59', 'Asia/Jakarta'));
-        $this->get('/early-access')->assertOk()->assertSee('Early access, sampai 31 Januari 2027 pukul 23.59 WIB')->assertSee('name="full_name"', false);
+        $this->get('/early-access')->assertOk()->assertSee('31 Januari 2027 pukul 23.59 WIB')->assertSee('name="full_name"', false);
         $this->post('/early-access', $this->validPayload())->assertSessionHasNoErrors();
 
         $this->travelTo(CarbonImmutable::parse('2027-01-31 23:59:00', 'Asia/Jakarta'));
         // The last sign-up still sees the next step; every later visitor sees that sign-ups are closed.
-        $this->get('/early-access')->assertOk()->assertSee('Tinggal buat akun');
+        $this->get('/early-access')->assertOk()->assertSee('Satu langkah lagi: buat akun');
         $this->get('/early-access')->assertOk()->assertSee('Pendaftaran early access sudah ditutup')->assertDontSee('name="full_name"', false)->assertDontSee('href="#daftar"', false);
         $this->post('/early-access', $this->validPayload(['email' => 'telat@example.com']))->assertSessionHasErrors('email');
         $this->assertDatabaseMissing('early_access_signups', ['email' => 'telat@example.com']);

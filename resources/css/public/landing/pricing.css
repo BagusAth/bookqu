@@ -1,0 +1,84 @@
+/* ── Plans: the same figures in the same place, side by side. On a phone the three plans share one table. ── */
+.lp-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lp-plan { border-radius: 28px; background: var(--color-bq-surface); }
+.lp-plan-price { font-family: var(--font-bq-display); font-weight: 700; letter-spacing: -.01em; line-height: 1; }
+.lp-plan-badge { position: relative; border-radius: 9px; font-weight: 700; white-space: nowrap; }
+/* The badge stays small; the area that answers to a finger is 44 px. */
+a.lp-plan-badge::after { position: absolute; inset: -11px -6px; content: ''; }
+.lp-plan-row dd { font-family: var(--font-bq-display); font-weight: 700; white-space: nowrap; }
+.lp-plan-row dd > span { display: inline-grid; border-radius: 9px; place-items: center; }
+.lp-plan-row i { width: 14px; height: 2px; background: var(--color-bq-disabled); }
+.lp-plan-grows dd > span { background: var(--color-bq-data-bg); color: var(--color-bq-data-text); }
+.lp-contents[open] summary svg { rotate: 180deg; }
+
+@media (min-width: 768px) {
+    .lp-plans { gap: 16px; }
+    .lp-plan { padding: 26px 20px 16px; }
+    .lp-plan-main { box-shadow: inset 0 0 0 2px var(--color-bq-primary); }
+    .lp-plan-name { display: flex; min-height: 30px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+    .lp-plan-badge { padding: 5px 11px; font-size: 13px; }
+    .lp-plan-price { margin: 18px 0 8px; font-size: clamp(38px, 4.700vw, 62px); }
+    .lp-plan-action { width: 100%; min-height: 56px; margin-top: 22px; padding-inline: 8px; font-size: 16px; }
+    .lp-plan-figures { margin-top: 20px; }
+    .lp-plan-row { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--color-bq-border); }
+    .lp-plan-row dt { display: flex; align-items: center; gap: 10px; color: var(--color-bq-text-muted); font-size: 15px; line-height: 1.25; }
+    .lp-plan-grows dt { color: var(--color-bq-ink); }
+    .lp-plan-row dd { font-size: 23px; }
+    .lp-plan-row dd > span { min-height: 34px; }
+    .lp-plan-grows dd > span { padding-inline: 11px; }
+}
+
+@media (min-width: 1024px) {
+    .lp-plans { gap: 24px; }
+    .lp-plan { padding: 32px 32px 20px; }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .lp-plan { padding-inline: 14px; }
+    .lp-plan-row { min-height: 76px; align-items: flex-start; flex-direction: column; justify-content: center; gap: 2px; }
+    .lp-plan-row dt { font-size: 13px; }
+    .lp-plan-row dt svg { display: none; }
+}
+
+@media (max-width: 767.98px) {
+    .lp-plans { overflow: hidden; border-radius: 24px; background: var(--color-bq-surface); grid-template-rows: auto repeat(var(--rows), auto) auto; }
+    .lp-plan { display: grid; border-radius: 0; background: none; grid-row: 1 / -1; grid-template: subgrid / minmax(0, 1fr); text-align: center; }
+    .lp-plan-main { background: var(--color-bq-primary-light); }
+    .lp-plan-head { padding: 20px 2px 14px; }
+    .lp-plan-badge { display: inline-block; margin-top: 4px; padding: 3px 7px; font-size: 12px; }
+    .lp-plan-name { display: grid; min-height: 52px; align-content: start; justify-items: center; }
+    .lp-plan-main .lp-plan-badge { background: var(--color-bq-surface); }
+    .lp-plan-price { margin: 8px 0 4px; font-size: clamp(21px, 6.400vw, 27px); }
+    .lp-plan-figures { display: grid; min-width: 0; grid-row: 2 / span var(--rows); grid-template: subgrid / minmax(0, 1fr); }
+    .lp-plan-row { padding: 9px 2px 10px; border-top: 1px solid var(--color-bq-border); }
+    .lp-plan-row dt { display: flex; min-height: 26px; align-items: center; justify-content: center; gap: 6px; color: var(--color-bq-text-muted); font-size: 13px; white-space: nowrap; }
+    /* One label for the whole row: the middle column shows it, the others keep its place. */
+    .lp-plan:not(.lp-plan-main) dt { visibility: hidden; }
+    .lp-plan-row dd { font-size: 19px; }
+    .lp-plan-row dd > span { min-width: 34px; min-height: 30px; padding-inline: 7px; }
+    .lp-plan-action { min-height: 48px; margin: 12px 5px 18px; padding-inline: 4px; font-size: 14px; white-space: normal; grid-row: -2 / -1; line-height: 1.15; }
+}
+
+/* ── Early access: the free days one after another ── */
+.lp-days { display: grid; gap: 5px; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.lp-day-stub { display: grid; height: 34px; border-radius: 8px; background: var(--color-bq-surface); color: var(--color-bq-ink); font-size: 13px; font-weight: 700; place-items: center; }
+.lp-day-stub:first-child { background: var(--color-bq-accent); }
+.lp-day-after { background: var(--color-bq-data-bg); color: var(--color-bq-data-text); grid-column: 1 / -1; }
+
+@media (min-width: 1024px) {
+    .lp-days { grid-template-columns: repeat(var(--days), minmax(0, 1fr)) minmax(190px, auto); }
+    .lp-day-stub { height: 60px; font-size: 14px; }
+    .lp-day-after { grid-column: auto; padding-inline: 14px; }
+}
+
+/* The free days fill one after another. */
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .lp-day-stub:not(:first-child, .lp-day-after) { animation: lp-stub linear both; animation-timeline: --days; animation-range: entry calc(100% + var(--order, 31) * .9svh) entry calc(100% + var(--order, 31) * .9svh + 6svh); }
+        .lp-days { view-timeline: --days; }
+    }
+}
+
+@keyframes lp-stub {
+    from { background: rgb(255 255 255 / .4); }
+}

@@ -22,6 +22,7 @@
     --color-bq-on-primary: #FFFFFF;
     --color-bq-accent: #FFB433;           /* Marigold: "now" and "needs you" only; text on it is ink */
     --color-bq-accent-bg: #FFF3DC;
+    --color-bq-hand: #F0705A;             /* Coral: only the hand that points at an hour on the public pages */
     --color-bq-ink: #1B1740;
     --color-bq-background: #F6F6FB;       /* Paper */
     --color-bq-surface: #FFFFFF;

@@ -11,8 +11,8 @@ use App\Support\TenantContext;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The Premium trial of an early access sign-up whose account is older than the free plan (D-038 point 2). Those
- * accounts used the former 7-day trial at registration, so StartAccountPlan never gives them this one.
+ * The Premium trial of an early access sign-up whose account already existed (D-038 point 2). StartAccountPlan gives
+ * the trial only at registration, so a Basic account, or one that used the former 7-day trial, starts it here, once.
  */
 final class StartEarlyAccessTrial
 {
@@ -21,7 +21,7 @@ final class StartEarlyAccessTrial
     public function isOffered(Tenant $tenant): bool
     {
         $owner = $tenant->user;
-        if ($owner?->trial_used_at === null || ! $owner->hasVerifiedEmail() || ! StartAccountPlan::hasEarlyAccess((string) $owner->email)) {
+        if ($owner === null || ! $owner->hasVerifiedEmail() || ! StartAccountPlan::hasEarlyAccess((string) $owner->email)) {
             return false;
         }
 

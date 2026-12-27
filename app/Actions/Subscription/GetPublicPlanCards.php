@@ -108,18 +108,26 @@ final class GetPublicPlanCards
             ];
         };
 
-        $cards = array_map(fn (string $key): array => [
-            'key' => $key,
-            'label' => PlanCapability::label($key),
-            'price' => $key === PlanCapability::BASIC ? 0 : (int) ($plans->get($key)->hargabulanan ?? 0),
-            'platform_fee' => (int) config('plans.'.$key.'.platform_fee', 0),
-            // 0 means unlimited.
-            'bookings' => (int) config('plans.'.$key.'.limits.bookings', 0),
-            'staff' => (int) config('plans.'.$key.'.limits.staff', 0),
-            'services' => (int) config('plans.'.$key.'.limits.services', 0),
-            'recommended' => (bool) config('plans.'.$key.'.recommended', false),
-            'action' => $resolvePlanAction($key, $key === PlanCapability::BASIC ? 'Buat akun gratis' : 'Pilih '.PlanCapability::label($key)),
-        ], PlanCapability::sold());
+        // A plan contains everything of the plans before it, so the advertised features add up.
+        $contents = [];
+        $cards = array_map(function (string $key) use (&$contents, $plans, $resolvePlanAction): array {
+            $contents += EntitlementRules::advertisedFeatures($key);
+
+            return [
+                'key' => $key,
+                'label' => PlanCapability::label($key),
+                'price' => $key === PlanCapability::BASIC ? 0 : (int) ($plans->get($key)->hargabulanan ?? 0),
+                'platform_fee' => (int) config('plans.'.$key.'.platform_fee', 0),
+                // 0 means unlimited.
+                'bookings' => (int) config('plans.'.$key.'.limits.bookings', 0),
+                'staff' => (int) config('plans.'.$key.'.limits.staff', 0),
+                'services' => (int) config('plans.'.$key.'.limits.services', 0),
+                'reports' => isset($contents['analytics'], $contents['promos']),
+                'own_website' => isset($contents['landing-page'], $contents['custom-domain']),
+                'recommended' => (bool) config('plans.'.$key.'.recommended', false),
+                'action' => $resolvePlanAction($key, $key === PlanCapability::BASIC ? 'Buat akun gratis' : 'Pilih '.PlanCapability::label($key)),
+            ];
+        }, PlanCapability::sold());
 
         return ['planCards' => $cards];
     }

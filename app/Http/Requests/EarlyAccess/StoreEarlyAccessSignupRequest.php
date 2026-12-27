@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\EarlyAccess;
 
+use App\Actions\EarlyAccess\CreateEarlyAccessSignup;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -60,9 +61,9 @@ class StoreEarlyAccessSignupRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'full_name.regex' => 'Nama lengkap hanya boleh berisi huruf, spasi, titik, apostrof, dan tanda hubung.',
+            'full_name.regex' => 'Nama hanya boleh berisi huruf, spasi, titik, apostrof, dan tanda hubung.',
             'email.email' => 'Format email belum benar, contoh: nama@bisnis.com.',
-            'email.unique' => 'Email ini sudah terdaftar early access. Kami akan menghubungi Anda segera.',
+            'email.unique' => CreateEarlyAccessSignup::ALREADY_SIGNED_UP,
             'whatsapp_number.regex' => 'Nomor WhatsApp harus nomor HP Indonesia, contoh: 0812 3456 7890.',
             self::HONEYPOT.'.prohibited' => 'Pendaftaran tidak dapat diproses. Muat ulang halaman lalu coba lagi.',
         ];
@@ -74,9 +75,9 @@ class StoreEarlyAccessSignupRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'full_name' => 'nama lengkap',
-            'business_name' => 'nama bisnis',
-            'business_type' => 'jenis bisnis',
+            'full_name' => 'nama Anda',
+            'business_name' => 'nama usaha',
+            'business_type' => 'jenis usaha',
             'email' => 'email',
             'whatsapp_number' => 'nomor WhatsApp',
         ];

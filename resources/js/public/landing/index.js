@@ -4,7 +4,6 @@ import './business.js';
 import './hero.js';
 import './day.js';
 import './demo.js';
-import './features.js';
 import './payout.js';
 import './early-access.js';
 import './reveal.js';

@@ -10,6 +10,18 @@ const PACE = 120;
 /** A wheel turns in steps of 120; a trackpad sends small and uneven ones, and is smooth by itself. */
 const isWheel = (event) => event.deltaMode === 0 && event.deltaX === 0 && Math.abs(event.deltaY) >= 50 && Math.abs(event.wheelDeltaY ?? 0) % 120 === 0;
 
+/** Whether something under the pointer, such as the owner's screen in the demo, can still scroll this way itself. */
+const scrollsInside = (event) => {
+    for (let part = event.target; part instanceof Element && part !== document.body && part !== document.documentElement; part = part.parentElement) {
+        if (part.scrollHeight > part.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(part).overflowY)
+            && (event.deltaY < 0 ? part.scrollTop > 0 : part.scrollTop + part.clientHeight < part.scrollHeight - 1)) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
 if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     let target = 0;
     let place = 0;
@@ -33,7 +45,7 @@ if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     };
 
     window.addEventListener('wheel', (event) => {
-        if (event.defaultPrevented || event.ctrlKey || event.shiftKey || ! isWheel(event) || prefersReducedMotion()) {
+        if (event.defaultPrevented || event.ctrlKey || event.shiftKey || ! isWheel(event) || prefersReducedMotion() || scrollsInside(event)) {
             return;
         }
         event.preventDefault();

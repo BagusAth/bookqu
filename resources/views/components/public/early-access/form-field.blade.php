@@ -1,41 +1,34 @@
 {{--
-    Text field of the early access form (BQ-175): label, input, server error and the visitor's old input.
-    Extra attributes (autocomplete, inputmode, maxlength, pattern) go to the <input>.
+    Text field of the early access form (BQ-175): label, input, the visitor's old input and one message below it, from
+    the server or from resources/js/public/landing/early-access.js. `missing` is the message while the value does not fit.
+    Extra attributes (autocomplete, inputmode, maxlength, pattern) go to the <input>; the slot stands below it.
 --}}
 @props([
     'name',
     'label',
+    'missing',
     'type' => 'text',
-    'placeholder' => null,
-    'hint' => null,
 ])
 
 @php
     $inputId = 'early-access-'.str_replace('_', '-', $name);
     $error = $errors->first($name);
-    $describedBy = trim(($hint ? $inputId.'-hint ' : '').($error ? $inputId.'-error' : ''));
 @endphp
 
-<div class="grid content-start gap-1.5">
-    <label for="{{ $inputId }}" class="bq-label">
-        {{ $label }}<span class="text-bq-danger" aria-hidden="true">*</span>
-    </label>
+<div class="grid min-w-0 content-start gap-1.5">
+    <label for="{{ $inputId }}" class="text-bq-body font-semibold">{{ $label }}</label>
     <input
         id="{{ $inputId }}"
         name="{{ $name }}"
         type="{{ $type }}"
         value="{{ old($name) }}"
-        @if ($placeholder) placeholder="{{ $placeholder }}" @endif
         required
-        aria-required="true"
+        data-missing="{{ $missing }}"
         @if ($error) aria-invalid="true" @endif
-        @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
-        {{ $attributes->class('bq-input min-h-12 w-full') }}
+        x-bind:aria-invalid="errors.{{ $name }} ? 'true' : null"
+        aria-describedby="{{ $inputId }}-error"
+        {{ $attributes->class('bq-input min-h-12 w-full text-base!') }}
     >
-    @if ($hint)
-        <p id="{{ $inputId }}-hint" class="bq-hint">{{ $hint }}</p>
-    @endif
-    @if ($error)
-        <p id="{{ $inputId }}-error" class="text-bq-small font-semibold text-bq-danger">{{ $error }}</p>
-    @endif
+    <p id="{{ $inputId }}-error" class="text-bq-body font-semibold text-bq-danger empty:hidden" x-text="errors.{{ $name }}">{{ $error }}</p>
+    {{ $slot }}
 </div>

@@ -1,50 +1,52 @@
 /**
  * The demo of the public pages: a small BookQu. The visitor books as a customer on the phone and works as the owner in
  * the window beside it. Both read the same example bookings (demo-days.js); nothing leaves this browser tab.
+ * The story that plays it by itself is in demo-story.js and works through the same buttons as the visitor.
  */
 import { BUSINESSES } from './business.js';
 import { count } from './count.js';
 import { HOURS, KINDS, RUNNING, bookingsOf } from './demo-days.js';
+import { story } from './demo-story.js';
 import { EASE, countTo, prefersReducedMotion, rupiah } from './motion.js';
 
-const PREFERRED_HOUR = 4;
 const VISITOR = 'Maya';
+const WALK_IN = 'Joko';
+const COLOR = '#5846DB';
 const PROMO = { code: 'HEMAT10', percent: 10 };
 const STATUS = { paid: 'Terkonfirmasi', completed: 'Selesai', cancelled: 'Dibatalkan', no_show: 'Tidak datang' };
-const TASKS = [
-    { key: 'book', label: 'Pesan satu jam', side: 'customer' },
-    { key: 'move', label: 'Pindahkan jam', side: 'customer' },
-    { key: 'walkin', label: 'Catat bayar tunai', side: 'owner', view: 'calendar' },
-    { key: 'promo', label: 'Aktifkan promo', side: 'owner', view: 'promo' },
-    { key: 'color', label: 'Ganti warna', side: 'owner', view: 'page' },
-    { key: 'payout', label: 'Cairkan saldo', side: 'owner', view: 'money' },
-];
+
+/** Stands in for a booking whose card is about to close: the texts on it are still worked out once after the booking is gone. */
+const GONE = { name: '', code: '', row: 0, hour: 0, service: 0, people: 1, amount: 0, status: 'cancelled', refund: null, method: '' };
+
+/** Merges with the getters intact; a spread would replace them by their value of that moment. */
+const combine = (...parts) => parts.reduce((whole, part) => Object.defineProperties(whole, Object.getOwnPropertyDescriptors(part)), {});
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('bookingDemo', (providerPercent = 0) => ({
+    window.Alpine.data('bookingDemo', (providerPercent = 0) => combine(story(), {
         hours: HOURS,
-        tasks: TASKS,
         promoCode: PROMO.code,
         rupiah,
 
-        // What both sides share
+        // What both sides share. `type` changes together with the bookings, never before them.
+        type: 'court',
         bookings: [],
         closed: [],
         promo: false,
-        color: '#5846DB',
+        color: COLOR,
         paidOut: 0,
 
         // The customer's phone
         side: 'customer',
-        step: 'service',
+        step: 'time',
         serviceIndex: 0,
         rowIndex: 0,
-        hourIndex: PREFERRED_HOUR,
+        hourIndex: -1,
         customer: VISITOR,
         withExtra: false,
         withPromo: false,
         method: 'QRIS',
         paying: false,
+        payments: 0,
         moving: false,
         ownId: null,
 
@@ -53,47 +55,77 @@ document.addEventListener('alpine:init', () => {
         filter: 'all',
         panel: null,
         cashName: '',
-        copied: false,
         shownIncome: 0,
         notice: '',
-        unread: 0,
-
-        done: [],
-        hint: '',
+        /** News on the side that a phone does not show at the moment. */
+        unread: { customer: 0, owner: 0 },
 
         init() {
+            // Kept, because `$root` is gone for a button that its own press removes.
+            this.section = this.$root;
             this.start();
-            this.$watch('$store.business.type', () => this.start());
+            this.lookAt(0);
             this.$watch('panel', (now, before) => this.followPanel(now, before));
             this.$watch('income', (now, before) => {
                 this.stopCounting?.();
                 this.stopCounting = countTo(before, now, (amount) => { this.shownIncome = amount; }, 800);
             });
+            this.waitForVisitor();
         },
-        /** The keyboard follows into the side panel, and back to where it was opened. */
+        /** The keyboard follows into the side panel, and back to where it was opened. Never while the story acts. */
         followPanel(now, before) {
             if (now && ! before) {
-                this.opener = document.activeElement;
-                this.$nextTick(() => this.$refs.closePanel.focus({ preventScroll: true }));
-            } else if (! now && before) {
+                this.opener = this.acting ? null : document.activeElement;
+                if (! this.acting) {
+                    this.$nextTick(() => this.$refs.closePanel.focus({ preventScroll: true }));
+                }
+            } else if (! now && before && ! this.acting && (document.activeElement === document.body || this.$refs.panel.contains(document.activeElement))) {
                 this.opener?.focus({ preventScroll: true });
             }
         },
         start() {
+            const type = this.$store.business.type;
+            this.section.querySelectorAll('.lp-chip').forEach((chip) => chip.remove());
             Object.assign(this, {
-                bookings: bookingsOf(this.$store.business.type), closed: ['1-6'], paidOut: 0, panel: null, ownId: null, unread: 0, promo: false,
-                notice: 'Pesan satu jam di HP, dan booking-nya muncul di layar ini.',
+                type, bookings: bookingsOf(type), closed: ['1-6'], paidOut: 0, ownId: null, promo: false, color: COLOR, customer: VISITOR, method: 'QRIS',
+                view: 'home', filter: 'all', panel: null, unread: { customer: 0, owner: 0 }, payments: this.payments + 1, notice: 'Hari ini, pukul 16.10',
             });
             this.newOrder();
             this.shownIncome = this.income;
         },
+        /** The kind of business the visitor presses: the picture fades over, and the story begins again with it. */
+        choose(type) {
+            if (type !== this.type) {
+                this.fadePicture();
+            }
+            this.$store.business.choose(type);
+            this.play(0);
+            this.comeIntoView(this.$refs.kinds);
+        },
+        fadePicture() {
+            const before = new Image();
+            before.src = this.$refs.picture.src;
+            before.alt = '';
+            before.className = 'lp-demo-before';
+            this.$refs.picture.after(before);
+            before.animate({ opacity: [1, 0] }, { duration: prefersReducedMotion() ? 0 : 360, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+            setTimeout(() => before.remove(), 400);
+        },
 
         // ── Shared facts ──
         get kind() {
-            return KINDS[this.$store.business.type];
+            return KINDS[this.type];
         },
         get picture() {
-            return BUSINESSES[this.$store.business.type].picture;
+            return BUSINESSES[this.type].picture;
+        },
+        /** Each row is a service of its own: a court, a studio, a class. */
+        get rowIsService() {
+            return this.kind.places !== undefined;
+        },
+        /** Several people share an hour. */
+        get isShared() {
+            return this.kind.places > 1;
         },
         get active() {
             return this.bookings.filter((booking) => booking.status !== 'cancelled');
@@ -118,20 +150,19 @@ document.addEventListener('alpine:init', () => {
         canPick(row, hour) {
             return this.moving ? this.canMove(this.own, row, hour) : this.isFree(row, hour);
         },
-        firstFree(row) {
-            const from = this.moving ? this.own.hour : PREFERRED_HOUR;
-            const later = HOURS.findIndex((_, hour) => hour >= from && this.canPick(row, hour));
-
-            return later === -1 ? HOURS.findIndex((_, hour) => this.canPick(row, hour)) : later;
-        },
         freedText(booking, hour) {
-            return this.kind.places ? `${booking.people} tempat pukul ${HOURS[hour]} kosong lagi.` : `Jam ${HOURS[hour]} kosong lagi.`;
+            return this.isShared ? `${booking.people} tempat pukul ${HOURS[hour]} kosong lagi.` : `Jam ${HOURS[hour]} kosong lagi.`;
         },
         find(id) {
             return this.bookings.find((booking) => booking.id === id);
         },
+        /** A row of the former kind may still be on screen for a moment after a switch, with a service this kind does not have. */
         serviceName(booking) {
-            return this.kind.services[booking.service].name;
+            return this.kind.services[booking.service]?.name ?? '';
+        },
+        /** What was booked and with whom, or on which court. */
+        serviceAndRow(booking) {
+            return this.rowIsService ? this.serviceName(booking) : `${this.serviceName(booking)}, ${this.kind.rows[booking.row]}`;
         },
         statusText(booking) {
             if (booking.refund === 'requested') {
@@ -159,6 +190,9 @@ document.addEventListener('alpine:init', () => {
         get own() {
             return this.find(this.ownId);
         },
+        get shownOwn() {
+            return this.own ?? GONE;
+        },
         get discount() {
             return this.promo && this.withPromo ? Math.round(this.service.price * PROMO.percent / 100) : 0;
         },
@@ -166,26 +200,39 @@ document.addEventListener('alpine:init', () => {
             return this.service.price + (this.withExtra ? this.kind.extra.price : 0) - this.discount;
         },
         newOrder() {
-            Object.assign(this, { step: 'service', moving: false, paying: false, serviceIndex: 0, rowIndex: 0, withExtra: false, withPromo: false });
-            this.hourIndex = this.firstFree(0);
+            Object.assign(this, { step: 'service', moving: false, paying: false, serviceIndex: 0, rowIndex: 0, hourIndex: -1, withExtra: false, withPromo: false });
         },
         chooseService(index) {
             this.serviceIndex = index;
-            this.chooseRow(this.kind.places ? index : this.rowIndex);
+            this.hourIndex = -1;
+            this.chooseRow(this.rowIsService ? index : this.rowIndex);
             this.step = 'time';
         },
         chooseRow(row) {
             this.rowIndex = row;
-            if (! this.canPick(row, this.hourIndex)) {
-                this.hourIndex = this.firstFree(row);
-            }
+            this.keepChoiceFree();
+        },
+        /** A new customer opens the hours of this row. */
+        lookAt(row, hour = -1) {
+            this.newOrder();
+            this.chooseService(this.rowIsService ? row : 0);
+            this.chooseRow(row);
+            this.hourIndex = hour;
+            this.keepChoiceFree();
+        },
+        /** The customer is in the middle of something that the owner's actions must not take away. */
+        get isBusy() {
+            return this.step === 'data' || this.paying || this.moving;
         },
         startMove() {
-            this.moving = true;
-            this.step = 'time';
-            this.serviceIndex = this.own.service;
-            this.rowIndex = this.own.row;
-            this.hourIndex = this.firstFree(this.own.row);
+            Object.assign(this, { moving: true, step: 'time', serviceIndex: this.own.service, rowIndex: this.own.row, hourIndex: -1 });
+        },
+        get timeButton() {
+            if (this.hourIndex !== -1) {
+                return `${this.moving ? 'Pindah ke' : 'Lanjut,'} ${HOURS[this.hourIndex]}`;
+            }
+
+            return HOURS.some((_, hour) => this.canPick(this.rowIndex, hour)) ? 'Pilih jam' : 'Penuh hari ini';
         },
         confirmTime() {
             if (! this.canPick(this.rowIndex, this.hourIndex)) {
@@ -198,20 +245,23 @@ document.addEventListener('alpine:init', () => {
             }
             const from = this.own.hour;
             Object.assign(this.own, { row: this.rowIndex, hour: this.hourIndex });
-            Object.assign(this, { moving: false, step: 'done', view: 'calendar', panel: null });
+            Object.assign(this, { moving: false, step: 'done' });
+            this.open('calendar');
             this.tell(`${this.own.name} pindah dari ${HOURS[from]} ke ${HOURS[this.hourIndex]}. ${this.freedText(this.own, from)}`);
-            this.finish('move');
+            this.halo(`cell-${this.own.row}-${this.own.hour}`);
         },
         async pay() {
             if (this.paying || ! this.isFree(this.rowIndex, this.hourIndex)) {
                 return;
             }
-            const type = this.$store.business.type;
+            const payment = ++this.payments;
+            const byVisitor = ! this.acting;
             const order = { name: this.customer.trim() || VISITOR, row: this.rowIndex, hour: this.hourIndex, service: this.serviceIndex, amount: this.total, online: true, method: this.method, own: true };
-            Object.assign(this, { paying: true, view: 'calendar', panel: null });
+            this.paying = true;
+            this.open('calendar');
             await new Promise((resolve) => setTimeout(resolve, prefersReducedMotion() ? 0 : 450));
             await this.fly();
-            if (! this.paying || type !== this.$store.business.type) {
+            if (payment !== this.payments) {
                 return;
             }
             if (! this.isFree(order.row, order.hour)) {
@@ -224,32 +274,33 @@ document.addEventListener('alpine:init', () => {
 
             const id = this.add(order);
             Object.assign(this, { paying: false, step: 'done', ownId: id });
-            count('demo_booking');
             this.tell(`Booking baru, ${HOURS[order.hour]} di ${this.kind.rows[order.row]}. ${rupiah(order.amount)} lunas.`);
-            this.finish('book');
-            this.$nextTick(() => this.$refs.confirmed.focus({ preventScroll: true }));
+            if (byVisitor) {
+                count('demo_booking');
+                this.$nextTick(() => this.$refs.confirmed?.focus({ preventScroll: true }));
+            }
         },
         askRefund() {
             this.own.refund = 'requested';
-            Object.assign(this, { view: 'home', panel: null });
+            this.open('home');
             this.tell(`${this.own.name} mengajukan pengembalian dana. Pemilik yang memutuskan.`);
         },
         /** The booking travels from the button on the phone to its hour in the owner's calendar. */
         async fly() {
             await this.$nextTick();
-            const target = this.$root.querySelector(`[data-cell="${this.rowIndex}-${this.hourIndex}"]`);
+            const target = this.section.querySelector(`[data-cell="${this.rowIndex}-${this.hourIndex}"]`);
             if (prefersReducedMotion() || ! target?.offsetParent) {
                 return;
             }
             const from = this.$refs.pay.getBoundingClientRect();
             const to = target.getBoundingClientRect();
-            const base = this.$root.getBoundingClientRect();
+            const base = this.section.getBoundingClientRect();
             const chip = document.createElement('span');
             chip.className = 'lp-chip bq-num';
             chip.ariaHidden = 'true';
             chip.textContent = HOURS[this.hourIndex];
             Object.assign(chip.style, { left: `${to.left - base.left}px`, top: `${to.top - base.top}px`, width: `${to.width}px`, height: `${to.height}px` });
-            this.$root.append(chip);
+            this.section.append(chip);
 
             const x = from.left + from.width / 2 - (to.left + to.width / 2);
             const y = from.top + from.height / 2 - (to.top + to.height / 2);
@@ -274,19 +325,53 @@ document.addEventListener('alpine:init', () => {
 
             return id;
         },
-        tell(text) {
+        /** News for the owner. `forCustomer` when the phone changes with it. */
+        tell(text, forCustomer = false) {
             this.notice = text;
             if (! prefersReducedMotion()) {
                 this.$refs.notice.animate([{ backgroundColor: '#FFB433' }, {}], { duration: 1400, easing: 'ease-out' });
             }
-            this.unread += this.side === 'customer' ? 1 : 0;
+            if (this.side === 'customer') {
+                this.unread.owner++;
+            } else if (forCustomer && ! this.showsBoth) {
+                this.unread.customer++;
+            }
         },
         show(side) {
             this.side = side;
-            this.unread = side === 'owner' ? 0 : this.unread;
+            this.unread[side] = 0;
+            this.bringMenu();
         },
         open(view) {
             Object.assign(this, { view, panel: null });
+            this.$refs.view.scrollTop = 0;
+            this.bringMenu();
+            // The phone shows what this page changes, unless the customer is in the middle of a booking.
+            if (view === 'page' && ! this.isBusy && (this.step !== 'time' || this.hourIndex === -1)) {
+                this.lookAt(2, 5);
+            }
+            if (view === 'promo' && ! this.isBusy) {
+                this.lookAt(0, HOURS.reduce((last, _, hour) => (this.isFree(0, hour) ? hour : last), -1));
+                this.confirmTime();
+            }
+        },
+        async bringMenu() {
+            await this.$nextTick();
+            this.bring(this.part(`menu-${this.view}`));
+        },
+        /** The phone shows the hours of the row that the owner is about to change. */
+        followHours(row, hour) {
+            if (! this.isBusy) {
+                this.lookAt(row);
+                this.halo(`hour-${hour}`);
+            }
+        },
+        /** The phone shows the visitor's own booking after the owner changed it. */
+        followOwn(booking, part) {
+            if (booking.own && ! this.paying) {
+                Object.assign(this, { moving: false, step: 'done' });
+                this.halo(part);
+            }
         },
         get income() {
             return this.bookings.reduce((sum, booking) => sum + this.stays(booking), 0);
@@ -319,16 +404,16 @@ document.addEventListener('alpine:init', () => {
                 return hour > RUNNING ? 'Kosong' : '';
             }
 
-            return this.kind.places ? `${this.taken(row, hour)} dari ${this.kind.places} orang` : bookings[0].name;
+            return this.isShared ? `${this.taken(row, hour)} dari ${this.kind.places} orang` : bookings[0].name;
         },
         /** The same cell on a narrow phone. */
         cellShort(row, hour) {
-            return this.kind.places && this.at(row, hour).length > 0 ? `${this.taken(row, hour)}/${this.kind.places}` : this.cellText(row, hour);
+            return this.isShared && ! this.isClosed(row, hour) && this.at(row, hour).length > 0 ? `${this.taken(row, hour)}/${this.kind.places}` : this.cellText(row, hour);
         },
         cellNote(row, hour) {
             const [booking] = this.at(row, hour);
 
-            return booking && ! this.kind.places ? this.serviceName(booking) : '';
+            return booking && ! this.rowIsService ? this.serviceName(booking) : '';
         },
         cellState(row, hour) {
             const bookings = this.at(row, hour);
@@ -343,15 +428,18 @@ document.addEventListener('alpine:init', () => {
         },
         openCell(row, hour) {
             const bookings = this.at(row, hour);
-            if (bookings.length > 0 && ! this.kind.places) {
+            if (bookings.length > 0 && ! this.isShared) {
                 this.panel = { type: 'booking', id: bookings[0].id };
             } else if (bookings.length > 0 || hour > RUNNING) {
                 this.panel = { type: this.isClosed(row, hour) ? 'closed' : 'free', row, hour };
-                this.cashName = '';
+                this.cashName = WALK_IN;
             }
         },
         get opened() {
             return this.panel?.type === 'booking' ? this.find(this.panel.id) : undefined;
+        },
+        get shownBooking() {
+            return this.opened ?? GONE;
         },
         /** Everyone in the opened hour, for a business that fills places. */
         get joined() {
@@ -367,26 +455,30 @@ document.addEventListener('alpine:init', () => {
             if (! this.isFree(row, hour)) {
                 return;
             }
-            const service = this.kind.places ? row : 0;
-            const name = this.cashName.trim() || 'Pelanggan';
-            this.add({ name, row, hour, service, amount: this.kind.services[service].price, online: false, method: 'Tunai' });
+            this.followHours(row, hour);
+            this.addCash(this.cashName.trim() || WALK_IN, row, hour);
             this.panel = null;
-            this.tell(`${name} dicatat tunai pukul ${HOURS[hour]}. ${this.kind.places ? `Sisa ${this.kind.places - this.taken(row, hour)} tempat.` : 'Jam itu tertutup di halaman booking.'}`);
             this.keepChoiceFree();
-            this.finish('walkin');
+            this.tell(`${this.bookings.at(-1).name} dicatat tunai pukul ${HOURS[hour]}. ${this.isShared ? `Sisa ${this.kind.places - this.taken(row, hour)} tempat.` : 'Jam itu tertutup di halaman booking.'}`, true);
+        },
+        addCash(name, row, hour) {
+            const service = this.rowIsService ? row : 0;
+            this.add({ name, row, hour, service, amount: this.kind.services[service].price, online: false, method: 'Tunai' });
         },
         toggleClosed() {
-            const key = `${this.panel.row}-${this.panel.hour}`;
+            const { row, hour } = this.panel;
+            const key = `${row}-${hour}`;
             const wasClosed = this.closed.includes(key);
+            this.followHours(row, hour);
             this.closed = wasClosed ? this.closed.filter((cell) => cell !== key) : [...this.closed, key];
-            this.tell(wasClosed ? `${this.openedPlace} dibuka lagi.` : `${this.openedPlace} ditutup. Pelanggan tidak bisa memilihnya.`);
+            this.tell(wasClosed ? `${this.openedPlace} dibuka lagi.` : `${this.openedPlace} ditutup. Pelanggan tidak bisa memilihnya.`, true);
             this.panel = null;
             this.keepChoiceFree();
         },
         /** The hour chosen on the phone may just have been taken by the owner. */
         keepChoiceFree() {
             if (! this.canPick(this.rowIndex, this.hourIndex)) {
-                this.hourIndex = this.firstFree(this.rowIndex);
+                this.hourIndex = -1;
             }
         },
         mark(booking, status) {
@@ -401,9 +493,9 @@ document.addEventListener('alpine:init', () => {
             }
             booking.hour = hour;
             this.panel = null;
-            this.tell(`Booking ${booking.name} dipindah ke ${HOURS[hour]}.`);
+            this.tell(`Booking ${booking.name} dipindah ke ${HOURS[hour]}.`, booking.own);
             this.keepChoiceFree();
-            this.finish('move');
+            this.followOwn(booking, 'own-time');
         },
         decideRefund(booking, percent) {
             booking.refund = percent === 0 ? 'refused' : 'approved';
@@ -411,17 +503,15 @@ document.addEventListener('alpine:init', () => {
                 booking.kept = booking.amount * (1 - percent / 100);
                 booking.status = 'cancelled';
             }
-            if (booking.own && this.moving) {
-                Object.assign(this, { moving: false, step: 'done' });
-            }
+            this.followOwn(booking, 'own-amount');
             this.panel = null;
             if (percent === 0) {
-                this.tell(`Pengajuan ${booking.name} ditolak. Booking tetap berlaku.`);
+                this.tell(`Pengajuan ${booking.name} ditolak. Booking tetap berlaku.`, booking.own);
 
                 return;
             }
             const back = booking.online ? `${rupiah(booking.amount - booking.kept)} dikembalikan ke ${booking.name} lewat tim BookQu.` : `Booking ${booking.name} dibatalkan. Kembalikan uang tunainya langsung.`;
-            this.tell(`${back} ${this.freedText(booking, booking.hour)}`);
+            this.tell(`${back} ${this.freedText(booking, booking.hour)}`, booking.own);
         },
         get customers() {
             const visits = [12, 7, 3, 9, 1, 5, 2, 8, 4];
@@ -431,15 +521,17 @@ document.addEventListener('alpine:init', () => {
         togglePromo() {
             this.promo = ! this.promo;
             this.withPromo = false;
-            this.tell(this.promo ? `Promo ${PROMO.code} aktif. Pelanggan melihatnya di halaman booking.` : `Promo ${PROMO.code} dimatikan.`);
+            this.tell(this.promo ? `Promo ${PROMO.code} aktif. Pelanggan melihatnya di halaman booking.` : `Promo ${PROMO.code} dimatikan.`, true);
             if (this.promo) {
-                this.finish('promo');
+                this.halo('code');
             }
         },
         paint(color) {
             this.color = color;
-            this.tell('Warna halaman booking berubah. Lihat di HP pelanggan.');
-            this.finish('color');
+            this.tell('Warna halaman booking berubah.', true);
+            if (! prefersReducedMotion()) {
+                this.$refs.phone.animate({ boxShadow: [`0 0 0 0 ${color}`, `0 0 0 18px ${color}00`] }, { duration: 800, easing: 'ease-out' });
+            }
         },
         /** What one online payment adds to the balance on Premium. The payment fee of a refunded booking stays with the owner. */
         net(booking) {
@@ -452,7 +544,6 @@ document.addEventListener('alpine:init', () => {
             const amount = this.balance;
             this.paidOut += amount;
             this.tell(`Pencairan ${rupiah(amount)} diajukan. Tim BookQu memeriksa, lalu mentransfernya.`);
-            this.finish('payout');
         },
         /** Bookings per hour of an example month, with those of today on top. */
         get busy() {
@@ -463,34 +554,6 @@ document.addEventListener('alpine:init', () => {
         },
         get byService() {
             return this.kind.services.map((service, index) => ({ name: service.name, amount: this.bookings.filter((booking) => booking.service === index).reduce((sum, booking) => sum + this.stays(booking), 0) }));
-        },
-
-        // ── Things to try ──
-        finish(key) {
-            this.done = this.done.includes(key) ? this.done : [...this.done, key];
-            this.hint = '';
-        },
-        attempt(task) {
-            this.show(task.side);
-            if (task.view) {
-                this.open(task.view);
-            }
-            if (task.key === 'book') {
-                this.newOrder();
-            }
-            if (task.key === 'move') {
-                if (this.own?.status === 'paid') {
-                    this.step = 'done';
-                } else {
-                    this.show('owner');
-                    this.open('calendar');
-                    this.notice = 'Tekan salah satu booking, lalu pilih jam baru.';
-                }
-            }
-            this.hint = '';
-            this.$nextTick(() => { this.hint = task.key; });
-            clearTimeout(this.hintTimer);
-            this.hintTimer = setTimeout(() => { this.hint = ''; }, 2600);
         },
     }));
 });

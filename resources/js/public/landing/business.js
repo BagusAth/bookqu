@@ -8,20 +8,29 @@ import { rupiah } from './motion.js';
 const KEY = 'bookqu-contoh-usaha';
 
 export const BUSINESSES = {
-    court: { name: 'Arena Juara', kind: 'Lapangan', picture: 'lapangan', price: 120000 },
-    studio: { name: 'Ruang Suara', kind: 'Studio', picture: 'podcast', price: 150000 },
-    barber: { name: 'Pangkas Rapi', kind: 'Barbershop', picture: 'salon', price: 60000 },
-    class: { name: 'Sanggar Selaras', kind: 'Kelas', picture: 'kelas', price: 75000 },
-    clinic: { name: 'Klinik Sehati', kind: 'Klinik', picture: 'klinik', price: 100000 },
+    court: { name: 'Arena Juara', kind: 'Lapangan', service: 'Sewa lapangan', picture: 'lapangan', price: 120000 },
+    studio: { name: 'Ruang Suara', kind: 'Studio', service: 'Sewa studio', picture: 'podcast', price: 150000 },
+    barber: { name: 'Pangkas Rapi', kind: 'Barbershop', service: 'Potong rambut', picture: 'salon', price: 60000 },
+    class: { name: 'Sanggar Selaras', kind: 'Kelas', service: 'Yoga', picture: 'kelas', price: 75000 },
+    clinic: { name: 'Klinik Sehati', kind: 'Klinik', service: 'Konsultasi', picture: 'klinik', price: 100000 },
 };
 
-/** Words visitors use for their business in the early access form, to pick the picture of the example page. */
+/**
+ * Words visitors use for their business in the early access form, to pick the picture of the example page. The first
+ * match counts. Without a kind the business is none of the examples, and only the picture follows the words.
+ */
 const WORDS = [
-    ['court', /lapangan|futsal|badminton|bulu ?tangkis|padel|tenis|basket|soccer|sport|olah ?raga/i],
-    ['studio', /studio|podcast|foto|video|musik|rekam/i],
-    ['barber', /barber|salon|rambut|pangkas|cukur|nail|spa|kecantikan/i],
-    ['class', /kelas|kursus|yoga|pilates|gym|zumba|les|sanggar|bimbel/i],
-    ['clinic', /klinik|dokter|gigi|terapi|konsul|psikolog|bidan/i],
+    { type: 'court', picture: 'futsal', pattern: /futsal|soccer|sepak ?bola/i },
+    { type: 'court', pattern: /lapangan|badminton|bulu ?tangkis|padel|tenis|basket|voli|sport|olah ?raga/i },
+    { type: 'studio', picture: 'foto', pattern: /foto/i },
+    { type: 'studio', picture: 'musik', pattern: /musik|band/i },
+    { type: 'studio', pattern: /studio|podcast|video|rekam/i },
+    { type: 'barber', pattern: /barber|salon|rambut|pangkas|cukur|nail|\bspa\b|kecantikan|pijat/i },
+    { type: 'class', pattern: /kelas|kursus|yoga|pilates|\bgym\b|zumba|\bles\b|sanggar|bimbel/i },
+    { type: 'clinic', pattern: /klinik|dokter|gigi|terapi|konsul|psikolog|bidan/i },
+    { picture: 'kendaraan', pattern: /mobil|motor|rental|bengkel|kendaraan/i },
+    { picture: 'rapat', pattern: /rapat|meeting|co-?working/i },
+    { picture: 'ruang', pattern: /\S/ },
 ];
 
 const remembered = () => {
@@ -37,11 +46,11 @@ const remembered = () => {
 document.addEventListener('alpine:init', () => {
     window.Alpine.store('business', {
         ...remembered(),
-        /** How far the early access form is filled, 0 to 1. */
-        filled: 0,
+        /** The match of WORDS while the visitor describes the business; forgotten when the page closes. */
+        described: null,
         rupiah,
         get picture() {
-            return BUSINESSES[this.type].picture;
+            return this.described?.picture ?? BUSINESSES[this.type].picture;
         },
         get price() {
             return BUSINESSES[this.type].price;
@@ -53,6 +62,10 @@ document.addEventListener('alpine:init', () => {
         get named() {
             return this.typed.trim() !== '';
         },
+        /** What a customer books in the example. */
+        get service() {
+            return this.described && ! this.described.type ? 'Layanan Anda' : BUSINESSES[this.type].service;
+        },
         get kind() {
             return BUSINESSES[this.type].kind;
         },
@@ -62,14 +75,16 @@ document.addEventListener('alpine:init', () => {
         choose(type) {
             this.type = type;
             this.picked = true;
+            this.described = null;
             this.remember();
         },
-        /** The kind in the visitor's own words; unknown words change nothing. */
+        /** The kind in the visitor's own words. */
         describe(words) {
-            const match = WORDS.find(([, pattern]) => pattern.test(words));
-            if (match && match[0] !== this.type) {
-                this.choose(match[0]);
+            const match = WORDS.find(({ pattern }) => pattern.test(words)) ?? null;
+            if (match?.type && match.type !== this.type) {
+                this.choose(match.type);
             }
+            this.described = match;
         },
         rename(name) {
             this.typed = name;

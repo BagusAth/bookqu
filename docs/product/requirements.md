@@ -290,7 +290,7 @@ BookQu's page `/early-access` invites businesses to early access and is indexabl
 
 Amended 2026-12-22 (D-032 point 19): sign-ups close by themselves on 31 January 2027 at 23.59 WIB. The page announces that time; afterwards it shows that sign-ups are closed and the server refuses the form. The platform admin can change the time or close earlier, on the Product Lead's decision.
 
-Amended 2026-12-27: while sign-ups are open, the BookQu landing page shows visitors without an account the offer (30 days of Premium, then the free Basic) with a link to `/early-access`. The section disappears by itself at the closing time.
+Amended 2026-12-27: while sign-ups are open, the BookQu landing page shows visitors without an account the offer (30 days of Premium, then the free Basic) with a link to `/early-access`. The section disappears by itself at the closing time. Someone who signed up keeps seeing the next step, creating the account, also after a refresh. An email that signed up before is told so, with links to create the account or sign in.
 
 ## Service Requirements
 

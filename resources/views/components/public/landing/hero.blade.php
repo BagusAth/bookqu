@@ -1,6 +1,7 @@
 {{--
     Opening of the public home: the opening hours of a business as one giant dial, with the promise on its face. The hand
-    runs over the hours, a booking lands and its ticket flies out; after that the visitor can press a free hour.
+    runs over the hours, a booking lands and its ticket flies out; after that the hand points at a free hour now and then,
+    until the visitor presses one. For the keyboard the hours are one stop, with the arrow keys between them.
     On phone the same hours are a wheel to turn with a finger. resources/js/public/landing/hero.js and
     resources/css/public/landing/dial.css. Example data only.
 --}}
@@ -18,34 +19,38 @@
     ];
 @endphp
 
-<section id="hero" aria-labelledby="hero-title" x-data="openingDial(@js((object) $day))" class="lp-opening bg-bq-primary text-white">
+<section id="hero" aria-labelledby="hero-title" x-data="openingDial(@js((object) $day))" x-on:pointerdown="stopHint()" x-on:keydown="stopHint()" class="lp-opening bg-bq-primary text-white">
     <div class="lp-stage">
         <div class="lp-face-text">
-            <p class="lp-face-lead">Aplikasi booking online untuk usaha jasa</p>
+            <p class="lp-face-lead">Booking online untuk lapangan, studio, barbershop, kelas, dan klinik</p>
             <h1 id="hero-title">Terima booking tanpa balas chat</h1>
-            <p class="lp-face-copy">Bagikan satu link. Pelanggan memilih jam kosong dan membayar sendiri. Jam itu langsung tertutup, pembayarannya tercatat.</p>
+            <p class="lp-face-copy">Pelanggan memilih jam kosong dan membayar sendiri lewat link Anda.</p>
             <div class="lp-face-actions">
                 <a href="#demo" class="bq-btn lp-face-main">Coba demo</a>
                 <x-public.landing.account-action class="lp-face-second" />
             </div>
         </div>
 
-        <p class="lp-dial-hint"><b class="bq-num" x-text="free">5</b> <span x-text="free ? 'jam masih kosong.' : 'jam kosong. Hari ini penuh.'">jam masih kosong.</span> <span x-show="free">Tekan satu untuk mencoba memesan.</span> <span class="block opacity-80">Contoh tampilan</span></p>
+        <div class="lp-dial-hint">
+            <p x-show="! mine"><b class="bq-num" x-text="free">5</b> jam masih kosong. <span class="lp-dial-try">Tekan satu.</span></p>
+            <p><span role="status" x-text="mine ? `${clock(mine)} sudah terpesan.` : ''"></span> <a href="#demo" x-show="mine" style="display: none">Lihat di layar pemilik</a></p>
+            <p class="lp-dial-example">Contoh tampilan</p>
+        </div>
 
         @foreach ($dials as $kind => $dial)
-            <svg viewBox="{{ $dial['box'] }}" role="group" aria-label="Contoh jadwal hari ini" class="lp-{{ $kind }}" @if ($kind === 'wheel') x-on:pointerdown="grab($event)" x-on:pointermove.window="drag($event)" x-on:pointerup.window="release()" x-on:pointercancel.window="release()" x-bind:data-held="held" x-bind:style="{ '--turn': `${-turn * {{ $dial['step'] }}}deg` }" style="--turn: {{ -9 * $dial['step'] }}deg" @endif>
+            <svg viewBox="{{ $dial['box'] }}" role="toolbar" aria-label="Contoh jadwal hari ini, pilih jam dengan panah kiri dan kanan" x-on:keydown="walk($event)" class="lp-{{ $kind }}" @if ($kind === 'wheel') x-on:pointerdown="grab($event)" x-on:pointermove.window="drag($event)" x-on:pointerup.window="release()" x-on:pointercancel.window="release()" x-bind:data-held="held" x-bind:style="{ '--turn': `${-turn * {{ $dial['step'] }}}deg` }" style="--turn: {{ -9 * $dial['step'] }}deg" @endif>
                 <circle r="{{ $dial['ground'] }}" class="lp-dial-ground" />
                 <g class="lp-dial-ring">
                     @foreach ($day as $hour => $name)
                         <g class="lp-hour" style="--at: {{ round($dial['first'] + $loop->index * $dial['step'], 3) }}deg; --order: {{ $loop->index }}">
                             <g class="lp-hour-in">
-                                <g role="button" tabindex="0" aria-label="{{ $hour }}.00" x-bind:aria-label="`${clock({{ $hour }})}, ${day[{{ $hour }}] ? 'dipesan ' + day[{{ $hour }}] : 'kosong, tekan untuk memesan'}`" x-bind:aria-disabled="Boolean(day[{{ $hour }}]).toString()"
-                                    x-on:click="choose({{ $hour }})" x-on:keydown.enter.prevent="choose({{ $hour }})" x-on:keydown.space.prevent="choose({{ $hour }})" x-on:pointerenter="aim = {{ $hour }}" x-on:pointerleave="aim = null" x-on:focus="look({{ $hour }}, $event)" x-on:blur="aim = null"
-                                    data-state="{{ $hour === 16 ? 'new' : ($name === null ? 'free' : 'taken') }}" x-bind:data-state="stateOf({{ $hour }})" data-hour="{{ $hour }}" class="lp-hour-piece">
+                                <g role="button" x-bind:tabindex="stop === {{ $hour }} ? 0 : -1" aria-label="{{ $hour }}.00" x-bind:aria-label="`${clock({{ $hour }})}, ${day[{{ $hour }}] ? 'dipesan ' + day[{{ $hour }}] : 'kosong, tekan untuk memesan'}`" x-bind:aria-disabled="Boolean(day[{{ $hour }}]).toString()"
+                                    x-on:click="choose({{ $hour }})" x-on:keydown.enter.prevent="choose({{ $hour }})" x-on:keydown.space.prevent="choose({{ $hour }})" x-on:pointerenter="hover({{ $hour }})" x-on:pointerleave="aim = null" x-on:focus="look({{ $hour }}, $event)" x-on:blur="aim = null"
+                                    data-state="{{ $hour === 16 ? 'new' : ($name === null ? 'free' : 'taken') }}" x-bind:data-state="stateOf({{ $hour }})" x-bind:data-lit="! day[{{ $hour }}] && (aim ?? lit) === {{ $hour }}" data-hour="{{ $hour }}" class="lp-hour-piece">
                                     <path d="{{ $dial['path'] }}" />
                                     <g class="lp-hour-text" style="transform-origin: 0 {{ $dial['text'] }}px">
                                         <text y="{{ $dial['text'] }}" class="lp-hour-time">{{ sprintf('%02d.00', $hour) }}</text>
-                                        <text y="{{ $dial['text'] + 22 }}" class="lp-hour-name" x-text="day[{{ $hour }}] ?? 'Kosong'">{{ $name ?? 'Kosong' }}</text>
+                                        <text y="{{ $dial['text'] + 22 }}" class="lp-hour-name" x-text="day[{{ $hour }}] ?? ((aim ?? lit) === {{ $hour }} ? 'Pesan' : 'Kosong')">{{ $name ?? 'Kosong' }}</text>
                                     </g>
                                 </g>
                             </g>
@@ -66,7 +71,7 @@
             <span x-text="day[hours[Math.round(turn)]] ? (day[hours[Math.round(turn)]] === 'Anda' ? 'Milik Anda, lunas' : 'Dipesan ' + day[hours[Math.round(turn)]]) : 'Masih kosong'">Dipesan Rini</span>
         </div>
 
-        <div class="lp-ticket" x-ref="ticket" role="status">
+        <div class="lp-ticket" x-ref="ticket" aria-hidden="true">
             <p class="truncate text-[17px] font-bold"><span class="bq-num" x-text="clock(latest)">16.00</span>, <span x-text="$store.business.name">Arena Juara</span></p>
             <p class="lp-ticket-paid"><span class="bq-num font-bq-display text-bq-title font-bold" x-text="$store.business.rupiah($store.business.price)">Rp120.000</span><b class="rounded-full bg-bq-data-bg px-3.5 py-1 text-bq-body text-bq-data-text">Lunas</b></p>
         </div>

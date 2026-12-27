@@ -157,7 +157,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         View::composer(['components.public.landing.pricing', 'components.public.landing.faq'], fn ($view) => $view->with(app(GetPublicPlanCards::class)->execute(auth()->user())));
-        View::composer(['components.public.landing.early-access', 'components.public.landing.navbar', 'components.public.landing.demo', 'components.public.landing.pricing'], fn ($view) => $view->with([
+        View::composer(['components.public.landing.early-access', 'components.public.landing.navbar', 'components.public.landing.demo', 'components.public.landing.how', 'components.public.landing.pricing'], fn ($view) => $view->with([
             'isOpen' => EarlyAccessWindow::isOpen(),
             'closesAtLabel' => EarlyAccessWindow::label(EarlyAccessWindow::closesAt()),
             'trialDays' => CreateTrialSubscription::DAYS,

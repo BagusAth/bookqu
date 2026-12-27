@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Subscription;
 
 use App\Actions\Subscription\RedeemTrialCode;
+use App\Actions\Subscription\StartEarlyAccessTrial;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Subscription\SubscriptionState;
 use App\Models\EarlyAccessSignup;
@@ -117,6 +118,27 @@ class PlanPeriodTest extends TestCase
         $this->get(route('owner.subscription'))->assertDontSee('Mulai Premium gratis');
         $this->post(route('owner.subscription.early-access'))->assertSessionHasErrors('early_access');
         $this->assertSame(2, Subscription::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->count());
+    }
+
+    public function test_a_basic_account_that_signs_up_afterwards_starts_premium_once(): void
+    {
+        $this->tenant->user->forceFill(['trial_used_at' => null])->save();
+        EarlyAccessSignup::factory()->create(['email' => $this->tenant->user->email]);
+
+        $this->actingAs($this->tenant->user)->get(route('owner.subscription'))->assertSee('Mulai Premium gratis');
+        $this->post(route('owner.subscription.early-access'))->assertSessionHasNoErrors()->assertRedirect(route('owner.subscription'));
+        $this->assertSame('premium', EntitlementRules::planKey(Subscription::withoutGlobalScopes()->latest('id')->first()));
+
+        $this->travel(31)->days();
+        $this->post(route('owner.subscription.early-access'))->assertSessionHasErrors('early_access');
+    }
+
+    public function test_an_account_without_a_verified_email_gets_no_early_access_trial(): void
+    {
+        EarlyAccessSignup::factory()->create(['email' => $this->tenant->user->email]);
+        $this->tenant->user->forceFill(['trial_used_at' => null, 'email_verified_at' => null])->save();
+
+        $this->assertFalse(app(StartEarlyAccessTrial::class)->isOffered($this->tenant->fresh()));
     }
 
     public function test_the_offer_needs_a_sign_up_an_open_window_and_no_running_plan(): void

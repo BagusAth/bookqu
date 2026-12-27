@@ -1,54 +1,67 @@
 /**
- * The early access form and the phone beside it are one: the name and the kind of business appear on the booking page,
- * and every field that is filled in adds a part of it. The form also takes over what was chosen in the demo, until the
- * visitor types their own.
+ * The early access form and the example beside it are one: the name and the kind of business show on the booking page
+ * while the visitor types. The form also takes over what was chosen in the demo, and names what is missing below each
+ * field. The server stays the judge of every value; without JavaScript the browser checks the form itself.
  */
-const FIELDS = ['full_name', 'business_name', 'business_type', 'email', 'whatsapp_number'];
+import { BUSINESSES } from './business.js';
+
+const typeOf = (label) => Object.keys(BUSINESSES).find((type) => BUSINESSES[type].kind.toLowerCase() === label.trim().toLowerCase());
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('earlyAccessForm', () => ({
+    window.Alpine.data('earlyAccessForm', (errors = {}) => ({
+        errors,
+        /** The chosen button: a kind of BUSINESSES, `other`, or nothing yet. */
+        choice: '',
+        sending: false,
         init() {
             const business = this.$store.business;
             const { business_name: name, business_type: kind } = this.$root.elements;
+            this.$root.noValidate = true;
+            name.addEventListener('input', () => business.rename(name.value));
             if (name.value !== '') {
                 business.rename(name.value);
+            } else if (business.named) {
+                name.value = business.typed;
             }
             if (kind.value !== '') {
+                this.choice = typeOf(kind.value) ?? 'other';
                 business.describe(kind.value);
+            } else if (business.picked) {
+                this.choose(business.type);
             }
-            let ownKind = kind.value !== '';
-            name.addEventListener('input', () => business.rename(name.value));
-            kind.addEventListener('input', () => {
-                ownKind = kind.value !== '';
-                business.describe(kind.value);
-            });
-            this.$root.addEventListener('input', () => this.measure());
-            this.$watch('$store.business.typed', () => {
-                if (name.value !== business.typed) {
-                    name.value = business.typed;
-                }
-                this.measure();
-            });
-            const followKind = () => {
-                if (! ownKind && business.picked) {
-                    kind.value = business.kind;
-                }
-                this.measure();
-            };
-            this.$watch('$store.business.type', followKind);
-            if (business.named) {
-                name.value = business.name;
-            }
-            followKind();
+            this.focusFirstError();
         },
-        /** Only what the browser accepts counts, so the page is complete when the form can be sent. */
-        measure() {
-            const done = FIELDS.filter((field) => {
-                const input = this.$root.elements[field];
+        choose(type) {
+            const kind = this.$root.elements.business_type;
+            const wasOther = this.choice === 'other';
+            this.choice = type;
+            delete this.errors.business_type;
+            if (type !== 'other') {
+                kind.value = BUSINESSES[type].kind;
+                this.$store.business.choose(type);
+            } else if (! wasOther) {
+                kind.value = '';
+                this.$nextTick(() => kind.focus());
+            }
+        },
+        /** Checks the whole form and shows every message at once. */
+        submit(event) {
+            this.errors = Object.fromEntries([...this.$root.querySelectorAll('[data-missing]')]
+                .filter((input) => input.value.trim() === '' || ! input.checkValidity())
+                .map((input) => [input.name, input.dataset.missing]));
+            if (this.sending || Object.keys(this.errors).length > 0) {
+                event.preventDefault();
+                this.focusFirstError();
 
-                return input.value.trim() !== '' && input.checkValidity();
-            }).length;
-            this.$store.business.filled = done / FIELDS.length;
+                return;
+            }
+            this.sending = true;
+        },
+        focusFirstError() {
+            const field = [...this.$root.querySelectorAll('[data-missing]')].find((input) => this.errors[input.name]);
+            if (field) {
+                this.$nextTick(() => (field.offsetParent ? field : this.$refs.kinds.querySelector('button')).focus());
+            }
         },
     }));
 });

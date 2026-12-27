@@ -1,0 +1,49 @@
+/* ── Features: four pictures that show the result ── */
+.lp-bento { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.lp-block { display: flex; overflow: hidden; min-width: 0; flex-direction: column; padding: 24px 20px; border-radius: 28px; }
+.lp-block-title { max-width: 20ch; font-size: 26px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; text-wrap: balance; }
+
+@media (min-width: 768px) {
+    .lp-block { padding: 36px; }
+    .lp-block-title { font-size: 32px; }
+}
+
+@media (min-width: 1024px) {
+    .lp-bento { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+}
+
+/* An empty place that was paid for: the picture has no people, the ticket has the money. */
+.lp-absent { display: flex; flex: 1; flex-direction: column; margin: 24px -20px -24px; }
+.lp-absent img { width: 100%; min-height: 190px; flex: 1; contain: size; object-fit: cover; object-position: 50% 86%; }
+.lp-absent-ticket { position: relative; display: grid; align-items: center; gap: 6px 16px; margin: -44px 14px 14px; padding: 16px 18px; border-radius: 18px; background: var(--color-bq-surface); box-shadow: var(--shadow-bq); grid-template-columns: auto minmax(0, 1fr); }
+.lp-absent-ticket > :last-child { padding-top: 10px; border-top: 2px dashed var(--color-bq-border-strong); grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+
+@media (min-width: 768px) {
+    .lp-absent { margin: 28px -36px -36px; }
+    .lp-absent img { min-height: 300px; }
+    .lp-absent-ticket { gap: 24px; margin: -64px 28px 28px; padding: 22px 26px; grid-template-columns: auto minmax(0, 1fr) auto; }
+    .lp-absent-ticket > :last-child { display: block; padding: 0 0 0 26px; border-top: 0; border-left: 2px dashed var(--color-bq-border-strong); grid-column: auto; }
+}
+
+.lp-chats { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 10px; }
+.lp-chats .lp-bubble:nth-child(2) { margin-left: 28px; }
+.lp-chats .lp-bubble-mine { align-self: end; margin-top: 14px; padding: 14px 20px; }
+
+.lp-ledger-line { display: flex; min-height: 60px; align-items: center; gap: 12px; font-size: 15px; }
+.lp-ledger-line + .lp-ledger-line { border-top: 1px solid var(--color-bq-border); }
+.lp-ledger-line > [aria-hidden] { display: grid; width: 38px; height: 38px; flex: none; border-radius: 11px; background: var(--color-bq-primary-light); color: var(--color-bq-primary); place-items: center; }
+
+.lp-chart { display: flex; min-height: 230px; flex: 1; align-items: stretch; gap: 8px; }
+.lp-chart-hour { display: flex; min-width: 0; flex: 1; align-items: center; cursor: pointer; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.lp-chart-hour:focus-visible { border-radius: 12px; outline: 3px solid var(--color-bq-primary); outline-offset: 3px; }
+.lp-chart-bar { width: 100%; border-radius: 12px; background: var(--color-bq-heat-2); }
+.lp-chart-count { font: 700 22px var(--font-bq-display); color: var(--color-bq-data-text); visibility: hidden; }
+.lp-chart-hour[aria-pressed='true'] .lp-chart-bar { background: var(--color-bq-data); }
+.lp-chart-hour[aria-pressed='true'] .lp-chart-count { visibility: visible; }
+.lp-chart-hour[aria-pressed='true'] { font-weight: 700; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .lp-chart-bar { transition: background-color 200ms ease, transform 700ms var(--ease-spring) calc(var(--order) * 60ms); transform-origin: bottom; }
+    .js [data-reveal]:not(.is-in) .lp-chart-bar { transform: scaleY(0); }
+    .js [data-reveal].lp-chats .lp-bubble { transition-delay: calc(var(--order) * 90ms); }
+}

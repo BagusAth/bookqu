@@ -32,9 +32,9 @@ class LandingPagePricingTest extends TestCase
         config(['plans.basic.platform_fee' => 1500, 'plans.basic.limits.bookings' => 40]);
 
         $this->get('/')->assertOk()
-            ->assertSeeInOrder(['Contoh tampilan', 'id="sehari"', 'id="demo"', 'id="contoh"', 'id="cara-kerja"', 'id="features"', 'id="pricing"', 'id="tanya-jawab"'], false)
-            ->assertSee('Anda mendapat 40 booking online per bulan dan 5 layanan')
-            ->assertSee('biaya platform Rp1.500');
+            ->assertSeeInOrder(['Contoh tampilan', 'id="sehari"', 'id="demo"', 'id="uang"', 'id="features"', 'id="cara-kerja"', 'id="pricing"', 'id="early-access"', 'id="tanya-jawab"'], false)
+            ->assertSee('Bagaimana kalau 40 booking di Basic habis?')
+            ->assertSeeInOrder(['Booking online per bulan', '>40<', 'Biaya platform per pembayaran online', '>Rp1.500<'], false);
     }
 
     public function test_landing_page_payout_examples_follow_the_real_fees(): void
