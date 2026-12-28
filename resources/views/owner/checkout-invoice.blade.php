@@ -18,7 +18,7 @@
             </header>
             <dl class="mt-6 grid gap-4 sm:grid-cols-3">
                 <div class="min-w-0"><dt class="text-bq-text-muted">Nomor pesanan</dt><dd class="font-bold break-all text-bq-ink">{{ $payment->order_id }}</dd></div>
-                <div><dt class="text-bq-text-muted">Dibayar</dt><dd class="font-bold text-bq-ink">{{ $paidAt?->translatedFormat('j F Y, H.i') }}</dd><dd class="text-bq-text-muted">{{ $payment->metode === 'singapay' ? 'SingaPay' : \Illuminate\Support\Str::headline((string) $payment->metode) }}</dd></div>
+                <div><dt class="text-bq-text-muted">Dibayar</dt><dd class="font-bold text-bq-ink">{{ $paidAt?->translatedFormat('j F Y, H.i') }}</dd><dd class="text-bq-text-muted">{{ \App\Support\PaymentMethodLabel::for($payment->metode) ?? 'Pembayaran online' }}</dd></div>
                 <div class="min-w-0"><dt class="text-bq-text-muted">Kepada</dt><dd class="font-bold break-words text-bq-ink">{{ $payment->nama_pembayar }}</dd><dd class="break-words text-bq-text-muted">{{ $tenant->namabisnis }}</dd><dd class="break-all text-bq-text-muted">{{ $payment->email_pembayar }}</dd></div>
             </dl>
             {{-- AC-PKT-04: the invoice shows what was paid, never the plan's current price --}}

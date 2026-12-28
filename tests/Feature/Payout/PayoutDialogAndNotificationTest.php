@@ -73,8 +73,8 @@ class PayoutDialogAndNotificationTest extends TestCase
         $this->assertSame('Diproses', PayoutState::ownerLabel(PayoutState::PENDING));
         $this->assertSame('Diproses', PayoutState::ownerLabel(PayoutState::APPROVED));
         $this->assertSame('Berhasil', PayoutState::ownerLabel(PayoutState::SUCCESS));
-        $this->assertSame('Gagal', PayoutState::ownerLabel(PayoutState::REJECTED));
-        $this->assertSame('Gagal', PayoutState::ownerLabel(PayoutState::FAILED));
+        $this->assertSame('Ditolak', PayoutState::ownerLabel(PayoutState::REJECTED));
+        $this->assertSame('Transfer gagal', PayoutState::ownerLabel(PayoutState::FAILED));
 
         $this->assertSame('Disetujui, transfer diproses', PayoutState::ownerNote(PayoutState::APPROVED));
         $this->assertNull(PayoutState::ownerNote(PayoutState::PENDING));

@@ -61,7 +61,8 @@ class PaymentStateTest extends TestCase
     public function test_format_label(): void
     {
         $this->assertEquals('Berhasil', PaymentState::formatLabel(PaymentState::STATUS_SUKSES));
-        $this->assertEquals('Menunggu pembayaran', PaymentState::formatLabel(PaymentState::STATUS_PENDING));
+        $this->assertEquals('Menunggu bayar', PaymentState::formatLabel(PaymentState::STATUS_PENDING));
+        $this->assertEquals('Menunggu pembayaran', PaymentState::formatLabel(PaymentState::STATUS_PENDING, customer: true));
         $this->assertEquals('Gagal', PaymentState::formatLabel(PaymentState::STATUS_GAGAL));
     }
 }

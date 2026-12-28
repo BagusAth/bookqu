@@ -32,9 +32,9 @@ class PayoutAccountChangedNotification extends Notification implements ShouldQue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Perubahan Rekening Penarikan — BookQu')
+            ->subject('Perubahan Rekening Pencairan — BookQu')
             ->greeting('Halo '.($notifiable->namalengkap ?? 'Owner').',')
-            ->line("Rekening penarikan {$this->actionType}: {$this->bankNama} {$this->maskedNumber}.")
+            ->line("Rekening pencairan {$this->actionType}: {$this->bankNama} {$this->maskedNumber}.")
             ->line('Jika ini bukan Anda, segera ganti kata sandi dan hubungi admin BookQu.')
             ->action('Cek Saldo & Rekening', route('owner.payments', ['tab' => 'rekening']));
     }

@@ -62,7 +62,8 @@ final class LimitPayoutAccountChanges
     }
 
     /**
-     * The answer when a limit is reached: back to the accounts with the reason, instead of a bare 429 page.
+     * The answer when a limit is reached: back to the accounts with the reason, instead of a bare 429 page. Only what
+     * reopens the same form is kept; the number, the holder and the password never enter the session.
      */
     public static function refuse(Request $request, string $message, int $retryAfter): Response
     {
@@ -70,7 +71,8 @@ final class LimitPayoutAccountChanges
 
         return $request->expectsJson()
             ? response()->json(['message' => $message, 'errors' => ['rekening' => [$message]]], HttpResponse::HTTP_TOO_MANY_REQUESTS, $headers)
-            : redirect()->route('owner.payments', ['tab' => 'rekening'])->withErrors(['rekening' => $message]);
+            : redirect()->route('owner.payments', ['tab' => 'rekening'])
+                ->withInput($request->only(['_action', 'account_id', 'delete_id', 'bank_kode']))->withErrors(['rekening' => $message]);
     }
 
     private static function waitingTime(string $key): string

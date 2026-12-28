@@ -251,7 +251,7 @@ class PaymentsPageTest extends TestCase
         $this->account->delete();
         $this->tenant->update(['saldo_platform' => 300000]);
         $this->assertSame([false, true, false], $done());
-        $this->get(route('owner.payments', ['tab' => 'saldo']))->assertSee('Tambahkan rekening penarikan terlebih dahulu.');
+        $this->get(route('owner.payments', ['tab' => 'saldo']))->assertSee('Tambahkan rekening pencairan terlebih dahulu.');
     }
 
     public function test_saldo_tab_shows_the_request_steps_eligibility_and_payout_stages(): void
@@ -260,7 +260,7 @@ class PaymentsPageTest extends TestCase
 
         $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']))
             ->assertSee('Belum dapat mengajukan pencairan')
-            ->assertSee('Saldo belum tersedia untuk ditarik.')
+            ->assertSee('Saldo belum tersedia untuk dicairkan.')
             ->assertSee('Saldo Anda')
             ->assertDontSee('Bisa dicairkan sekarang')
             ->assertDontSee('id="withdraw-form"', false);
@@ -282,6 +282,8 @@ class PaymentsPageTest extends TestCase
             ->assertSee('Diajukan')
             ->assertSee('Disetujui')
             ->assertSee('Ditransfer')
+            ->assertSee('Masih ada pengajuan pencairan')
+            ->assertDontSee('Langkah pencairan')
             ->assertDontSee('Diproses');
     }
 

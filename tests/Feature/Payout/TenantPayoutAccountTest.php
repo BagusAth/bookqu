@@ -508,6 +508,12 @@ class TenantPayoutAccountTest extends TestCase
         $this->assertStringContainsString('Kata sandi salah 3 kali', session('errors')->first('rekening'));
         $this->assertDatabaseCount('tenant_payout_accounts', 0);
 
+        // The form can stay open, but the number, the holder and the password are not kept.
+        $this->assertSame([], array_intersect(['nomor_rekening', 'nama_pemilik_rekening', 'current_password'], array_keys(session()->getOldInput())));
+        $this->from(route('owner.payments', ['tab' => 'rekening']))->followingRedirects()
+            ->post('/owner/payout-accounts', ['_action' => 'save_account', 'bank_kode' => 'BCA', 'nomor_rekening' => '1234567890', 'current_password' => 'secret123'])
+            ->assertSee('Ketik ulang nomor dan nama pemilik')->assertSee('data-field-error="rekening"', false);
+
         // Another owner is not affected.
         $other = User::factory()->create(['role' => 'owner', 'email_verified_at' => now(), 'password' => Hash::make('secret123')]);
         Tenant::factory()->create(['iduser' => $other->id]);

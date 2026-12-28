@@ -2,9 +2,9 @@
     asks for. Adding, changing and deleting ask for the password. --}}
 @php
     $canAdd = $accountHasPassword && $accounts->count() < $maxAccounts;
-    $deleting = old('_action') === 'delete_account' && $errors->has('current_password');
+    $deleting = old('_action') === 'delete_account' && $errors->hasAny(['current_password', 'rekening']);
     $blank = ['id' => null, 'bank_kode' => '', 'nomor_rekening' => '', 'nama_pemilik_rekening' => ''];
-    $refused = old('_action') === 'save_account' && $errors->hasAny(['bank_kode', 'nomor_rekening', 'nama_pemilik_rekening', 'current_password']);
+    $refused = old('_action') === 'save_account' && $errors->hasAny(['bank_kode', 'nomor_rekening', 'nama_pemilik_rekening', 'current_password', 'rekening']);
     $accountState = [
         'account' => $refused ? ['id' => old('account_id') ?: null, 'bank_kode' => old('bank_kode', ''), 'nomor_rekening' => old('nomor_rekening', ''), 'nama_pemilik_rekening' => old('nama_pemilik_rekening', '')] : $blank,
         'deleteId' => old('delete_id'),
@@ -58,7 +58,7 @@
                 <label for="account-password" class="bq-label">Kata sandi akun Anda</label>
                 <x-ui.input id="account-password" type="password" name="current_password" required autocomplete="current-password" />
                 <p class="bq-hint">Untuk memastikan ini benar Anda.</p>
-                @if ($refused)<x-owner.field-error name="current_password" />@endif
+                @if ($refused)<x-owner.field-error name="current_password" /><x-owner.field-error name="rekening" />@endif
             </div>
         </form>
         <x-slot:footer>
@@ -126,7 +126,7 @@
                 <input type="hidden" name="delete_id" x-bind:value="deleteId || ''">
                 <label for="delete-password" class="bq-label">Kata sandi akun Anda</label>
                 <x-ui.input id="delete-password" type="password" name="current_password" required autocomplete="current-password" />
-                @if ($deleting)<x-owner.field-error name="current_password" />@endif
+                @if ($deleting)<x-owner.field-error name="current_password" /><x-owner.field-error name="rekening" />@endif
             </form>
             <x-slot:footer>
                 <x-ui.button x-on:click="$dispatch('close-dialog', { id: 'hapus-rekening' })">Batal</x-ui.button>

@@ -24,13 +24,13 @@ final class DecideRefundRequest
             if ($request->status === $decision) {
                 return;
             }
-            abort_unless($request->status === RefundRequestState::Open && $decision !== RefundRequestState::Open, 409);
+            abort_unless($request->status === RefundRequestState::Open && $decision !== RefundRequestState::Open, 409, 'Permintaan refund ini sudah diputuskan sebelumnya.');
             if ($decision === RefundRequestState::Rejected && blank($reason)) {
                 throw ValidationException::withMessages(['reason' => 'Alasan penolakan wajib diisi.']);
             }
             if ($decision !== RefundRequestState::Rejected) {
                 $booking = $request->booking;
-                abort_if($booking === null || (int) $booking->idpayment !== (int) $request->idpayment, 409);
+                abort_if($booking === null || (int) $booking->idpayment !== (int) $request->idpayment, 409, 'Booking dari permintaan refund ini tidak ditemukan.');
                 $result = $this->cancel->execute($booking, 'owner', 'Pembatalan setelah persetujuan refund.', refundRequest: $request, refundDecision: $decision);
                 abort_unless($result['success'], 409, $result['error'] ?? 'Pembatalan gagal.');
             }

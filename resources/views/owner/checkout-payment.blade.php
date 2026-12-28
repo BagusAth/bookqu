@@ -29,11 +29,11 @@
             <p class="max-w-md text-bq-text-muted">QRIS, virtual account, atau e-wallet lewat {{ $isSingaPay ? 'SingaPay' : 'Midtrans' }}. Halaman ini berganti sendiri begitu pembayaran masuk.</p>
         </section>
 
-        <aside class="grid gap-3">
+        <aside class="grid grid-cols-[minmax(0,1fr)] gap-3">
             <section class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Ringkasan pesanan">
                 @include('owner.checkout.partials.checkout-summary', ['lines' => [], 'total' => $payment->jumlah])
             </section>
-            <p class="px-1 text-bq-text-muted">Nomor pesanan <span class="font-semibold break-all text-bq-text">{{ $payment->order_id }}</span>, atas nama {{ $payment->nama_pembayar }}.</p>
+            <p class="px-1 text-bq-text-muted">Nomor pesanan <span class="font-semibold break-all text-bq-text">{{ $payment->order_id }}</span>, atas nama <span class="wrap-anywhere">{{ $payment->nama_pembayar }}</span>.</p>
             <a href="{{ route('owner.subscription') }}" id="btn-back-subscription" class="bq-link inline-flex min-h-11 items-center gap-2 px-1 font-semibold"><x-owner.icon name="chevron-left" class="size-4.5" />Bayar nanti, kembali ke Paket & Tagihan</a>
         </aside>
     </div>

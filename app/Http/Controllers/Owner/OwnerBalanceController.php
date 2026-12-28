@@ -67,7 +67,7 @@ class OwnerBalanceController extends Controller
         );
 
         $url = route('owner.payments', ['tab' => 'saldo']);
-        $request->session()->flash('sukses', 'Permintaan pencairan dibuat dan menunggu review admin.');
+        $request->session()->flash('sukses', 'Pencairan diajukan. Tim BookQu memeriksanya lebih dulu.');
 
         return $request->expectsJson() ? response()->json(['redirect' => $url]) : redirect()->to($url);
     }

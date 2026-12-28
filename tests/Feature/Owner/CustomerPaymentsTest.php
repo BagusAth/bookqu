@@ -125,6 +125,18 @@ class CustomerPaymentsTest extends TestCase
         $this->tab(['search' => 'tidak-ada'])->assertSee('Tidak ada transaksi yang cocok');
     }
 
+    public function test_dates_the_wrong_way_round_are_refused_with_a_message_and_choose_nothing(): void
+    {
+        $this->payment('2026-11-19 10:00:00', 10000);
+
+        $page = $this->tab(['from' => '2026-11-28', 'to' => '2026-11-01'])->assertSee('Tanggal akhir harus sesudah tanggal awal.');
+
+        $this->assertSame([null, null], [$page->viewData('transactionFilters')['from'], $page->viewData('transactionFilters')['to']]);
+        $this->assertSame(['from' => '2026-11-28', 'to' => '2026-11-01', 'reversed' => true], $page->viewData('transactionDates'));
+        $this->assertSame('Rp10.000', $page->viewData('transactionTotals')['paid']);
+        $this->assertFalse($this->tab(['from' => '2026-11-19', 'to' => '2026-11-19'])->viewData('transactionDates')['reversed']);
+    }
+
     public function test_more_rows_and_days_do_not_add_queries(): void
     {
         $count = function (): int {
