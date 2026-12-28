@@ -147,6 +147,19 @@ class CustomersPageTest extends TestCase
         $this->assertSame('https://wa.me/6281234567890', $dormant->viewData('customers')->items()[0]->whatsapp_url);
     }
 
+    public function test_a_new_customer_with_three_bookings_is_a_regular_and_a_company_is_greeted_by_its_full_name(): void
+    {
+        foreach (['2026-11-10', '2026-11-11', '2026-11-12'] as $date) {
+            $this->booking(['tanggalbooking' => $date, 'created_at' => now()->subDay()]);
+        }
+        $this->booking(['namapelanggan' => 'PT Maju Jaya', 'email' => 'pt@example.com', 'nomorhp' => '081298765432', 'status' => 'completed',
+            'tanggalbooking' => '2026-06-01', 'created_at' => '2026-06-01 08:00:00']);
+        $page = $this->actingAs($this->tenant->user);
+
+        $this->assertSame([null], $page->get(route('owner.customers', ['filter' => 'regular']))->viewData('customers')->pluck('segment')->all());
+        $this->get(route('owner.customers', ['filter' => 'dormant']))->assertOk()->assertSee('Halo PT Maju Jaya');
+    }
+
     public function test_last_visit_shows_the_latest_session_that_took_place(): void
     {
         $this->booking(['tanggalbooking' => '2026-11-05', 'status' => 'completed']);
@@ -159,6 +172,25 @@ class CustomersPageTest extends TestCase
         $customer = $response->viewData('customers')->items()[0];
         $this->assertSame('5 Nov', $customer->last_booking);
         $this->assertSame('25 Nov · 10.00', $customer->upcoming_booking);
+    }
+
+    public function test_the_stamp_card_counts_visits_and_bookings_still_to_come(): void
+    {
+        foreach (range(1, 9) as $day) {
+            $this->booking(['tanggalbooking' => sprintf('2026-11-%02d', $day), 'status' => 'completed']);
+        }
+        $now = now();
+        $this->booking(['tanggalbooking' => $now->toDateString(), 'jam' => $now->copy()->subHour()->format('H:i:s'), 'status' => 'paid']);
+        $this->booking(['tanggalbooking' => $now->copy()->addDay()->toDateString(), 'jam' => '10:00:00', 'status' => 'paid']);
+        $this->booking(['tanggalbooking' => $now->copy()->addDays(2)->toDateString(), 'jam' => '10:00:00', 'status' => 'pending']);
+        $this->booking(['tanggalbooking' => $now->copy()->addDays(3)->toDateString(), 'jam' => '10:00:00', 'status' => 'cancelled']);
+
+        $response = $this->actingAs($this->owner)->get(route('owner.customers'))->assertOk()->assertSee('9 kali datang, 2 booking berikutnya');
+        $customer = $response->viewData('customers')->items()[0];
+
+        // A session that began an hour ago is neither a visit yet nor the next one.
+        $this->assertSame(['Besok, 10.00', false, 2], [$customer->next_visit['when'], $customer->next_visit['today'], $customer->next_visit['count']]);
+        $this->assertSame(['came' => 9, 'ahead' => 2, 'came_shown' => 6, 'ahead_shown' => 2, 'more' => 3], $customer->stamps);
     }
 
     public function test_dormant_segment_skips_customers_who_booked_again_or_never_came(): void
