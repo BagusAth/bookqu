@@ -76,6 +76,21 @@ class SubscriptionNotificationsAndHelpTest extends TestCase
 
     // ── Paket & Tagihan ──
 
+    public function test_every_bill_can_be_reached_and_the_open_one_stays_in_view(): void
+    {
+        foreach (range(1, 11) as $number) {
+            $this->travel(1)->minutes();
+            $this->subscriptionPayment('sukses', 249000, 'SUB-OLD-'.$number.'-X');
+        }
+        $this->travel(1)->minutes();
+        $this->subscriptionPayment('pending', 249000, 'SUB-OPEN');
+
+        $this->actingAs($this->owner)->get(route('owner.subscription'))->assertOk()
+            ->assertDontSee('SUB-OLD-1-X')->assertSee('1–10 dari 12 tagihan')->assertSee('Menunggu bayar');
+        $second = $this->get(route('owner.subscription', ['tagihan' => 2]))->assertOk()->assertSee('SUB-OLD-1-X')->assertSee('belum dibayar');
+        $this->assertSame('SUB-OPEN', $second->viewData('openBill')['orderId']);
+    }
+
     public function test_paket_shows_plan_status_end_date_usage_comparison_and_billing_history(): void
     {
         $this->member('kasir');
@@ -280,7 +295,7 @@ class SubscriptionNotificationsAndHelpTest extends TestCase
     public function test_ac_bnt_01_contact_details_come_from_configuration(): void
     {
         config(['modules.help' => 'released', 'support.whatsapp' => '6280000000001', 'support.email' => 'satu@contoh.test']);
-        $this->actingAs($this->owner)->get(route('owner.help'))->assertSee('6280000000001')->assertSee('satu@contoh.test');
+        $this->actingAs($this->owner)->get(route('owner.help'))->assertSee('https://wa.me/6280000000001')->assertSee('+62 800-0000-0001')->assertSee('satu@contoh.test');
 
         config(['support.whatsapp' => '6280000000002', 'support.email' => 'dua@contoh.test']);
         $this->get(route('owner.help'))->assertSee('6280000000002')->assertDontSee('6280000000001')->assertSee('dua@contoh.test');

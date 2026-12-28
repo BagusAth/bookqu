@@ -36,6 +36,20 @@ class OwnerMailContentTest extends TestCase
         $this->assertMatchesRegularExpression('#<a href="[^"]+/owner/bookings\?katakunci=#', (string) $mails[0]->render());
     }
 
+    public function test_a_moved_or_cancelled_booking_names_who_did_it(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $booking = Booking::factory()->create(['idtenant' => $tenant->id, 'namapelanggan' => 'Sari']);
+        $notice = fn (string $action, array $extra): BookingStatusChangedOwnerNotification => new BookingStatusChangedOwnerNotification($booking, $action, $extra);
+
+        foreach (['rescheduled' => ['Tim Anda memindah booking Sari', 'Sari memindah jadwal'], 'cancelled' => ['Tim Anda membatalkan booking Sari', 'Sari membatalkan booking']] as $action => [$team, $customer]) {
+            $this->assertStringStartsWith($team, $notice($action, ['updated_by' => 'owner'])->toArray($tenant->user)['message']);
+            $this->assertStringStartsWith($customer, $notice($action, ['updated_by' => 'customer'])->toArray($tenant->user)['message']);
+            $this->assertStringStartsWith('Booking Sari', $notice($action, [])->toArray($tenant->user)['message']);
+        }
+        $this->assertStringContainsString('Tim Anda memindah jadwal booking', (string) $notice('rescheduled', ['updated_by' => 'owner'])->toMail($tenant->user)->render());
+    }
+
     public function test_payer_name_is_plain_text_in_the_refund_email(): void
     {
         $tenant = Tenant::factory()->create();

@@ -15,11 +15,10 @@
     $running = collect($comparison)->firstWhere(fn (array $plan): bool => $plan['action'] !== null && ! $plan['isUpgrade'] && (str_starts_with($plan['action'], 'Perpanjang') || str_starts_with($plan['action'], 'Lanjutkan')));
     $upgrade = collect($comparison)->firstWhere('isUpgrade', true);
     $isTrial = $statusLabel === 'Uji coba';
-    // One main action: renewing from 30 days before the end, for a free plan the next plan up in the band, otherwise the next plan up in the table.
+    // One main action: a bill that waits for its payment, else renewing from 30 days before the end, for a free plan the next plan up in the band, otherwise the next plan up in the table.
     $renewSoon = $running && $endDate !== null && $daysRemaining <= 30;
     $endsSoon = ! $isFree && $endDate !== null && $daysRemaining <= 7;
-    $mainPlan = $renewSoon || $isFree || session('locked_feature') ? null : ($upgrade['key'] ?? null);
-    $openBill = ($history[0]['payUrl'] ?? null) !== null ? $history[0] : null;
+    $mainPlan = $openBill || $renewSoon || $isFree || session('locked_feature') ? null : ($upgrade['key'] ?? null);
     $purpose = match (true) {
         $isFree && $endDate !== null => 'Paket sebelumnya berakhir '.$endDate.'. Semua data dan pengaturan tetap tersimpan.',
         $isFree => 'Tanpa batas waktu.',
@@ -37,7 +36,7 @@
         <section class="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-bq-panel bg-bq-accent-bg p-4 sm:px-5" aria-labelledby="open-bill-title">
             <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-surface text-bq-warning"><x-owner.icon name="card" /></span>
             <div class="min-w-0 flex-1 basis-52"><h2 id="open-bill-title" class="font-bold text-bq-ink">Tagihan {{ $openBill['amount'] }} belum dibayar</h2><p class="text-bq-small text-bq-text">Paket {{ $openBill['plan'] }}, dibuat {{ $openBill['date'] }}. Paketnya aktif begitu Anda membayar.</p></div>
-            <x-ui.button :href="$openBill['payUrl']" class="max-sm:w-full">Bayar sekarang</x-ui.button>
+            <a href="{{ $openBill['payUrl'] }}" class="bq-btn bg-bq-primary text-white hover:bg-bq-primary-hover max-sm:w-full">Bayar sekarang</a>
         </section>
     @endif
 
@@ -60,16 +59,16 @@
                         </p>
                     @endif
                 </div>
-                @if ($running)<a href="{{ route('owner.checkout', $running['planId']) }}" @class(['bq-btn max-sm:w-full', 'bq-btn-secondary' => ! $renewSoon, 'bg-bq-primary text-white hover:bg-bq-primary-hover' => $renewSoon])>{{ $running['action'] === 'Perpanjang' && $renewSoon ? 'Perpanjang sekarang' : $running['action'] }}</a>@endif
+                @if ($running)<a href="{{ route('owner.checkout', $running['planId']) }}" @class(['bq-btn max-sm:w-full', 'bq-btn-secondary' => ! $renewSoon || $openBill, 'bg-bq-primary text-white hover:bg-bq-primary-hover' => $renewSoon && ! $openBill])>{{ $running['action'] === 'Perpanjang' && $renewSoon ? 'Perpanjang sekarang' : $running['action'] }}</a>@endif
             </div>
             @if (count($timeline) > 1)
-                {{-- Stops, not a scale: the first is today, the last the end of the plan. --}}
-                <ol class="mt-5 grid" style="grid-template-columns: repeat({{ count($timeline) }}, minmax(0, 1fr))" aria-label="Perjalanan paket sampai {{ $endDate }}">
+                {{-- A scale in days: the first stop is today, the last the end of the plan. --}}
+                <ol class="relative mt-5 h-10" aria-label="Perjalanan paket sampai {{ $endDate }}">
+                    <li aria-hidden="true" @class(['absolute inset-x-0 top-1.25 h-1 rounded-full', 'bg-bq-primary' => ! $endsSoon, 'bg-bq-warning-dot' => $endsSoon])></li>
                     @foreach ($timeline as $stop)
-                        <li class="relative pt-5">
-                            @unless ($loop->last)<span aria-hidden="true" @class(['absolute inset-x-0 top-1.25 h-1 rounded-full', 'bg-bq-primary' => ! $endsSoon, 'bg-bq-warning-dot' => $endsSoon])></span>@endunless
-                            <span aria-hidden="true" @class(['absolute top-0 left-0 size-3.5 rounded-full ring-2', 'bg-bq-accent ring-bq-warning-dot' => $loop->first, 'bg-bq-surface' => ! $loop->first, 'ring-bq-primary' => ! $loop->first && ! $endsSoon, 'ring-bq-warning-dot' => ! $loop->first && $endsSoon])></span>
-                            <span @class(['block text-bq-small whitespace-nowrap text-bq-ink', 'font-bold' => $loop->first || $loop->last, 'font-medium' => ! $loop->first && ! $loop->last])>@if ($loop->first)<span class="max-sm:sr-only">Hari ini</span><span aria-hidden="true" class="sm:hidden">Kini</span>@else{{ $stop }}@endif</span>
+                        <li @class(['absolute top-0 flex flex-col gap-1.5', 'items-center -translate-x-1/2' => ! $loop->first && ! $loop->last, 'items-end -translate-x-full' => $loop->last]) style="left: {{ $stop['at'] }}%">
+                            <span aria-hidden="true" @class(['block size-3.5 rounded-full ring-2', 'bg-bq-accent ring-bq-warning-dot' => $loop->first, 'bg-bq-surface' => ! $loop->first, 'ring-bq-primary' => ! $loop->first && ! $endsSoon, 'ring-bq-warning-dot' => ! $loop->first && $endsSoon])></span>
+                            <span @class(['block text-bq-small whitespace-nowrap text-bq-ink', 'font-bold' => $loop->first || $loop->last, 'font-medium' => ! $loop->first && ! $loop->last])>@if ($loop->first)<span class="max-sm:sr-only">Hari ini</span><span aria-hidden="true" class="sm:hidden">Kini</span>@else{{ $stop['label'] }}@endif</span>
                         </li>
                     @endforeach
                 </ol>
@@ -84,7 +83,7 @@
                     <h2 id="quota-title" class="bq-num font-bq-display text-bq-figure font-bold text-balance text-bq-ink sm:text-[3.25rem]/14">{{ $left === 0 ? 'Booking online habis' : $left.' booking online lagi' }}</h2>
                     <p class="max-w-2xl text-pretty">{{ $left === 0 ? 'Halaman booking sekarang mengarahkan pelanggan ke WhatsApp Anda sampai tanggal 1.' : 'Sampai '.now()->locale('id')->endOfMonth()->translatedFormat('j F').'. Kalau habis, halaman booking mengarahkan pelanggan ke WhatsApp Anda sampai tanggal 1.' }} Booking yang Anda catat sendiri tidak dihitung.</p>
                 </div>
-                @if ($upgrade && $upgrade['planId'])<a href="{{ route('owner.checkout', $upgrade['planId']) }}" @class(['bq-btn max-sm:w-full', 'bq-btn-secondary' => session('locked_feature'), 'bg-bq-primary text-white hover:bg-bq-primary-hover' => ! session('locked_feature')])>Naik ke {{ $upgrade['label'] }}, {{ $rupiah($upgrade['price']) }}</a>@endif
+                @if ($upgrade && $upgrade['planId'])<a href="{{ route('owner.checkout', $upgrade['planId']) }}" @class(['bq-btn max-sm:w-full', 'bq-btn-secondary' => session('locked_feature') || $openBill, 'bg-bq-primary text-white hover:bg-bq-primary-hover' => ! session('locked_feature') && ! $openBill])>Naik ke {{ $upgrade['label'] }}, {{ $rupiah($upgrade['price']) }}</a>@endif
             </div>
             <div class="mt-5 h-3.5 overflow-hidden rounded-full bg-bq-surface max-md:bg-bq-surface-2" aria-hidden="true"><span @class(['block h-full rounded-full', 'bg-bq-accent' => $tight, 'bg-bq-data' => ! $tight]) style="width: {{ $quotaPercent }}%"></span></div>
             <p class="mt-2 flex justify-between gap-3 text-bq-small text-bq-ink"><b class="bq-num">{{ $quota['used'] }} terpakai</b><span class="bq-num">{{ $quota['limit'] }} per bulan</span></p>
@@ -231,8 +230,8 @@
         </x-owner.inline-form>
     @endforeach
 
-    <section class="bq-rows overflow-clip" aria-labelledby="billing-title">
-        @if (count($history) === 0)
+    <section id="tagihan" class="bq-rows scroll-mt-20 overflow-clip" aria-labelledby="billing-title">
+        @if (is_array($history) || $history->total() === 0)
             <div class="flex items-center gap-3 p-4 sm:p-5">
                 <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary"><x-owner.icon name="card" /></span>
                 <div class="min-w-0"><h2 id="billing-title" class="font-bold text-bq-ink">Belum ada tagihan</h2><p class="text-bq-small text-bq-text-muted">Setiap pembayaran paket dan invoicenya tersimpan di sini.</p></div>
@@ -250,6 +249,7 @@
                     </li>
                 @endforeach
             </ul>
+            @if ($history->hasPages())<x-ui.pager :paginator="$history" noun="tagihan" />@endif
         @endif
     </section>
 </div>

@@ -1,4 +1,9 @@
-@php($accountHasPassword = $accountUser?->hasPassword() ?? true)
+@php
+    $accountHasPassword = $accountUser?->hasPassword() ?? true;
+    $accountFields = ['namalengkap', 'email', 'nomorhp', 'password', 'password_confirmation', 'current_password'];
+    // Money still on the balance: the server refuses the deletion, so the dialog says it before asking for anything.
+    $deletionWaits = ($deletion['balance'] ?? 0) > 0;
+@endphp
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,3fr)_minmax(0,7fr)]">
     <div class="grid grid-cols-[minmax(0,1fr)] gap-4 @2xl/page:@max-4xl/page:grid-cols-2 @2xl/page:@max-4xl/page:items-start">
         <section class="bq-rows overflow-clip" aria-labelledby="identity-title">
@@ -18,7 +23,7 @@
     </div>
 
     <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <form method="POST" action="{{ route('owner.settings.account') }}" x-data="{ password: '', sending: false }" x-on:submit="sending = true" class="bq-rows overflow-clip">
+        <form method="POST" action="{{ route('owner.settings.account') }}" data-guard="{{ $errors->hasAny($accountFields) ? 'edited' : '' }}" x-data="{ password: '', sending: false }" x-on:submit="sending = true" class="bq-rows overflow-clip">
             @csrf
             <section aria-labelledby="data-title">
                 <h2 id="data-title" class="border-b border-bq-border px-4 py-4 text-bq-section text-bq-ink sm:px-5">Data Anda</h2>
@@ -82,14 +87,16 @@
                 @endforeach
             </dl>
             <p class="flex gap-2.5"><x-owner.icon name="globe" class="mt-0.5 size-5 shrink-0 text-bq-danger" />Halaman booking langsung tertutup.</p>
-            @if ($deletion['balance'] > 0)<p class="flex gap-2.5 rounded-bq-control bg-bq-accent-bg px-4 py-3 text-bq-ink"><x-owner.icon name="wallet" class="mt-0.5 size-5 shrink-0 text-bq-warning" /><span>Cairkan dulu saldo {{ \App\Support\Rupiah::format($deletion['balance']) }} di <a class="bq-link font-semibold" href="{{ route('owner.payments') }}">Pembayaran</a>.</span></p>@endif
+            @if ($deletionWaits)<p id="delete-waits" class="flex gap-2.5 rounded-bq-control bg-bq-accent-bg px-4 py-3 text-bq-ink"><x-owner.icon name="wallet" class="mt-0.5 size-5 shrink-0 text-bq-warning" /><span>Masih ada saldo {{ \App\Support\Rupiah::format($deletion['balance']) }}. <a class="bq-link font-semibold" href="{{ route('owner.payments') }}">Cairkan saldo</a> dulu, baru bisnis bisa dihapus.</span></p>@endif
             <x-owner.field-error name="error" form="settings-delete-business" />
+            @unless ($deletionWaits)
             <x-ui.field label="Ketik email akun Anda" for="delete-email" name="confirm_account"><x-ui.input type="email" id="delete-email" name="confirm_account" :value="old('confirm_account')" :placeholder="$accountUser?->email" required autocomplete="off" /></x-ui.field>
             <x-ui.field label="Kata sandi saat ini" for="delete-password" name="delete_password"><x-ui.input type="password" id="delete-password" name="delete_password" required autocomplete="current-password" /></x-ui.field>
+            @endunless
         </form>
         <x-slot:footer>
             <x-ui.button x-on:click="$dispatch('close-dialog', { id: 'settings-delete-business' })">Batal</x-ui.button>
-            <button type="submit" form="form-delete-business" class="bq-btn bq-btn-danger-solid">Hapus permanen</button>
+            <button type="submit" form="form-delete-business" class="bq-btn bq-btn-danger-solid" @if ($deletionWaits) disabled aria-describedby="delete-waits" @endif>Hapus permanen</button>
         </x-slot:footer>
     </x-owner.dialog>
 @endif

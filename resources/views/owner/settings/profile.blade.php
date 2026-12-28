@@ -1,7 +1,7 @@
 @php $prefix = $storefrontUrl ? \Illuminate\Support\Str::of($storefrontUrl)->after('://')->beforeLast('/').'/' : 'bookqu.id/'; @endphp
 
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]"
-    x-data="{ sending: false, name: @js(old('namabisnis', $tenant->namabisnis) ?? ''), text: @js(old('deskripsi', $tenant->deskripsi) ?? ''), phone: @js(old('nomorhp', $tenant->nomorhp) ?? ''), address: @js(old('alamat', $tenant->alamat) ?? ''), slug: @js(old('slug', $tenant->slug) ?? '') }">
+    x-data="{ sending: false, initials(name) { return (name.match(/[\p{L}\p{N}]\S*/gu) ?? []).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase(); }, name: @js(old('namabisnis', $tenant->namabisnis) ?? ''), text: @js(old('deskripsi', $tenant->deskripsi) ?? ''), phone: @js(old('nomorhp', $tenant->nomorhp) ?? ''), address: @js(old('alamat', $tenant->alamat) ?? ''), slug: @js(old('slug', $tenant->slug) ?? '') }">
     <form method="POST" action="{{ route('owner.settings.profile') }}" id="settings-profile" data-guard="{{ $errors->any() ? 'edited' : '' }}" class="grid grid-cols-[minmax(0,1fr)] gap-4"
         x-on:submit="
             if (slug.trim() !== @js($tenant->slug) && @js((bool) $tenant->slug) && ! $event.submitter?.hasAttribute('data-rename-confirmed')) {
@@ -36,15 +36,15 @@
         @include('owner.settings.save', ['save' => 'Simpan profil'])
     </form>
 
-    <aside class="rounded-bq-panel bg-bq-primary-light p-4 @max-4xl/page:hidden sm:p-5" aria-label="Yang dilihat pelanggan">
+    <aside class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Yang dilihat pelanggan">
         <p class="mb-3 font-semibold text-bq-text">Yang dilihat pelanggan</p>
-        <div class="overflow-clip rounded-bq-control bg-bq-surface shadow-bq-card">
+        <div class="max-w-sm overflow-clip rounded-bq-control bg-bq-surface shadow-bq-card">
             <x-ui.service-image :src="$profileImage" :name="$tenant->jenisbisnis" class="aspect-video w-full" />
             <div class="p-4">
                 @if ($tenant->logo_url)
                     <img src="{{ $tenant->logo_url }}" alt="" class="relative -mt-10 mb-2 size-14 rounded-bq-control border-3 border-bq-surface bg-bq-surface object-cover">
                 @else
-                    <span class="relative -mt-10 mb-2 grid size-14 place-items-center rounded-bq-control border-3 border-bq-surface bg-bq-primary-light text-bq-section font-bold text-bq-primary" aria-hidden="true" x-text="(name.trim()[0] || 'B').toUpperCase()"></span>
+                    <span class="relative -mt-10 mb-2 grid size-14 place-items-center rounded-bq-control border-3 border-bq-surface bg-bq-primary-light text-bq-section font-bold text-bq-primary" aria-hidden="true" x-text="initials(name) || 'BQ'">{{ \App\Support\Initials::of($tenant->namabisnis) ?: 'BQ' }}</span>
                 @endif
                 <p class="text-bq-section break-words text-bq-ink" x-text="name || 'Nama bisnis'"></p>
                 <p class="mt-1 line-clamp-4 break-words text-bq-text-muted" x-text="text || 'Deskripsi singkat bisnis Anda.'"></p>

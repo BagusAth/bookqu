@@ -34,7 +34,9 @@ class UpdateOwnerAccountRequest extends FormRequest
                 }
             }],
             'nomorhp' => ['bail', 'required', 'string', new PhoneNumber],
-            'password' => $hasPassword ? ['nullable', 'string', 'confirmed', Password::defaults()] : ['prohibited'],
+            'password' => $hasPassword ? ['nullable', 'string', Password::defaults()] : ['prohibited'],
+            // Its own rule instead of `confirmed`, so the message stands at the field that differs.
+            'password_confirmation' => $hasPassword ? ['nullable', 'required_with:password', 'same:password'] : ['nullable'],
             'current_password' => $hasPassword
                 ? ['bail', Rule::requiredIf(fn (): bool => $this->changesAccount()), 'nullable', 'string', 'current_password']
                 : ['nullable'],
@@ -47,6 +49,8 @@ class UpdateOwnerAccountRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'password_confirmation.required_with' => 'Ulangi kata sandi baru di sini.',
+            'password_confirmation.same' => 'Belum sama dengan kata sandi baru. Ketik lagi.',
             'password.prohibited' => 'Buat kata sandi lewat bagian Cara masuk.',
             'current_password.required' => 'Masukkan kata sandi saat ini untuk menyimpan perubahan akun.',
             'current_password.current_password' => 'Kata sandi saat ini salah.',

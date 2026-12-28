@@ -14,6 +14,7 @@ use App\Models\OwnerApiKey;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 use App\Notifications\OwnerWebhookFailed;
 use App\Support\TenantContext;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -50,7 +52,7 @@ final class ApiAndWebhooksTest extends TestCase
         $foreign = Service::factory()->create(['idtenant' => $other->id]);
         $foreignKey = OwnerApiKey::factory()->create(['idtenant' => $other->id]);
         $this->actingAs($this->owner)->delete(route('owner.api.keys.revoke', $foreignKey->id))->assertNotFound();
-        $created = $this->post(route('owner.api.keys.store'), ['name' => 'Integrasi saya', 'idtenant' => $other->id])->assertOk();
+        $created = $this->followingRedirects()->post(route('owner.api.keys.store'), ['name' => 'Integrasi saya', 'idtenant' => $other->id])->assertOk();
         $token = $created->viewData('credential');
         $key = DB::table('owner_api_keys')->where('idtenant', $this->tenant->id)->first();
         $this->assertSame(hash('sha256', $token), $key->digest);
@@ -67,11 +69,42 @@ final class ApiAndWebhooksTest extends TestCase
         $this->getJson('/api/v1/services')->assertUnauthorized();
     }
 
+    public function test_a_new_key_is_shown_once_after_a_redirect_so_a_reload_makes_no_second_key(): void
+    {
+        $page = route('owner.settings', ['tab' => 'api']);
+        $this->actingAs($this->owner)->post(route('owner.api.keys.store'), ['name' => 'Kasir'])->assertRedirect($page);
+        $this->assertStringNotContainsString('bq_', json_encode(session()->all()));
+
+        $shown = $this->get($page)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertStringContainsString('no-store', (string) $shown->headers->get('Cache-Control'));
+        $token = $shown->viewData('credential');
+        $this->assertSame(hash('sha256', $token), DB::table('owner_api_keys')->where('idtenant', $this->tenant->id)->sole()->digest);
+        $shown->assertSee($token);
+
+        $this->get($page)->assertOk()->assertDontSee($token);
+        $this->assertSame(1, DB::table('owner_api_keys')->where('idtenant', $this->tenant->id)->count());
+    }
+
+    public function test_deliveries_say_what_was_sent_where_and_how_it_ended(): void
+    {
+        $endpoint = WebhookEndpoint::factory()->create(['idtenant' => $this->tenant->id, 'name' => 'Kasir']);
+        $sent = fn (string $event, string $status, int $attempts, ?int $to) => WebhookDelivery::create([
+            'idtenant' => $this->tenant->id, 'endpoint_id' => $to, 'event_id' => (string) Str::uuid(), 'event_name' => $event,
+            'attempts' => $attempts, 'http_status' => 500, 'elapsed_ms' => 10023, 'status' => $status,
+        ]);
+        $sent('booking.no_show', 'failed', 3, $endpoint->id);
+        $sent('booking.paid', 'delivered', 1, null);
+
+        $this->actingAs($this->owner)->get(route('owner.settings', ['tab' => 'api']))->assertOk()
+            ->assertSeeText('Tidak datang, ke Kasir')->assertSeeText('Gagal, dicoba 3 kali.')
+            ->assertSeeText('Dibayar')->assertSeeText('Terkirim.')->assertSeeText('Alamatnya sudah dihapus.');
+    }
+
     public function test_the_sample_on_the_page_uses_the_real_address_and_only_fields_the_api_returns(): void
     {
         $service = Service::factory()->create(['idtenant' => $this->tenant->id]);
         Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $service->id]);
-        $token = $this->actingAs($this->owner)->post(route('owner.api.keys.store'), ['name' => 'Contoh'])->viewData('credential');
+        $token = $this->actingAs($this->owner)->followingRedirects()->post(route('owner.api.keys.store'), ['name' => 'Contoh'])->viewData('credential');
         $fields = array_keys($this->withToken($token)->getJson(route('api.v1.index', ['resource' => 'bookings']))->json('data.0'));
 
         $page = html_entity_decode($this->get(route('owner.settings', ['tab' => 'api']))->assertOk()->assertSee(route('api.v1.index', ['resource' => 'bookings']))->content());
@@ -92,7 +125,7 @@ final class ApiAndWebhooksTest extends TestCase
         $dns->shouldReceive('ipv6')->with('callback.example.test')->andReturn([]);
         $this->actingAs($this->owner)->post(route('owner.api.webhooks.store'), ['name' => 'Private', 'url' => 'https://127.0.0.1/hook'])
             ->assertSessionHasErrors('url');
-        $secret = $this->post(route('owner.api.webhooks.store'), ['name' => 'Public', 'url' => 'https://callback.example.test/hook'])
+        $secret = $this->followingRedirects()->post(route('owner.api.webhooks.store'), ['name' => 'Public', 'url' => 'https://callback.example.test/hook'])
             ->assertOk()->viewData('credential');
 
         event(new BookingIntegrationEvent('booking.paid', $this->tenant->id, 321));
@@ -145,7 +178,7 @@ final class ApiAndWebhooksTest extends TestCase
         Bus::fake([DeliverOwnerWebhook::class]);
         Notification::fake();
         Http::fake(['https://8.8.8.8/*' => Http::response(status: 500)]);
-        $this->actingAs($this->owner)->post(route('owner.api.webhooks.store'), ['name' => 'Public', 'url' => 'https://8.8.8.8/hook'])->assertOk();
+        $this->actingAs($this->owner)->post(route('owner.api.webhooks.store'), ['name' => 'Public', 'url' => 'https://8.8.8.8/hook'])->assertRedirect(route('owner.settings', ['tab' => 'api']));
 
         event(new BookingIntegrationEvent('booking.paid', $this->tenant->id, 321));
         $job = Bus::dispatched(DeliverOwnerWebhook::class)->sole();

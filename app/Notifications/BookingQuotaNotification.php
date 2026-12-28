@@ -32,7 +32,7 @@ class BookingQuotaNotification extends Notification implements ShouldQueue
             ->line($this->message())
             ->line('Booking yang sudah terjadwal tetap berlaku, dan booking yang Anda catat sendiri tidak dibatasi. Kuota kembali penuh setiap tanggal 1.')
             ->line('Dengan Basic+, booking online tidak dibatasi.')
-            ->action('Upgrade ke Basic+', route('owner.subscription'));
+            ->action('Naik ke Basic+', route('owner.subscription'));
     }
 
     /** @return array<string, mixed> */

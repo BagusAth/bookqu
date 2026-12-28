@@ -75,7 +75,7 @@ Authorization: Bearer <u>bq_kunci_anda</u>
                     <div class="min-w-0 flex-1 basis-56"><h2 id="endpoints-title" class="text-bq-section text-bq-ink">BookQu mengabari sistem Anda</h2><p class="text-bq-text-muted">Setiap ada perubahan booking, dikirim ke alamat yang Anda isi.</p></div>
                     <x-ui.button icon="plus" x-data="{{ $away('tambah-endpoint') }}" x-show="! away" x-on:open-dialog.window="if ($event.detail.id === 'tambah-endpoint') away = true" x-on:dialog-closed.window="if ($event.detail.id === 'tambah-endpoint') away = false" x-on:click="$dispatch('open-dialog', { id: 'tambah-endpoint', trigger: $el })">Tambah alamat</x-ui.button>
                 </div>
-                <ul class="flex flex-wrap gap-2" aria-label="Kabar yang dikirim">@foreach (['created' => 'Booking baru', 'paid' => 'Dibayar', 'cancelled' => 'Dibatalkan', 'completed' => 'Selesai', 'no_show' => 'Tidak datang', 'rescheduled' => 'Pindah jadwal'] as $event => $name)<li class="rounded-bq-small bg-bq-surface-2 px-2.5 py-0.5 text-bq-small font-semibold text-bq-ink" title="booking.{{ $event }}">{{ $name }}</li>@endforeach</ul>
+                <ul class="flex flex-wrap gap-2" aria-label="Kabar yang dikirim">@foreach ($events as $event => $name)<li class="rounded-bq-small bg-bq-surface-2 px-2.5 py-0.5 text-bq-small font-semibold text-bq-ink" title="{{ $event }}">{{ $name }}</li>@endforeach</ul>
                 @if ($endpoints->isNotEmpty())
                     <div class="overflow-clip rounded-bq-control border border-bq-border">
                         <h3 class="bg-bq-success-bg px-4 py-2.5 font-semibold text-bq-ink">{{ $endpoints->count() }} alamat dikabari</h3>
@@ -84,7 +84,7 @@ Authorization: Bearer <u>bq_kunci_anda</u>
                                 <li class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-bq-border px-4 py-2.5 first:border-t-0"><div class="min-w-0 flex-1 basis-44"><b class="block truncate text-bq-ink" title="{{ $endpoint->name }}">{{ $endpoint->name }}</b><span class="block text-bq-small break-all text-bq-text-muted">{{ $endpoint->url }}</span></div>
                                     <div class="flex gap-1.5">
                                         <form method="POST" action="{{ route('owner.api.webhooks.test', $endpoint->id) }}">@csrf<x-ui.button type="submit" aria-label="Kirim uji ke {{ $endpoint->name }}">Kirim uji</x-ui.button></form>
-                                        <form method="POST" action="{{ route('owner.api.webhooks.destroy', $endpoint->id) }}" id="delete-webhook-{{ $endpoint->id }}" x-data>@csrf @method('DELETE')<x-ui.button variant="ghost" class="text-bq-danger hover:bg-bq-danger-bg" aria-label="Hapus {{ $endpoint->name }}" x-on:click="$dispatch('open-confirm', { title: 'Hapus alamat ini?', message: 'BookQu berhenti mengirim kabar ke alamat ini.', detail: {{ \Illuminate\Support\Js::from($endpoint->name) }}, icon: 'bell', formId: 'delete-webhook-{{ $endpoint->id }}', confirmText: 'Hapus', tone: 'danger', trigger: $el })">Hapus</x-ui.button></form>
+                                        <form method="POST" action="{{ route('owner.api.webhooks.destroy', $endpoint->id) }}" id="delete-webhook-{{ $endpoint->id }}" x-data>@csrf @method('DELETE')<x-ui.button variant="ghost" class="text-bq-danger hover:bg-bq-danger-bg" aria-label="Hapus {{ $endpoint->name }}" x-on:click="$dispatch('open-confirm', { title: 'Hapus alamat ini?', message: 'BookQu berhenti mengirim kabar ke alamat ini.', detail: {{ \Illuminate\Support\Js::from($endpoint->name) }}, icon: 'trash', formId: 'delete-webhook-{{ $endpoint->id }}', confirmText: 'Hapus', tone: 'danger', trigger: $el })">Hapus</x-ui.button></form>
                                     </div></li>
                             @endforeach
                         </ul>
@@ -113,11 +113,15 @@ X-BookQu-Signature: <u>sha256=…</u>
             <x-ui.panel-head icon="clock" title="Pengiriman terakhir" :description="$deliveries->isEmpty() ? 'Belum ada pengiriman. Tekan Kirim uji untuk mencoba.' : ($deliveries->count() === 1 ? 'Satu kabar terakhir.' : $deliveries->count().' kabar terakhir.')" />
             <ul>
                 @foreach ($deliveries as $delivery)
-                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-bq-border px-4 py-3 first:border-t-0 sm:px-5" title="{{ $delivery->event_id }}">
+                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-bq-border px-4 py-3 first:border-t-0 sm:px-5">
                         <div class="min-w-0 flex-1 basis-56">
-                            <x-ui.status-dot :tone="match ($delivery->status) { 'delivered' => 'success', 'failed' => 'danger', 'pending' => 'warning', default => 'neutral' }" class="font-semibold break-all text-bq-ink">{{ $delivery->event_name }}</x-ui.status-dot>
-                            <p class="mt-0.5 text-bq-small text-bq-text-muted">{{ $delivery->status_label }}, {{ $delivery->attempts }} percobaan{{ $delivery->http_status !== null ? ', HTTP '.$delivery->http_status.' dalam '.$delivery->elapsed_ms.' ms' : '' }}</p>
+                            <x-ui.status-dot :tone="match ($delivery->status) { 'delivered' => 'success', 'failed' => 'danger', 'pending' => 'warning', default => 'neutral' }" class="font-semibold wrap-anywhere text-bq-ink">{{ $delivery->event_label }}{{ $delivery->endpoint_name !== null ? ', ke '.$delivery->endpoint_name : '' }}</x-ui.status-dot>
+                            <p class="mt-0.5 text-bq-small text-bq-text-muted">{{ $delivery->status_label }}.</p>
                             @if (! $delivery->can_redeliver && $delivery->status !== 'pending')<p class="text-bq-small text-bq-text-muted">{{ $delivery->endpoint_id ? 'Data untuk kirim ulang sudah tidak tersedia.' : 'Alamatnya sudah dihapus.' }}</p>@endif
+                            <details class="group">
+                                <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-bq-small font-semibold text-bq-text-muted">Rincian teknis<x-owner.icon name="chevron-down" class="size-4 transition-transform group-open:rotate-180" /></summary>
+                                <p class="pb-1 text-bq-small wrap-anywhere text-bq-text-muted">{{ $delivery->event_name }}{{ $delivery->http_status !== null ? ', jawaban HTTP '.$delivery->http_status.' dalam '.number_format((int) $delivery->elapsed_ms, 0, ',', '.').' ms' : ', belum ada jawaban' }}. ID {{ $delivery->event_id }}</p>
+                            </details>
                         </div>
                         <span class="bq-num shrink-0 text-bq-small text-bq-text-muted">{{ \Carbon\Carbon::parse($delivery->created_at)->locale('id')->translatedFormat(\Carbon\Carbon::parse($delivery->created_at)->isToday() ? 'H.i' : 'j M H.i') }}</span>
                         @if ($delivery->can_redeliver)<form method="POST" action="{{ route('owner.api.webhooks.redeliver', $delivery->id) }}">@csrf<x-ui.button type="submit">Kirim ulang</x-ui.button></form>@endif

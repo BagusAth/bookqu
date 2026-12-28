@@ -14,28 +14,48 @@ use Illuminate\Validation\ValidationException;
 
 final class ManageOwnerApiCredentials
 {
+    /** The news a business system can receive, in the words of the portal. */
+    public const EVENTS = [
+        'booking.created' => 'Booking baru',
+        'booking.paid' => 'Dibayar',
+        'booking.cancelled' => 'Dibatalkan',
+        'booking.completed' => 'Selesai',
+        'booking.no_show' => 'Tidak datang',
+        'booking.rescheduled' => 'Pindah jadwal',
+    ];
+
     public function __construct(private PublicWebhookTarget $targets, private WebhookReplay $replay) {}
 
     /** @return array<string, mixed> */
     public function overview(Tenant $tenant): array
     {
+        $endpoints = WebhookEndpoint::where('idtenant', $tenant->id)->latest('id')->get(['id', 'name', 'url']);
+
         return [
             'keys' => OwnerApiKey::where('idtenant', $tenant->id)->whereNull('revoked_at')->latest('id')
                 ->get(['id', 'name', 'prefix', 'created_at']),
-            'endpoints' => WebhookEndpoint::where('idtenant', $tenant->id)->latest('id')->get(['id', 'name', 'url']),
+            'events' => self::EVENTS,
+            'endpoints' => $endpoints,
             'deliveries' => WebhookDelivery::where('idtenant', $tenant->id)->latest('id')->limit(20)
                 ->get(['id', 'idtenant', 'endpoint_id', 'event_id', 'event_name', 'attempts', 'http_status', 'elapsed_ms', 'status', 'created_at'])
-                ->each(function (WebhookDelivery $delivery): void {
+                ->each(function (WebhookDelivery $delivery) use ($endpoints): void {
                     $delivery->setAttribute('can_redeliver', $this->replay->canReplay($delivery));
-                    $delivery->setAttribute('status_label', match ($delivery->status) {
-                        'pending' => 'Menunggu pengiriman',
-                        'delivered' => 'Terkirim',
-                        'failed' => 'Gagal dikirim',
-                        'skipped' => 'Pengiriman dilewati',
-                        default => 'Status tidak tersedia',
-                    });
+                    $delivery->setAttribute('event_label', self::EVENTS[$delivery->event_name] ?? ($delivery->event_name === 'webhook.test' ? 'Kabar uji' : 'Kabar lain'));
+                    $delivery->setAttribute('endpoint_name', $endpoints->firstWhere('id', $delivery->endpoint_id)?->name);
+                    $delivery->setAttribute('status_label', self::outcome((string) $delivery->status, (int) $delivery->attempts));
                 }),
         ];
+    }
+
+    private static function outcome(string $status, int $attempts): string
+    {
+        return match ($status) {
+            'pending' => $attempts > 0 ? 'Belum terkirim, sudah dicoba '.$attempts.' kali' : 'Menunggu dikirim',
+            'delivered' => $attempts > 1 ? 'Terkirim setelah dicoba '.$attempts.' kali' : 'Terkirim',
+            'failed' => 'Gagal, dicoba '.$attempts.' kali',
+            'skipped' => 'Tidak dikirim',
+            default => 'Hasilnya tidak diketahui',
+        };
     }
 
     public function createKey(Tenant $tenant, string $name): string

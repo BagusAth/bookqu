@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -56,10 +57,24 @@ class DeleteAccountWithOpenFundsTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors([
-            'confirm_account' => 'Tarik saldo Anda terlebih dahulu sebelum menghapus akun.',
+            'confirm_account' => 'Cairkan dulu saldo Anda sebelum menghapus akun.',
         ]);
         $this->assertDatabaseHas('users', ['id' => $this->user->id]);
         $this->assertDatabaseHas('tenants', ['id' => $this->tenant->id]);
+    }
+
+    public function test_the_delete_button_is_off_with_the_way_to_the_payout_while_money_is_on_the_balance(): void
+    {
+        $button = fn (): string => (string) Str::match('/<button type="submit" form="form-delete-business"[^>]*>/', (string) $this->get(route('owner.settings', ['tab' => 'account']))->assertOk()->content());
+
+        $this->tenant->update(['saldo_platform' => 150000]);
+        $this->actingAs($this->user);
+        $this->assertStringContainsString(' disabled', $button());
+        $this->get(route('owner.settings', ['tab' => 'account']))->assertSee('Masih ada saldo Rp150.000')->assertSee(route('owner.payments'));
+
+        $this->tenant->update(['saldo_platform' => 0]);
+        $this->assertNotSame('', $button());
+        $this->assertStringNotContainsString(' disabled', $button());
     }
 
     public function test_deletion_rejected_when_tenant_has_negative_balance(): void
@@ -172,7 +187,7 @@ class DeleteAccountWithOpenFundsTest extends TestCase
             $action->execute($this->user, $this->tenant, 'owner@example.com');
             $this->fail('Expected ValidationException for positive balance');
         } catch (ValidationException $e) {
-            $this->assertSame('Tarik saldo Anda terlebih dahulu sebelum menghapus akun.', $e->errors()['confirm_account'][0]);
+            $this->assertSame('Cairkan dulu saldo Anda sebelum menghapus akun.', $e->errors()['confirm_account'][0]);
         }
 
         // Negative balance
@@ -241,7 +256,7 @@ class DeleteAccountWithOpenFundsTest extends TestCase
         Tenant::whereKey($this->tenant->id)->update(['saldo_platform' => 75000]);
         $this->assertEquals(0, (float) $this->tenant->saldo_platform);
 
-        $this->assertDeletionRefused('Tarik saldo Anda terlebih dahulu sebelum menghapus akun.');
+        $this->assertDeletionRefused('Cairkan dulu saldo Anda sebelum menghapus akun.');
     }
 
     private function assertDeletionRefused(string $message): void

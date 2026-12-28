@@ -87,7 +87,7 @@ class DeleteOwnerAccount
     {
         $balance = (float) $tenant->saldo_platform;
         $message = app(TenantContext::class)->run((int) $tenant->id, fn (): ?string => match (true) {
-            $balance > 0 => 'Tarik saldo Anda terlebih dahulu sebelum menghapus akun.',
+            $balance > 0 => 'Cairkan dulu saldo Anda sebelum menghapus akun.',
             $balance < 0 => 'Akun tidak dapat dihapus karena saldo minus. Hubungi admin BookQu.',
             OwnerPayout::query()
                 ->where('idtenant', $tenant->id)
