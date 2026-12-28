@@ -25,8 +25,8 @@
                 <x-owner.field-error name="days" :form="$formKey" />
             </fieldset>
             <div class="grid grid-cols-2 gap-4">
-                <x-ui.field label="Dari jam" :for="$formKey.'-from'" name="starts_at" :form="$formKey"><x-ui.input :id="$formKey.'-from'" type="time" name="starts_at" :value="substr((string) $value('starts_at'), 0, 5)" required /></x-ui.field>
-                <x-ui.field label="Sampai jam" :for="$formKey.'-to'" name="ends_at" :form="$formKey"><x-ui.input :id="$formKey.'-to'" type="time" name="ends_at" :value="substr((string) $value('ends_at'), 0, 5)" required /></x-ui.field>
+                <x-ui.field label="Dari jam" :for="$formKey.'-from'" name="starts_at" :form="$formKey"><x-ui.input :id="$formKey.'-from'" name="starts_at" inputmode="numeric" maxlength="5" placeholder="17.00" pattern="([01]?[0-9]|2[0-3])[.:][0-5][0-9]" title="Contoh: 17.00" :value="str_replace(':', '.', substr((string) $value('starts_at'), 0, 5))" required /></x-ui.field>
+                <x-ui.field label="Sampai jam" :for="$formKey.'-to'" name="ends_at" :form="$formKey"><x-ui.input :id="$formKey.'-to'" name="ends_at" inputmode="numeric" maxlength="5" placeholder="21.00" pattern="([01]?[0-9]|2[0-3])[.:][0-5][0-9]" title="Contoh: 21.00" :value="str_replace(':', '.', substr((string) $value('ends_at'), 0, 5))" required /></x-ui.field>
             </div>
             <x-ui.field label="Tambahan harga (Rp)" :for="$formKey.'-extra'" name="extra_amount" :form="$formKey">
                 <x-ui.input :id="$formKey.'-extra'" type="number" name="extra_amount" :value="$isOld ? old('extra_amount') : ($rule ? (int) $rule->extra_amount : '')" required min="0" max="100000000" step="1" inputmode="numeric" />

@@ -162,7 +162,7 @@ class BulkCreateSchedules
      * (FR-SCHEDULE-014, AC-JBH-01).
      *
      * @param  array<string, mixed>  $data  same shape as execute()
-     * @return array{success: bool, to_create: int, already_exist: int, days_count: int, days?: list<array{date: string, label: string, new: int}>, error?: string, error_field?: string}
+     * @return array{success: bool, to_create: int, already_exist: int, days_count: int, closed_count?: int, days?: list<array{date: string, label: string, new: int}>, error?: string, error_field?: string}
      */
     public function preview(Tenant $tenant, array $data): array
     {
@@ -182,12 +182,12 @@ class BulkCreateSchedules
             $days[] = ['date' => $dateStr, 'label' => Carbon::parse($dateStr)->locale('id')->translatedFormat('D j'), 'new' => count($day['new'])];
         }
 
-        return ['success' => true, 'to_create' => $toCreate, 'already_exist' => $existing, 'days_count' => count($plan['dates']), 'days' => $days];
+        return ['success' => true, 'to_create' => $toCreate, 'already_exist' => $existing, 'days_count' => count($plan['dates']), 'closed_count' => $plan['closed_count'], 'days' => $days];
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{service: Service, dates: list<string>, interval: int, start: string, end: string, closed: list<string>, from: ?string, until: ?string}|array{error: string, error_field: string}
+     * @return array{service: Service, dates: list<string>, interval: int, start: string, end: string, closed: list<string>, closed_count: int, from: ?string, until: ?string}|array{error: string, error_field: string}
      */
     private function plan(Tenant $tenant, array $data): array
     {
@@ -232,6 +232,8 @@ class BulkCreateSchedules
             'start' => (string) $data['jammulai'],
             'end' => (string) $data['jamselesai'],
             'closed' => $blocked,
+            // The day after the range is not one the owner asked for.
+            'closed_count' => count(array_intersect($dates, $blocked)),
             'from' => null,
             'until' => $limit,
         ];

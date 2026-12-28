@@ -1,7 +1,7 @@
 {{-- Harga: what a customer pays on the coming seven days, and under it the three kinds of rules that make those prices. --}}
 @php
-    $weekendType = old('weekend_price_type', $tenant->weekend_price_type ?? 'none');
-    $weekendValue = old('weekend_price_value', $tenant->weekend_price_value);
+    $weekendType = old('weekend_price_type', $weekendRule['type']);
+    $weekendValue = old('weekend_price_value', $weekendRule['value']);
     $example = $priceWeek['service'] ?? null;
     $clock = fn (int $hour): string => sprintf('%02d.00', $hour);
 @endphp
@@ -33,10 +33,12 @@
                                 <span class="mb-1.5 text-bq-small text-bq-text-muted">Tutup</span>
                                 <span class="bq-price-closed block h-1/3 rounded-t-bq-control"></span>
                             @else
-                                <b @class(['font-bq-display text-bq-small leading-5 tabular-nums @2xl/page:text-[1.125rem] @2xl/page:leading-6', 'text-bq-primary' => $day['raised'], 'text-bq-ink' => ! $day['raised']])><span class="@max-2xl/page:hidden">{{ substr($day['priceLabel'], 2) }}</span><span class="@2xl/page:hidden">{{ $day['short'] }}</span></b>
+                                {{-- The amount on top is what the top of the bar stands for; in busy hours the usual price stands in its own part. --}}
+                                <b @class(['font-bq-display text-bq-small leading-5 tabular-nums @2xl/page:text-[1.125rem] @2xl/page:leading-6', 'text-bq-primary' => $day['raised'] || $day['highest'], 'text-bq-ink' => ! $day['raised'] && ! $day['highest']])><span class="@max-2xl/page:hidden">{{ substr($day['highestLabel'] ?? $day['priceLabel'], 2) }}</span><span class="@2xl/page:hidden">{{ $day['highest'] ? $day['highestShort'] : $day['short'] }}</span></b>
                                 <span class="mt-1.5 flex flex-col overflow-clip rounded-t-bq-control bg-bq-data-bg group-hover:brightness-97" style="height: {{ round($day['height'] * 1.4) }}px">
-                                    @if ($day['highest'])<span class="bq-price-peak grid shrink-0 place-items-center overflow-clip rounded-t-bq-control text-[12px] font-bold whitespace-nowrap @2xl/page:text-bq-small" style="height: {{ max(24, round($day['peakPart'] * 1.4)) }}px"><span class="@max-2xl/page:hidden">{{ substr($day['highestLabel'], 2) }}</span><span class="@2xl/page:hidden">{{ $day['highestShort'] }}</span></span>@endif
+                                    @if ($day['highest'])<span class="bq-price-peak block shrink-0 rounded-t-bq-control" style="height: {{ max(12, round($day['peakPart'] * 1.4)) }}px"></span>@endif
                                     @if ($day['change'])<span @class(['grid shrink-0 place-items-center overflow-clip text-[12px] font-bold whitespace-nowrap @2xl/page:text-bq-small', 'bg-bq-primary text-white' => $day['raised'], 'text-bq-ink' => ! $day['raised']]) style="height: {{ max(24, round($day['risePart'] * 1.4)) }}px">{{ $day['change'] }}</span>@endif
+                                    @if ($day['highest'])<b class="py-1 text-[12px] leading-4 whitespace-nowrap text-bq-ink tabular-nums @2xl/page:text-bq-body"><span class="@max-2xl/page:hidden">{{ substr($day['priceLabel'], 2) }}</span><span class="@2xl/page:hidden">{{ $day['short'] }}</span></b>@endif
                                 </span>
                             @endif
                         </span>
@@ -46,7 +48,7 @@
             @endforeach
         </ol>
         @if (collect($priceWeek['days'])->contains(fn (array $day): bool => $day['highest'] !== null && $day['closed'] === null))
-            <p class="flex items-center gap-2 px-4 pb-3 text-bq-small text-bq-text-muted sm:px-5"><span aria-hidden="true" class="bq-price-peak size-5 shrink-0 rounded-bq-tiny"></span>Harga di jam ramai</p>
+            <p class="flex items-center gap-2 px-4 pb-3 text-bq-small text-bq-text-muted sm:px-5"><span aria-hidden="true" class="bq-price-peak size-5 shrink-0 rounded-bq-tiny"></span>Tambahan di jam ramai. Angka di atas batang adalah harga tertingginya.</p>
         @endif
         <form method="POST" action="{{ route('owner.schedule.apply-base-price') }}" id="apply-base-price" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 bg-bq-surface-2 px-4 py-2 sm:px-5">
             @csrf
@@ -124,18 +126,19 @@
         @csrf
         <x-ui.panel-head title="Akhir pekan" :description="$weekendLabel" icon="calendar" tone="brand" />
         <div class="flex flex-1 flex-col gap-4 p-4 sm:p-5">
-                <x-ui.segmented label="Harga akhir pekan" name="weekend_price_type" @change="type = $event.target.value"
-                    :options="['none' => 'Sama saja', 'multiplier' => 'Naik persen', 'fixed' => 'Harga tetap']" :selected="$weekendType" />
+                <x-ui.segmented label="Harga akhir pekan" class="flex-wrap self-start" name="weekend_price_type" @change="type = $event.target.value"
+                    :options="['none' => 'Sama', 'multiplier' => 'Persen', 'fixed' => 'Harga tetap']" :selected="$weekendType" />
                 <input type="hidden" name="weekend_price_value" x-bind:value="value" x-bind:disabled="type === 'none'">
                 <div x-show="type !== 'none'" @if ($weekendType === 'none') x-cloak @endif class="grid gap-3">
-                    <x-ui.field label="Naik (%)" for="weekend-percent" x-show="type === 'multiplier'">
-                        <x-ui.input id="weekend-percent" type="number" min="-100" max="900" step="1" inputmode="numeric" x-model="percent" x-bind:required="type === 'multiplier'" x-bind:disabled="type !== 'multiplier'" />
+                    <x-ui.field label="Naik (%)" for="weekend-percent" x-show="type === 'multiplier'" hint="Untuk potongan pakai minus, misalnya -20. Paling banyak -99.">
+                        <x-ui.input id="weekend-percent" type="number" min="-99" max="900" step="1" inputmode="numeric" x-model="percent" x-bind:required="type === 'multiplier'" x-bind:disabled="type !== 'multiplier'" />
                     </x-ui.field>
                     <x-ui.field label="Harga per slot (Rp)" for="weekend-fixed" x-show="type === 'fixed'">
-                        <x-ui.input id="weekend-fixed" type="number" min="0" max="100000000" step="1" inputmode="numeric" x-model="fixed" x-bind:required="type === 'fixed'" x-bind:disabled="type !== 'fixed'" />
+                        <x-ui.input id="weekend-fixed" type="number" min="1" max="100000000" step="1" inputmode="numeric" x-model="fixed" x-bind:required="type === 'fixed'" x-bind:disabled="type !== 'fixed'" />
                     </x-ui.field>
                     @if ($example)
-                        <p class="text-bq-small" aria-live="polite">{{ $example->namalayanan }}: {{ \App\Support\Rupiah::format($example->harga) }} menjadi <b class="text-bq-ink tabular-nums" x-text="result"></b></p>
+                        <p x-show="problem" x-cloak class="text-bq-body text-bq-danger" role="status" x-text="problem"></p>
+                        <p x-show="!problem" class="text-bq-small" aria-live="polite">{{ $example->namalayanan }}: {{ \App\Support\Rupiah::format($example->harga) }} menjadi <b class="text-bq-ink tabular-nums" x-text="result"></b></p>
                     @endif
                 </div>
                 <p x-show="type === 'fixed'" x-cloak class="bq-hint">Harga ini berlaku sama untuk semua layanan.</p>

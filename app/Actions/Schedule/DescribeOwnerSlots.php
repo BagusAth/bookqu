@@ -52,11 +52,11 @@ final class DescribeOwnerSlots
     }
 
     /**
-     * What each slot is now: booked, past, closed, open, or blocked with the reason nobody can book it.
+     * What each slot is now: booked (full), partial (some of its seats are taken), past, closed, open, or blocked with the reason nobody can book it.
      *
      * @param  Collection<int, Schedule>  $slots  from read()
      * @param  array<string, string>  $closed  from closedDates()
-     * @return array<int, array{state: 'booked'|'past'|'closed'|'blocked'|'open', reason: ?string, bookable: bool}> by schedule id
+     * @return array<int, array{state: 'booked'|'partial'|'past'|'closed'|'blocked'|'open', reason: ?string, bookable: bool}> by schedule id
      */
     public function states(Tenant $tenant, Collection $slots, array $closed): array
     {
@@ -79,7 +79,7 @@ final class DescribeOwnerSlots
                 : AvailabilityRules::refusal($slot, seatsTaken: $seats, unitBusy: $unitBusy[$slot->idlayanan] ?? [], dateBlocked: isset($closed[$date]), staff: $staff[$slot->idlayanan]);
             $states[(int) $slot->id] = [
                 'state' => match (true) {
-                    $seats > 0 => 'booked',
+                    $seats > 0 => BookingRules::hasRoomFor((int) $slot->id, 1, null, $seats, BookingRules::capacityFrom($slot->layanan?->getAttribute('kapasitas'))) ? 'partial' : 'booked',
                     $past => 'past',
                     $slot->status !== 'tersedia' => 'closed',
                     $refusal !== null => 'blocked',
@@ -133,19 +133,24 @@ final class DescribeOwnerSlots
                 'start' => str_replace(':', '.', substr($start, 0, 5)),
                 'time' => $time,
                 'state' => $state,
+                'past' => AvailabilityRules::isSlotPast($date, $start),
                 'label' => match ($state) {
-                    'booked' => count($bookings) > 1 ? count($bookings).' booking' : ($bookings[0]['customer'] ?? 'Terisi'),
+                    'booked', 'partial' => count($bookings) > 1 ? count($bookings).' booking' : ($bookings[0]['customer'] ?? 'Terisi'),
                     'past' => 'Lewat',
                     'closed' => 'Ditutup',
                     'blocked' => (string) $reason,
                     default => $special ? 'Harga khusus' : 'Kosong',
                 },
                 'price' => $label,
-                'special' => $special && $state !== 'booked',
+                'special' => $special && ! in_array($state, ['booked', 'partial'], true),
                 'note' => match ($price['source']) {
                     'override' => 'Harga khusus slot', 'special_date' => 'Tanggal khusus', 'weekend' => 'Akhir pekan', default => null,
                 },
                 'capacity' => $capacity > 1 ? (int) $slot->getAttribute('seats_taken').'/'.$capacity : null,
+                // Seats taken and on offer, for a class drawn seat by seat.
+                'seats' => $capacity > 1 ? [(int) $slot->getAttribute('seats_taken'), $capacity] : null,
+                // The share of its seats that is taken, for the thin line that means "how full".
+                'filled' => $capacity > 1 ? min(1.0, (int) $slot->getAttribute('seats_taken') / $capacity) : (float) ($state === 'booked'),
                 'bookings' => $bookings,
                 // Closing and deleting in bulk is for slots without a booking that are still to come.
                 'selectable' => in_array($state, ['open', 'closed', 'blocked'], true),
@@ -156,7 +161,7 @@ final class DescribeOwnerSlots
                     'time' => $time,
                     'dateLabel' => CarbonImmutable::parse($date)->locale('id')->translatedFormat('l, j F'),
                     'state' => match ($state) {
-                        'booked' => 'Terisi', 'past' => 'Terlewat', 'closed' => 'Ditutup', 'blocked' => 'Tidak bisa dipesan', default => 'Tersedia',
+                        'booked' => 'Terisi', 'partial' => 'Terisi sebagian', 'past' => 'Terlewat', 'closed' => 'Ditutup', 'blocked' => 'Tidak bisa dipesan', default => 'Tersedia',
                     },
                     'reason' => $reason,
                     'price' => $label,

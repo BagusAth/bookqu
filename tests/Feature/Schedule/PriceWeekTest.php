@@ -49,6 +49,32 @@ final class PriceWeekTest extends TestCase
         $this->assertSame([null, 250000, null, null, null, null, null], array_column($days, 'highest'));
     }
 
+    public function test_a_weekend_rule_that_would_make_the_price_nothing_is_refused(): void
+    {
+        $save = fn (string $type, ?string $value) => $this->actingAs($this->tenant->user)
+            ->post(route('owner.schedule.availability', ['tab' => 'prices']), ['weekend_price_type' => $type, 'weekend_price_value' => $value]);
+
+        $save('multiplier', '0.00')->assertSessionHasErrors(['weekend_price_value' => 'Potongan akhir pekan paling banyak 99%.']);
+        $save('fixed', '0')->assertSessionHasErrors(['weekend_price_value' => 'Harga akhir pekan paling sedikit Rp1.']);
+        $save('fixed', null)->assertSessionHasErrors('weekend_price_value');
+        $this->assertEquals(1.1, $this->tenant->fresh()->weekend_price_value);
+
+        $save('multiplier', '0.01')->assertSessionHasNoErrors();
+        $this->assertSame(2000, $this->week()['days'][5]['price']);
+    }
+
+    public function test_a_stored_weekend_rule_that_is_not_applied_reads_as_no_rule(): void
+    {
+        $this->tenant->update(['weekend_price_value' => 0]);
+
+        $page = $this->actingAs($this->tenant->user)->get(route('owner.schedule', ['tab' => 'prices']))->assertOk();
+
+        $this->assertSame(['type' => 'none', 'value' => null], $page->viewData('weekendRule'));
+        $this->assertSame('Sabtu dan Minggu sama seperti hari lain', $page->viewData('weekendLabel'));
+        $this->assertSame(200000, $page->viewData('priceWeek')['days'][5]['price']);
+        $this->assertEquals(0, $this->tenant->fresh()->weekend_price_value);
+    }
+
     public function test_closed_dates_and_weekly_days_off_show_no_price(): void
     {
         foreach ([1, 2, 3, 4, 5, 6] as $day) {
