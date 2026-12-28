@@ -30,7 +30,7 @@ final class GetOwnerTeam
 
     private const ROLE_SUMMARIES = [
         'kasir' => 'Mencatat booking, menandai datang, dan melihat pelanggan.',
-        'manajer' => 'Semua kecuali uang, paket, dan tim.',
+        'manajer' => 'Mengatur layanan, jadwal, promo, refund, dan laporan. Tidak mencairkan saldo, mengatur paket, atau tim.',
     ];
 
     public function __construct(private ResolveTenantMembership $membership) {}

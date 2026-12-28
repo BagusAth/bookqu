@@ -26,13 +26,18 @@
             <x-slot:action><x-ui.button variant="primary" icon="plus" x-on:click="$dispatch('open-dialog', { id: 'staff-create', trigger: $el })">Tambah staf</x-ui.button></x-slot:action>
         </x-owner.first-time>
     @else
+        @php $many = fn (array $names): bool => count($names) > 3; @endphp
         @if ($notices['unserved'])
-            <x-ui.banner tone="warning" :title="'Tidak bisa dibooking: '.implode(', ', $notices['unserved'])"
-                description="Layanan ini punya staf, tetapi semuanya nonaktif atau di luar batas paket. Aktifkan staf atau lepas staf dari layanan." />
+            <x-ui.banner tone="warning" :title="$many($notices['unserved']) ? count($notices['unserved']).' layanan tidak bisa dibooking' : 'Tidak bisa dibooking: '.implode(', ', $notices['unserved'])"
+                description="Layanan ini punya staf, tetapi semuanya nonaktif atau di luar batas paket. Aktifkan staf atau lepas staf dari layanan.">
+                @includeWhen($many($notices['unserved']), 'owner.staff.partials.service-names', ['names' => $notices['unserved']])
+            </x-ui.banner>
         @endif
         @if ($notices['capacity'])
-            <x-ui.banner :title="'Stafnya belum terpakai semua: '.implode(', ', $notices['capacity'])"
-                description="Jumlah booking per slot lebih kecil dari jumlah stafnya. Ubah layanan di tab Layanan dan naikkan Booking bersamaan atau Kuota peserta supaya staf bisa melayani di jam yang sama." />
+            <x-ui.banner :title="$many($notices['capacity']) ? count($notices['capacity']).' layanan belum memakai semua staf' : 'Stafnya belum terpakai semua: '.implode(', ', $notices['capacity'])"
+                description="Jumlah booking per slot lebih kecil dari jumlah stafnya. Ubah layanan di tab Layanan dan naikkan Booking bersamaan atau Kuota peserta supaya staf bisa melayani di jam yang sama.">
+                @includeWhen($many($notices['capacity']), 'owner.staff.partials.service-names', ['names' => $notices['capacity']])
+            </x-ui.banner>
         @endif
         @unless ($usage['allowed'])
             <x-owner.upgrade-prompt feature="Staf tambahan" plan="yang lebih tinggi" :description="$usage['message']" />

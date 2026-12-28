@@ -23,7 +23,7 @@
                 <x-owner.field-error name="description" :form="$oldForm" x-show="categoryError()" />
             </div>
             <fieldset>
-                <legend class="bq-label mb-2">Warna label</legend>
+                <legend class="bq-label mb-2">Warna kartu</legend>
                 <div class="flex flex-wrap gap-2.5">
                     @foreach ($colors as $key => $color)
                         <label class="bq-swatch" title="{{ $color['label'] }}" style="background-color: {{ $color['hex'] }}">
@@ -31,6 +31,14 @@
                             <span class="sr-only">{{ $color['label'] }}</span>
                         </label>
                     @endforeach
+                </div>
+                {{-- Customers do not see this colour: it marks the card of the category on this page. --}}
+                <div class="mt-3 grid gap-1.5">
+                    <p class="bq-hint">Hanya untuk Anda, di daftar kategori:</p>
+                    <div class="bq-category-head rounded-bq-panel! pr-4!" x-bind:style="'--category: ' + (@js(array_column($colors, 'hex')) [@js(array_keys($colors)).indexOf(category.color)] ?? 'transparent')">
+                        <b aria-hidden="true" class="bq-num bq-category-number" x-text="category.sort_order || 1"></b>
+                        <b class="line-clamp-2 min-w-0 text-base leading-5.5 break-words text-bq-ink" x-text="(category.name || '').trim() || 'Nama kategori'"></b>
+                    </div>
                 </div>
                 <x-owner.field-error name="color" :form="$oldForm" x-show="categoryError()" />
             </fieldset>
@@ -137,7 +145,7 @@
                         @forelse ($row['services'] as $service)
                             <a href="{{ route('owner.services.edit', $service['id']) }}" title="Ubah {{ $service['name'] }}" class="flex min-w-0 items-center gap-2.5 rounded-bq-control bg-bq-background p-2 hover:bg-bq-surface-2">
                                 <x-ui.service-image :src="$service['picture']" class="size-11 rounded-bq-small" />
-                                <span class="min-w-0"><b class="block truncate text-bq-ink">{{ $service['name'] }}</b><span class="bq-num block text-bq-small text-bq-text-muted">{{ $service['note'] }}</span></span>
+                                <span class="min-w-0"><b class="line-clamp-2 leading-tight break-words text-bq-ink">{{ $service['name'] }}</b><span class="bq-num block text-bq-small text-bq-text-muted">{{ $service['note'] }}</span></span>
                             </a>
                         @empty
                             <p class="col-span-full self-center text-bq-text-muted">Belum ada layanan. Pilih kategori ini saat mengubah layanan.</p>

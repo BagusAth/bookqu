@@ -74,7 +74,7 @@
                     <p class="mb-2.5 font-semibold text-bq-ink">Yang dilihat pelanggan</p>
                     <div class="flex items-center gap-3 rounded-bq-control bg-bq-surface p-3 shadow-bq-card" x-bind:class="(!item.is_active || String(item.stock) === '0') && 'opacity-60'">
                         <span class="min-w-0 flex-1"><b class="block break-words text-bq-ink" x-text="(item.name || '').trim() || 'Nama tambahan'"></b><span class="line-clamp-2 text-bq-small text-bq-text-muted" x-show="item.description" x-text="item.description"></span></span>
-                        <b class="bq-num shrink-0 text-bq-ink" x-text="'+Rp' + new Intl.NumberFormat('id-ID').format(Number(item.price) || 0)"></b>
+                        <b class="bq-num shrink-0 text-bq-ink" x-text="'+Rp' + new Intl.NumberFormat('id-ID').format(Math.max(0, Number(item.price) || 0))"></b>
                         <span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-bq-small bg-bq-primary-light text-bq-primary"><x-owner.icon name="plus" class="size-4" /></span>
                     </div>
                     <p class="mt-2.5 text-bq-small text-bq-text-muted" x-text="!item.is_active ? 'Belum tampil karena tidak bisa dipilih.' : (String(item.stock) === '0' ? 'Tidak bisa dipilih karena stoknya habis.' : ((item.service_ids || []).length === 0 ? 'Belum tampil. Pilih dulu layanannya.' : 'Tampil di ' + item.service_ids.length + ' layanan.'))"></p>

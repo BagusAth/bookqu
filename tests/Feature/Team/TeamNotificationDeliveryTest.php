@@ -57,7 +57,7 @@ class TeamNotificationDeliveryTest extends TestCase
             'bank_kode' => 'BCA', 'nomor_rekening' => '1234567890',
             'nama_pemilik_rekening' => 'Pemilik Toko', 'current_password' => 'secret123',
         ])->assertSessionHasNoErrors()->assertRedirect();
-        $this->assertSame([[$this->owner->email, 'Perubahan Rekening Penarikan — BookQu']], $this->sentMail());
+        $this->assertSame([[$this->owner->email, 'Perubahan Rekening Pencairan — BookQu']], $this->sentMail());
 
         $account = $this->tenant->payoutAccounts()->withoutGlobalScopes()->sole();
         $this->delete('/owner/payout-accounts/'.$account->id, ['current_password' => 'secret123'])

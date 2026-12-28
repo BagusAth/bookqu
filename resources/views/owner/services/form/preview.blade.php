@@ -1,5 +1,5 @@
 {{-- What customers see while the owner types, and the three switches about showing it. --}}
-<section class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Yang dilihat pelanggan">
+<section id="pratinjau-layanan" tabindex="-1" class="scroll-mt-20 rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-label="Yang dilihat pelanggan">
     <p class="mb-3 font-semibold text-bq-ink">Yang dilihat pelanggan</p>
     <div class="overflow-clip rounded-bq-panel bg-bq-surface shadow-bq" x-bind:class="active ? '' : 'opacity-60'">
         <div class="relative">

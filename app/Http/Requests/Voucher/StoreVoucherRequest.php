@@ -38,7 +38,9 @@ class StoreVoucherRequest extends FormRequest
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'is_active' => 'nullable|boolean',
-            'applicable_services' => 'nullable|array',
+            // "Pilih layanan" with nothing ticked is refused, never read as every service.
+            'service_scope' => 'nullable|in:all,some',
+            'applicable_services' => 'nullable|required_if:service_scope,some|array',
             'applicable_services.*' => ['integer', Rule::exists('services', 'id')->where('idtenant', $this->tenant()->id)],
             // Optional day and time limits of a quiet-hour promo (FR-VOUCHER-006).
             'valid_days' => 'nullable|array',
@@ -46,6 +48,12 @@ class StoreVoucherRequest extends FormRequest
             'valid_from_time' => 'nullable|date_format:H:i|required_with:valid_until_time',
             'valid_until_time' => 'nullable|date_format:H:i|required_with:valid_from_time|after:valid_from_time',
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['applicable_services.required_if' => 'Pilih minimal satu layanan, atau pilih "Semua layanan".'];
     }
 
     protected function uniqueCode(): Unique

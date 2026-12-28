@@ -129,7 +129,10 @@ class TeamInvitationTest extends TestCase
             ->assertSee('Tinjau pembatalan')->assertSee($decisionUrl);
         $this->assertSame(1, substr_count($page->getContent(), 'Lokasi ditutup'));
         $this->patch($decisionUrl, ['decision' => 'approve'])->assertRedirect();
-        $this->patch($decisionUrl, ['decision' => 'approve'])->assertConflict();
+        // Decided again from an old tab: back to the page with the reason; a JSON client keeps the 409.
+        $this->from('/owner/bookings')->patch($decisionUrl, ['decision' => 'approve'])->assertRedirect('/owner/bookings')
+            ->assertSessionHas('error', 'Permintaan pembatalan ini sudah diputuskan sebelumnya.')->assertSessionMissing('sukses');
+        $this->patchJson($decisionUrl, ['decision' => 'approve'])->assertConflict();
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'cancelled']);
         $this->assertDatabaseHas('bookings', ['id' => $other->id, 'status' => 'cancelled']);
         $this->assertDatabaseHas('refunds', ['payment_id' => $payment->id, 'cause' => 'business_cancel', 'jumlah' => 55000]);
@@ -195,9 +198,10 @@ class TeamInvitationTest extends TestCase
         $booking = Booking::factory()->create(['idtenant' => $tenant->id, 'idpayment' => $payment->id, 'status' => 'pending']);
         $url = '/owner/bookings/'.$booking->id.'/cancellation-requests';
         $this->actingAs($cashier)->post($url, ['reason' => 'Lokasi ditutup'])->assertRedirect();
-        $this->post($url, ['reason' => 'Duplikat'])->assertConflict();
+        $this->postJson($url, ['reason' => 'Duplikat'])->assertConflict();
+        $this->assertDatabaseCount('booking_cancellation_requests', 1);
         $id = DB::table('booking_cancellation_requests')->value('id');
-        $this->actingAs($tenant->user)->patch('/owner/bookings/cancellation-requests/'.$id, ['decision' => 'approve'])->assertConflict();
+        $this->actingAs($tenant->user)->patchJson('/owner/bookings/cancellation-requests/'.$id, ['decision' => 'approve'])->assertConflict();
         $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => 'pending']);
         $this->travelTo($payment->expired_at->copy()->addMinutes(2));
         $this->patch('/owner/bookings/cancellation-requests/'.$id, ['decision' => 'approve'])->assertRedirect();

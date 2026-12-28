@@ -64,7 +64,7 @@ class Voucher extends Model
             return false;
         }
 
-        if ($this->usage_limit !== null && $this->used_count >= $this->usage_limit) {
+        if ($this->isUsedUp()) {
             return false;
         }
 
@@ -80,6 +80,12 @@ class Voucher extends Model
         }
 
         return true;
+    }
+
+    /** Whether every use of the quota is taken, so the code is refused. */
+    public function isUsedUp(): bool
+    {
+        return $this->usage_limit !== null && $this->used_count >= $this->usage_limit;
     }
 
     /** Whether the promo has a day or time limit (FR-VOUCHER-006). */
