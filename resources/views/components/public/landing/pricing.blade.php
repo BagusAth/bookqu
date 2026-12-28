@@ -13,7 +13,7 @@
         ['chart', 'Promo dan laporan jam ramai', array_column($planCards, 'reports')],
         ['globe', 'Website dan domain sendiri', array_column($planCards, 'own_website')],
     ], fn (array $row): bool => ! in_array($row[2], [array_fill(0, count($planCards), false)], true));
-    $planCopy = ['basic' => 'Cukup untuk 1 sampai 2 booking online sehari', 'basic-plus' => 'Untuk jadwal yang ramai', 'premium' => 'Untuk tim besar'];
+    $planCopy = ['basic' => 'Untuk usaha yang baru mulai', 'basic-plus' => 'Untuk jadwal yang ramai', 'premium' => 'Untuk tim besar'];
     $planHeadings = ['basic' => 'Isi paket Basic', 'basic-plus' => 'Semua di Basic, ditambah', 'premium' => 'Semua di Basic+, ditambah'];
 @endphp
 
@@ -44,7 +44,7 @@
                     @foreach ($rows as [$icon, $label, $values])
                         @php($grows = $column > 0 && $values[$column] !== $values[$column - 1])
                         <div @class(['lp-plan-row', 'lp-plan-grows' => $grows])>
-                            <dt><x-owner.icon :name="$icon" class="size-4.5 shrink-0 md:size-5" /><span>{{ $label }}</span></dt>
+                            <dt><x-owner.icon :name="$icon" class="size-4.5 shrink-0 md:size-5" /><span @class(['lp-plan-label-long' => str_contains($label, ' per ')])>{{ $label }}</span></dt>
                             <dd class="bq-num">
                                 @if (is_bool($values[$column]))
                                     <span>@if ($values[$column])<x-owner.icon name="check" class="size-5" stroke-width="3" /><span class="sr-only">Ada</span>@else<i aria-hidden="true"></i><span class="sr-only">Tidak ada</span>@endif</span>
@@ -71,8 +71,7 @@
         </div>
     </details>
 
-    <p class="mt-6 text-center text-bq-form text-bq-text-muted">Semua paket: {{ str_replace('.', ',', (string) config('payment.provider_fee_percent')) }}% dari tiap pembayaran online.</p>
     @if (collect($planCards)->contains(fn (array $card): bool => $card['action']['show_login']))
-        <p class="mt-1 text-center text-bq-form"><a href="{{ route('login') }}" class="inline-flex min-h-11 items-center font-bold text-bq-primary underline underline-offset-4">Sudah punya akun? Masuk</a></p>
+        <p class="mt-5 text-center text-bq-form"><a href="{{ route('login') }}" class="inline-flex min-h-11 items-center font-bold text-bq-primary underline underline-offset-4">Sudah punya akun? Masuk</a></p>
     @endif
 </section>

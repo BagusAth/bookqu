@@ -23,11 +23,14 @@ document.addEventListener('alpine:init', () => {
         let moved = false;
         let hinting = 0;
         let inView = true;
+        let tickets = 0;
 
         return {
             day,
             hours: Object.keys(day).map(Number),
             latest: LANDS_FIRST,
+            /** The hour on the ticket; it follows once the former ticket has faded. */
+            ticketHour: LANDS_FIRST,
             /** The hour under the pointer or with the focus, the hour the hint points at, and the one it lights up. */
             aim: null,
             pointed: null,
@@ -55,7 +58,10 @@ document.addEventListener('alpine:init', () => {
                     }
                 }, 500);
                 setTimeout(() => {
-                    if (! this.day[LANDS_FIRST]) {
+                    if (this.mine) {
+                        // The visitor was faster: their own ticket stays.
+                        this.day[LANDS_FIRST] ??= 'Rini';
+                    } else {
                         this.book(LANDS_FIRST, 'Rini');
                     }
                 }, LANDS_AFTER);
@@ -142,25 +148,34 @@ document.addEventListener('alpine:init', () => {
             book(hour, name) {
                 this.day[hour] = name;
                 this.latest = hour;
-                this.$nextTick(() => this.sendTicket(hour));
+                this.sendTicket(hour);
             },
-            /** The ticket flies out of its hour to its place in the corner. */
-            sendTicket(hour) {
+            /** The former ticket fades, then the new one flies out of its hour to its place in the corner. */
+            async sendTicket(hour) {
                 const { ticket } = this.$refs;
-                ticket.style.opacity = '';
-                const piece = [...this.$root.querySelectorAll(`[data-hour="${hour}"]`)].find((one) => one.getBoundingClientRect().width > 0);
-                if (! piece || prefersReducedMotion()) {
+                const mine = ++tickets;
+                const moves = ! prefersReducedMotion() && ticket.offsetWidth > 0;
+                if (moves && ticket.style.opacity !== '0') {
+                    await ticket.animate({ opacity: 0 }, { duration: 180, easing: 'ease-out' }).finished.catch(() => {});
+                }
+                if (mine !== tickets) {
                     return;
                 }
+                ticket.style.opacity = 0;
+                this.ticketHour = hour;
+                await this.$nextTick();
+                ticket.style.opacity = '';
+                const piece = [...this.$root.querySelectorAll(`[data-hour="${hour}"]`)].find((one) => one.getBoundingClientRect().width > 0);
+                if (! piece || ! moves) {
+                    return;
+                }
+                ticket.getAnimations().forEach((animation) => animation.cancel());
                 const from = piece.getBoundingClientRect();
                 const to = ticket.getBoundingClientRect();
                 const x = from.left + from.width / 2 - to.left - to.width / 2;
                 const y = from.top + from.height / 2 - to.top - to.height / 2;
-                ticket.animate([
-                    { transform: `translate(${x}px, ${y}px) rotate(-14deg) scale(.25)`, opacity: 0 },
-                    { transform: `translate(${x * 0.75}px, ${y * 0.75 - 40}px) rotate(-10deg) scale(.7)`, opacity: 1, offset: 0.3 },
-                    { transform: 'rotate(5deg)', opacity: 1 },
-                ], { duration: 900, easing: EASE });
+                ticket.animate([{ transform: `translate(${x}px, ${y}px) rotate(-10deg) scale(.4)` }, { transform: 'rotate(5deg)' }], { duration: 1100, easing: EASE });
+                ticket.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
             },
             grab(event) {
                 start = { x: event.clientX, turn: this.turn, radius: event.currentTarget.getBoundingClientRect().width * WHEEL_RADIUS };

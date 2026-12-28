@@ -13,7 +13,7 @@
     <div aria-hidden="true" x-data class="lp-early-strip">
         <img src="{{ asset('images/layanan/lapangan.svg') }}" {!! $picture !!} alt="" class="size-19 rounded-[14px] object-cover">
         <div class="min-w-0">
-            <p class="flex items-baseline justify-between gap-3"><b class="truncate text-bq-section" x-text="$store.business.name">Arena Juara</b><span class="text-bq-small">Contoh</span></p>
+            <p class="flex items-baseline justify-between gap-3"><b class="truncate text-bq-section" x-text="$store.business.name">Lapangan Juara</b><span class="text-bq-small">Contoh</span></p>
             <p class="lp-early-hours mt-1.5">@foreach (array_slice($hours, 2, 3) as $hour => $state)<span data-state="{{ $state }}">{{ $hour }}</span>@endforeach</p>
         </div>
     </div>
@@ -22,7 +22,7 @@
         <x-public.landing.phone class="lp-early-phone">
             <img src="{{ asset('images/layanan/lapangan.svg') }}" {!! $picture !!} alt="" class="h-28 w-full object-cover object-[50%_38%]">
             <div class="grid gap-2.5 px-4 py-3.5">
-                <b class="truncate text-xl tracking-[-.02em]" x-text="$store.business.name">Arena Juara</b>
+                <b class="truncate text-xl tracking-[-.02em]" x-text="$store.business.name">Lapangan Juara</b>
                 <p class="lp-early-hours">@foreach ($hours as $hour => $state)<span data-state="{{ $state }}">{{ $hour }}</span>@endforeach</p>
                 <p class="bq-num grid h-11.5 place-items-center rounded-bq-control bg-bq-primary text-bq-form font-bold text-white" x-text="`Bayar ${$store.business.rupiah($store.business.price)}`">Bayar Rp120.000</p>
             </div>

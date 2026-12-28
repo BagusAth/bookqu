@@ -50,11 +50,11 @@
                                 @if ($loop->index === 1)
                                     <p class="lp-early-chat">Sudah kami isi, silakan dicek</p>
                                 @elseif ($loop->index === 2)
-                                    <p class="lp-early-link"><x-owner.icon name="link" class="size-4.5" /><span class="truncate"><span class="max-md:hidden lg:max-xl:hidden">bookqu.my.id/</span><span x-text="$store.business.slug">arena-juara</span></span></p>
+                                    <p class="lp-early-link"><x-owner.icon name="link" class="size-4.5" /><span class="truncate"><span class="max-md:hidden lg:max-xl:hidden">bookqu.my.id/</span><span x-text="$store.business.slug">lapangan-juara</span></span></p>
                                 @endif
                             </div>
                             <div class="grid grid-cols-[minmax(0,1fr)] gap-2 px-3 pt-3 pb-4 lg:px-3.5">
-                                <b class="truncate text-bq-section" x-text="$store.business.name">Arena Juara</b>
+                                <b class="truncate text-bq-section" x-text="$store.business.name">Lapangan Juara</b>
                                 @if ($loop->first)
                                     <span class="lp-early-gap"></span><span class="lp-early-gap"></span>
                                 @else

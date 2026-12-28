@@ -62,7 +62,6 @@
 [data-dim] :is(.lp-demo-window, .lp-demo-screen)::after { opacity: 1; }
 [data-dim] .lp-demo-phone { background: var(--color-bq-selected-border); }
 
-.lp-demo-after { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 36px; }
 
 .lp-demo-phone { --shop: var(--color-bq-primary); width: 100%; max-width: 340px; height: var(--stage); margin: 0 auto; padding: 10px; border-radius: 42px; background: var(--color-bq-ink); color: var(--color-bq-ink); transition: background-color 400ms ease; }
 .lp-demo-screen { display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 33px; background: var(--color-bq-surface); }
@@ -164,7 +163,6 @@
 }
 
 @media (min-width: 640px) and (max-width: 1023.98px) {
-    .lp-demo-after { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 }
 
 @media (min-width: 1024px) {
@@ -189,8 +187,6 @@
     .lp-demo-grid { grid-template-columns: 56px repeat(3, minmax(0, 1fr)); gap: 8px; }
     .lp-demo-cell { min-height: 48px; }
 
-    .lp-demo-after { grid-template-columns: minmax(0, 340px) auto minmax(0, 1fr); gap: 16px; align-items: end; margin-top: 44px; }
-    .lp-demo-after > p { padding-bottom: 15px; }
 }
 
 @media (min-width: 1024px) and (max-height: 799.98px) {

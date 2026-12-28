@@ -3,7 +3,7 @@
 <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3.5">
     <div class="{{ $card }} col-span-2 flex items-center gap-4 px-5 py-4.5">
         <img src="{{ asset('images/layanan/lapangan.svg') }}" alt="" class="size-14 shrink-0 rounded-full object-cover">
-        <p class="min-w-0"><b class="block truncate text-xl">Arena Juara</b><span class="block truncate font-semibold text-bq-primary">bookqu.my.id/arena-juara</span></p>
+        <p class="min-w-0"><b class="block truncate text-xl">Lapangan Juara</b><span class="block truncate font-semibold text-bq-primary">bookqu.my.id/lapangan-juara</span></p>
         <span class="ml-auto hidden shrink-0 self-start rounded-full border border-bq-border-strong px-3 py-1 text-bq-small font-semibold text-bq-text-muted xl:block">Contoh tampilan</span>
     </div>
     <div class="{{ $card }} row-span-2 grid place-items-center gap-2.5 p-4 text-center font-bold">

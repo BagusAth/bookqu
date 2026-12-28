@@ -77,6 +77,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .js .lp-receipt { transition: transform 900ms steps(18); }
+    .js .lp-receipt { transition: transform 1200ms var(--ease-out-craft); }
     .js .lp-printer:not(.is-in) .lp-receipt { transform: translateY(-101%); }
 }

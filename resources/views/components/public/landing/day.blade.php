@@ -53,7 +53,7 @@
                     <x-public.landing.phone>
                         <div class="lp-screen" x-bind:data-on="moment === 0" data-on="true">
                             <img src="{{ asset('images/layanan/lapangan.svg') }}" alt="" class="lp-screen-cover">
-                            <p class="text-lg font-bold">Arena Juara</p>
+                            <p class="text-lg font-bold">Lapangan Juara</p>
                             <p class="text-bq-small text-bq-text-muted">Sewa lapangan 1 jam</p>
                             <div class="lp-choice bq-num">
                                 @foreach ([15 => 'full', 16 => 'full', 17 => 'free', 18 => 'full', 19 => 'free', 20 => 'free'] as $hour => $state)
@@ -74,7 +74,7 @@
                         <div class="lp-screen" x-bind:data-on="moment === 2">
                             <img src="{{ asset('images/layanan/lapangan.svg') }}" alt="" class="lp-screen-cover">
                             <p class="text-lg font-bold">Pindah jam</p>
-                            <p class="text-bq-small text-bq-text-muted">Booking Anda di Arena Juara</p>
+                            <p class="text-bq-small text-bq-text-muted">Booking Anda di Lapangan Juara</p>
                             <svg viewBox="0 0 300 30" class="lp-move" x-bind:data-on="at(2) >= 1.5"><path d="M50 28C80 0 220 0 250 25M238 23L250 25L251 13" /></svg>
                             <div class="lp-choice bq-num">
                                 <span data-state="own" x-bind:data-state="at(2) >= 1.5 ? 'left' : 'own'">15.00</span>
@@ -88,7 +88,7 @@
                         </div>
                         <div class="lp-screen" x-bind:data-on="moment === 3">
                             <img src="{{ asset('images/layanan/lapangan.svg') }}" alt="" class="lp-screen-cover">
-                            <p class="text-lg font-bold">Arena Juara</p>
+                            <p class="text-lg font-bold">Lapangan Juara</p>
                             <p class="text-bq-small text-bq-text-muted">Pilih jam untuk hari ini</p>
                             <div class="lp-choice bq-num">
                                 @foreach (range(15, 18) as $hour)

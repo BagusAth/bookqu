@@ -103,19 +103,6 @@
                 </div>
             </div>
         </div>
-
-        <div class="lp-demo-after">
-            <label class="grid gap-1.5 text-bq-form font-semibold" x-cloak>Nama usaha Anda
-                <input type="text" maxlength="40" autocomplete="off" placeholder="Contoh: Arena Juara" x-bind:value="$store.business.typed" x-on:input="$store.business.rename($event.target.value)"
-                    class="h-13 w-full rounded-bq-control border border-bq-border-strong bg-bq-surface px-4 text-base font-semibold placeholder:font-medium placeholder:text-bq-text-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-bq-primary">
-            </label>
-            @if ($isOpen && auth()->guest())
-                <a href="{{ route('early-access') }}#daftar" class="bq-btn bq-btn-primary min-h-13! px-6 text-base">Buat halaman ini untuk usaha saya</a>
-            @else
-                <x-public.landing.account-action guest-label="Buat halaman ini untuk usaha saya" class="bq-btn-primary min-h-13! px-6 text-base" />
-            @endif
-            <p class="text-bq-form text-bq-text-muted">Contoh data dengan paket Premium, tanpa pembayaran sungguhan.</p>
-        </div>
     </div>
 
     <svg x-ref="finger" class="lp-demo-finger" viewBox="0 0 34 38" aria-hidden="true"><path d="M11 5a3.2 3.2 0 0 1 6.4 0v10.2a2.7 2.7 0 0 1 4.4 1.3 2.7 2.7 0 0 1 4.3 1.4 2.5 2.5 0 0 1 4 2V26c0 5.6-3.8 9.5-9.2 9.5h-2.4c-3.2 0-5.3-1.3-7-3.9l-5.7-8.4c-1-1.5-.7-3.2.6-4 1.2-.8 2.7-.5 3.6.7L11 21.5Z"/></svg>

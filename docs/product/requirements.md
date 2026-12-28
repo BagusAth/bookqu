@@ -2027,9 +2027,10 @@ Unspecified external integrations
 Unspecified multi-location management
 Unspecified advanced payment automation
 Tenant-owned payment gateways (D-016)
+Down payments (D-042)
 Customers choosing a unit
 ```
 
-Deferred until after the first production release (D-021): automatic slot opening from opening hours, automatic closing on national holidays, automatic suggestions in reports, down payments, WhatsApp reminders and the WhatsApp Business integration, and custom roles.
+Deferred until after the first production release (D-021): automatic slot opening from opening hours, automatic closing on national holidays, automatic suggestions in reports, WhatsApp reminders and the WhatsApp Business integration, and custom roles.
 
 A new capability must not be treated as accepted simply because it is technically possible.

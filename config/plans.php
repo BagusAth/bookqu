@@ -75,7 +75,7 @@ return [
             'team' => '2 akun Kasir', 'google-calendar' => 'Google Calendar', 'google-analytics' => 'Google Analytics', 'meta-pixel' => 'Meta Pixel',
             'automation-basic' => 'Selesai otomatis dan ringkasan mingguan', 'whatsapp-support' => 'Bantuan lewat WhatsApp',
         ],
-        'coming_soon' => ['Pengingat WhatsApp otomatis, 100 pesan per bulan', 'Pembayaran DP'],
+        'coming_soon' => ['Pengingat WhatsApp otomatis, 100 pesan per bulan'],
         'capabilities' => $core + $growth,
         'feature_modules' => $featureModules,
     ],

@@ -19,7 +19,7 @@
                 <div aria-hidden="true" data-reveal class="lp-scene lp-places bg-bq-primary-light">
                     <div class="lp-place" style="--order: 0">
                         <span class="size-12 shrink-0 overflow-hidden rounded-full"><img src="{{ asset('images/layanan/lapangan.svg') }}" x-data x-bind:src="@js(asset('images/layanan')) + '/' + $store.business.picture + '.svg'" alt="" class="size-full object-cover"></span>
-                        <p class="min-w-0"><b class="block truncate" x-data x-text="$store.business.name">Arena Juara</b><span class="block truncate font-semibold text-bq-primary">bookqu.my.id/<span x-data x-text="$store.business.slug">arena-juara</span></span></p>
+                        <p class="min-w-0"><b class="block truncate" x-data x-text="$store.business.name">Lapangan Juara</b><span class="line-clamp-2 leading-snug font-semibold wrap-anywhere text-bq-primary">bookqu.my.id/<wbr><span x-data x-text="$store.business.slug">lapangan-juara</span></span></p>
                     </div>
                     <p class="lp-bubble lp-bubble-mine lp-place-chat" style="--order: 1">Pilih jam di sini ya</p>
                     <div class="lp-place-desk" style="--order: 2"><img src="{{ asset('images/bagikan/qr-demo.svg') }}" alt="" class="size-24"><b>Pesan di sini</b></div>

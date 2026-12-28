@@ -177,7 +177,7 @@ Paket sekarang mengikuti D-017: Small Rp149.000, Medium Rp299.000, dan Pro Rp499
     | Customer memilih staf/barber | Rilis pertama | Inti masalah di lapangan (booking ke barber tertentu), dan pembeda utama Basic+ |
     | Badge "Dibuat dengan BookQu" | Rilis pertama | Sederhana dibuat, dan menjadi pembeda Basic dengan paket berbayar |
     | Kode promo untuk trial | Rilis pertama, tanpa tampilan publik | Cukup dari panel admin internal |
-    | DP | Segera hadir (rilis kedua) | Pembayaran penuh lewat SingaPay sudah cukup untuk rilis pertama |
+    | DP | Tidak dibuat (D-042) | Pembayaran penuh lewat SingaPay sudah cukup |
     | Multi-cabang | Segera hadir | Paling rumit, dan belum ada pelanggan multi-cabang |
     | White-label | Segera hadir | Prioritas rendah |
     | Automation | Segera hadir | Lihat definisi di bawah |
@@ -207,7 +207,7 @@ Paket sekarang mengikuti D-017: Small Rp149.000, Medium Rp299.000, dan Pro Rp499
     - Booking yang sudah terjadwal tetap berlaku.
     - Owner mendapat notifikasi saat kuota mencapai 40 (80%) dan saat habis, masing-masing dengan ajakan upgrade ke Basic+.
     - Kuota direset setiap tanggal 1 pukul 00.00 WIB.
-17. **DP** (jawaban l; rilis kedua, lihat poin 14):
+17. **DP** (jawaban l; **diarsipkan, tidak dibangun, lihat D-042**):
     - Owner memilih satu mode di pengaturan bisnis: persentase 10–100% dari harga layanan, atau nominal tetap (misalnya Rp10.000 atau Rp20.000), paling besar sebesar harga layanan.
     - Pengaturan berlaku untuk semua layanan. Pengaturan per layanan menyusul.
     - Sisa pembayaran dibayar di tempat (tunai, transfer, atau QRIS milik bisnis), lalu owner menandai booking "Lunas".
@@ -277,6 +277,7 @@ Perubahan teknis yang terlihat oleh owner atau pelanggan, diputuskan Tech Lead:
 
 ## Sudah diputuskan
 
+- D-042 · Tidak ada pembayaran DP · Diputuskan Tech Lead pada 28 Des 2026; Product Lead bisa membukanya lagi: "Pembayaran DP (Segera hadir)" dihapus dari isi paket Basic+ dan DP tidak lagi dijadwalkan di rilis kedua. Pelanggan tetap membayar penuh saat memesan online. Rancangan aturannya di D-032 poin 17 disimpan sebagai arsip dan tidak dibangun. Pilihan "bayar di tempat" (D-040 poin 4) tetap belum diputuskan
 - D-041 · Perbaikan kecil dari pemeriksaan sebelum rilis · Diputuskan Tech Lead pada 28 Des 2026; Product Lead bisa membukanya lagi:
   1. Saldo di bawah batas minimal pencairan boleh dicairkan, tetapi harus seluruhnya → BQ-211
   2. Saat owner mengisi jam buka untuk pertama kali, formulir menyarankan slot otomatis untuk semua layanan. Owner tetap bisa memilih lain sebelum menyimpan → BQ-211
