@@ -1,13 +1,39 @@
 /* Beranda, the top bar and the overlays: only what utilities in the view cannot say (pseudo elements, states, repeated cells). */
 @layer components {
-    /* On Beranda a booking that will not happen is white and quiet; red is for what needs a decision. */
-    .bq-today-board .bq-block-off, .bq-today-board-row.bq-block-off {
-        @apply border border-bq-border-strong text-bq-text-muted;
-        background: var(--color-bq-surface);
-    }
     /* The list on a phone says the state in words. */
     .bq-today-board-row::before {
         content: none;
+    }
+    /* A session on the board: the whole name and its hours. */
+    .bq-board-bar {
+        @apply absolute z-10 cursor-pointer overflow-hidden rounded-bq-small pr-1 pl-3 text-left tracking-tight text-bq-small leading-4.25;
+        container-type: inline-size;
+    }
+    .bq-board-full, .bq-board-time {
+        @apply block truncate;
+    }
+    /* Narrow: the short name on two lines; the hours are on the scale above and in the title. */
+    .bq-board-short {
+        @apply hidden;
+    }
+    @container (width < 7.5rem) {
+        .bq-board-full, .bq-board-time {
+            display: none;
+        }
+        .bq-board-short {
+            @apply line-clamp-2 whitespace-normal;
+        }
+    }
+    .bq-board-bar::before {
+        display: none;
+    }
+    /* Over and not marked yet: one strip, instead of a block per session. */
+    .bq-board-due {
+        @apply flex items-center gap-4 rounded-bq-control bg-bq-accent-bg px-4 py-3;
+    }
+    /* A line that opens what is folded away. */
+    .bq-board-fold {
+        @apply flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-bq-control bg-bq-surface-2 px-4 py-2 text-left;
     }
     .bq-board-free {
         @apply absolute z-10 flex items-center justify-center gap-1 overflow-hidden rounded-bq-small border border-dashed border-bq-primary bg-bq-surface text-bq-small font-semibold text-bq-primary hover:border-solid hover:bg-bq-primary-light;

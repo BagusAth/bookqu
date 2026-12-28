@@ -12,6 +12,7 @@ use App\Actions\Schedule\GetSlotRunway;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
+use App\Domain\Booking\LapsedBooking;
 use App\Domain\Team\TenantPermission;
 use App\Models\Booking;
 use App\Models\Payment;
@@ -20,6 +21,7 @@ use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\DateIs;
 use App\Support\ServiceArtwork;
+use App\Support\ShortName;
 use App\Support\StatusBadge;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -46,8 +48,9 @@ final class GetDashboardAgenda
         $canNoShow = TenantPermission::allowsRole($role, 'bookings.no_show');
 
         $badges = $bookings->isEmpty() ? [] : app(GetBookingBadges::class)->execute((int) $bookings->first()->idtenant, $bookings->toBase());
+        $lapsed = $bookings->isEmpty() ? [] : LapsedBooking::ids((int) $bookings->first()->idtenant, $bookings->toBase());
 
-        return $bookings->map(function (Booking $booking) use ($badges, $ranges, $now, $canComplete, $canNoShow, $paymentGroups): array {
+        return $bookings->map(function (Booking $booking) use ($badges, $lapsed, $ranges, $now, $canComplete, $canNoShow, $paymentGroups): array {
             $range = $ranges[(int) $booking->id] ?? null;
             $start = $range?->startTime() ?? substr((string) $booking->jam, 0, 5);
             $end = $range?->endTime();
@@ -57,7 +60,7 @@ final class GetDashboardAgenda
             $group = $paymentGroups[$booking->idpayment] ?? [$booking];
             $statusUrl = route('owner.bookings.status', $booking->id);
             // Never paid and no longer held: the customer is not coming, so it is not a booking of today.
-            $lapsed = $booking->status === BookingState::STATUS_PENDING && in_array($badges[(int) $booking->id][1], ['neutral', 'danger'], true);
+            $isLapsed = in_array((int) $booking->id, $lapsed, true);
 
             return [
                 'id' => (int) $booking->id,
@@ -68,15 +71,16 @@ final class GetDashboardAgenda
                 'service_id' => (int) $booking->idlayanan,
                 'picture' => $booking->layanan->picture_url ?? ServiceArtwork::urlFor(null),
                 'customer' => (string) $booking->namapelanggan,
+                'short' => ShortName::of((string) $booking->namapelanggan),
                 'chat' => GetCustomerPanel::whatsAppUrl((string) $booking->nomorhp),
                 'staff' => $booking->staffName(),
                 'service' => (string) ($booking->layanan->namalayanan ?? '-'),
                 'status' => array_combine(['label', 'tone'], $badges[(int) $booking->id]),
-                'lapsed' => $lapsed,
+                'lapsed' => $isLapsed,
                 'payment' => $booking->payment instanceof Payment
                     ? array_combine(['label', 'tone'], StatusBadge::for('payment', (string) $booking->payment->status))
                     : ['label' => 'Tanpa pembayaran online', 'tone' => 'neutral'],
-                'in_progress' => ! $lapsed && $end !== null && $start <= $now->format('H:i') && $now->format('H:i') < $end
+                'in_progress' => ! $isLapsed && $end !== null && $start <= $now->format('H:i') && $now->format('H:i') < $end
                     && in_array($booking->status, [BookingState::STATUS_PAID, BookingState::STATUS_PENDING], true),
                 // The same rule as "Perlu tindakan" on Booking: paid, over and not marked yet.
                 'to_close' => $booking->status === BookingState::STATUS_PAID && $range !== null && BookingRules::sessionHasEnded([$booking], $now),
@@ -135,7 +139,7 @@ final class GetDashboardAgenda
     public function ahead(Tenant $tenant): array
     {
         $from = CarbonImmutable::tomorrow('Asia/Jakarta');
-        $bookings = Booking::where('idtenant', $tenant->id)->where('status', '!=', BookingState::STATUS_CANCELLED)
+        $bookings = LapsedBooking::exclude(Booking::where('idtenant', $tenant->id)->where('status', '!=', BookingState::STATUS_CANCELLED))
             ->whereBetween('tanggalbooking', [$from->toDateString(), $from->addDays(2)->endOfDay()->toDateTimeString()])
             ->toBase()->pluck('tanggalbooking')->countBy(fn (string $date): string => substr($date, 0, 10));
 
@@ -194,7 +198,7 @@ final class GetDashboardAgenda
     public function tomorrow(Tenant $tenant): array
     {
         $date = Carbon::tomorrow('Asia/Jakarta');
-        $bookings = Booking::where('idtenant', $tenant->id)
+        $bookings = LapsedBooking::exclude(Booking::where('idtenant', $tenant->id))
             ->where(DateIs::on('tanggalbooking', $date))
             ->where('status', '!=', BookingState::STATUS_CANCELLED)
             ->with('layanan:id,namalayanan,image_url')
@@ -225,7 +229,7 @@ final class GetDashboardAgenda
      */
     public function nextBooking(Tenant $tenant): ?array
     {
-        $next = Booking::where('idtenant', $tenant->id)
+        $next = LapsedBooking::exclude(Booking::where('idtenant', $tenant->id))
             ->where(DateIs::after('tanggalbooking', Carbon::today()))
             ->where('status', '!=', BookingState::STATUS_CANCELLED)
             ->orderBy('tanggalbooking')

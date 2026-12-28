@@ -2,7 +2,7 @@
     Accessible dialog (BQ-129, owner-portal.md §9). Open with
     $dispatch('open-dialog', { id: '…', trigger: $el }); close with $dispatch('close-dialog', { id: '…' }).
     `icon` and `tone` (brand, danger) colour the head, so a dialog that deletes never looks like one that informs.
-    Focus moves in, Tab stays inside, Escape closes, focus returns to the trigger (resources/js/owner/ui.js).
+    Focus moves to the first field (after a refused form: to the field that is wrong), Tab stays inside, Escape closes, focus returns to the trigger (resources/js/owner/ui.js).
 --}}
 @props([
     'id',
@@ -58,10 +58,10 @@
                 $width.' sm:rounded-bq-overlay' => ! $sheet,
             ])
         >
-            <div @class(['sticky top-0 z-10 flex items-center gap-3 px-5 py-4 sm:px-6', $tone === 'danger' ? 'bg-bq-danger-bg' : 'bg-bq-primary-light'])>
+            <div @class(['bq-dialog-head', $tone === 'danger' ? 'bg-bq-danger-bg' : 'bg-bq-primary-light'])>
                 @if ($icon)<span aria-hidden="true" @class(['grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-surface', $tone === 'danger' ? 'text-bq-danger' : 'text-bq-primary'])><x-owner.icon :name="$icon" /></span>@endif
                 <div class="min-w-0 flex-1">
-                    <h2 id="{{ $id }}-title" class="text-xl leading-7 font-bold tracking-tight text-bq-ink">{{ $title }}</h2>
+                    <h2 id="{{ $id }}-title" class="text-xl leading-7 font-bold tracking-tight wrap-anywhere text-bq-ink">{{ $title }}</h2>
                     @if ($description)
                         <p id="{{ $id }}-description" class="mt-0.5 text-bq-body text-bq-text-muted">{{ $description }}</p>
                     @endif
@@ -76,7 +76,7 @@
             </div>
 
             @isset($footer)
-                <div class="sticky bottom-0 flex flex-col-reverse gap-2 border-t border-bq-border bg-bq-background px-5 py-4 sm:flex-row sm:px-6 sm:justify-end">
+                <div class="bq-dialog-foot">
                     {{ $footer }}
                 </div>
             @endisset

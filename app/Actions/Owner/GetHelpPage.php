@@ -30,7 +30,7 @@ final class GetHelpPage
     /** @var array<string, list<array{q: string, a: string}>> */
     private const FAQ = [
         'Booking' => [
-            ['q' => 'Bagaimana mencatat pelanggan yang datang langsung?', 'a' => 'Tekan "Catat booking" di bagian atas, pilih tanggal dan slot kosong, lalu isi nama dan nomor HP pelanggan.'],
+            ['q' => 'Bagaimana mencatat pelanggan yang datang langsung?', 'a' => 'Tekan "Catat booking" di bagian atas (di HP, tombol "Catat" di bagian bawah), pilih tanggal dan slot kosong, lalu isi nama dan nomor HP pelanggan.'],
             ['q' => 'Kapan booking ditandai selesai?', 'a' => 'Setelah jam booking lewat, tekan "Tandai selesai" di halaman Booking. Mulai paket Basic+, booking ditandai selesai otomatis 6 jam setelah sesi berakhir.'],
         ],
         'Jam buka dan slot' => [
@@ -52,9 +52,17 @@ final class GetHelpPage
             ['q' => 'Apakah mengubah harga mengubah booking lama?', 'a' => 'Tidak. Harga dan durasi baru hanya berlaku untuk booking baru.'],
         ],
         'Paket & Tagihan' => [
-            ['q' => 'Apa yang terjadi bila paket berakhir?', 'a' => 'Bisnis Anda otomatis memakai paket Basic. Semua data tetap tersimpan, dan fitur di luar Basic kembali seperti semula saat Anda upgrade lagi.'],
+            ['q' => 'Apa yang terjadi bila paket berakhir?', 'a' => 'Bisnis Anda otomatis memakai paket Basic. Semua data tetap tersimpan, dan fitur di luar Basic kembali seperti semula saat Anda berlangganan lagi.'],
         ],
     ];
+
+    /** 6281234567890 as people read it aloud: +62 812-3456-7890. */
+    private static function readable(string $digits): string
+    {
+        $local = (string) preg_replace('/^(62|0)/', '', $digits);
+
+        return '+62 '.implode('-', array_filter([substr($local, 0, 3), substr($local, 3, 4), substr($local, 7)]));
+    }
 
     /**
      * @return array{faq: array<string, list<array{q: string, a: string}>>, topics: list<array{name: string, icon: string, count: int}>, hasWhatsappSupport: bool, contacts: array{whatsapp: string|null, whatsappUrl: string|null, email: string|null, hours: string}, guideUrl: string|null, canSeePlan: bool}
@@ -72,7 +80,7 @@ final class GetHelpPage
             'topics' => array_map(fn (string $name): array => ['name' => $name, 'icon' => self::ICONS[$name], 'count' => count(self::FAQ[$name])], array_keys($faq)),
             'hasWhatsappSupport' => $hasSupport,
             'contacts' => [
-                'whatsapp' => $whatsapp,
+                'whatsapp' => $whatsapp !== null ? self::readable($whatsapp) : null,
                 'whatsappUrl' => $whatsapp !== null ? 'https://wa.me/'.$whatsapp : null,
                 'email' => $email,
                 'hours' => (string) config('support.hours', ''),

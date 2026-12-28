@@ -12,7 +12,7 @@
     </div>
     <div class="flex shrink-0 items-center gap-1.5">
         <button type="button" x-on:click="move(-{{ (int) $step }})" x-bind:disabled="value <= {{ (int) $min }}" aria-label="Kurangi {{ Str::lower($label) }}" class="bq-btn bq-btn-secondary w-11 px-0 disabled:opacity-40">−</button>
-        <span class="flex items-center gap-1.5"><input id="step-{{ $name }}" type="number" inputmode="numeric" name="{{ $name }}" x-ref="field" x-model.number="value" value="{{ $value }}" min="{{ $min }}" max="{{ $max }}" required aria-describedby="step-{{ $name }}-hint" class="bq-input bq-num bq-no-spin w-16 px-1 text-center text-bq-form font-bold">@if ($unit)<span class="w-9 text-bq-text-muted">{{ $unit }}</span>@endif</span>
+        <span class="flex items-center gap-1.5"><input id="step-{{ $name }}" type="number" inputmode="numeric" name="{{ $name }}" x-ref="field" x-model.number="value" value="{{ $value }}" min="{{ $min }}" max="{{ $max }}" required aria-describedby="step-{{ $name }}-hint" class="bq-input bq-num bq-no-spin w-16 px-1 text-center text-bq-form font-bold">@if ($unit)<span class="min-w-11 pr-1 whitespace-nowrap text-bq-text-muted">{{ $unit }}</span>@endif</span>
         <button type="button" x-on:click="move({{ (int) $step }})" x-bind:disabled="value >= {{ (int) $max }}" aria-label="Tambah {{ Str::lower($label) }}" class="bq-btn bq-btn-secondary w-11 px-0 disabled:opacity-40">+</button>
     </div>
 </div>

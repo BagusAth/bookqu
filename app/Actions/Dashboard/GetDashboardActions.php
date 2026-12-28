@@ -59,7 +59,7 @@ final class GetDashboardActions
                 ->where(DateIs::before('tanggalbooking', Carbon::today()))->count();
             $endedToday = $todayBookings->filter(fn (Booking $booking): bool => $booking->status === BookingState::STATUS_PAID
                 && $this->hasEnded($ranges[(int) $booking->id] ?? null, $now))->count();
-            $items[] = ['key' => 'ended', 'label' => 'Booking selesai yang belum ditandai', 'url' => route('owner.bookings', ['tab' => 'action']),
+            $items[] = ['key' => 'ended', 'label' => 'Sesi belum ditutup, semua tanggal', 'url' => route('owner.bookings', ['tab' => 'action']),
                 'count' => $endedEarlier + $endedToday];
         }
 
@@ -123,7 +123,7 @@ final class GetDashboardActions
         [$title, $detail, $verb, $icon] = match ($key) {
             'refunds' => ['Permintaan refund', 'Pelanggan menunggu keputusan Anda.', 'Putuskan', null],
             'cancellations' => ['Permintaan pembatalan', 'Diajukan Kasir, menunggu keputusan Anda.', 'Putuskan', null],
-            'ended' => ['Sesi sudah lewat', 'Tandai selesai atau tidak datang.', 'Tandai', null],
+            'ended' => ['Sesi belum ditutup', 'Semua tanggal. Tandai selesai atau tidak datang.', 'Tandai', null],
             'payout-account' => ['Simpan rekening pencairan', 'Supaya uang booking online bisa dicairkan.', 'Simpan', 'wallet'],
             'slots' => ['Layanan perlu slot baru', 'Jam kosongnya habis atau hampir habis.', 'Buka slot', null],
             'reviews' => ['Ulasan bintang 1–3 belum dibalas', 'Pelanggan kurang puas menunggu jawaban Anda.', 'Balas', null],

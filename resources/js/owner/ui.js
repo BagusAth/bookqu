@@ -23,9 +23,9 @@ import './unsaved.js';
             ...dialogBehaviour(id),
 
             show(trigger, { quiet = false } = {}) {
+                if (trigger instanceof HTMLElement && !this.$refs.panel?.contains(trigger)) this.returnTo = trigger;
                 if (!this.open) {
                     window.dispatchEvent(new CustomEvent('dock-opening', { detail: { id } }));
-                    this.returnTo = trigger instanceof HTMLElement ? trigger : null;
                     if (!document.body.dataset.dock) pageScroll = window.scrollY;
                     this.open = true;
                     document.body.dataset.dock = 'open';
@@ -61,6 +61,9 @@ import './unsaved.js';
         };
     }
 
+    // The first letters of the first two words; brackets and other signs do not count (App\Support\Initials).
+    const initialsOf = (name) => (String(name || '').match(/[\p{L}\p{N}][^\s]*/gu) || ['?']).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase();
+
     // Marks the row whose record the dock shows.
     function markOpenRow(url) {
         document.querySelectorAll('[data-dock-row]').forEach((row) => row.toggleAttribute('data-selected', url !== null && row.dataset.dockRow === url));
@@ -91,10 +94,18 @@ import './unsaved.js';
                     // Open upwards when the space below, minus the phone navigation, is too small.
                     const menu = this.$refs.items;
                     menu.classList.remove('bq-menu-up');
+                    menu.style.maxHeight = menu.style.overflowY = '';
                     const nav = document.getElementById('owner-bottom-nav')?.getBoundingClientRect();
                     const floor = nav && nav.height > 0 ? nav.top - 24 : window.innerHeight;
                     const box = menu.getBoundingClientRect();
-                    menu.classList.toggle('bq-menu-up', box.bottom > floor && this.$refs.trigger.getBoundingClientRect().top > box.height + 72);
+                    if (box.bottom > floor) {
+                        const trigger = this.$refs.trigger.getBoundingClientRect();
+                        const [above, below] = [trigger.top - 72, floor - trigger.bottom];
+                        menu.classList.toggle('bq-menu-up', above > box.height || above > below);
+                        // On a very short screen neither side has room: the menu scrolls instead of going behind the navigation.
+                        const room = Math.max(above, below) - 8;
+                        if (box.height > room) Object.assign(menu.style, { maxHeight: Math.max(room, 96) + 'px', overflowY: 'auto' });
+                    }
                     this.focusItem(last);
                 });
             },
@@ -126,17 +137,29 @@ import './unsaved.js';
             open,
 
             init() {
-                if (open) this.$nextTick(() => this.$refs.panel.scrollIntoView({ block: 'nearest' }));
+                if (open) this.$nextTick(() => this.reveal(0));
             },
 
             show(trigger) {
                 this.returnTo = trigger instanceof HTMLElement ? trigger : document.activeElement;
                 this.open = true;
-                this.$nextTick(() => {
-                    this.$refs.panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                    const field = this.$refs.panel.querySelector('input:not([type=hidden]):not([disabled]), select, textarea');
-                    (field || this.$refs.panel.querySelector('button'))?.focus({ preventScroll: true });
-                });
+                this.$nextTick(() => this.reveal(0));
+            },
+
+            // The form can still be hidden on the first tick, and a smooth scroll stops when the focus moves (Safari):
+            // wait until it is there, put its head in view at once, then focus the field that is wrong or the first one.
+            reveal(attempt) {
+                const panel = this.$refs.panel;
+                if (!this.open || !panel) return;
+                if (panel.getClientRects().length === 0) {
+                    if (attempt < 60) setTimeout(() => this.reveal(attempt + 1), 16);
+                    return;
+                }
+                const box = panel.getBoundingClientRect();
+                if (box.top < 72 || box.bottom > window.innerHeight - 72) panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+                const items = this.focusables();
+                const refused = items.find((item) => item.matches('[aria-invalid="true"]'));
+                (refused || items.find((item) => item.matches('input, select, textarea')) || items[0])?.focus({ preventScroll: !refused });
             },
         }));
 
@@ -210,7 +233,11 @@ import './unsaved.js';
                 this.pick(event.dataTransfer.files);
                 this.$dispatch('open-dialog', { id: 'unggah' });
             },
-            get size() { return this.file ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(this.file.size / 1048576) + ' MB' : ''; },
+            get size() {
+                if (!this.file) return '';
+                const [amount, unit, digits] = this.file.size < 1048576 ? [Math.max(1, this.file.size / 1024), ' KB', 0] : [this.file.size / 1048576, ' MB', 1];
+                return new Intl.NumberFormat('id-ID', { maximumFractionDigits: digits }).format(amount) + unit;
+            },
         }));
 
         // Create or change a promo: the ticket follows the fields.
@@ -243,6 +270,8 @@ import './unsaved.js';
         window.Alpine.data('ownerServiceForm', (initial) => ({
             ...initial,
             upload: null,
+            uploadProblem: '',
+            unitBefore: '',
             picked: initial.image !== '' ? initial.image : (initial.saved && !initial.removed ? 'saved' : 'default'),
 
             get scene() {
@@ -271,6 +300,7 @@ import './unsaved.js';
             choose(image, picked) {
                 this.image = image;
                 this.picked = picked;
+                this.uploadProblem = '';
                 this.$refs.file.value = '';
                 if (this.upload) URL.revokeObjectURL(this.upload);
                 this.upload = null;
@@ -278,12 +308,66 @@ import './unsaved.js';
             useDefault() { this.choose('', 'default'); },
             useSaved() { this.choose('', 'saved'); },
             useImage(id) { this.choose(id, id); },
-            useUpload(file) {
+            // Checked before it is shown: a file that is not a picture never becomes a broken preview.
+            async useUpload(file) {
                 if (!file) return;
+                this.uploadProblem = '';
+                const url = URL.createObjectURL(file);
+                const picture = new Image();
+                picture.src = url;
+                if (file.size > 10485760) this.uploadProblem = 'Gambar ini lebih besar dari 10 MB. Kecilkan dulu, lalu coba lagi.';
+                else if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type) || !await picture.decode().then(() => true, () => false)) this.uploadProblem = 'File ini bukan gambar JPG, PNG, atau WEBP.';
+                if (this.uploadProblem) {
+                    URL.revokeObjectURL(url);
+                    this.$refs.file.value = '';
+                    const problem = this.uploadProblem;
+                    if (this.picked === 'upload') this.choose('', this.saved ? 'saved' : 'default');
+                    this.uploadProblem = problem;
+                    return;
+                }
                 if (this.upload) URL.revokeObjectURL(this.upload);
-                this.upload = URL.createObjectURL(file);
+                this.upload = url;
                 this.image = '';
                 this.picked = 'upload';
+            },
+            // Shared is sold per person, so the unit follows; going back restores what was there.
+            useUnitOf(mode) {
+                if (mode === 'shared' && this.unit.trim().toLowerCase() !== 'orang') {
+                    this.unitBefore = this.unit;
+                    this.unit = 'orang';
+                } else if (mode === 'private' && this.unit.trim().toLowerCase() === 'orang') {
+                    this.unit = this.unitBefore || 'sesi';
+                }
+            },
+        }));
+
+        // The hours of the day grid: it opens at now, says when there are more hours to a side, and finds now again
+        // after the page changed its width (`now` is a share of the day, null on another day).
+        window.Alpine.data('ownerDayGrid', (now) => ({
+            earlier: false,
+            later: false,
+            width: 0,
+            init() {
+                this.sizes = new ResizeObserver(() => {
+                    const frame = this.$refs.frame;
+                    if (frame.clientWidth !== this.width) {
+                        this.width = frame.clientWidth;
+                        if (now !== null) frame.scrollLeft = Math.max(0, (frame.scrollWidth - frame.clientWidth) * now);
+                    }
+                    this.look();
+                });
+                this.sizes.observe(this.$refs.frame);
+            },
+            destroy() {
+                this.sizes.disconnect();
+            },
+            look() {
+                const { scrollLeft, scrollWidth, clientWidth } = this.$refs.frame;
+                this.earlier = scrollLeft > 4;
+                this.later = scrollLeft + clientWidth < scrollWidth - 4;
+            },
+            step(direction) {
+                this.$refs.frame.scrollLeft += direction * this.$refs.frame.clientWidth * 0.5;
             },
         }));
 
@@ -395,7 +479,10 @@ import './unsaved.js';
                 this.onNarrow = () => { if (!besidePage.matches && this.selfOpened) this.hide(); };
                 besidePage.addEventListener('change', this.onNarrow);
                 // An action inside the dock reloads the page: the same record opens again.
-                this.$el.addEventListener('submit', () => sessionStorage.setItem('bq-dock', window.location.pathname + window.location.hash));
+                // A form that answers in place (a note) prevents the submit and must not reopen anything.
+                this.$el.addEventListener('submit', (event) => {
+                    if (!event.defaultPrevented) sessionStorage.setItem('bq-dock', window.location.pathname + window.location.hash);
+                });
                 const kept = sessionStorage.getItem('bq-dock');
                 if (kept?.startsWith(window.location.pathname + '#' + config.hash + '-')) {
                     sessionStorage.removeItem('bq-dock');
@@ -424,7 +511,7 @@ import './unsaved.js';
             },
 
             initials(name) {
-                return String(name || '?').trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+                return initialsOf(name);
             },
 
             yieldTo(event) {
@@ -447,9 +534,9 @@ import './unsaved.js';
                 }
                 dockBehaviour(id).hide.call(this);
                 markOpenRow(null);
-                if (!fromHistory && window.location.hash) {
-                    history.replaceState(null, '', window.location.pathname + window.location.search);
-                }
+                // The step this panel added to the history goes with it, so Back is needed only once.
+                if (!fromHistory && !next && window.history.state?.dock) history.back();
+                else if (!fromHistory && window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
                 next?.();
             },
 
@@ -553,6 +640,16 @@ import './unsaved.js';
                 this.amount = input.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12);
                 input.value = this.amount === '' ? '' : this.formatted(this.amount);
             },
+            // The button that was pressed goes away with its step, so the focus moves to the heading of the next one.
+            goTo(step) {
+                this.step = step;
+                this.$nextTick(() => {
+                    const heading = document.getElementById('cairkan-title');
+                    if (!heading) return;
+                    heading.tabIndex = -1;
+                    heading.focus();
+                });
+            },
             // Why "Lanjut" is off (T-32); empty when the amount can be requested.
             amountProblem() {
                 const amount = Number(this.amount);
@@ -584,6 +681,7 @@ import './unsaved.js';
                         this.payoutErrors = (await response.json()).errors || {};
                         if (this.payoutErrors.jumlah) this.step = 1;
                         else if (this.payoutErrors.payout_account_id) this.step = 2;
+                        this.$nextTick(() => window.showRefusal(document.getElementById('cairkan')));
                         return;
                     }
                     if (!response.ok) {
@@ -639,6 +737,10 @@ import './unsaved.js';
         // renders the data with x-text, never as HTML.
         window.Alpine.data('ownerDashboard', (initial, url, calendarUrl, bookingUrl = '') => ({
             live: initial,
+            showFinished: false,
+            showAll: false,
+            openFree: '',
+            failures: 0,
             timer: null,
             clockTimer: null,
             nowMinutes: 0,
@@ -666,22 +768,57 @@ import './unsaved.js';
                 const next = this.live.next;
                 return next ? { ...next, label: 'Sesi berikutnya', when: next.day + ' ' + next.time, running: false, today: false } : null;
             },
-            // Phone: the day in time order, with the time now and the first free hours in their place.
+            // Phone: what runs now, then the rest of the day with the first free hours in their place.
             get timeline() {
-                const rows = this.live.today.map((row) => ({ kind: 'booking', key: 'b' + row.id, at: this.minutes(row.start), row }));
+                const rows = this.upcoming.map((row) => ({ kind: 'booking', key: 'b' + row.id, at: this.minutes(row.start), row }));
                 const free = new Map();
                 this.freeSlots.forEach((slot) => free.set(slot.start, [...(free.get(slot.start) || []), slot]));
-                const open = [...free.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(0, 4).map(([start, slots]) => ({
-                    kind: 'free', key: 'f' + start, at: this.minutes(start), start, url: slots[0].url,
+                const open = [...free.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([start, slots]) => ({
+                    kind: 'free', key: 'f' + start, at: this.minutes(start), start, url: slots[0].url, slots,
                     text: slots.length > 1 ? slots.length + ' layanan' : this.serviceName(slots[0]),
                 }));
-                return [...rows, ...open, { kind: 'now', key: 'now', at: this.nowMinutes }].sort((a, b) => a.at - b.at || (a.kind === 'now' ? 1 : -1));
+                return this.showAll ? this.inOrder(rows, open) : this.inOrder(rows.slice(0, 5), open.slice(0, 4));
             },
-            // Only the states on the board of this day are explained under it.
-            get legend() {
-                const names = { now: 'Sedang berlangsung', paid: 'Terkonfirmasi', due: 'Belum ditutup', pending: 'Menunggu bayar', done: 'Selesai', off: 'Batal atau tidak dibayar' };
-                const present = new Set(this.live.today.map((row) => this.stateKey(row)));
-                return Object.keys(names).filter((state) => present.has(state)).map((state) => ({ state, name: names[state] }));
+            inOrder(rows, open) {
+                return [...rows, ...open].sort((a, b) => a.at - b.at);
+            },
+            // What the first five sessions and four free hours leave out, in words.
+            get restText() {
+                const rows = this.upcoming.length - 5;
+                const open = new Set(this.freeSlots.map((slot) => slot.start)).size - 4;
+                return [rows > 0 && rows + ' booking', open > 0 && open + ' jam kosong'].filter(Boolean).join(' dan ');
+            },
+            get running() {
+                return this.live.today.filter((row) => !this.isOver(row) && (row.in_progress
+                    || (['paid', 'pending'].includes(this.stateKey(row)) && !row.lapsed && this.minutes(row.start) <= this.nowMinutes)));
+            },
+            // The clock goes on between two refreshes, so a session can end before the server says so.
+            isOver(row) {
+                return this.endMinutes(row) <= this.nowMinutes;
+            },
+            // Over, but nobody said yet whether the customer came.
+            get due() {
+                return this.live.today.filter((row) => row.to_close || (this.isOver(row) && ['now', 'paid'].includes(this.stateKey(row))));
+            },
+            // Nothing left to do about these: they are folded away behind one line.
+            get finished() {
+                const open = new Set([...this.running, ...this.due, ...this.upcoming].map((row) => row.id));
+                return this.live.today.filter((row) => !open.has(row.id));
+            },
+            get finishedText() {
+                const count = (state) => this.finished.filter((row) => this.stateKey(row) === state).length;
+                const done = count('done');
+                const absent = count('off');
+                const unpaid = this.finished.length - done - absent;
+                return [done && done + ' selesai', absent && absent + ' tidak datang', unpaid && unpaid + ' waktu bayar habis'].filter(Boolean).join(', ');
+            },
+            get dueText() {
+                const names = this.due.slice(0, 5).map((row) => row.short + ' ' + this.dotted(row.start));
+                return names.join(', ') + (this.due.length > 5 ? ' dan ' + (this.due.length - 5) + ' lainnya' : '');
+            },
+            // Other sessions that run beside the one shown at the counter.
+            get alsoRunning() {
+                return this.running.filter((row) => row.id !== this.current?.id);
             },
             // What follows the session shown at the counter.
             get later() {
@@ -690,19 +827,34 @@ import './unsaved.js';
             get freeSlots() {
                 return this.live.empty_slots || [];
             },
-            // Every hour while the labels fit, otherwise every second hour.
-            get hours() {
+            // The board starts just before now and shows a few hours, so names and times stay readable.
+            get view() {
                 const { from, to } = this.live.board;
-                const step = to - from > 480 ? 120 : 60;
+                const start = Math.max(from, Math.min(Math.floor((this.nowMinutes - 30) / 30) * 30, to - 120));
+                return { from: start, to: Math.min(to, start + 300) };
+            },
+            get hours() {
                 const hours = [];
-                for (let hour = from; hour < to; hour += step) hours.push(hour);
+                for (let hour = Math.ceil(this.view.from / 60) * 60; hour < this.view.to; hour += 60) hours.push(hour);
                 return hours;
+            },
+            inView(row) {
+                return this.minutes(row.start) < this.view.to && this.endMinutes(row) > Math.max(this.view.from, this.nowMinutes);
+            },
+            // Sessions that start after the last hour shown: counted, never silently left out.
+            get beyond() {
+                return this.upcoming.filter((row) => this.minutes(row.start) >= this.view.to).length;
+            },
+            // Services on the board of today without a session left.
+            get quiet() {
+                const busy = new Set([...this.running, ...this.upcoming].map((row) => row.service_id).concat(this.freeSlots.map((slot) => slot.service_id)));
+                return this.live.board.services.filter((service) => !busy.has(service.id));
             },
             // Bookings of one service: people in the same session share a bar; sessions that overlap get lanes.
             get boardRows() {
                 return this.live.board.services.map((service) => {
                     const sessions = new Map();
-                    this.live.today.filter((row) => row.service_id === service.id).forEach((row) => {
+                    [...this.running, ...this.upcoming].filter((row) => row.service_id === service.id && this.inView(row)).forEach((row) => {
                         const key = row.start + row.end;
                         sessions.set(key, [...(sessions.get(key) || []), row]);
                     });
@@ -712,19 +864,20 @@ import './unsaved.js';
                         let lane = laneEnds.findIndex((end) => end <= start);
                         if (lane === -1) lane = laneEnds.length;
                         laneEnds[lane] = this.endMinutes(rows[0]);
-                        const first = rows[0].customer.trim().split(/\s+/)[0];
                         return {
-                            ...rows[0], lane, group: rows.length,
+                            ...rows[0], lane, group: rows,
                             to_close: rows.some((row) => row.to_close),
                             in_progress: rows.some((row) => row.in_progress),
-                            short: rows.length > 1 ? first + ' +' + (rows.length - 1) : first,
+                            title: rows.length > 1 ? rows[0].short + ' +' + (rows.length - 1) : rows[0].customer,
+                            short: rows[0].short + (rows.length > 1 ? ' +' + (rows.length - 1) : ''),
+                            detail: this.dotted(rows[0].start) + '–' + this.dotted(rows[0].end),
                             names: rows.map((row) => row.customer).join(', '),
                         };
                     });
-                    const free = this.freeSlots.filter((slot) => slot.service_id === service.id
+                    const free = this.freeSlots.filter((slot) => slot.service_id === service.id && this.inView(slot)
                         && !bars.some((bar) => this.minutes(slot.start) < this.endMinutes(bar) && this.minutes(bar.start) < this.endMinutes(slot)));
                     return { ...service, bars, free, lanes: Math.max(1, laneEnds.length) };
-                });
+                }).filter((service) => service.bars.length || service.free.length);
             },
 
             serviceName(slot) {
@@ -753,7 +906,7 @@ import './unsaved.js';
                 return String(Math.floor(minutes / 60)).padStart(2, '0') + '.' + String(minutes % 60).padStart(2, '0');
             },
             at(minutes) {
-                const { from, to } = this.live.board;
+                const { from, to } = this.view;
                 return to > from ? Math.max(0, Math.min(100, (minutes - from) / (to - from) * 100)) : 0;
             },
             span(row, lane, lanes) {
@@ -767,7 +920,14 @@ import './unsaved.js';
                 return Math.max(4, Math.min(100, (this.nowMinutes - start) / (this.endMinutes(row) - start) * 100));
             },
             get nowOnBoard() {
-                return this.nowMinutes >= this.live.board.from && this.nowMinutes <= this.live.board.to;
+                return this.nowMinutes >= this.view.from && this.nowMinutes <= this.view.to;
+            },
+            // The name of a running session starts beside the line of now, not under it.
+            inset(row) {
+                const start = Math.max(this.view.from, this.minutes(row.start));
+                const past = this.nowMinutes - start;
+                const length = Math.min(this.view.to, this.endMinutes(row)) - start;
+                return past > 0 && past < length * 0.55 ? 'padding-left:calc(' + (past / (this.view.to - this.view.from) * 100) + '% + 8px)' : '';
             },
             width(row) {
                 return this.at(this.endMinutes(row)) - this.at(this.minutes(row.start));
@@ -776,11 +936,12 @@ import './unsaved.js';
                 return Math.max(0, this.endMinutes(row) - this.nowMinutes);
             },
             stateLabel(row) {
-                return row.in_progress ? 'Sedang berlangsung' : (row.to_close ? 'Belum ditutup' : row.status.label);
+                return row.to_close ? 'Belum ditutup' : (row.in_progress && row.status.tone === 'info' ? 'Berlangsung' : row.status.label);
             },
             stateKey(row) {
                 if (row.in_progress) return 'now';
                 if (row.to_close) return 'due';
+                if (row.lapsed) return 'lapsed';
                 return { success: 'done', warning: 'pending', info: 'paid' }[row.status.tone] || 'off';
             },
             dotClass(row) {
@@ -795,12 +956,16 @@ import './unsaved.js';
                     success: 'bq-mark-done bq-bar bq-block-done hover:brightness-95',
                     warning: 'border-2 border-dashed border-bq-warning-dot bg-bq-surface text-bq-ink hover:bg-bq-accent-bg',
                     info: 'bq-bar text-bq-ink hover:brightness-95',
-                }[row.status.tone] || 'bq-mark-off bq-bar bq-block-off hover:brightness-95';
+                }[row.status.tone] || (row.lapsed ? 'bq-bar bq-block-lapsed hover:brightness-95' : 'bq-mark-off bq-bar bq-block-off hover:brightness-95');
             },
-            // A shared session has several bookings: the calendar lists them all.
+            // A shared session has several bookings: the slot panel lists the people.
             open(row, trigger) {
-                if (row.group > 1) window.location.assign(calendarUrl);
-                else this.$dispatch('open-booking-panel', { url: row.panel_url, trigger });
+                if (row.group?.length > 1) {
+                    this.$dispatch('open-calendar-slot', { trigger, slot: {
+                        id: 'beranda-' + row.id, service: row.service, picture: row.picture, time: row.time, dateLabel: 'Hari ini', state: 'Terisi',
+                        bookings: row.group.map((guest) => ({ url: guest.panel_url, customer: guest.customer, statusLabel: this.stateLabel(guest) })),
+                    } });
+                } else this.$dispatch('open-booking-panel', { url: row.panel_url, trigger });
             },
             tick() {
                 const now = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
@@ -841,11 +1006,14 @@ import './unsaved.js';
                 const requestNumber = ++this.requestNumber;
                 try {
                     const response = await fetch(url, { headers: jsonHeaders });
-                    if (!response.ok || requestNumber !== this.requestNumber) return;
+                    if (requestNumber !== this.requestNumber || response.status === 401 || response.status === 419) return;
+                    if (!response.ok) throw new Error('refresh failed');
                     const body = await response.json();
                     if (body && body.data) this.live = body.data;
+                    this.failures = 0;
                 } catch (error) {
-                    // Keep the last data; the next visible tick retries.
+                    // The last data stays and the next tick tries again; from the second failure in a row the page says so.
+                    this.failures++;
                 }
             },
         }));
@@ -902,7 +1070,8 @@ import './unsaved.js';
             open: false,
             loading: false,
             failed: false,
-            results: { bookings: [], customers: [] },
+            results: { bookings: [], customers: [], more: [] },
+            initialsOf,
             requestNumber: 0,
             activeIndex: -1,
 
@@ -936,7 +1105,7 @@ import './unsaved.js';
                 const term = this.query.trim();
                 const requestNumber = ++this.requestNumber;
                 this.activeIndex = -1;
-                this.results = { bookings: [], customers: [] };
+                this.results = { bookings: [], customers: [], more: [] };
                 if (term.length < 2) {
                     this.open = false;
                     this.loading = false;
@@ -952,7 +1121,7 @@ import './unsaved.js';
                     if (!response.ok) throw new Error('search failed');
                     const data = await response.json();
                     if (requestNumber !== this.requestNumber || this.query.trim() !== term) return;
-                    this.results = { bookings: data.bookings || [], customers: data.customers || [] };
+                    this.results = { bookings: data.bookings || [], customers: data.customers || [], more: data.more || [] };
                 } catch (error) {
                     if (requestNumber === this.requestNumber) this.failed = true;
                 } finally {
@@ -1045,12 +1214,15 @@ import './unsaved.js';
             },
 
             async markAllRead() {
+                const before = { unread: this.unread, items: this.items };
                 this.unread = 0;
-                this.items.forEach((item) => { item.is_read = true; });
+                this.items = this.items.map((item) => ({ ...item, is_read: true }));
                 try {
-                    await fetch(config.readAllUrl, { method: 'POST', headers: { ...jsonHeaders, 'X-CSRF-TOKEN': csrfToken() } });
+                    const response = await fetch(config.readAllUrl, { method: 'POST', headers: { ...jsonHeaders, 'X-CSRF-TOKEN': csrfToken() } });
+                    if (!response.ok) throw new Error('read all failed');
                 } catch (error) {
-                    // See openItem.
+                    Object.assign(this, before);
+                    window.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: 'Notifikasi belum ditandai dibaca. Coba lagi.' } }));
                 }
             },
         }));
@@ -1141,9 +1313,11 @@ import './unsaved.js';
                 return this.conflicts ? `${this.recordable} pertemuan bisa dicatat, ${this.conflicts} bentrok.` : `Semua ${this.recordable} pertemuan bisa dicatat.`;
             },
             get canSave() {
-                return !this.saving && !this.loading && this.canPick && (!this.repeat || (!this.checking && this.recordable > 0));
+                return !this.saving && !this.loading && this.canPick && (!this.repeat || (!this.checking && (!this.preview || this.recordable > 0)));
             },
+            // A weekly booking is checked before it is recorded; until then the main button does the check.
             get submitLabel() {
+                if (this.repeat && !this.preview) return this.checking ? 'Memeriksa…' : 'Periksa jadwal';
                 return this.repeat && this.conflicts && this.recordable
                     ? `Catat ${this.recordable} pertemuan, lewati ${this.conflicts}` : 'Catat booking';
             },
@@ -1236,6 +1410,10 @@ import './unsaved.js';
             changed(event) {
                 if (!['namapelanggan', 'nomorhp', 'email', 'catatan'].includes(event.target.name)) this.clearPreview();
             },
+            // Shows what was refused: the message may stand far above the button.
+            refuse() {
+                this.$nextTick(() => window.showRefusal(this.$root));
+            },
             async check() {
                 const form = this.$root;
                 if (this.checking || !this.canPick || !form.elements.weeks.reportValidity()) return;
@@ -1250,12 +1428,17 @@ import './unsaved.js';
                     if (sequence !== this.previewNumber) return;
                     if (response.status === 422) {
                         this.errors = payload.errors || {};
+                        this.refuse();
                         return;
                     }
                     if (!response.ok) throw new Error();
                     this.preview = payload;
+                    this.$nextTick(() => this.$refs.preview.scrollIntoView({ block: 'center' }));
                 } catch {
-                    if (sequence === this.previewNumber) this.repeatError = 'Jadwal belum dapat diperiksa. Isian Anda masih ada, coba lagi.';
+                    if (sequence === this.previewNumber) {
+                        this.repeatError = 'Jadwal belum dapat diperiksa. Isian Anda masih ada, coba lagi.';
+                        this.refuse();
+                    }
                 } finally {
                     if (sequence === this.previewNumber) this.checking = false;
                 }
@@ -1317,6 +1500,10 @@ import './unsaved.js';
                 if (!slotsUrl) return;
                 event.preventDefault();
                 if (!this.canSave) return;
+                if (this.repeat && !this.preview) {
+                    await this.check();
+                    return;
+                }
                 const form = event.currentTarget;
                 const fields = new FormData(form);
                 const repeating = this.repeat;
@@ -1334,6 +1521,7 @@ import './unsaved.js';
                         if (repeating) {
                             this.preview = payload.meetings ? payload : null;
                             this.repeatError = payload.message || 'Jadwal berubah. Periksa lagi sebelum mencatat.';
+                            this.refuse();
                             return;
                         }
                         this.selectedIds = [];
@@ -1343,10 +1531,12 @@ import './unsaved.js';
                             alternatives: payload.alternatives ?? [],
                         };
                         await this.load();
+                        this.refuse();
                         return;
                     }
                     if (response.status === 422) {
                         this.errors = (await response.json()).errors || {};
+                        this.refuse();
                         return;
                     }
                     if (!response.ok) throw new Error();

@@ -8,6 +8,24 @@
         line-height: var(--text-bq-body--line-height);
         font-feature-settings: 'cv11';
     }
+    /* Everything that answers to a click shows the hand (Tailwind leaves buttons on the arrow); what is off shows it. */
+    :is(button, select, summary, [role='button'], [type='checkbox'], [type='radio'], [type='file'], [type='submit'], [type='date'], [type='time'], [type='month'], [type='color']),
+    label:has(:is([type='checkbox'], [type='radio'], [type='file'])) {
+        cursor: pointer;
+    }
+    :is(button, input, select, textarea):disabled,
+    [aria-disabled='true'],
+    label:has(:is([type='checkbox'], [type='radio'], [type='file']):disabled) {
+        cursor: not-allowed;
+    }
+    /* Long words break instead of leaving the card. A grid without columns of its own takes the width of the card, not of
+       its longest content; any grid-cols utility or component class still wins from this layer. */
+    .bq-owner {
+        overflow-wrap: break-word;
+    }
+    .bq-owner :where(.grid):where(:not([class*='place-content'], [class*='justify-content'], [class*='grid-flow-col'], [class*='auto-cols'])) {
+        grid-template-columns: minmax(0, 1fr);
+    }
     .bq-owner[data-density="compact"] {
         --bq-row: 48px;
         --bq-row-double: 60px;
@@ -225,6 +243,27 @@
     .bq-dock-close {
         @apply hidden size-11 shrink-0 cursor-pointer place-items-center rounded-bq-control text-bq-text-muted hover:bg-bq-background hover:text-bq-ink;
     }
+    /* Dialogs: on a short screen (keyboard open, phone on its side) the head scrolls away and the buttons share one row. */
+    .bq-dialog-head {
+        @apply sticky top-0 z-10 flex items-center gap-3 px-5 py-4 sm:px-6;
+    }
+    .bq-dialog-foot {
+        @apply sticky bottom-0 flex flex-col-reverse gap-2 border-t border-bq-border bg-bq-background px-5 py-4 sm:flex-row sm:justify-end sm:px-6;
+    }
+    @media (height < 32rem) {
+        .bq-dialog-head {
+            @apply static py-2.5;
+        }
+        .bq-dialog-foot {
+            @apply flex-row justify-end py-2;
+        }
+        .bq-dialog-foot > .bq-btn {
+            @apply min-w-0 flex-1 px-3 sm:flex-none;
+        }
+        .bq-dialog-picture {
+            @apply hidden;
+        }
+    }
     .bq-dock-footer {
         @apply sticky bottom-0 z-10 border-t border-bq-border bg-bq-surface px-4 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-5;
     }
@@ -241,6 +280,8 @@
         }
         .bq-dock {
             @apply max-h-[calc(100dvh-var(--spacing-bq-topbar)-2.25rem)] overflow-y-auto;
+            /* A button reached with Tab stops above the bar with the actions. */
+            scroll-padding: 5rem 0 12rem;
         }
         .bq-dock-back {
             display: none;
@@ -251,22 +292,18 @@
         body[data-dock='open'] .bq-page-area {
             @apply pr-5;
         }
-        /* Every chosen column stays in view beside the dock: narrower columns, never a cut one. */
+        /* Beside an open panel the day keeps its shape: narrower hours and names without a picture. */
         body[data-dock='open'] .bq-day-grid {
-            grid-template-columns: 56px repeat(var(--bq-calendar-columns), minmax(0, 1fr));
-            min-width: 0;
+            grid-template-columns: 8.75rem minmax(calc(var(--bq-calendar-hours) * 42px), 1fr);
         }
-        body[data-dock='open'] .bq-day-grid-frame {
-            overflow: visible;
+        body[data-dock='open'] .bq-day-grid-edge {
+            --bq-day-grid-label: 8.75rem;
         }
-        body[data-dock='open'] .bq-day-grid-head {
-            @apply top-bq-topbar px-1.5;
+        body[data-dock='open'] .bq-day-grid-name {
+            @apply pl-4;
         }
-        body[data-dock='open'] .bq-day-grid-slot {
-            padding-inline: 3px;
-        }
-        body[data-dock='open'] .bq-day-grid .bq-block:not(.bq-block-free) {
-            @apply pr-1 pl-2;
+        body[data-dock='open'] .bq-day-grid-name > :not(span), body[data-dock='open'] .bq-day-grid-tight {
+            display: none;
         }
     }
     @media (width < 75rem) {
@@ -378,6 +415,13 @@
     .bq-dirtybar {
         @apply sticky bottom-24 z-20 flex flex-wrap items-center gap-2 rounded-bq-panel bg-bq-surface px-4 py-3 shadow-bq md:bottom-4;
     }
+    /* With the keyboard open there is no room for a bar over the fields: it waits at the end of the form. */
+    @media (height < 32rem) {
+        .bq-dirtybar,
+        .bq-savebar {
+            position: static;
+        }
+    }
     /* Pages above the plan: a soft picture of the page behind the offer. */
     .bq-locked-art {
         @apply absolute inset-0 -z-10 grid content-start gap-4 p-4 blur-[4px] sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)];
@@ -412,7 +456,7 @@
     }
     /* The clock on the quiet-hour suggestion. */
     .bq-promo-coin {
-        @apply -right-3 -bottom-4 size-24!;
+        @apply right-4 bottom-3 size-16!;
     }
     .bq-promo-stub[data-off] .bq-promo-mark {
         @apply text-bq-border;
@@ -514,6 +558,10 @@
     .bq-entry-action {
         @apply flex flex-wrap items-center justify-end gap-2 px-3 pb-3 max-md:basis-full max-md:pl-19 md:pr-5 @max-2xl/page:basis-full md:@2xl/page:py-2.5 md:@2xl/page:pl-0;
     }
+    /* One small button keeps its place at the end of the row. */
+    .bq-entry-action-short {
+        @apply md:@min-[24rem]/page:basis-auto md:@min-[24rem]/page:py-2.5 md:@min-[24rem]/page:pl-0;
+    }
 
     /* Bookings read as a table where there is room for its columns; beside an open dock they fall back to cards in a list. */
     .bq-booking-table {
@@ -528,6 +576,19 @@
     }
     .bq-entry-booking {
         @apply md:gap-x-3 @3xl/page:gap-x-4;
+    }
+    /* On a tablet the picture gives its place to the button at the end of the row. */
+    .bq-entry:has(.bq-entry-action-short) .bq-entry-booking {
+        @apply md:@min-[35rem]/page:@max-2xl/page:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1.2fr)_7rem] md:@min-[35rem]/page:@max-2xl/page:pr-3;
+    }
+    .bq-entry:has(.bq-entry-action-short) .bq-entry-booking img {
+        @apply md:@max-2xl/page:hidden;
+    }
+    .bq-entry:has(.bq-entry-action-short) .bq-entry-booking {
+        @apply md:@max-[35rem]/page:grid-cols-[4rem_minmax(0,1fr)] md:@max-[35rem]/page:pr-3;
+    }
+    .bq-entry:has(.bq-entry-action-short) .bq-entry-booking .bq-entry-state {
+        @apply md:@max-[35rem]/page:col-start-2 md:@max-[35rem]/page:justify-items-start md:@max-[35rem]/page:text-left;
     }
     .bq-booking-head {
         @apply hidden gap-x-3 @3xl/page:gap-x-4 border-b border-bq-border px-5 py-3 text-bq-small font-semibold text-bq-text-muted md:@min-[35rem]/page:grid;
@@ -638,40 +699,100 @@
         }
     }
 
-    .bq-day-grid {
-        --bq-calendar-minute: 0.95px;
-        display: grid;
-        grid-template-columns: 60px repeat(var(--bq-calendar-columns), minmax(132px, 1fr));
-        min-width: calc(60px + var(--bq-calendar-columns) * 132px);
-    }
-    /* Scrolls sideways when the columns do not fit; otherwise the page scrolls and the names stay below the top bar. */
+    /* The hours share the width that is left; below their smallest width the frame scrolls and the names stay. */
     .bq-day-grid-frame {
-        @apply overflow-x-auto @4xl/page:overflow-visible;
+        @apply overflow-x-auto;
     }
-    .bq-day-grid-head {
-        @apply sticky top-0 border-b border-bq-border-strong bg-bq-surface @4xl/page:top-bq-topbar;
-        border-left-color: var(--color-bq-border);
+    /* More hours to the side: a shade over the edge and a button in the row of hours. */
+    .bq-day-grid-edge {
+        @apply pointer-events-none absolute inset-y-0 z-20 w-9;
+    }
+    .bq-day-grid-later {
+        @apply right-0 shadow-[inset_-14px_0_12px_-12px_rgb(0_0_0/0.18)];
+    }
+    .bq-day-grid-earlier {
+        left: var(--bq-day-grid-label, 13.5rem);
+        @apply shadow-[inset_14px_0_12px_-12px_rgb(0_0_0/0.18)];
+    }
+    .bq-day-grid-step {
+        @apply pointer-events-auto absolute top-0.5 grid size-8 cursor-pointer place-items-center rounded-full border border-bq-border-strong bg-bq-surface text-bq-primary hover:bg-bq-primary-light;
+    }
+    .bq-day-grid-later .bq-day-grid-step {
+        @apply right-1;
+    }
+    .bq-day-grid {
+        display: grid;
+        grid-template-columns: 13.5rem minmax(calc(var(--bq-calendar-hours) * var(--bq-calendar-hour)), 1fr);
+        min-width: min-content;
+    }
+    .bq-day-grid-name {
+        @apply sticky left-0 z-20 flex min-w-0 items-center gap-2.5 bg-bq-surface py-1 pr-3 pl-5;
     }
     .bq-day-grid-track {
-        height: calc(var(--bq-calendar-minutes) * var(--bq-calendar-minute));
-        margin-block: 14px;
+        @apply relative mr-5 border-b border-bq-surface-2;
+        min-height: calc(var(--bq-slot-lanes) * 46px + 8px);
+        background-image: linear-gradient(to right, var(--color-bq-surface-2) 1px, transparent 1px);
+        background-size: calc(100% / var(--bq-calendar-hours)) 100%;
     }
-    /* A line at every hour, a lighter one at every half hour. */
-    .bq-day-grid-lines {
-        background-image: linear-gradient(var(--color-bq-border) 1px, transparent 1px), linear-gradient(var(--color-bq-surface-2) 1px, transparent 1px);
-        background-size: 100% calc(60 * var(--bq-calendar-minute));
-        background-position: 0 0, 0 calc(30 * var(--bq-calendar-minute));
+    .bq-day-grid > .bq-day-grid-name + div:not(.bq-day-grid-track) {
+        @apply mr-5;
+    }
+    .bq-day-grid-now {
+        @apply pointer-events-none absolute -inset-y-px w-0.5 -translate-x-1/2 bg-bq-warning-dot;
     }
     .bq-day-grid-slot {
+        container-type: inline-size;
         position: absolute;
-        top: calc(var(--bq-slot-top) * var(--bq-calendar-minute));
-        left: calc(var(--bq-slot-lane) * 100% / var(--bq-slot-lanes));
-        height: max(30px, calc(var(--bq-slot-length) * var(--bq-calendar-minute)));
-        width: calc(100% / var(--bq-slot-lanes));
-        padding: 2px 5px;
+        z-index: 1;
+        top: calc(var(--bq-slot-lane) * (100% - 8px) / var(--bq-slot-lanes) + 5px);
+        left: calc(var(--bq-slot-left) + 1px);
+        height: calc((100% - 8px) / var(--bq-slot-lanes) - 2px);
+        width: calc(var(--bq-slot-width) - 3px);
     }
     .bq-day-grid-slot:focus-within {
         z-index: 11;
+    }
+    .bq-day-grid-slot .bq-block {
+        @apply content-center gap-0 py-0 pr-0.5 pl-2.5 tracking-tight;
+    }
+    .bq-day-grid-slot .bq-block-done, .bq-day-grid-slot .bq-block-off {
+        @apply pl-1.5;
+    }
+    .bq-day-grid-slot .bq-block-done {
+        background: var(--bq-fill);
+    }
+    .bq-day-grid-slot .bq-block-off {
+        @apply pl-2.5;
+    }
+    .bq-day-grid-slot .bq-block-pending {
+        @apply pl-2;
+    }
+    /* The names are the point of this grid: no tick or cross before them, the state is in the fill and the title. */
+    .bq-day-grid-slot .bq-block b::before {
+        content: none;
+    }
+    .bq-day-grid-slot .bq-block-free, .bq-day-grid-slot .bq-block-closed, .bq-day-grid-slot .bq-block-blocked, .bq-day-grid-slot .bq-block-past {
+        @apply px-1 text-center;
+    }
+    /* The whole name where it fits on two lines, otherwise the first name with an initial. */
+    .bq-day-grid-full {
+        @apply line-clamp-2! whitespace-normal!;
+    }
+    .bq-day-grid-short, .bq-day-grid-wide {
+        display: none !important;
+    }
+    @container (width < 5.5rem) {
+        .bq-day-grid-full {
+            display: none !important;
+        }
+        .bq-day-grid-short {
+            @apply line-clamp-2! whitespace-normal!;
+        }
+    }
+    @container (width >= 8rem) {
+        .bq-day-grid-wide {
+            display: block !important;
+        }
     }
     /* A session in the calendar (day grid, week and phone list): a light fill and a clear left edge per state, marigold only for now. */
     .bq-block {
@@ -699,10 +820,16 @@
         @apply inline-grid h-4 w-6 place-items-center rounded-[5px] text-[10px] leading-none font-bold outline outline-bq-border;
     }
     /* The same fill and edge on the board of Beranda and in a legend. */
-    .bq-bar, .bq-block-key {
+    .bq-bar, .bq-block-key, .bq-state-key {
         --bq-edge: var(--color-bq-data);
         --bq-fill: var(--color-bq-data-bg);
         background: linear-gradient(to right, var(--bq-edge) 4px, var(--bq-fill) 4px);
+    }
+    .bq-state-key {
+        @apply inline-block size-3.5 shrink-0 rounded-[4px] p-0!;
+    }
+    .bq-state-key.bq-block-done {
+        background: var(--color-bq-border-strong);
     }
     .bq-block-key.bq-block-pending {
         @apply pl-0;
@@ -736,6 +863,12 @@
         --bq-fill: var(--color-bq-danger-bg);
         @apply text-bq-text-muted;
     }
+    /* It will not take place: cancelled, or never paid and its hour is open again. White and quiet. */
+    .bq-block-cancelled, .bq-block-lapsed {
+        --bq-edge: var(--color-bq-border-strong);
+        --bq-fill: var(--color-bq-surface);
+        @apply border border-bq-border-strong text-bq-text-muted;
+    }
     .bq-block-free {
         @apply place-content-center place-items-center border border-dashed border-bq-border-strong px-2 text-center text-bq-primary hover:border-solid hover:border-bq-primary hover:brightness-100;
         background: var(--color-bq-surface);
@@ -744,10 +877,10 @@
         @apply cursor-default border border-bq-border text-bq-text-muted hover:brightness-100;
         background: var(--color-bq-background);
     }
-    /* Open, but nobody can book it (unit in use, no staff free): grey and quiet, with the reason. */
+    /* Open, but nobody can book it (unit in use, no staff free): an empty outline with the reason, unlike a finished session. */
     .bq-block-blocked {
-        @apply text-bq-text-muted;
-        background: var(--color-bq-surface-2);
+        @apply border border-bq-border text-bq-text-muted;
+        background: var(--color-bq-surface);
     }
     /* The chosen date: white with a violet edge. A marigold dot is today. */
     .bq-date-on {

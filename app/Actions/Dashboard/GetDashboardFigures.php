@@ -41,7 +41,7 @@ final class GetDashboardFigures
             BookingRules::applyOccupiesSlotCondition($bookings);
         })->count();
 
-        $figures[] = ['key' => 'waiting', 'label' => 'Menunggu pembayaran', 'value' => (string) $waiting, 'hint' => 'Booking yang slotnya masih ditahan'];
+        $figures[] = ['key' => 'waiting', 'label' => 'Menunggu bayar, semua tanggal', 'value' => (string) $waiting, 'hint' => 'Booking yang slotnya masih ditahan'];
 
         if ($canViewRevenue) {
             // AC-BRD-02: successful booking payments created today, gross: what customers paid, walk-ins included.

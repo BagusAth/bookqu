@@ -359,6 +359,10 @@ Route::prefix('owner')
         });
     });
 
+// An address no owner page answers to: still 404, but with the session and the business loaded, so a signed-in member
+// keeps the portal around the message (errors/owner.blade.php). A fallback route is tried after every other route.
+Route::any('/owner/{path}', [OwnerShellController::class, 'notFound'])->where('path', '.*')->middleware('tenant')->fallback();
+
 // ── Payment webhooks (tanpa auth & CSRF, dipanggil oleh provider) ──
 // Throttle longgar per IP (SEC-6): provider mengirim ulang notifikasi yang dijawab 429.
 Route::middleware('throttle:120,1,payment-webhook')->group(function (): void {

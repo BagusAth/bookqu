@@ -93,7 +93,7 @@ class CustomerAccessTest extends TestCase
         [$payment] = $this->reservation('pending');
         $path = '/'.$payment->tenant->slug.'/booking/payment/'.$payment->order_id.$suffix;
 
-        $this->call($method, $path)->assertNotFound()->assertSee('Halaman tidak tersedia.');
+        $this->call($method, $path)->assertNotFound()->assertSee('Halaman tidak tersedia');
 
         [$foreign] = $this->reservation('pending');
         $this->enter($foreign, AccessProfile::Checkout);
@@ -378,9 +378,9 @@ class CustomerAccessTest extends TestCase
         [, $booking] = $this->reservation();
         $existingCode = $booking->booking_code;
 
-        $this->get('/bq164-unknown-storefront')->assertNotFound()->assertSeeText('Halaman tidak tersedia.');
+        $this->get('/bq164-unknown-storefront')->assertNotFound()->assertSeeText('Halaman tidak tersedia');
         $unknown = $this->get('/manage/BQ164-UNKNOWN')->assertNotFound()
-            ->assertSeeText('Halaman tidak tersedia.')->assertDontSee('BQ164-UNKNOWN');
+            ->assertSeeText('Halaman tidak tersedia')->assertDontSee('BQ164-UNKNOWN');
         $known = $this->get('/manage/'.$existingCode)->assertNotFound()->assertDontSee($existingCode);
 
         $this->assertSame($unknown->getContent(), $known->getContent());

@@ -18,6 +18,20 @@
         '[tabindex]:not([tabindex="-1"])',
     ].join(',');
 
+    const REFUSED = '[aria-invalid="true"]';
+
+    // After a refused form: to the field that is wrong, or else to the message. Used by pages that send with fetch too.
+    function showRefusal(root = document) {
+        const seen = (selector) => Array.from(root.querySelectorAll(selector)).find((element) => element.getClientRects().length > 0 && !element.closest('[data-toasts]'));
+        const target = seen(REFUSED) || seen('[data-field-error]') || seen('[role="alert"]');
+        if (!target) return false;
+        const box = target.getBoundingClientRect();
+        if (box.top < 96 || box.bottom > window.innerHeight - 140) target.scrollIntoView({ block: 'center', behavior: 'instant' });
+        if (target.matches('input, select, textarea, button')) target.focus({ preventScroll: true });
+        return true;
+    }
+    window.showRefusal = showRefusal;
+
     function dialogBehaviour(id) {
         return {
             dialogId: id,
@@ -39,7 +53,9 @@
                     if (attempt < 60) setTimeout(() => this.focusInside(attempt + 1), 16);
                     return;
                 }
-                (this.focusables()[0] || panel).focus();
+                const items = this.focusables();
+                const field = items.find((item) => item.matches(REFUSED)) || items.find((item) => item.matches('input, select, textarea'));
+                (field || items[0] || panel).focus();
             },
 
             hide() {
@@ -128,7 +144,16 @@
             nextId: 0,
 
             init() {
-                (initial || []).forEach((toast) => this.add(toast.type, toast.message));
+                (initial || []).forEach((toast) => {
+                    if (!toast.field) return this.add(toast.type, toast.message);
+                    // Wait for a dialog or form that opens again, then look whether the message is on the page already.
+                    setTimeout(() => {
+                        const written = Array.from(document.querySelectorAll('[data-field-error], [role="alert"], .text-bq-danger'))
+                            .some((element) => element.getClientRects().length > 0 && element.textContent.includes(toast.message));
+                        if (!written) this.add(toast.type, toast.message);
+                        showRefusal();
+                    }, 250);
+                });
             },
 
             add(type, message, action = null) {

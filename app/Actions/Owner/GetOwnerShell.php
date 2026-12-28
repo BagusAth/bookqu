@@ -16,6 +16,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\CustomerBookingRoutes;
+use App\Support\Initials;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 
@@ -83,7 +84,7 @@ final class GetOwnerShell
             'ready' => true,
             'user' => [
                 'name' => (string) ($user->namalengkap ?: $user->email),
-                'initial' => mb_strtoupper(implode('', array_map(fn (string $word): string => mb_substr($word, 0, 1), array_slice(preg_split('/\s+/', trim((string) ($user->namalengkap ?: $user->email))) ?: [], 0, 2)))),
+                'initial' => Initials::of((string) ($user->namalengkap ?: $user->email)),
                 'role' => match ($role) {
                     'pemilik' => 'Pemilik',
                     'manajer' => 'Manajer',

@@ -172,11 +172,10 @@ BLADE)
     public function test_day_grid_renders_with_a_current_time_marker(): void
     {
         $this->blade(<<<'BLADE'
-<x-ui.day-grid :columns="[['name' => 'Studio A', 'slots' => [], 'lanes' => 1]]"
-    :hours="[['label' => '09.00', 'offset' => 0]]" :minutes="60" :now-offset="15" />
+<x-ui.day-grid :rows="[['name' => 'Studio A', 'slots' => [], 'lanes' => 1]]"
+    :hours="[['label' => '09.00', 'offset' => 0], ['label' => '10.00', 'offset' => 60]]" :minutes="120" :now-offset="60" now-label="10.00" />
 BLADE)
-            ->assertSeeInOrder(['Studio A', '>09.00<'], false)
-            ->assertSee('calc(15 * var(--bq-calendar-minute))', false);
+            ->assertSeeInOrder(['>09.00<', 'bg-bq-accent', '>10.00<', 'Studio A', 'bq-day-grid-now', 'left: 50%'], false);
     }
 
     public function test_filter_bar_counts_active_filters_for_the_phone_toggle(): void

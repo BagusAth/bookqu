@@ -47,6 +47,7 @@ use App\Observers\BookingIntegrationObserver;
 use App\Policies\TenantResourcePolicy;
 use App\Support\AccountMailLinks;
 use App\Support\CustomerBookingRoutes;
+use App\Support\Initials;
 use App\Support\RequestMemo;
 use App\Support\StorefrontBranding;
 use App\Support\TenantActor;
@@ -171,7 +172,7 @@ class AppServiceProvider extends ServiceProvider
             if ($tenant instanceof Tenant) {
                 $view->with([
                     'branding' => StorefrontBranding::for($tenant),
-                    'businessInitials' => mb_strtoupper(mb_substr($tenant->namabisnis, 0, 2)),
+                    'businessInitials' => Initials::of($tenant->namabisnis),
                     'businessLogo' => $tenant->logo_path ? Storage::url($tenant->logo_path) : null,
                     'businessBanner' => $tenant->banner_path ? Storage::url($tenant->banner_path) : null,
                     'storefrontUrl' => CustomerBookingRoutes::url('customer.booking.program', $tenant->slug),
