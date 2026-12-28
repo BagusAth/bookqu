@@ -76,4 +76,6 @@ BQ-133 backend (AC-JBH-01, 02, 04, 05): `SlotPricing` is the one price rule; the
 
 BQ-134: Kalender renders day, week and month from the same booking and slot queries. Slot occupancy and unit conflicts use BookingRules. The calendar reuses the BQ-129 booking panel and walk-in form, and the BQ-133 slot update route. CalendarPageTest covers month boundaries, capacity, and the shared panel targets.
 
+BQ-213: the day has a row for every service with hours (or every active unit) and the week a row per service with a cell per day. Nothing is limited: services without hours are named, and in the unit view bookings without a unit are announced. BQ-214: a slot is `partial` while seats are left (`BookingRules::hasRoomFor`) and `booked` only when it is full. `UpdateAvailabilityRequest` refuses a weekend rule that would make a slot free; an older rule with the value 0 is not applied by `SlotPricing` and reads as no rule (`GetPriceWeek::weekendRule`).
+
 BQ-182: `PeakHourRulePolicy` and `SpecialDatePricePolicy` (`schedule.manage`) let a Pemilik or Manajer change and delete saved price rules. Every model bound to an `owner.*` route needs a policy. Evidence: `Team/PriceRulePermissionTest`.
