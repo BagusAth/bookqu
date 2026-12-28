@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace App\Domain\Customer;
 
 use App\Models\Booking;
+use App\Rules\PhoneNumber;
 
 /**
  * The one customer identity of a business (owner-portal.md §8.5 AC-PLG-01): a booking belongs
- * to the customer keyed by its normalized email, else its phone number, else the booking itself. The key is
+ * to the customer keyed by its normalized email, else its phone number written as `0812…`, else the booking itself. The key is
  * `customers.identity`; CustomerDirectory keeps that table (ADR-0026).
  */
 final class CustomerIdentity
 {
     public static function normalize(string $identifier): string
     {
-        return mb_strtolower(trim($identifier));
+        return mb_strtolower((string) PhoneNumber::stored($identifier));
     }
 
     public static function forBooking(Booking $booking): string

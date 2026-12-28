@@ -13,6 +13,7 @@ use App\Infrastructure\Payments\PaymentGatewayManager;
 use App\Models\Payment;
 use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -113,39 +114,99 @@ class PaymentOutcomeIntake
      */
     public function refresh(Payment $payment, ?AccessContext $access = null): OutcomeIntakeResult
     {
-        $payment = $payment->fresh() ?? $payment;
-        $provider = PaymentRules::providerOf($payment);
+        return $this->ask($payment->fresh() ?? $payment, $access)[0];
+    }
 
-        if ($payment->status === PaymentState::STATUS_SUKSES || ! in_array($provider, [PaymentState::METODE_SINGAPAY, PaymentState::METODE_MIDTRANS], true)) {
-            return new OutcomeIntakeResult(true, $payment);
+    /**
+     * @return array{OutcomeIntakeResult, bool} the applied answer, and whether the provider gave one
+     */
+    private function ask(Payment $payment, ?AccessContext $access = null): array
+    {
+        if ($payment->status === PaymentState::STATUS_SUKSES || ! PaymentRules::hasProvider($payment)) {
+            return [new OutcomeIntakeResult(true, $payment), true];
         }
 
-        $outcome = $this->gateways->driver($provider)->queryOutcome($payment);
+        $outcome = $this->gateways->driver(PaymentRules::providerOf($payment))->queryOutcome($payment);
 
-        if (! $outcome->isFinal()) {
-            return new OutcomeIntakeResult(true, $payment);
-        }
-
-        return $this->receive($outcome, $access);
+        return $outcome->isFinal()
+            ? [$this->receive($outcome, $access), true]
+            : [new OutcomeIntakeResult(true, $payment), $outcome->result !== ProviderOutcome::RESULT_UNKNOWN];
     }
 
     /**
      * Status check for the payer, the owner and the sweep: ask the provider first, then
      * expire the payment if it is still pending past its deadline plus the settlement
-     * margin (ADR-0007 decision 5, ADR-0009 decision 3).
+     * margin (ADR-0007 decision 5, ADR-0009 decision 3). Without an answer from the provider it
+     * stays pending and is asked again for 24 hours; its slot is free meanwhile (ADR-0027).
      */
     public function check(Payment $payment, ?AccessContext $access = null): OutcomeIntakeResult
     {
-        $result = $this->refresh($payment, $access);
+        $payment = $payment->fresh() ?? $payment;
+
+        if ($payment->status === PaymentState::STATUS_PENDING && $payment->provider_check_at !== null && Carbon::parse($payment->provider_check_at)->isFuture()) {
+            return new OutcomeIntakeResult(true, $payment);
+        }
+
+        [$result, $answered] = $this->ask($payment, $access);
         $current = $result->payment ?? $payment;
 
         if (PaymentRules::isReclaimable($current)) {
+            if (! $answered && $this->askAgainLater($current)) {
+                return new OutcomeIntakeResult(true, $current);
+            }
+
             $expiry = $this->lifecycle->transition($current, PaymentTransition::Expired, access: $access);
 
             return new OutcomeIntakeResult(true, $expiry->payment, null, $expiry);
         }
 
         return $result;
+    }
+
+    /**
+     * Ask once more about a payment BookQu closed itself: money that arrived after all becomes one
+     * refund owed. An answer ends the questions; without one they go on for 24 hours (ADR-0027).
+     */
+    public function recheck(Payment $payment): OutcomeIntakeResult
+    {
+        [$result, $answered] = $this->ask($payment);
+
+        if ($answered || ! $this->askAgainLater($payment)) {
+            $this->setNextCheck($payment, null);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Plan the next question, or alert the platform once when the provider stayed silent for the whole window.
+     */
+    private function askAgainLater(Payment $payment): bool
+    {
+        $next = PaymentRules::nextProviderCheck($payment);
+
+        if ($next === null) {
+            if (PaymentRules::hasCheckout($payment)) {
+                // The order id is part of the message because alert mails are deduplicated by message
+                Log::critical("PaymentOutcomeIntake: provider never answered for payment {$payment->order_id}, check it at the provider", [
+                    'payment_id' => $payment->id,
+                    'tenant_id' => $payment->idtenant,
+                    'provider' => PaymentRules::providerOf($payment),
+                ]);
+            }
+
+            return false;
+        }
+
+        $this->setNextCheck($payment, $next);
+
+        return true;
+    }
+
+    /** Only the plan of the sweep changes, so `updated_at` keeps the moment the payment closed. */
+    private function setNextCheck(Payment $payment, ?Carbon $at): void
+    {
+        Payment::withoutTimestamps(fn () => Payment::query()->whereKey($payment->id)->update(['provider_check_at' => $at]));
     }
 
     private function validate(Payment $payment, ProviderOutcome $outcome): ?string

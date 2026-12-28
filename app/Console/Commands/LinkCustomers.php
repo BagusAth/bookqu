@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Domain\Customer\CustomerDirectory;
+use App\Domain\Customer\CustomerIdentity;
 use App\Models\Booking;
 use App\Support\TenantContext;
 use Illuminate\Console\Command;
@@ -26,7 +27,7 @@ class LinkCustomers extends Command
         }
 
         DB::table('customer_notes')->orderBy('id')->each(function (object $note): void {
-            DB::table('customers')->where('idtenant', $note->idtenant)->where('identity', $note->customer_identifier)
+            DB::table('customers')->where('idtenant', $note->idtenant)->where('identity', CustomerIdentity::normalize((string) $note->customer_identifier))
                 ->whereNull('notes')->update(['notes' => $note->notes]);
         });
         $this->info("{$linked} booking dikaitkan ke pelanggannya.");

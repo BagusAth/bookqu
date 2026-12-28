@@ -96,6 +96,7 @@ class CommandsTest extends TestCase
             'booking_code' => 'BKQ-SNG-1',
         ]);
 
+        // No payment link was ever stored, so nobody can have paid and there is nothing to ask again
         $this->artisan('bookings:expire-payments')
             ->expectsOutputToContain('Done. Cancelled 1 expired booking payment(s).')
             ->assertExitCode(0);

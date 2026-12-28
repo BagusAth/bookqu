@@ -457,6 +457,8 @@ The owner can switch on automatic slot opening per service; it is off by default
 
 Amended 2026-12-24 (BQ-191): saving the opening hours, and creating, switching on or reactivating a service with automatic opening, opens the missing slots at once by the same rules, for this business only and still from the next day. The success message names the number of slots opened. If opening fails, the saved settings stay and the nightly run opens the slots.
 
+Amended 2026-12-28 (D-041): when an owner saves opening hours for the first time, the form suggests automatic opening for all services. The owner can choose otherwise, and nothing changes until the form is saved.
+
 ## Customer Booking Requirements
 
 ### FR-BOOKING-001 — Service Selection
@@ -654,6 +656,8 @@ Unsupported operations must be rejected rather than partially applied.
 
 The system shall maintain customer information associated with bookings.
 
+Amended 2026-12-28 (BQ-211): the same Indonesian phone number is one customer however it is written (`0812…`, `+62 812…`, with spaces or dashes). Searches by phone number accept every spelling.
+
 ### FR-CUSTOMER-002 — Customer Directory
 
 The owner shall be able to view customers belonging to the owner's tenant.
@@ -726,6 +730,8 @@ An expired payment shall be handled as a failed payment outcome for payment stat
 
 Expiration may additionally affect the associated booking and schedule according to the booking expiration rules.
 
+Amended 2026-12-28 (BQ-211): when the provider gives no clear answer about a payment past its deadline, the system asks again for up to 24 hours instead of recording it as failed (ADR-0027). The schedule is released at the deadline all the same.
+
 ### FR-PAYMENT-009 — Booking Synchronization
 
 Where payment determines booking eligibility, the system shall synchronize the booking state according to the defined booking and payment rules.
@@ -768,6 +774,8 @@ Amended 2026-11-04 (D-004), matching BQ-123 to BQ-125:
 * the payout keeps a snapshot of the destination account.
 
 Amended 2026-12-24 (BQ-191): payout accounts can be added, changed or deleted three times per 10 minutes per user. Three wrong passwords within 10 minutes pause these changes too. Other form mistakes do not count. At the limit the page says when to try again.
+
+Amended 2026-12-28 (D-041): a balance smaller than `payouts.min_amount` can be paid out, but only as a whole.
 
 ### FR-PAYOUT-003 — Payout Processing (Accepted 2026-11-01)
 

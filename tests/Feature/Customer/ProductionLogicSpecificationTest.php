@@ -4,10 +4,12 @@ namespace Tests\Feature\Customer;
 
 use App\Actions\Payment\PaymentLifecycle;
 use App\Actions\Subscription\CreateTrialSubscription;
+use App\Contracts\Payments\PaymentGatewayInterface;
 use App\Domain\CustomerAccess\AccessProfile;
 use App\Domain\Payment\PaymentTransition;
 use App\Domain\Payment\ProviderOutcome;
 use App\Infrastructure\Payments\Midtrans\MidtransPaymentGateway;
+use App\Infrastructure\Payments\PaymentGatewayManager;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Schedule;
@@ -563,6 +565,12 @@ class ProductionLogicSpecificationTest extends TestCase
             'jam' => '11:00',
             'status' => 'pending',
         ]);
+
+        // The provider confirms that nothing was paid; without an answer the payment stays open (ADR-0027)
+        $gateway = $this->mock(PaymentGatewayInterface::class);
+        $gateway->shouldReceive('queryOutcome')->once()->andReturn(new ProviderOutcome('midtrans', ['BKG-MULTI-EXPIRED'], 'pending'));
+        $gateway->shouldReceive('cancel')->once();
+        app(PaymentGatewayManager::class)->extend('midtrans', fn () => $gateway);
 
         Artisan::call('bookings:expire-payments');
 

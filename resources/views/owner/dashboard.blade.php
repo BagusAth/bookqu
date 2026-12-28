@@ -186,7 +186,8 @@
                 <template x-if="freeSlots.length === 0">
                     <div>
                         <p class="text-bq-title text-bq-ink">Hari ini tidak ada jam yang bisa dipesan</p>
-                        <p class="max-w-sm text-bq-form text-bq-text-muted">Buka slot di Jam Buka &amp; Harga supaya pelanggan bisa memesan.</p>
+                        <p x-show="live.next_open" class="max-w-sm text-bq-form text-bq-text-muted">Pelanggan bisa memesan mulai <span class="font-semibold text-bq-ink" x-text="live.next_open"></span>.</p>
+                        <p x-show="!live.next_open" class="max-w-sm text-bq-form text-bq-text-muted">Buka slot di Jam Buka &amp; Harga supaya pelanggan bisa memesan.</p>
                     </div>
                 </template>
                 <p x-show="live.next" class="text-bq-text-muted">Booking berikutnya: <span class="font-semibold text-bq-ink" x-text="live.next ? live.next.date + ', ' + live.next.time + ', ' + live.next.customer : ''"></span></p>

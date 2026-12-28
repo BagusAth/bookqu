@@ -150,7 +150,7 @@ class OwnerApplicationActionsTest extends TestCase
         $this->assertSame(['banner', 'guide', 'live', 'link', 'quickActions', 'counter', 'guidePicture'], array_keys($page));
 
         $live = $action->live($this->tenant, $this->tenant->user);
-        $this->assertSame(['empty_slots', 'figures', 'actions', 'today', 'board', 'tomorrow', 'ahead', 'next'], array_keys($live));
+        $this->assertSame(['empty_slots', 'figures', 'actions', 'today', 'board', 'tomorrow', 'ahead', 'next', 'next_open'], array_keys($live));
         $this->assertContains('revenue', array_column($live['figures'], 'key'));
     }
 

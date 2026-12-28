@@ -7,6 +7,7 @@ namespace App\Actions\Payout;
 use App\Domain\Payment\PaymentRules;
 use App\Domain\Payment\PaymentState;
 use App\Domain\Payout\PayoutEligibility;
+use App\Domain\Payout\PayoutMinimum;
 use App\Domain\Payout\PayoutState;
 use App\Domain\Subscription\EntitlementRules;
 use App\Models\Booking;
@@ -287,7 +288,7 @@ class GetPaymentsPage
     {
         $cap = config('payouts.max_amount_per_request');
 
-        return ['min' => (int) config('payouts.min_amount', 10000), 'cap' => $cap === null ? null : (int) $cap];
+        return ['min' => PayoutMinimum::for((float) $tenant->saldo_platform), 'cap' => $cap === null ? null : (int) $cap];
     }
 
     /**

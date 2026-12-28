@@ -2,6 +2,6 @@
 
 @if ($form === null || old('_form') === $form)
     @error($name)
-        <p @if ($id) id="{{ $id }}" @endif {{ $attributes->class(['mt-1 text-xs text-bq-danger']) }}>{{ $message }}</p>
+        <p @if ($id) id="{{ $id }}" @endif data-field-error="{{ $name }}" {{ $attributes->class(['mt-1 text-xs text-bq-danger']) }}>{{ $message }}</p>
     @enderror
 @endif

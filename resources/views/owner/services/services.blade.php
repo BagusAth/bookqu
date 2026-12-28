@@ -120,7 +120,7 @@
                                 @endif
                             </p>
                         @endif
-                        <div class="mt-auto flex items-center gap-2 pt-3.5">
+                        <div class="mt-auto flex flex-wrap items-center gap-2 pt-3.5">
                             @if ($card['isActive'] && $card['needsSlots'])
                                 <x-ui.button class="flex-1" variant="soft" :href="route('owner.schedule', ['tab' => 'slots', 'buat' => 1, 'layanan' => $card['id']])">Buka slot</x-ui.button>
                             @endif

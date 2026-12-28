@@ -1,4 +1,8 @@
 {{-- Jam buka: one line per day; the bar shows the open hours, tapping it opens the times under it. --}}
+@php
+    // The first time, hours alone would open nothing (BQ-211): automatic slots are the suggested choice until hours are saved once.
+    $suggestAutoOpen = $overview['services'] > 0 && $overview['auto_open'] === 0 && collect($openingHours)->flatten(1)->isEmpty();
+@endphp
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_19rem]">
     <form class="bq-rows" x-data="scheduleOpeningHours(@js($openingHours))" data-guard x-bind:data-dirty="(changed || other).toString()"
         action="{{ route('owner.schedule.opening-hours') }}" method="POST" @submit.prevent="save($event.currentTarget)">
@@ -61,11 +65,11 @@
             <fieldset class="grid content-start gap-2">
                 <legend class="bq-label mb-2">Slot otomatis</legend>
                 <div class="flex flex-wrap gap-2">
-                    <x-ui.choice-chip type="radio" name="auto_open_slots" value="1" label="Semua layanan" :checked="$overview['services'] > 0 && $overview['auto_open'] === $overview['services']" />
+                    <x-ui.choice-chip type="radio" name="auto_open_slots" value="1" label="Semua layanan" :checked="$suggestAutoOpen || ($overview['services'] > 0 && $overview['auto_open'] === $overview['services'])" />
                     @if ($overview['auto_open'] > 0 && $overview['auto_open'] < $overview['services'])
                         <x-ui.choice-chip type="radio" name="auto_open_slots" value="" label="{{ $overview['auto_open'] }} dari {{ $overview['services'] }} layanan" checked />
                     @endif
-                    <x-ui.choice-chip type="radio" name="auto_open_slots" value="0" label="Mati" :checked="$overview['auto_open'] === 0" />
+                    <x-ui.choice-chip type="radio" name="auto_open_slots" value="0" label="Mati" :checked="$overview['auto_open'] === 0 && ! $suggestAutoOpen" />
                 </div>
                 <p class="bq-hint">Slot mulai besok langsung dibuka saat Anda menyimpan, lalu ditambah setiap malam mengikuti jam buka di atas. <a class="bq-link" href="{{ route('owner.services') }}">Atur per layanan</a></p>
             </fieldset>

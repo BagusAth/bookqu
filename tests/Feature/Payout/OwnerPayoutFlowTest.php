@@ -326,6 +326,24 @@ class OwnerPayoutFlowTest extends TestCase
         $this->assertDatabaseHas('owner_payouts', ['idtenant' => $this->tenant->id, 'jumlah' => 6000]);
     }
 
+    public function test_a_balance_below_the_minimum_can_only_be_withdrawn_whole(): void
+    {
+        $this->tenant->update(['saldo_platform' => 7937]);
+        $request = fn (int $amount) => $this->actingAs($this->owner)->post('/owner/payouts', [
+            'request_key' => (string) Str::uuid(), 'jumlah' => $amount, 'payout_account_id' => $this->payoutAccount->id,
+        ]);
+
+        $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']))->assertOk()->assertSee('Minimal Rp7.937');
+        $request(5000)->assertSessionHasErrors(['jumlah' => 'Jumlah pencairan minimal Rp7.937.']);
+        $request(8000)->assertSessionHasErrors('jumlah');
+        $this->assertDatabaseCount('owner_payouts', 0);
+
+        $request(7937)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('owner_payouts', ['idtenant' => $this->tenant->id, 'jumlah' => 7937]);
+        $this->assertSame(0.0, (float) $this->tenant->fresh()->saldo_platform);
+        $request(1)->assertSessionHasErrors('jumlah');
+    }
+
     public function test_approved_by_references_users_and_is_cleared_when_the_admin_is_deleted(): void
     {
         $foreignKeys = collect(Schema::getForeignKeys('owner_payouts'));

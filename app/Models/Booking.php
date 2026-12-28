@@ -6,10 +6,12 @@ use App\Domain\Booking\BookingPricing;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingSeats;
 use App\Domain\Customer\CustomerDirectory;
+use App\Rules\PhoneNumber;
 use App\Support\Rupiah;
 use App\Support\TenantContext;
 use App\Traits\BelongsToTenant;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,6 +59,16 @@ class Booking extends Model
             'peserta' => 'integer',
             'rescheduled_from_date' => 'date',
         ];
+    }
+
+    /**
+     * Stored the way accounts store it, `0812…`, so one person stays one customer however the number is typed (BQ-211).
+     *
+     * @return Attribute<?string, ?string>
+     */
+    protected function nomorhp(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => PhoneNumber::stored($value));
     }
 
     protected static function booted(): void

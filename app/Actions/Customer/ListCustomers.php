@@ -7,7 +7,9 @@ namespace App\Actions\Customer;
 use App\Domain\Booking\BookingState;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Rules\PhoneNumber;
 use App\Support\CustomerBookingRoutes;
+use App\Support\LikePattern;
 use App\Support\Rupiah;
 use App\Support\ServiceArtwork;
 use App\Support\TenantContext;
@@ -166,10 +168,12 @@ class ListCustomers
             ->joinSub($figures, 'figures', 'figures.idcustomer', '=', 'customers.id')
             ->where('customers.idtenant', $tenantId)
             ->when($search !== '', function (Builder $query) use ($search): void {
-                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+                $like = LikePattern::contains($search);
+                $phone = PhoneNumber::searchKey($search);
                 $query->where(fn (Builder $contact) => $contact->where('customers.name', 'like', $like)
                     ->orWhere('customers.email', 'like', $like)
-                    ->orWhere('customers.phone', 'like', $like));
+                    ->orWhere('customers.phone', 'like', $like)
+                    ->when($phone !== null, fn (Builder $number) => $number->orWhere('customers.phone', 'like', '%'.$phone.'%')));
             })
             ->select(['customers.id', 'customers.identity AS identifier', 'customers.name', 'customers.email', 'customers.phone',
                 'figures.total_bookings', 'figures.last_booking_date', 'figures.first_seen', 'figures.last_visit_date', 'figures.has_upcoming']);

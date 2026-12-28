@@ -163,6 +163,20 @@ class AutomaticSlotOpeningTest extends TestCase
         $this->assertSame(0, Schedule::withoutGlobalScopes()->where('idlayanan', $otherService->id)->count());
     }
 
+    public function test_the_first_opening_hours_suggest_automatic_slots_and_later_the_saved_choice_shows(): void
+    {
+        $this->service->update(['auto_open_slots' => false]);
+        $chosen = fn (): string => (string) preg_replace('/\s+/', ' ', $this->actingAs($this->tenant->user)->get(route('owner.schedule', ['tab' => 'hours']))->assertOk()->getContent());
+        $input = fn (string $value): string => '/<input(?=[^>]*name="auto_open_slots")(?=[^>]*value="'.$value.'")(?=[^>]*\schecked)[^>]*>/';
+
+        // Hours were saved before with automatic opening off: that choice stays
+        $this->assertMatchesRegularExpression($input('0'), $chosen());
+
+        OpeningHour::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->delete();
+        $this->assertMatchesRegularExpression($input('1'), $chosen());
+        $this->assertDoesNotMatchRegularExpression($input('0'), $chosen());
+    }
+
     public function test_the_service_form_saves_the_switch(): void
     {
         $service = Service::factory()->create(['idtenant' => $this->tenant->id, 'auto_open_slots' => false]);

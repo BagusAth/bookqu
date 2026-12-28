@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Customer;
 
+use App\Actions\Booking\ListOwnerBookings;
 use App\Actions\Customer\ListCustomers;
 use App\Actions\Customer\SaveCustomerNote;
 use App\Models\Booking;
@@ -73,6 +74,43 @@ class CustomerDirectoryTest extends TestCase
         $this->assertNotNull($foreignOnly->idcustomer);
         $this->expectException(HttpException::class);
         app(SaveCustomerNote::class)->execute(Tenant::findOrFail($this->service->idtenant), 'budi@example.com', 'Bukan milik saya');
+    }
+
+    public function test_one_number_is_one_customer_however_it_is_typed_or_searched(): void
+    {
+        foreach (['081234500099', '0812-3450-0099', '+62 812 3450 0099'] as $phone) {
+            $this->book(['email' => '', 'nomorhp' => $phone]);
+        }
+        $foreign = $this->book(['email' => '', 'nomorhp' => '+65 9123 4567', 'namapelanggan' => 'Mei']);
+
+        $this->assertSame(['+65 9123 4567' => 'Mei', '081234500099' => 'Rani'], $this->listed());
+        $this->assertSame('+65 9123 4567', $foreign->fresh()->nomorhp);
+        foreach (['+62 812-3450', '0812 3450', '62812345', '4500099'] as $typed) {
+            $this->assertSame(['081234500099' => 'Rani'], $this->listed($typed), $typed);
+            $this->assertSame(3, app(ListOwnerBookings::class)->query(Tenant::findOrFail($this->service->idtenant), ['katakunci' => $typed])->count(), $typed);
+        }
+        $this->assertSame(0, app(ListOwnerBookings::class)->query(Tenant::findOrFail($this->service->idtenant), ['katakunci' => '%'])->count());
+    }
+
+    public function test_the_migration_merges_customers_that_differed_only_in_the_spelling_of_their_number(): void
+    {
+        $one = $this->book(['email' => '', 'nomorhp' => '081234500099', 'namapelanggan' => 'Rani Lama']);
+        $two = $this->book(['email' => '', 'nomorhp' => '081234500098', 'namapelanggan' => 'Rani Baru']);
+        $other = $this->book(['email' => '', 'nomorhp' => '081234500098', 'namapelanggan' => 'Bisnis lain'], Service::factory()->create());
+        DB::table('customers')->where('id', $one->idcustomer)->update(['notes' => 'Suka pagi']);
+        // As an earlier version stored them
+        DB::table('bookings')->where('id', $two->id)->update(['nomorhp' => '+62 812-3450-0099']);
+        DB::table('customers')->where('id', $two->idcustomer)->update(['identity' => '+62 812-3450-0099', 'phone' => '+62 812-3450-0099', 'notes' => 'Alergi debu']);
+
+        $migration = require database_path('migrations/2026_12_28_110000_normalize_customer_phone_numbers.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame(['081234500099' => 'Rani Baru'], $this->listed());
+        $this->assertSame((int) $one->fresh()->idcustomer, (int) $two->fresh()->idcustomer);
+        $this->assertSame('081234500099', $two->fresh()->nomorhp);
+        $this->assertSame("Suka pagi\nAlergi debu", DB::table('customers')->where('id', $one->idcustomer)->value('notes'));
+        $this->assertSame((int) $other->idcustomer, (int) $other->fresh()->idcustomer);
     }
 
     public function test_the_repair_command_links_what_an_older_release_wrote_and_can_run_again(): void

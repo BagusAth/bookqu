@@ -211,7 +211,7 @@ final class GetReportRevenue
             ->where('payments.idtenant', $tenantId)
             ->where('payments.tipe', PaymentState::TIPE_BOOKING)
             ->where('payments.status', PaymentState::STATUS_SUKSES)
-            ->where('refunds.status', '!=', 'failed')
+            // A failed transfer is still owed, as in the ledger: it left the balance and is sent again (U-1, BQ-211)
             ->where(fn (Builder $query) => $query->whereNull('refunds.cause')->orWhere('refunds.cause', '!=', 'double-payment'))
             ->whereBetween('refunds.created_at', $period->dateTimeBounds());
 

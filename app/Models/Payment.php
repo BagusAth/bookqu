@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Domain\Payment\PaymentRules;
+use App\Rules\PhoneNumber;
 use App\Traits\BelongsToTenant;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,6 +35,7 @@ class Payment extends Model
         'snap_token',
         'payment_url',
         'expired_at',
+        'provider_check_at',
         'nama_pembayar',
         'email_pembayar',
         'hp_pembayar',
@@ -46,12 +49,23 @@ class Payment extends Model
             'jumlah' => 'decimal:2',
             'price_breakdown' => 'array',
             'expired_at' => 'datetime',
+            'provider_check_at' => 'datetime',
             'balance_credited_at' => 'datetime',
             'customer_access_version' => 'integer',
             'provider_fee' => 'integer',
             'platform_fee' => 'integer',
             'net_amount' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Stored the way accounts store it, `0812…` (BQ-211).
+     *
+     * @return Attribute<?string, ?string>
+     */
+    protected function hpPembayar(): Attribute
+    {
+        return Attribute::set(fn (?string $value): ?string => PhoneNumber::stored($value));
     }
 
     public function tenant(): BelongsTo

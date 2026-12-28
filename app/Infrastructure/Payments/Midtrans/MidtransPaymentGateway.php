@@ -163,6 +163,11 @@ class MidtransPaymentGateway implements PaymentGatewayInterface
         try {
             $status = $this->getTransactionStatus((string) $payment->order_id, $payment);
         } catch (\Throwable $e) {
+            // Midtrans knows no transaction until the customer picks a method: nothing was paid
+            if ($e->getCode() === 404) {
+                return new ProviderOutcome($this->getDriverName(), [(string) $payment->order_id], PaymentState::STATUS_PENDING);
+            }
+
             Log::warning('Midtrans status query failed', [
                 'exception_type' => $e::class,
                 'payment_id' => $payment->id,

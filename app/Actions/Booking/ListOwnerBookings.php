@@ -10,7 +10,9 @@ use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Tenant;
+use App\Rules\PhoneNumber;
 use App\Support\DateIs;
+use App\Support\LikePattern;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,6 +58,7 @@ final class ListOwnerBookings
     public function query(?Tenant $tenant, array $filters): Builder
     {
         $keyword = trim((string) ($filters['katakunci'] ?? ''));
+        $phone = PhoneNumber::searchKey($keyword);
         $query = Booking::query()->with([
             'layanan' => fn (BelongsTo $service) => $service->where('services.idtenant', $tenant?->id),
             'staff' => fn (BelongsTo $staff) => $staff->where('staff.idtenant', $tenant?->id),
@@ -66,9 +69,12 @@ final class ListOwnerBookings
         }
 
         return $query->where('bookings.idtenant', $tenant->id)
-            ->when($keyword !== '', fn (Builder $rows) => $rows->where(function (Builder $search) use ($keyword): void {
+            ->when($keyword !== '', fn (Builder $rows) => $rows->where(function (Builder $search) use ($keyword, $phone): void {
                 foreach (['booking_code', 'namapelanggan', 'email', 'nomorhp'] as $column) {
-                    $search->orWhereLike($column, '%'.$keyword.'%');
+                    $search->orWhereLike($column, LikePattern::contains($keyword));
+                }
+                if ($phone !== null) {
+                    $search->orWhereLike('nomorhp', '%'.$phone.'%');
                 }
             }))
             ->when($filters['from'] ?? null, fn (Builder $rows, string $from) => $rows->where(DateIs::from('tanggalbooking', $from)))
@@ -212,9 +218,9 @@ final class ListOwnerBookings
             return null;
         }
 
-        // One slot: the payment itself, add-ons and promo included (AC-BKG-02). Several slots share one payment, so each row keeps its own slot amount.
+        // One slot: the payment itself, add-ons and promo included (AC-BKG-02). Several slots share one payment, so each row shows its share of it.
         $sharesPayment = count($payment->price_breakdown['lines'] ?? []) > 1;
 
-        return ($sharesPayment ? BookingPricing::frozenSlotAmount($payment, (int) $booking->idschedule) : null) ?? (int) $payment->jumlah;
+        return ($sharesPayment ? BookingPricing::paidSlotAmount($payment, (int) $booking->idschedule) : null) ?? (int) $payment->jumlah;
     }
 }

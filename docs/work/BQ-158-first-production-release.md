@@ -12,7 +12,7 @@ lane: heavy
 approval: tech-lead
 decision: D-018
 launch-blocker: true
-depends-on: [BQ-017, BQ-019, BQ-020, BQ-021, BQ-022, BQ-157, BQ-199, BQ-200, BQ-201, BQ-202, BQ-203, BQ-204, BQ-205, BQ-206]
+depends-on: [BQ-017, BQ-019, BQ-020, BQ-021, BQ-022, BQ-157, BQ-199, BQ-200, BQ-201, BQ-202, BQ-204, BQ-205, BQ-206]
 ---
 
 # BQ-158: First production release of the redesigned BookQu
