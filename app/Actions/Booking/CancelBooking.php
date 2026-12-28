@@ -52,8 +52,12 @@ class CancelBooking
 
                 if ($actor === 'owner') {
                     $booking->refresh();
+                    // A second try from an old tab changes nothing, so it says so and writes to nobody.
+                    if ($booking->status === BookingState::STATUS_CANCELLED) {
+                        return 'Booking ini sudah dibatalkan sebelumnya.';
+                    }
                     if (! BookingState::canTransition($booking->status, BookingState::STATUS_CANCELLED)) {
-                        return 'Status booking sudah berubah.';
+                        return 'Booking ini sudah ditandai '.mb_strtolower(BookingState::formatLabel($booking->status)).', jadi tidak bisa dibatalkan.';
                     }
                     $payment = $booking->payment;
                     if ($booking->idpayment && (! $payment instanceof Payment || (int) $payment->idtenant !== (int) $booking->idtenant)) {
@@ -111,6 +115,11 @@ class CancelBooking
                         );
                     }
                 }
+
+                // A request of the Kasir for this booking is answered by the cancellation itself.
+                DB::table('booking_cancellation_requests')->where('idtenant', $booking->idtenant)
+                    ->whereIn('booking_id', $targetBookings->pluck('id'))->where('status', 'pending')
+                    ->update(['status' => 'approved', 'decided_by' => app(TenantActor::class)->bookingMetadata('system')['actor_iduser'], 'decided_at' => now()]);
 
                 // An unpaid manual payment closes with its booking, so it does not stay "Menunggu pembayaran" until its deadline
                 $openPayment = $booking->idpayment ? $booking->payment()->first() : null;

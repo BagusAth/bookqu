@@ -35,8 +35,7 @@ class OwnerRecurringBookingController extends Controller
             'panelUrl' => route('owner.bookings.panel', $booking->id),
             'href' => route('owner.bookings', ['panel' => $booking->id]),
         ];
-        $request->session()->flash('sukses', "{$result['created']} pertemuan atas nama {$booking->namapelanggan} berhasil dicatat.");
-        $request->session()->flash('walkin_booking', $notice);
+        $request->session()->flash('walkin_booking', $notice + ['meetings' => $result['created']]);
 
         return response()->json($notice + ['created' => $result['created'], 'skipped' => $result['skipped']], 201);
     }

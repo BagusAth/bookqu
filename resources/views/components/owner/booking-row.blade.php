@@ -3,7 +3,7 @@
     booking in the dock and stays marked while it is open. On a phone it is a card with the time on the right; `always` shows the date there too.
     Slots: `selection` (a checkbox before the row) and `action` (what the member can do right here).
 --}}
-@props(['panel', 'time', 'date' => null, 'always' => false, 'people' => null, 'picture', 'customer', 'service', 'detail' => null, 'status', 'tone' => 'neutral', 'note' => null, 'reason' => null, 'amount' => null, 'muted' => false])
+@props(['panel', 'time', 'date' => null, 'always' => false, 'people' => null, 'picture', 'customer', 'service', 'detail' => null, 'status', 'tone' => 'neutral', 'note' => null, 'reason' => null, 'amount' => null, 'due' => false, 'muted' => false])
 
 @php
     [$start, $end] = array_pad(preg_split('/\s*–\s*/u', str_replace(':', '.', $time), 2), 2, null);
@@ -35,11 +35,12 @@
             @if ($detail)<span class="line-clamp-1 text-bq-small text-bq-text-muted" title="{{ $detail }}">{{ $detail }}</span>@endif
         </span>
         <span class="bq-entry-state">
+            @if ($due)<span class="block text-bq-small text-bq-text-muted">Harus dibayar</span>@endif
             @if ($amount !== null)<span class="bq-num block font-bold text-bq-ink">{{ $amount }}</span>@endif
             <span class="inline-flex items-center gap-2 text-bq-small"><span aria-hidden="true" class="size-2 shrink-0 rounded-full {{ $dot }}"></span>{{ $status }}</span>
             @if ($reason)<span class="line-clamp-2 text-bq-small text-bq-text-muted" title="{{ $reason }}">{{ $reason }}</span>@endif
             @if ($note)<span class="block text-bq-small text-bq-warning">{{ $note }}</span>@endif
         </span>
     </button>
-    @isset($action)<div class="bq-entry-action">{{ $action }}</div>@endisset
+    @isset($action)<div {{ $action->attributes->class('bq-entry-action') }}>{{ $action }}</div>@endisset
 </li>

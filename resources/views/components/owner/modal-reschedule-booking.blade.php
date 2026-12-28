@@ -18,7 +18,16 @@
     loading: false,
     saving: false,
     requestNumber: 0,
-    moved: false,
+    moved: '',
+    init() {
+        // The page reloads after a move, so the message waits for the new page.
+        const message = sessionStorage.getItem('bq-moved');
+        sessionStorage.removeItem('bq-moved');
+        if (message) this.$nextTick(() => this.$dispatch('toast', { type: 'success', message }));
+    },
+    refuse() {
+        this.$nextTick(() => window.showRefusal(this.$root));
+    },
     get selectedSlot() {
         return this.slots.find(slot => String(slot.id) === String(this.selected) && slot.is_available && !slot.is_current);
     },
@@ -45,7 +54,7 @@
         this.conflict = null;
         this.errors = {};
         this.saving = false;
-        this.moved = false;
+        this.moved = '';
         $dispatch('open-dialog', { id: 'modal-owner-reschedule', trigger });
         this.load(old.schedule_id);
     },
@@ -93,14 +102,15 @@
                 const alternatives = this.slots.filter(slot => slot.is_available && !slot.is_current && slot.id !== attempted.id)
                     .sort((a, b) => Math.abs(minutes(a.jam_mulai) - start) - Math.abs(minutes(b.jam_mulai) - start)).slice(0, 2);
                 this.conflict = { start: attempted.jam_mulai, alternatives };
+                this.refuse();
                 return;
             }
             if (!response.ok || !data.success) {
                 this.errors = data.errors || { error: [data.message || 'Jadwal tidak dapat disimpan.'] };
+                this.refuse();
                 return;
             }
-            $dispatch('toast', { type: 'success', message: data.message });
-            this.moved = true;
+            this.moved = data.message;
             $dispatch('close-dialog', { id: 'modal-owner-reschedule' });
         } catch {
             $dispatch('toast', { type: 'error', message: 'Status penyimpanan belum dapat diperiksa. Isian Anda masih ada.', action: () => this.$refs.rescheduleSubmit.focus() });
@@ -120,7 +130,8 @@
     @open-owner-reschedule.window="$event.detail.panel ? restore($event.detail.panel, $event.detail.trigger) : start($event.detail.booking, $event.detail.trigger)"
     @dialog-closed="if ($event.detail.id !== 'modal-owner-reschedule') return;
         requestNumber++;
-        if (moved && document.querySelector('[data-refresh-after-move]')) { window.location.reload(); return; }
+        if (moved && document.querySelector('[data-refresh-after-move]')) { sessionStorage.setItem('bq-moved', moved); window.location.reload(); return; }
+        if (moved) $dispatch('toast', { type: 'success', message: moved });
         $dispatch('open-booking-panel', { url: endpoint(@js(route('owner.bookings.panel', ['booking' => '__ID__']))) })"
     @if ($reopenReschedule) x-init="restore(@js($reopenReschedule))" @endif
 >
@@ -157,7 +168,7 @@
             <x-owner.field-error name="error" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             <div>
                 <label for="reschedule-date" class="bq-label">Tanggal baru</label>
-                <input id="reschedule-date" type="date" name="tanggal" x-model="date" :min="minDate" @change="conflict = null; load()" :disabled="saving" required
+                <input id="reschedule-date" type="date" name="tanggal" x-model="date" :min="minDate" @change="conflict = null; load()" :disabled="saving" required x-bind:aria-invalid="errors.tanggal ? 'true' : null"
                     class="bq-input mt-1 block w-full">
                 <x-owner.field-error name="tanggal" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             </div>

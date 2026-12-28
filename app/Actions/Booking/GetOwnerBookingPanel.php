@@ -28,10 +28,12 @@ use App\Support\Rupiah;
 use App\Support\ServiceArtwork;
 use App\Support\StatusBadge;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use stdClass;
 
 final class GetOwnerBookingPanel
 {
-    public function __construct(private GetBookingTimeRanges $ranges, private TenantHasFeature $hasFeature, private GetBookingReminderUrl $reminderUrl) {}
+    public function __construct(private GetBookingTimeRanges $ranges, private TenantHasFeature $hasFeature, private GetBookingReminderUrl $reminderUrl, private GetBookingBadges $badges) {}
 
     /** @return array<string, mixed> */
     public function execute(Tenant $tenant, int $id, TenantMember $member): array
@@ -46,16 +48,20 @@ final class GetOwnerBookingPanel
         $refund = $payment ? Refund::where('payment_id', $payment->id)->first() : null;
         $walkIn = $payment && str_starts_with((string) $payment->order_id, 'WLK-');
         $service = $booking->layanan;
+        $status = $this->badges->execute((int) $tenant->id, collect([$booking->setRelation('payment', $payment)]))[(int) $booking->id];
+        $waiting = $payment?->status === PaymentState::STATUS_PENDING && $status === StatusBadge::for('booking', BookingState::STATUS_PENDING);
+        $unpaid = $payment?->status === PaymentState::STATUS_PENDING && ! $waiting;
+        $cancellation = in_array($booking->status, [BookingState::STATUS_PAID, BookingState::STATUS_PENDING], true) ? $this->cancellationRequest($tenant, $family) : null;
+        $undecided = $cancellation !== null || $request?->status === RefundRequestState::Open;
         $breakdown = $payment?->price_breakdown;
-        $amount = $payment?->status === PaymentState::STATUS_SUKSES ? self::rupiah((float) $payment->jumlah) : '—';
+        $amount = $payment !== null && ($waiting || $payment->status === PaymentState::STATUS_SUKSES) ? self::rupiah((float) $payment->jumlah) : '—';
 
         return [
             'code' => $booking->booking_code ?? 'BKQ-'.$booking->id,
-            'source' => $walkIn ? 'Dicatat kasir' : 'Online',
+            'source' => ListOwnerBookings::sourceLabel($payment),
             'service' => $service instanceof Service ? $service->namalayanan : 'Layanan dihapus',
             'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
-            'status' => array_combine(['label', 'tone'], StatusBadge::forBooking($booking->status,
-                BookingRules::heldPendingIds((int) $tenant->id, [(int) $booking->id]) !== [], $payment?->status)),
+            'status' => array_combine(['label', 'tone'], $status),
             'sessions' => $family->map(fn (Booking $row): array => [
                 'date' => $timeRanges[$row->id]->start->locale('id')->translatedFormat('l, j M'),
                 'time' => $timeRanges[$row->id]->displayLabel(),
@@ -67,27 +73,33 @@ final class GetOwnerBookingPanel
             'customer' => [
                 'name' => $booking->namapelanggan, 'phone' => $booking->nomorhp, 'email' => $booking->email,
                 'whatsapp_url' => GetCustomerPanel::whatsAppUrl((string) $booking->nomorhp),
-                'reminder_url' => $this->reminderUrl->execute($tenant, $booking, $payment, $family->map(fn (Booking $row): BookingTimeRange => $timeRanges[$row->id])->values()->all()),
-                'panel_url' => $this->hasFeature->execute($tenant, 'customers') ? route('owner.customers.panel', CustomerIdentity::forBooking($booking)) : null,
+                'reminder_url' => $undecided ? null : $this->reminderUrl->execute($tenant, $booking, $payment, $family->map(fn (Booking $row): BookingTimeRange => $timeRanges[$row->id])->values()->all()),
+                'panel_url' => $this->hasFeature->execute($tenant, 'customers') ? route('owner.customers.panel', ['identifier' => CustomerIdentity::forBooking($booking)]) : null,
             ],
             'payment' => [
-                'status' => self::badge('payment', $payment->status ?? 'Belum tercatat'),
-                'method' => PaymentMethodLabel::for($payment?->metode), 'amount' => $amount,
+                // The time to pay is over: never "Menunggu pembayaran" next to "Waktu bayar habis".
+                'status' => $unpaid ? ['label' => 'Tidak dibayar', 'tone' => 'neutral'] : ($waiting ? ['label' => $status[0], 'tone' => $status[1]] : self::badge('payment', $payment->status ?? 'Belum tercatat')),
+                'amount_label' => $waiting ? 'Harus dibayar' : implode(', ', array_filter(['Dibayar', $unpaid ? null : PaymentMethodLabel::for($payment?->metode)])),
+                'amount' => $amount,
                 'breakdown' => self::breakdownLines($breakdown),
                 // Only for the role that sees the balance; the panel shows the other roles the amount paid, as before.
                 'balance' => $payment && TenantPermission::allowsRole($member->role, 'payouts.manage') ? PaymentFeeLines::for($payment) : [],
                 'paid_at' => $payment?->balance_credited_at ? Carbon::parse($payment->balance_credited_at)->locale('id')->translatedFormat('j M Y, H.i') : null,
-                'deadline' => $payment?->status === PaymentState::STATUS_PENDING && $payment->expired_at ? Carbon::parse($payment->expired_at)->locale('id')->translatedFormat('j M Y, H.i') : null,
+                'deadline' => $waiting && $payment->expired_at ? Carbon::parse($payment->expired_at)->locale('id')->translatedFormat('j M Y, H.i') : null,
                 'refund' => $refund ? ['status' => self::badge('refund', $refund->status), 'amount' => Rupiah::format($refund->jumlah)]
                     : ($request ? ['status' => self::badge('refund_request', $request->status->value), 'amount' => null] : null),
             ],
             'refund_reason' => TenantPermission::allowsRole($member->role, 'refunds.decide') ? $request?->reason : null,
+            // Every role that may ask for it sees the request; only who may decide gets the buttons (group "cancellation").
+            'cancellation' => $cancellation === null ? null : ['reason' => $cancellation->reason, 'requester' => $cancellation->requester ?? 'Akun tidak tersedia'],
             // Older recorded bookings carry this fixed text; it was never written by the customer.
             'note' => $booking->catatan === 'Walk-in booking via Owner Calendar' ? null : $booking->catatan,
-            'walkin_method' => $walkIn ? PaymentMethodLabel::for($payment->metode) : null,
+            'note_label' => $walkIn ? 'Catatan' : 'Catatan pelanggan',
             'history' => $this->history($family->flatMap(fn (Booking $row) => $row->logs)->filter(fn ($log) => $log instanceof BookingLog)->values()->all(), $tenant),
-            'actions' => $this->actions($booking, $payment, $request, $member, $timeRanges[$booking->id], $family),
+            'actions' => $this->actions($booking, $payment, $request, $cancellation, $member, $timeRanges[$booking->id], $family),
             'action_hint' => match (true) {
+                $undecided && ! TenantPermission::allowsRole($member->role, 'bookings.cancel') => 'Menunggu keputusan pemilik atau manajer.',
+                $undecided => null,
                 $payment !== null && BookingRules::onlinePaymentHoldEnd($booking, $payment) !== null => 'Tindakan tersedia setelah pembayaran selesai.',
                 ! BookingRules::canMoveTogether($family) && $booking->status === BookingState::STATUS_PAID
                     && $timeRanges[$booking->id]->start->isFuture()
@@ -95,7 +107,7 @@ final class GetOwnerBookingPanel
                 // The online order is closed and its link may still be paid, so it is never marked "Lunas" (ADR-0023).
                 $payment !== null && PaymentRules::hasProviderLink($payment) && $payment->status !== PaymentState::STATUS_SUKSES
                     && $refund === null && $timeRanges[$booking->id]->start->isFuture()
-                    && TenantPermission::allowsRole($member->role, 'bookings.walkin') => 'Pembayaran online sudah berakhir. Pelanggan membayar di tempat? Catat lewat tombol + Booking.',
+                    && TenantPermission::allowsRole($member->role, 'bookings.walkin') => 'Pembayaran online sudah berakhir. Pelanggan membayar di tempat? Pakai tombol Catat booking.',
                 default => null,
             },
         ];
@@ -105,10 +117,15 @@ final class GetOwnerBookingPanel
      * @param  iterable<Booking>  $family
      * @return list<array<string, mixed>>
      */
-    private function actions(Booking $booking, ?Payment $payment, ?RefundRequest $request, TenantMember $member, BookingTimeRange $range, iterable $family): array
+    private function actions(Booking $booking, ?Payment $payment, ?RefundRequest $request, ?stdClass $cancellation, TenantMember $member, BookingTimeRange $range, iterable $family): array
     {
         if ($booking->idpayment && $payment === null) {
             return [];
+        }
+        // An open refund or cancellation request is decided first, alone in the bottom bar (INV-BOOK-07).
+        $decisions = $this->decisions($booking, $payment, $request, $cancellation, $member);
+        if ($decisions !== []) {
+            return $decisions;
         }
         if ($payment && BookingRules::onlinePaymentHoldEnd($booking, $payment) !== null) {
             return filled($booking->email) && filled($payment->email_pembayar)
@@ -117,13 +134,14 @@ final class GetOwnerBookingPanel
         }
 
         $allowed = fn (string $ability): bool => TenantPermission::allowsRole($member->role, $ability);
+        $undecided = $cancellation !== null || $request?->status === RefundRequestState::Open;
         $statusUrl = route('owner.bookings.status', $booking->id);
         $service = $booking->layanan;
         $actions = [];
         // A meeting that is still to be paid at the business can move too, as when it rains (BQ-194)
         $unpaid = $booking->status === BookingState::STATUS_PENDING && $payment !== null && PaymentRules::isPaidAtBusiness($payment);
         $move = null;
-        if ($allowed('bookings.reschedule') && ($booking->status === BookingState::STATUS_PAID || $unpaid)
+        if ($allowed('bookings.reschedule') && ! $undecided && ($booking->status === BookingState::STATUS_PAID || $unpaid)
             && $range->start->isFuture() && BookingRules::canMoveTogether($family) && $service instanceof Service) {
             $move = [
                 'label' => 'Pindah jadwal',
@@ -139,7 +157,7 @@ final class GetOwnerBookingPanel
         if ($move !== null && ! $unpaid) {
             $actions[] = $move;
         }
-        if ($allowed('bookings.settle') && $payment !== null && PaymentRules::canSettleAtBusiness($payment)
+        if ($allowed('bookings.settle') && ! $undecided && $payment !== null && PaymentRules::canSettleAtBusiness($payment)
             && collect($family)->every(fn (Booking $row): bool => $row->status === BookingState::STATUS_PENDING)) {
             $money = $allowed('revenue.view') ? 'uang '.self::rupiah((float) $payment->jumlah) : 'uangnya';
             foreach (PaymentState::SETTLEMENT_METHODS as $method) {
@@ -153,8 +171,6 @@ final class GetOwnerBookingPanel
         if ($move !== null && $unpaid) {
             $actions[] = $move;
         }
-        // An open refund or cancellation request is decided first (INV-BOOK-07).
-        $undecided = $booking->status === BookingState::STATUS_PAID && BookingRules::hasUndecidedRequest($booking);
         if ($allowed('bookings.complete') && ! $undecided && $booking->status === BookingState::STATUS_PAID && BookingRules::sessionHasStarted($range)
             && BookingState::canTransition($booking->status, BookingState::STATUS_COMPLETED)) {
             $actions[] = [
@@ -175,36 +191,18 @@ final class GetOwnerBookingPanel
             ];
         }
 
-        if ($booking->status !== BookingState::STATUS_CANCELLED
+        if (! $undecided && $booking->status !== BookingState::STATUS_CANCELLED
             && collect($family)->every(fn (Booking $row): bool => BookingState::canTransition($row->status, BookingState::STATUS_CANCELLED))
             && ($booking->status === BookingState::STATUS_PAID || ($payment && PaymentRules::providerOf($payment) === 'manual'))) {
             $reason = ['name' => 'reason', 'label' => 'Alasan pembatalan', 'starts' => ['Alat atau ruangan sedang diperbaiki', 'Kami tutup di tanggal itu', 'Diminta pelanggan lewat telepon']];
             if ($allowed('bookings.cancel')) {
-                $fullRefund = $payment?->status === PaymentState::STATUS_SUKSES && PaymentRules::providerOf($payment) !== 'manual' && (float) $payment->jumlah > 0;
                 $actions[] = [
                     'label' => 'Batalkan booking', 'url' => $statusUrl, 'method' => 'PATCH', 'tone' => 'danger',
                     'fields' => ['status' => 'cancelled'], 'reason' => $reason,
-                    'confirm' => ['title' => 'Batalkan booking?', 'message' => $fullRefund
-                        ? 'Pelanggan mendapat refund penuh '.self::rupiah((float) $payment->jumlah).'.'.self::feeNote($payment)
-                        : 'Booking akan dibatalkan.'],
+                    'confirm' => ['title' => 'Batalkan booking?', 'message' => self::cancelConsequence($payment)],
                 ];
             } elseif ($allowed('bookings.request-cancel')) {
                 $actions[] = ['label' => 'Ajukan pembatalan', 'url' => route('owner.bookings.cancellation-requests.store', $booking->id), 'reason' => $reason];
-            }
-        }
-
-        if ($request?->status === RefundRequestState::Open && $allowed('refunds.decide')) {
-            foreach (['accepted_full', 'accepted_half', 'rejected'] as $decision) {
-                $refundAmount = RefundRequestState::from($decision)->amount((float) $payment?->jumlah);
-                $label = $refundAmount === null ? 'Tolak refund' : 'Kembalikan '.self::rupiah($refundAmount).($decision === 'accepted_half' ? ' (separuh)' : '');
-                $actions[] = [
-                    'label' => $label, 'url' => route('owner.refunds.decide', $request->id), 'method' => 'PATCH',
-                    'fields' => ['decision' => $decision], 'group' => 'refund', 'primary' => $decision === 'accepted_full', 'wide' => true,
-                    'reason' => $decision === 'rejected' ? ['name' => 'reason', 'label' => 'Alasan penolakan', 'starts' => ['Sudah lewat batas waktu pembatalan', 'Silakan pindah jadwal, tidak ada biaya', 'Ruangan sudah kami siapkan']] : null,
-                    'confirm' => ['title' => $label.'?', 'button' => $refundAmount === null ? 'Tolak' : 'Kembalikan', 'message' => $refundAmount === null
-                        ? 'Booking tetap berlaku.'
-                        : 'Booking dibatalkan. Admin akan memproses refund '.self::rupiah($refundAmount).'.'.self::feeNote($payment)],
-                ];
             }
         }
 
@@ -216,6 +214,51 @@ final class GetOwnerBookingPanel
             ];
         }
 
+        return self::withFormKeys($actions, $booking);
+    }
+
+    /**
+     * The buttons that answer an open request, for the roles that may decide it: the refund first, then the
+     * cancellation asked by a Kasir. While these are open the panel offers nothing else.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function decisions(Booking $booking, ?Payment $payment, ?RefundRequest $request, ?stdClass $cancellation, TenantMember $member): array
+    {
+        $actions = [];
+        if ($request?->status === RefundRequestState::Open && TenantPermission::allowsRole($member->role, 'refunds.decide')) {
+            foreach (['accepted_full', 'accepted_half', 'rejected'] as $decision) {
+                $refundAmount = RefundRequestState::from($decision)->amount((float) $payment?->jumlah);
+                $label = $refundAmount === null ? 'Tolak refund' : 'Kembalikan '.self::rupiah($refundAmount).($decision === 'accepted_half' ? ' (separuh)' : '');
+                $actions[] = [
+                    'label' => $label, 'url' => route('owner.refunds.decide', $request->id), 'method' => 'PATCH',
+                    'fields' => ['decision' => $decision], 'group' => 'refund', 'primary' => $decision === 'accepted_full', 'wide' => true,
+                    'reason' => $decision === 'rejected' ? ['name' => 'reason', 'label' => 'Alasan penolakan', 'starts' => ['Sudah lewat batas waktu pembatalan', 'Silakan pindah jadwal, tidak ada biaya', 'Ruangan sudah kami siapkan']] : null,
+                    'confirm' => ['title' => $label.'?', 'button' => $refundAmount === null ? 'Tolak' : 'Kembalikan', 'message' => $refundAmount === null
+                        ? 'Booking tetap berlaku.'
+                        : 'Booking dibatalkan. BookQu mentransfer '.self::rupiah($refundAmount).' ke pelanggan.'.self::feeNote($payment)],
+                ];
+            }
+        }
+        if ($actions === [] && $cancellation !== null && TenantPermission::allowsRole($member->role, 'bookings.cancel')) {
+            $url = route('owner.bookings.cancellation-requests.decide', $cancellation->id);
+            $actions = [
+                ['label' => 'Setujui pembatalan', 'url' => $url, 'method' => 'PATCH', 'tone' => 'danger', 'fields' => ['decision' => 'approve'], 'group' => 'cancellation',
+                    'confirm' => ['title' => 'Setujui pembatalan?', 'message' => self::cancelConsequence($payment)]],
+                ['label' => 'Tolak permintaan', 'url' => $url, 'method' => 'PATCH', 'fields' => ['decision' => 'reject'], 'group' => 'cancellation',
+                    'confirm' => ['title' => 'Tolak permintaan?', 'message' => 'Booking tetap berlaku.']],
+            ];
+        }
+
+        return self::withFormKeys($actions, $booking);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $actions
+     * @return list<array<string, mixed>>
+     */
+    private static function withFormKeys(array $actions, Booking $booking): array
+    {
         return array_map(function (array $action) use ($booking): array {
             if (isset($action['reason'])) {
                 $action['form_key'] = 'booking-reason-'.$booking->id.'-'.(
@@ -225,6 +268,20 @@ final class GetOwnerBookingPanel
 
             return $action;
         }, $actions);
+    }
+
+    /** What a cancellation by the business does with the money, said before the decision. */
+    public static function cancelConsequence(?Payment $payment): string
+    {
+        return $payment !== null && $payment->status === PaymentState::STATUS_SUKSES && PaymentRules::providerOf($payment) !== 'manual' && (float) $payment->jumlah > 0
+            ? 'Pelanggan mendapat refund penuh '.self::rupiah((float) $payment->jumlah).'.'.self::feeNote($payment)
+            : 'Booking akan dibatalkan.';
+    }
+
+    /** @param Collection<int, Booking> $family */
+    private function cancellationRequest(Tenant $tenant, Collection $family): ?stdClass
+    {
+        return app(ListOwnerBookings::class)->cancellationRequestsForBookings($tenant, $family->pluck('id')->all())->first();
     }
 
     /**
@@ -266,13 +323,19 @@ final class GetOwnerBookingPanel
                 default => ($names[$metadata['actor_iduser'] ?? 0] ?? 'Anggota tim').' ('.ucfirst((string) $role).')',
             };
 
-            $description = $log->event === 'viewed' ? 'Link booking dibuka.' : ($log->description ?? $log->event_label);
+            $description = match (true) {
+                $log->event === 'viewed' => 'Link booking dibuka.',
+                // Older logs carry the same sentence for every outcome.
+                $log->description === 'Status booking diperbarui.' => UpdateBookingStatus::logText((string) $log->event),
+                $log->event === 'cancelled' && filled($log->description) && isset($metadata['actor']) => 'Dibatalkan: '.$log->description,
+                default => $log->description ?? $log->event_label,
+            };
             if ($log->event === 'rescheduled' && ($metadata['role'] ?? null) === 'owner' && array_key_exists('reason', $metadata)) {
                 $description = 'Jadwal diubah oleh '.$actor.'. Alasan: '.($metadata['reason'] ?? '—');
             }
-            if (isset($metadata['price_difference'])) {
-                $difference = (int) $metadata['price_difference'];
-                $description .= ' Selisih harga: '.($difference < 0 ? '−' : ($difference > 0 ? '+' : '')).self::rupiah(abs($difference)).'.';
+            $difference = (int) ($metadata['price_difference'] ?? 0);
+            if ($difference !== 0) {
+                $description .= ' Selisih harga: '.($difference < 0 ? '−' : '+').self::rupiah(abs($difference)).'.';
             }
 
             return ['at' => $log->created_at->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y, H.i'), 'text' => $description, 'actor' => $actor];

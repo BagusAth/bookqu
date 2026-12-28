@@ -30,7 +30,7 @@ class ListOwnerBookingsRequest extends FormRequest
             'to' => ['nullable', 'date_format:Y-m-d'],
             'service' => ['nullable', 'integer', 'min:1'],
             'source' => ['nullable', 'in:online,walkin'],
-            'sort' => ['nullable', 'in:asc,desc'],
+            'sort' => ['nullable', 'in:asc,desc,near'],
             'tab' => ['nullable', 'string'],
             'status' => ['nullable', 'string'],
             'range' => ['nullable', 'in:today,next7,month'],

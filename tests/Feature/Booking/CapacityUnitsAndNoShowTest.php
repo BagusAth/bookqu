@@ -322,6 +322,14 @@ class CapacityUnitsAndNoShowTest extends TestCase
         $this->actingAs($this->owner)->put(route('owner.units.update', $other), ['name' => 'X', 'type' => 'Y', 'kapasitas' => 1])->assertNotFound();
     }
 
+    public function test_unit_messages_name_the_capacity_of_the_unit(): void
+    {
+        $this->asPro();
+
+        $this->actingAs($this->owner)->post(route('owner.units.store'), ['name' => 'Ruang A', 'type' => 'Ruang', 'kapasitas' => 0])
+            ->assertSessionHasErrors(['kapasitas' => 'Kapasitas unit minimal bernilai 1.']);
+    }
+
     public function test_unit_image_must_be_from_the_business_gallery(): void
     {
         $this->asPro();
@@ -432,7 +440,7 @@ class CapacityUnitsAndNoShowTest extends TestCase
         TenantMember::create(['idtenant' => $this->tenant->id, 'iduser' => $kasir->id, 'role' => 'kasir', 'accepted_at' => now()]);
 
         $this->actingAs($kasir)->patch(route('owner.bookings.status', $booking), ['status' => 'no_show'])
-            ->assertSessionHasNoErrors()->assertSessionHas('sukses', fn (string $message) => str_contains($message, 'ditandai sebagai tidak datang.'));
+            ->assertSessionHasNoErrors()->assertSessionHas('sukses', fn (string $message) => str_contains($message, 'ditandai tidak datang.'));
         $this->assertSame('no_show', $booking->fresh()->status);
     }
 

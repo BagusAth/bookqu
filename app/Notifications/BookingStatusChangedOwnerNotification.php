@@ -76,7 +76,11 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
             $newTime = $this->extra['new_range'] ?? $this->clock($this->extra['new_time'] ?? $booking->jam);
 
             $mail->subject("Jadwal booking diubah: {$businessName}")
-                ->line("Pelanggan **{$booking->namapelanggan}** telah mengubah jadwal booking:")
+                ->line(match ($this->extra['updated_by'] ?? null) {
+                    'customer' => "Pelanggan **{$booking->namapelanggan}** mengubah jadwal bookingnya:",
+                    'owner' => "Tim Anda memindah jadwal booking **{$booking->namapelanggan}**:",
+                    default => "Jadwal booking **{$booking->namapelanggan}** diubah:",
+                })
                 ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
                 ->line("**Layanan:** {$serviceName}")
                 ->line("**Jadwal lama:** {$oldDate} pukul {$oldTime}")
@@ -118,9 +122,19 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
             default => 'Status booking berubah',
         };
 
+        // Who did it: the customer through the booking link, or a member of the business (F-7).
+        $actor = $this->extra['updated_by'] ?? null;
         $message = match ($this->action) {
-            'cancelled' => "{$booking->namapelanggan} membatalkan reservasi {$serviceName} ({$tanggal})",
-            'rescheduled' => "{$booking->namapelanggan} menjadwalkan ulang {$serviceName} untuk {$tanggal} pukul {$jam}",
+            'cancelled' => match ($actor) {
+                'customer' => "{$booking->namapelanggan} membatalkan booking {$serviceName} ({$tanggal})",
+                'owner' => "Tim Anda membatalkan booking {$booking->namapelanggan}, {$serviceName} ({$tanggal})",
+                default => "Booking {$booking->namapelanggan} dibatalkan, {$serviceName} ({$tanggal})",
+            },
+            'rescheduled' => match ($actor) {
+                'customer' => "{$booking->namapelanggan} memindah jadwal {$serviceName} ke {$tanggal} pukul {$jam}",
+                'owner' => "Tim Anda memindah booking {$booking->namapelanggan}, {$serviceName}, ke {$tanggal} pukul {$jam}",
+                default => "Booking {$booking->namapelanggan}, {$serviceName}, dipindah ke {$tanggal} pukul {$jam}",
+            },
             'completed' => "Booking {$serviceName} atas nama {$booking->namapelanggan} telah selesai",
             default => "Status booking {$booking->namapelanggan} ({$serviceName}) menjadi ".BookingState::formatLabel((string) $booking->status),
         };
