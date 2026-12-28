@@ -4,8 +4,8 @@
         <h2 id="cta-title" class="text-[38px] leading-[1.02] font-bold tracking-[-.04em] text-balance md:text-[68px]">Tulis nama usaha Anda</h2>
         <label class="lp-address" x-bind:style="{ '--letters': 15 + $store.business.slug.length }">
             <span class="sr-only">Nama usaha Anda</span>
-            <input type="text" maxlength="40" autocomplete="off" placeholder="Contoh: Arena Juara" x-bind:value="$store.business.typed" x-on:input="$store.business.rename($event.target.value)" class="h-12 w-full border-b-2 border-bq-border-strong text-lg font-semibold outline-none placeholder:text-bq-text-muted focus:border-bq-primary">
-            <span class="lp-address-line mt-3"><span>bookqu.my.id/</span><output x-text="$store.business.slug">arena-juara</output></span>
+            <input type="text" maxlength="40" autocomplete="off" placeholder="Contoh: Lapangan Juara" x-bind:value="$store.business.typed" x-on:input="$store.business.rename($event.target.value)" class="h-12 w-full border-b-2 border-bq-border-strong text-lg font-semibold outline-none placeholder:text-bq-text-muted focus:border-bq-primary">
+            <span class="lp-address-line mt-3"><span>bookqu.my.id/</span><output x-text="$store.business.slug">lapangan-juara</output></span>
         </label>
         <div class="mt-8 flex flex-wrap items-center gap-3">
             <x-public.landing.account-action class="min-h-14 bg-bq-surface px-8 text-base text-bq-primary hover:bg-bq-primary-light" />

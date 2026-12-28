@@ -8,7 +8,7 @@ import { rupiah } from './motion.js';
 const KEY = 'bookqu-contoh-usaha';
 
 export const BUSINESSES = {
-    court: { name: 'Arena Juara', kind: 'Lapangan', service: 'Sewa lapangan', picture: 'lapangan', price: 120000 },
+    court: { name: 'Lapangan Juara', kind: 'Lapangan', service: 'Sewa lapangan', picture: 'lapangan', price: 120000 },
     studio: { name: 'Ruang Suara', kind: 'Studio', service: 'Sewa studio', picture: 'podcast', price: 150000 },
     barber: { name: 'Pangkas Rapi', kind: 'Barbershop', service: 'Potong rambut', picture: 'salon', price: 60000 },
     class: { name: 'Sanggar Selaras', kind: 'Kelas', service: 'Yoga', picture: 'kelas', price: 75000 },

@@ -43,7 +43,7 @@ The releases never go out together: the code of the first release is the way bac
 | **5 — Launch** | Release v1.0.0 and stabilize (E7, D-018) | Product Lead (go/no-go), Tech Lead (execution) | next |
 | **6 — Architecture alignment** | Structural refactor toward the ADRs | Tech Lead (PR audits) | done (BQ-016, BQ-034, BQ-035, BQ-075) |
 | **7 — Cleanup** | Dead code, old branches | Tech Lead | withdrawn modules removed (BQ-157), legacy paths removed (ADR-0024); old branches per BQ-085 |
-| **8 — Continuous evolution** | New features and routine care | per decision table | D-003, D-021 items, deposits and paying at the business (undecided, D-040) |
+| **8 — Continuous evolution** | New features and routine care | per decision table | D-003, D-021 items, paying at the business (undecided, D-040) |
 
 ```text
 0 → 1 → 2 → 3 → 4 → 5 → 8

@@ -11,15 +11,16 @@ a.lp-plan-badge::after { position: absolute; inset: -11px -6px; content: ''; }
 .lp-plan-grows dd > span { background: var(--color-bq-data-bg); color: var(--color-bq-data-text); }
 .lp-contents[open] summary svg { rotate: 180deg; }
 
+/* The three cards share their rows, so a longer text in one card never pushes its figures out of line. */
 @media (min-width: 768px) {
-    .lp-plans { gap: 16px; }
-    .lp-plan { padding: 26px 20px 16px; }
+    .lp-plans { column-gap: 16px; grid-template-rows: auto auto repeat(var(--rows), auto); }
+    .lp-plan { display: grid; padding: 26px 20px 16px; grid-row: 1 / -1; grid-template: subgrid / minmax(0, 1fr); }
     .lp-plan-main { box-shadow: inset 0 0 0 2px var(--color-bq-primary); }
     .lp-plan-name { display: flex; min-height: 30px; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
     .lp-plan-badge { padding: 5px 11px; font-size: 13px; }
     .lp-plan-price { margin: 18px 0 8px; font-size: clamp(38px, 4.700vw, 62px); }
     .lp-plan-action { width: 100%; min-height: 56px; margin-top: 22px; padding-inline: 8px; font-size: 16px; }
-    .lp-plan-figures { margin-top: 20px; }
+    .lp-plan-figures { display: grid; margin-top: 20px; grid-row: 3 / -1; grid-template: subgrid / minmax(0, 1fr); }
     .lp-plan-row { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--color-bq-border); }
     .lp-plan-row dt { display: flex; align-items: center; gap: 10px; color: var(--color-bq-text-muted); font-size: 15px; line-height: 1.25; }
     .lp-plan-grows dt { color: var(--color-bq-ink); }
@@ -29,15 +30,24 @@ a.lp-plan-badge::after { position: absolute; inset: -11px -6px; content: ''; }
 }
 
 @media (min-width: 1024px) {
-    .lp-plans { gap: 24px; }
+    .lp-plans { column-gap: 24px; }
     .lp-plan { padding: 32px 32px 20px; }
+    /* Breaks at the same word in every card, whatever the figure beside it. */
+    .lp-plan-label-long { max-width: 140px; }
+}
+
+/* Narrow cards: the figure stands below its label. */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .lp-plan-badge { padding: 4px 8px; font-size: 12px; }
+    .lp-plan-label-long { max-width: none; }
+    .lp-plan-row dd { display: flex; min-height: 34px; align-items: center; }
+    .lp-plan-row { min-height: 76px; align-items: flex-start; flex-direction: column; justify-content: center; gap: 2px; }
+    .lp-plan-row dt { font-size: 13px; }
+    .lp-plan-row dt svg { display: none; }
 }
 
 @media (min-width: 768px) and (max-width: 1023.98px) {
     .lp-plan { padding-inline: 14px; }
-    .lp-plan-row { min-height: 76px; align-items: flex-start; flex-direction: column; justify-content: center; gap: 2px; }
-    .lp-plan-row dt { font-size: 13px; }
-    .lp-plan-row dt svg { display: none; }
 }
 
 @media (max-width: 767.98px) {

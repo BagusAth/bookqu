@@ -18,8 +18,8 @@
         <p role="alert" class="rounded-bq-control bg-bq-danger-bg px-4 py-3 text-bq-body font-semibold text-bq-danger">{{ $errors->first(\App\Http\Requests\EarlyAccess\StoreEarlyAccessSignupRequest::HONEYPOT) ?: 'Ada data yang perlu diperbaiki.' }}</p>
     @endif
 
-    <x-public.early-access.form-field name="business_name" label="Nama usaha" missing="Tulis nama usaha Anda." placeholder="Contoh: Arena Juara" autocomplete="organization" autocapitalize="words" minlength="2" maxlength="150">
-        <p class="truncate text-bq-body text-bq-text-muted">Contoh link: bookqu.my.id/<b class="text-bq-primary" x-text="$store.business.slug">arena-juara</b></p>
+    <x-public.early-access.form-field name="business_name" label="Nama usaha" missing="Tulis nama usaha Anda." placeholder="Contoh: Lapangan Juara" autocomplete="organization" autocapitalize="words" minlength="2" maxlength="150">
+        <p class="truncate text-bq-body text-bq-text-muted">Contoh link: bookqu.my.id/<b class="text-bq-primary" x-text="$store.business.slug">lapangan-juara</b></p>
     </x-public.early-access.form-field>
     <x-public.early-access.kind-field />
     <div class="grid gap-3 sm:grid-cols-2">

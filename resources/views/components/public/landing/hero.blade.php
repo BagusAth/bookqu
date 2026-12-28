@@ -72,7 +72,7 @@
         </div>
 
         <div class="lp-ticket" x-ref="ticket" aria-hidden="true">
-            <p class="truncate text-[17px] font-bold"><span class="bq-num" x-text="clock(latest)">16.00</span>, <span x-text="$store.business.name">Arena Juara</span></p>
+            <p class="truncate text-[17px] font-bold"><span class="bq-num" x-text="clock(ticketHour)">16.00</span>, <span x-text="$store.business.name">Lapangan Juara</span></p>
             <p class="lp-ticket-paid"><span class="bq-num font-bq-display text-bq-title font-bold" x-text="$store.business.rupiah($store.business.price)">Rp120.000</span><b class="rounded-full bg-bq-data-bg px-3.5 py-1 text-bq-body text-bq-data-text">Lunas</b></p>
         </div>
     </div>

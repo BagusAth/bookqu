@@ -35,7 +35,7 @@
 .lp-hour { transform: rotate(var(--at)); }
 .lp-hour-text { transform: rotate(calc(-1 * var(--at))); }
 
-.lp-hour-piece { outline: none; }
+.lp-hour-piece { outline: none; transform-box: fill-box; transform-origin: center; }
 .lp-hour-piece text { fill: var(--color-bq-ink); text-anchor: middle; pointer-events: none; user-select: none; }
 .lp-hour-time { font-family: var(--font-bq-display); font-size: 34px; font-weight: 700; }
 .lp-hour-name { font-size: 16px; font-weight: 700; }
@@ -47,7 +47,7 @@
 .lp-hour-piece[data-state='free'] text { fill: #FFF; }
 .lp-hour-piece[data-state='free'] .lp-hour-name { font-weight: 500; }
 /* Under the pointer, with the focus or chosen by the hint: the one hour that says it can be pressed. */
-.lp-hour-piece[data-lit] { transform: translateY(-14px); transform-box: fill-box; transform-origin: center; }
+.lp-hour-piece[data-lit] { transform: translateY(-14px); }
 .lp-hour-piece[data-lit] path { fill: #FFF; stroke: #FFF; stroke-dasharray: none; }
 .lp-hour-piece[data-lit] text { fill: var(--color-bq-primary); }
 .lp-hour-piece[data-lit] .lp-hour-name { font-weight: 700; }
@@ -230,14 +230,13 @@ html:not(.js) .lp-bar-dark:not([data-scrolled]) { background: var(--color-bq-pri
 
 @media (prefers-reduced-motion: no-preference) {
     .lp-hour-piece path,
-    .lp-hour-piece text { transition: fill 250ms ease; }
-    .lp-hour-piece[data-state='new'] { animation: lp-land 700ms cubic-bezier(.3, 1.5, .5, 1); }
-    .lp-hour-piece { transition: transform 500ms var(--ease-spring); }
-    .lp-hand { transition: transform 700ms var(--ease-spring); }
-    .lp-wheel:not([data-held='true']) .lp-dial-ring { transition: transform 1500ms var(--ease-spring); }
+    .lp-hour-piece text { transition: fill 350ms ease, stroke 350ms ease; }
+    .lp-hour-piece { transition: transform 700ms var(--ease-out-craft); }
+    .lp-hand { transition: transform 900ms var(--ease-out-craft); }
+    .lp-wheel:not([data-held='true']) .lp-dial-ring { transition: transform 1300ms var(--ease-out-craft); }
 
     /* The hand runs from opening time to now and the hours unfold behind it. */
-    .js .lp-hour-in { animation: lp-unfold 700ms cubic-bezier(.3, 1.3, .5, 1) calc(120ms + var(--order) * 95ms) both; }
+    .js .lp-hour-in { animation: lp-unfold 900ms var(--ease-out-craft) calc(120ms + var(--order) * 95ms) both; }
     .js .lp-hand-in { animation: lp-sweep 1900ms cubic-bezier(.5, 0, .2, 1) 100ms both; }
 
     /* Scrolling on lets the face grow over the hours, into the page below. */
@@ -246,10 +245,6 @@ html:not(.js) .lp-bar-dark:not([data-scrolled]) { background: var(--color-bq-pri
         .lp-dial .lp-dial-ring { animation: lp-pass linear both; animation-timeline: scroll(); animation-range: 0 65svh; }
         .lp-dial .lp-hand { opacity: 1; animation: lp-fade linear both; animation-timeline: scroll(); animation-range: 0 25svh; }
     }
-}
-
-@keyframes lp-land {
-    from { transform: translateY(-150px); opacity: 0; }
 }
 
 @keyframes lp-unfold {

@@ -21,11 +21,11 @@
             </ol>
             <p class="mt-5 max-w-[46ch] text-base">Ajukan pencairan mulai {{ $minimum }}, tim kami memeriksa lalu mentransfernya ke rekening Anda{{ $payoutTime ? ', sampai dalam '.$payoutTime : '' }}.</p>
 
-            <label class="mt-10 grid gap-2 text-base font-bold md:mt-12"><span class="flex flex-wrap items-baseline justify-between gap-x-4">Geser harga layanan Anda <span class="bq-num font-bq-display text-bq-title" x-text="example.price">{{ $first['price'] }}</span></span>
-                <input type="range" min="0" max="{{ count($examples) - 1 }}" step="1" value="{{ $start }}" x-model.number="index" x-bind:aria-valuetext="example.price" x-bind:style="{ '--filled': (index / {{ count($examples) - 1 }} * 100) + '%' }" class="lp-range" style="--filled: {{ round($start / (count($examples) - 1) * 100, 2) }}%">
+            <label class="mt-10 grid gap-2 text-base font-bold md:mt-12"><span class="flex flex-wrap items-baseline justify-between gap-x-4">Geser harga layanan Anda <span class="bq-num font-bq-display text-bq-title" x-text="shown.price">{{ $first['price'] }}</span></span>
+                <input type="range" min="0" max="{{ count($examples) - 1 }}" step="1" value="{{ $start }}" x-ref="range" x-on:input="slide($event.target.value)" x-on:change="rest()" x-on:keydown="press($event)" x-bind:aria-valuetext="example.price" x-bind:style="{ '--filled': (place / {{ count($examples) - 1 }} * 100) + '%' }" class="lp-range" style="--filled: {{ round($start / (count($examples) - 1) * 100, 2) }}%">
             </label>
             {{-- On a phone the receipt stands below the screen while the finger is on the slider, so the answer is repeated here. --}}
-            <p aria-hidden="true" class="flex items-baseline justify-between gap-4 text-base font-bold lg:hidden">Anda menerima <span class="bq-num font-bq-display text-bq-figure" x-text="shown">{{ \App\Support\Rupiah::format($first['basic']['net']) }}</span></p>
+            <p aria-hidden="true" class="flex items-baseline justify-between gap-4 text-base font-bold lg:hidden">Anda menerima <span class="bq-num font-bq-display text-bq-figure" x-text="shown.net">{{ \App\Support\Rupiah::format($first['basic']['net']) }}</span></p>
             <div role="group" aria-label="Paket" class="mt-5 flex w-fit gap-1 rounded-[14px] bg-white/15 p-1 text-bq-form font-semibold">
                 @foreach (['basic' => 'Basic', 'paid' => 'Basic+ dan Premium'] as $key => $label)
                     <button type="button" x-on:click="plan = '{{ $key }}'" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" x-bind:aria-pressed="(plan === '{{ $key }}').toString()"
@@ -38,15 +38,15 @@
             <span aria-hidden="true" class="lp-printer-slot"></span>
             <div class="lp-printer-out">
                 <div class="lp-receipt">
-                    <p class="text-lg font-bold" x-text="$store.business.name">Arena Juara</p>
+                    <p class="text-lg font-bold" x-text="$store.business.name">Lapangan Juara</p>
                     <p class="text-bq-body text-bq-text-muted">Contoh satu booking online</p>
                     <dl class="mt-6 grid gap-3 text-base">
-                        <div class="flex justify-between gap-4"><dt>Pelanggan membayar</dt><dd class="shrink-0 whitespace-nowrap bq-num font-bold" x-text="example.price">{{ $first['price'] }}</dd></div>
-                        <div class="flex justify-between gap-4"><dt>Biaya pembayaran {{ str_replace('.', ',', (string) config('payment.provider_fee_percent')) }}%</dt><dd class="shrink-0 whitespace-nowrap bq-num">-<span x-text="example[plan].provider_fee">{{ $first['basic']['provider_fee'] }}</span></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Biaya platform</dt><dd class="shrink-0 whitespace-nowrap bq-num" x-text="plan === 'basic' ? '-' + example.basic.platform_fee : example.paid.platform_fee">-{{ $first['basic']['platform_fee'] }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt>Pelanggan membayar</dt><dd class="shrink-0 whitespace-nowrap bq-num font-bold" x-text="shown.price">{{ $first['price'] }}</dd></div>
+                        <div class="flex justify-between gap-4"><dt>Biaya pembayaran {{ str_replace('.', ',', (string) config('payment.provider_fee_percent')) }}%</dt><dd class="shrink-0 whitespace-nowrap bq-num">-<span x-text="shown.provider">{{ $first['basic']['provider_fee'] }}</span></dd></div>
+                        <div class="flex justify-between gap-4"><dt>Biaya platform</dt><dd class="shrink-0 whitespace-nowrap bq-num" x-text="shown.platform">-{{ $first['basic']['platform_fee'] }}</dd></div>
                     </dl>
                     <p class="mt-5 border-t-2 border-dashed border-bq-border-strong pt-5 text-base font-bold">Masuk ke saldo Anda</p>
-                    <p class="bq-num mt-1 font-bq-display text-[clamp(48px,14.5vw,64px)] leading-none font-bold tracking-[-.01em] text-bq-data-text md:text-[74px]" aria-hidden="true" x-text="shown">{{ \App\Support\Rupiah::format($first['basic']['net']) }}</p>
+                    <p class="bq-num mt-1 font-bq-display text-[clamp(48px,14.5vw,64px)] leading-none font-bold tracking-[-.01em] text-bq-data-text md:text-[74px]" aria-hidden="true" x-text="shown.net">{{ \App\Support\Rupiah::format($first['basic']['net']) }}</p>
                     <p class="sr-only" aria-live="polite" x-text="settled">{{ \App\Support\Rupiah::format($first['basic']['net']) }}</p>
                 </div>
             </div>

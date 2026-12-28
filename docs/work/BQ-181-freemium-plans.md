@@ -40,7 +40,7 @@ The parts were built on one branch and entered `integration` together, so no hal
 
 Done separately: early access closes by itself on 31 January 2027 (point 19, BQ-185).
 
-Second release: deposit payments (point 17). Later: branches, white-label, automation, automatic WhatsApp reminders.
+Deposit payments (point 17) are dropped (D-042). Later: branches, white-label, automation, automatic WhatsApp reminders.
 
 ## Decided details
 

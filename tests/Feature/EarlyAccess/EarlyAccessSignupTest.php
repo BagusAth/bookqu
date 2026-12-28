@@ -209,7 +209,8 @@ class EarlyAccessSignupTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('id="early-access"', false)
             ->assertSee('href="'.route('early-access').'"', false)
-            ->assertSee('31 Januari 2027 pukul 23.59 WIB');
+            // The closing date stands on /early-access only.
+            ->assertDontSee('31 Januari 2027');
 
         $this->travelTo(CarbonImmutable::parse('2027-01-31 23:59:00', 'Asia/Jakarta'));
         $this->get('/')->assertOk()->assertDontSee('id="early-access"', false);
