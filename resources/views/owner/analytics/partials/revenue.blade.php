@@ -7,12 +7,17 @@
     if ($seen !== false && $period['to'] >= now()->format('Y-m-d') && $period['from'] <= now()->format('Y-m-d')) {
         $points = array_slice($points, 0, $seen + 1);
     }
-    $sources = [['Dibayar online', $revenue['online'], 'bg-bq-data'], ['Dicatat kasir', $revenue['walkIn'], 'bg-bq-heat-2']];
+    $sources = [['Dibayar online', $revenue['online'], 'bg-bq-data'], ['Dicatat tim Anda', $revenue['walkIn'], 'bg-bq-heat-2']];
 @endphp
 
 <section class="bq-rows p-4 sm:p-5" aria-labelledby="series-title">
-    <h2 id="series-title" class="mb-5 text-bq-section text-bq-ink">{{ $revenue['daily'] ? 'Per hari' : 'Per bulan' }}</h2>
-    <x-ui.bars tall :labels="count($points) <= 12" label="Pendapatan bersih menurut tanggal bayar" :items="array_map(fn (array $point): array => ['label' => $point['label'], 'value' => $point['net'], 'text' => $rupiah($point['net']), 'short' => $short($point['net']), 'now' => $seen !== false && $point['label'] === $todayLabel], $points)" />
+    <h2 id="series-title" class="mb-4 text-bq-section text-bq-ink">{{ $revenue['daily'] ? 'Per hari' : 'Per bulan' }}</h2>
+    @php $weekly = $revenue['daily'] && count($points) > 7; @endphp
+    @if ($weekly)
+        {{-- On a phone thirty bars are too thin to press: seven days at a time, and the weeks below to choose from. --}}
+        <x-ui.week-bars class="@3xl/page:hidden" label="Pendapatan bersih per hari" :total="$rupiah($revenue['net'])" :short="$short" :items="array_map(fn (array $point): array => ['date' => $point['date'], 'value' => $point['net'], 'text' => $rupiah($point['net']), 'short' => $short($point['net']), 'now' => $seen !== false && $point['label'] === $todayLabel], $points)" />
+    @endif
+    <x-ui.bars tall :class="$weekly ? '@max-3xl/page:hidden' : ''" :labels="count($points) <= 12" label="Pendapatan bersih menurut tanggal bayar" :items="array_map(fn (array $point): array => ['label' => $point['label'], 'value' => $point['net'], 'text' => $rupiah($point['net']), 'short' => $short($point['net']), 'now' => $seen !== false && $point['label'] === $todayLabel], $points)" />
 </section>
 
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @3xl/page:grid-cols-2">
@@ -21,7 +26,7 @@
         <div class="mt-4 flex h-7 gap-1" aria-hidden="true">@foreach ($sources as [$term, $value, $color])@if ($value > 0)<span class="min-w-2 rounded-bq-small {{ $color }}" style="flex: {{ (int) $value }} 1 0"></span>@endif @endforeach @if ($revenue['gross'] <= 0)<span class="flex-1 rounded-bq-small bg-bq-surface-2"></span>@endif</div>
         <dl class="mt-4 grid gap-2.5">
             @foreach ($sources as [$term, $value, $color])
-                <div class="flex justify-between gap-3"><dt class="flex items-center gap-2"><span class="size-2.5 rounded-sm {{ $color }}" aria-hidden="true"></span>{{ $term }} <span class="text-bq-text-muted">{{ round($value / $in * 100) }}%</span></dt><dd class="bq-num font-semibold text-bq-ink">{{ $rupiah($value) }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="flex min-w-0 items-center gap-2"><span class="size-2.5 rounded-sm {{ $color }}" aria-hidden="true"></span>{{ $term }} <span class="text-bq-text-muted">{{ round($value / $in * 100) }}%</span></dt><dd class="bq-num font-semibold text-bq-ink">{{ $rupiah($value) }}</dd></div>
             @endforeach
             <div class="flex justify-between gap-3"><dt>Refund</dt><dd @class(['bq-num font-semibold', 'text-bq-danger' => $revenue['refunds'] > 0, 'text-bq-ink' => $revenue['refunds'] <= 0])>{{ $revenue['refunds'] > 0 ? '−' : '' }}{{ $rupiah($revenue['refunds']) }}</dd></div>
             <div class="flex justify-between gap-3"><dt>Biaya layanan</dt><dd class="bq-num font-semibold text-bq-ink">{{ $revenue['fees'] > 0 ? '−' : '' }}{{ $rupiah($revenue['fees']) }}</dd></div>

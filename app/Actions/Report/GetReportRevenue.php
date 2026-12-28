@@ -29,7 +29,7 @@ final class GetReportRevenue
      * Gross, refunds, fees and net revenue with the series, the channel split and the per-service rows.
      *
      * @param  array<int, string>|null  $names  service names by id, when the caller has them already
-     * @return array{gross: float, refunds: float, fees: float, net: float, online: float, walkIn: float, daily: bool, series: list<array{label: string, gross: float, refunds: float, fees: float, net: float}>, perService: list<array{name: string, gross: float, refunds: float, fees: float, net: float}>}
+     * @return array{gross: float, refunds: float, fees: float, net: float, online: float, walkIn: float, daily: bool, series: list<array{date: string, label: string, gross: float, refunds: float, fees: float, net: float}>, perService: list<array{name: string, gross: float, refunds: float, fees: float, net: float}>}
      */
     public function execute(int $tenantId, ReportPeriod $period, ?array $names = null): array
     {
@@ -44,7 +44,7 @@ final class GetReportRevenue
 
         $series = [];
         foreach ($this->buckets($period) as $key => $label) {
-            $series[$key] = ['label' => $label, 'gross' => 0.0, 'refunds' => 0.0, 'fees' => 0.0, 'net' => 0.0];
+            $series[$key] = ['date' => (string) $key, 'label' => $label, 'gross' => 0.0, 'refunds' => 0.0, 'fees' => 0.0, 'net' => 0.0];
         }
         $perService = [];
         $online = 0.0;
@@ -97,7 +97,7 @@ final class GetReportRevenue
      * The series as at most a handful of bars: per week when it is daily and longer than ten days. `now` is the bar
      * that is still running; days that have not come yet are left out.
      *
-     * @param  list<array{label: string, gross: float, refunds: float, fees: float, net: float}>  $series
+     * @param  list<array{date: string, label: string, gross: float, refunds: float, fees: float, net: float}>  $series
      * @return list<array{label: string, net: float, now: bool}>
      */
     public function bars(ReportPeriod $period, array $series): array

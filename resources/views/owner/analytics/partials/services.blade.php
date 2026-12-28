@@ -29,5 +29,5 @@
             <x-slot:action><x-ui.button variant="primary" :href="route('owner.schedule', ['tab' => 'slots'])">Periksa slot</x-ui.button><x-ui.button :href="route('owner.services', ['search' => $falling['name']])">Lihat layanan</x-ui.button></x-slot:action>
         </x-ui.banner>
     @endif
-    <p class="px-1 text-bq-small text-bq-text-muted">Jumlah {{ $rupiah($summary['revenue']) }} dari {{ $number($summary['bookings']) }} booking. Booking menurut tanggal sesi, uang menurut tanggal bayar.</p>
+    <p class="px-1 text-bq-small text-bq-text-muted">Jumlah {{ $rupiah($summary['revenue']) }} dari {{ $number($summary['bookings']) }} booking{{ $summary['droppedBookings'] > 0 ? ', termasuk '.$number($summary['droppedBookings']).' yang batal atau tidak dibayar' : '' }}. Booking menurut tanggal sesi, uang menurut tanggal bayar.</p>
 @endif

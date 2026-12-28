@@ -10,10 +10,13 @@
         <x-slot:action><x-ui.button variant="primary" :href="route('owner.schedule')">Buka slot</x-ui.button></x-slot:action>
     </x-owner.first-time>
 @else
+    @include('owner.analytics.partials.quiet-hours')
     <section class="bq-rows p-4 sm:p-5" aria-labelledby="heat-title">
-        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2 id="heat-title" class="text-bq-section text-bq-ink">Persen kursi terisi</h2><span class="text-bq-small text-bq-text-muted">{{ $occupancy['heatmap']['untilNow'] ? 'Dari slot yang sudah lewat.' : 'Sejauh ini, slotnya belum lewat.' }} Kotak kosong berarti tidak ada slot</span></div>
-        <x-ui.heatmap :map="$occupancy['heatmap']" by-day class="hidden sm:block" />
-        <x-ui.heatmap :map="$occupancy['heatmap']" class="sm:hidden" />
+        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h2 id="heat-title" class="text-bq-section text-bq-ink">Kapan penuh, kapan sepi</h2><span class="text-bq-small text-bq-text-muted">{{ $occupancy['heatmap']['untilNow'] ? 'Kursi terisi dari slot yang sudah lewat.' : 'Kursi terisi sejauh ini, slotnya belum lewat.' }} Kotak kosong berarti tidak ada slot</span></div>
+        {{-- Hours side by side only where all of them fit; otherwise days side by side, so no hour hides behind a scroll. --}}
+        @php $long = count($occupancy['heatmap']['hours']) > 15; @endphp
+        <x-ui.heatmap :map="$occupancy['heatmap']" by-day @class(['hidden', '@5xl/page:block' => $long, '@3xl/page:block' => ! $long]) />
+        <x-ui.heatmap :map="$occupancy['heatmap']" @class(['@5xl/page:hidden' => $long, '@3xl/page:hidden' => ! $long]) />
     </section>
 
     <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @3xl/page:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -42,7 +45,6 @@
                 <p class="text-bq-text-muted">{{ $number($shown['seats']) }} dari {{ $number($shown['capacity']) }} kursi terisi. {{ $number($shown['booked']) }} slot sudah dipesan, {{ $number($shown['free']) }} masih kosong.</p>
                 @if ($running)<p class="mt-2 border-t border-bq-border pt-2 text-bq-text-muted">Seluruh periode, dengan sesi yang akan datang: {{ $percent($occupancy['rate']) }} kursi terisi. {{ $number($occupancy['booked']) }} slot sudah dipesan, {{ $number($occupancy['free']) }} masih kosong.</p>@endif
             </section>
-            @include('owner.analytics.partials.quiet-hour')
         </div>
     </div>
 @endif
