@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Payout;
 
+use App\Domain\Payout\PayoutMinimum;
 use App\Support\Rupiah;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Foundation\Http\FormRequest;
@@ -56,6 +57,6 @@ class RequestPayoutRequest extends FormRequest
 
     private function minAmount(): int
     {
-        return (int) config('payouts.min_amount', 10000);
+        return PayoutMinimum::for((float) $this->resolveTenant()?->saldo_platform);
     }
 }

@@ -81,14 +81,14 @@ class SingaPayStatusQueryTest extends TestCase
             && ($request->header('Authorization')[0] ?? null) === 'Bearer token');
     }
 
-    public function test_an_unused_link_is_unknown_and_spares_the_provider_between_polls(): void
+    public function test_an_unused_link_is_unpaid_and_spares_the_provider_between_polls(): void
     {
         [$payment, $booking] = $this->pendingBooking();
         $this->fakeSingaPay(usage: 0, histories: []);
         $gateway = app(SingaPayPaymentGateway::class);
 
-        $this->assertSame(ProviderOutcome::RESULT_UNKNOWN, $gateway->queryOutcome($payment)->result);
-        $this->assertSame(ProviderOutcome::RESULT_UNKNOWN, $gateway->queryOutcome($payment)->result);
+        $this->assertSame(PaymentState::STATUS_PENDING, $gateway->queryOutcome($payment)->result);
+        $this->assertSame(PaymentState::STATUS_PENDING, $gateway->queryOutcome($payment)->result);
 
         Http::assertSentCount(2); // token + one link read; the second poll is answered from the throttle
         Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'payment-link-histories'));

@@ -262,6 +262,11 @@ class ReportsPageTest extends TestCase
         $this->actingAs($this->owner)->get(route('owner.analytics', ['tab' => 'pendapatan']))->assertOk()->assertSee('−Rp1.700');
         $this->assertContains(['Biaya layanan', '1700'], $this->csv($this->get(route('owner.analytics.export', ['tab' => 'pendapatan']))->assertOk()));
 
+        // A transfer that failed is still owed to the customer, as in the balance: the figures do not jump (BQ-211).
+        Refund::withoutGlobalScopes()->whereKey($refund->id)->update(['status' => 'failed']);
+        $this->assertSame($after['net'], $revenue->execute((int) $this->tenant->id, $period)['net']);
+        $this->assertEquals($after['net'], $revenue->totals((int) $this->tenant->id, $period)['net']);
+
         // BookQu caused the refund, so it gave the fees back.
         Refund::withoutGlobalScopes()->whereKey($refund->id)->update(['fees_returned' => 1700]);
         $this->assertEquals($before['net'], $revenue->execute((int) $this->tenant->id, $period)['net']);

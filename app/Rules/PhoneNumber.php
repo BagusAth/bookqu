@@ -40,4 +40,31 @@ final class PhoneNumber implements ValidationRule
 
         return $number === '' ? '' : '0'.$number;
     }
+
+    /**
+     * The number of a customer as it is stored: `local()` for a number that starts like an Indonesian one
+     * (0, 62 or 8). Any other number, such as a foreign one, stays as typed.
+     */
+    public static function stored(?string $phone): ?string
+    {
+        if ($phone === null || preg_match('/^[\s(]*(?:\+?\s*62|0|8)/', $phone) !== 1) {
+            return $phone === null ? null : trim($phone);
+        }
+
+        return self::local($phone) ?: trim($phone);
+    }
+
+    /**
+     * The digits to look for when someone searches a phone number, however it is typed: "+62 812-3456" and
+     * "0812 3456" both give "8123456". Null for a text that is not a number of at least four digits.
+     */
+    public static function searchKey(string $text): ?string
+    {
+        if (preg_match('/^[+\d\s\-().]+$/D', trim($text)) !== 1) {
+            return null;
+        }
+        $key = (string) preg_replace('/^(?:62|0)+/', '', (string) preg_replace('/\D+/', '', $text));
+
+        return strlen($key) >= 4 ? $key : null;
+    }
 }

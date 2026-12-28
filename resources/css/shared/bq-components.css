@@ -860,7 +860,7 @@
         @apply w-full pl-10;
     }
     .bq-date-nav {
-        @apply flex items-center gap-1;
+        @apply flex min-w-0 flex-wrap items-center gap-1;
     }
     .bq-date-nav > b {
         @apply ml-2 text-bq-body font-semibold whitespace-nowrap;

@@ -86,7 +86,7 @@ class GetDashboard
     /**
      * Sections 2–4, also served by the live refresh: figures, needs action, today and tomorrow.
      *
-     * @return array{empty_slots: list<array<string, mixed>>, board: array<string, mixed>, figures: list<array<string, string>>, actions: list<array<string, mixed>>, today: list<array<string, mixed>>, tomorrow: array<string, mixed>, ahead: list<array<string, mixed>>, next: array<string, string>|null}
+     * @return array{empty_slots: list<array<string, mixed>>, board: array<string, mixed>, figures: list<array<string, string>>, actions: list<array<string, mixed>>, today: list<array<string, mixed>>, tomorrow: array<string, mixed>, ahead: list<array<string, mixed>>, next: array<string, string>|null, next_open: string|null}
      */
     public function live(Tenant $tenant, User $user): array
     {
@@ -118,6 +118,7 @@ class GetDashboard
             'tomorrow' => $this->agenda->tomorrow($tenant),
             'ahead' => $todayBookings->isEmpty() ? $this->agenda->ahead($tenant) : [],
             'next' => $todayBookings->isEmpty() ? $this->agenda->nextBooking($tenant) : null,
+            'next_open' => $todayBookings->isEmpty() && $emptySlots === [] ? $this->agenda->nextOpenDay($tenant, $today) : null,
         ];
     }
 

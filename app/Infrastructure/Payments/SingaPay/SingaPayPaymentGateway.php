@@ -272,21 +272,29 @@ class SingaPayPaymentGateway implements PaymentGatewayInterface
         $orderId = (string) $payment->order_id;
         $linkId = (string) $payment->external_id;
         $unknown = ProviderOutcome::unknown($this->getDriverName(), $orderId);
+        $unpaid = new ProviderOutcome($this->getDriverName(), [$orderId], PaymentState::STATUS_PENDING);
         $unpaidKey = 'singapay:unpaid:'.$payment->id;
 
         // Payment links created before their id was stored cannot be looked up.
-        if ($linkId === '' || $linkId === $orderId || Cache::has($unpaidKey)) {
+        if ($linkId === '' || $linkId === $orderId) {
             return $unknown;
+        }
+        if (Cache::has($unpaidKey)) {
+            return $unpaid;
         }
 
         try {
             $link = $this->client->findPaymentLink($linkId);
 
-            if (($link['reff_no'] ?? null) !== $orderId || (int) ($link['current_usage'] ?? 0) < 1) {
+            if (($link['reff_no'] ?? null) !== $orderId || ! is_numeric($link['current_usage'] ?? null)) {
+                return $unknown;
+            }
+
+            if ((int) $link['current_usage'] < 1) {
                 // Status pages poll every few seconds; spare the provider between checks.
                 Cache::put($unpaidKey, true, now()->addSeconds(10));
 
-                return $unknown;
+                return $unpaid;
             }
 
             $paid = $this->findPaidHistory($orderId);

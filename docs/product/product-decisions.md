@@ -277,6 +277,9 @@ Perubahan teknis yang terlihat oleh owner atau pelanggan, diputuskan Tech Lead:
 
 ## Sudah diputuskan
 
+- D-041 · Perbaikan kecil dari pemeriksaan sebelum rilis · Diputuskan Tech Lead pada 28 Des 2026; Product Lead bisa membukanya lagi:
+  1. Saldo di bawah batas minimal pencairan boleh dicairkan, tetapi harus seluruhnya → BQ-211
+  2. Saat owner mengisi jam buka untuk pertama kali, formulir menyarankan slot otomatis untuk semua layanan. Owner tetap bisa memilih lain sebelum menyimpan → BQ-211
 - D-040 · Keputusan sebelum rilis pertama · Disetujui Product Lead dan Tech Lead pada 28 Des 2026, disampaikan Tech Lead:
   1. Rilis pertama diuji di situs percobaan (staging) dulu, baru ke situs asli → BQ-017
   2. Saldo bisnis yang minus karena biaya refund tertutup dari booking berikutnya. Kalau bisnis itu berhenti memakai BookQu, sisanya ditanggung BookQu

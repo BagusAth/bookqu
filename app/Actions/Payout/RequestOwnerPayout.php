@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Payout;
 
 use App\Domain\Payout\PayoutEligibility;
+use App\Domain\Payout\PayoutMinimum;
 use App\Models\OwnerPayout;
 use App\Models\Tenant;
 use App\Models\TenantPayoutAccount;
@@ -31,11 +32,8 @@ class RequestOwnerPayout
         string $requestKey,
         ?User $user = null
     ): OwnerPayout {
-        $minAmount = (int) config('payouts.min_amount', 10000);
-        if (! is_finite($amount) || $amount < $minAmount || floor((float) $amount) != $amount) {
-            throw ValidationException::withMessages([
-                'jumlah' => 'Jumlah pencairan harus berupa angka bulat dan minimal '.Rupiah::format($minAmount).'.',
-            ]);
+        if (! is_finite($amount) || $amount < 1 || floor((float) $amount) != $amount) {
+            throw ValidationException::withMessages(['jumlah' => 'Jumlah pencairan harus berupa angka bulat.']);
         }
 
         $intAmount = (int) $amount;
@@ -106,6 +104,10 @@ class RequestOwnerPayout
             }
 
             $balance = (float) $lockedTenant->saldo_platform;
+            $minAmount = PayoutMinimum::for($balance);
+            if ($intAmount < $minAmount) {
+                throw ValidationException::withMessages(['jumlah' => 'Jumlah pencairan minimal '.Rupiah::format($minAmount).'.']);
+            }
             if ($balance < $intAmount) {
                 throw ValidationException::withMessages([
                     'jumlah' => 'Saldo tidak mencukupi.',

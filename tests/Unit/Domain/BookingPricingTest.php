@@ -4,6 +4,7 @@ namespace Tests\Unit\Domain;
 
 use App\Domain\Booking\BookingPricing;
 use App\Domain\Schedule\PriceRules;
+use App\Models\Payment;
 use App\Models\Service;
 use App\Models\Voucher;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,21 @@ class BookingPricingTest extends TestCase
         $this->assertSame(11, $quote['add_ons'][0]['amount']);
         $this->assertSame(40, $quote['promo']['discount']);
         $this->assertSame(171, $quote['total']);
+    }
+
+    public function test_the_slots_of_a_group_add_up_to_what_was_paid(): void
+    {
+        $payment = fn (int $paid, array $amounts, array $extra = []): Payment => new Payment(['jumlah' => $paid, 'price_breakdown' => $extra + [
+            'lines' => array_map(fn (int $index, int $amount): array => ['schedule_id' => $index + 1, 'amount' => $amount], array_keys($amounts), $amounts),
+        ]]);
+        $shares = fn (Payment $payment, int ...$slots): array => array_map(fn (int $slot): ?int => BookingPricing::paidSlotAmount($payment, $slot), $slots);
+
+        $this->assertSame([95000, 95000], $shares($payment(190000, [100000, 100000]), 1, 2));
+        $this->assertSame([33333, 33334, 33333], $shares($payment(100000, [50000, 50000, 50000]), 1, 2, 3));
+        $this->assertSame([5000, 5000], $shares($payment(10000, [0, 0]), 1, 2));
+        // A moved group keeps the prices of the slots it was sold with
+        $this->assertSame([60000, 30000], $shares($payment(90000, [80000, 40000], ['moved_slots' => [7 => 1, 8 => 2]]), 7, 8));
+        $this->assertSame([null], $shares($payment(90000, [80000, 40000]), 9));
     }
 
     public function test_a_slot_outside_a_quiet_hour_promo_is_refused_with_its_days_and_hours(): void

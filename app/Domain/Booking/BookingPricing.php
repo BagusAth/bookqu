@@ -108,4 +108,32 @@ final class BookingPricing
 
         return null;
     }
+
+    /**
+     * What one slot of a paid group contributed to the payment: add-ons and promo spread over the slots by their
+     * price, so the slots of a group always add up to the amount paid (AC-BKG-02). Null without a breakdown.
+     */
+    public static function paidSlotAmount(Payment $payment, int $scheduleId): ?int
+    {
+        if (self::frozenSlotAmount($payment, $scheduleId) === null) {
+            return null;
+        }
+
+        $scheduleId = (int) ($payment->price_breakdown['moved_slots'][$scheduleId] ?? $scheduleId);
+        $lines = array_values($payment->price_breakdown['lines']);
+        $base = array_sum(array_column($lines, 'amount'));
+        $paid = (int) round((float) $payment->jumlah);
+        $until = fn (int $index, int $sum): int => (int) round($base > 0 ? $paid * $sum / $base : $paid * $index / count($lines));
+
+        $sum = 0;
+        foreach ($lines as $index => $line) {
+            $before = $until($index, $sum);
+            $sum += (int) $line['amount'];
+            if ((int) ($line['schedule_id'] ?? 0) === $scheduleId) {
+                return $until($index + 1, $sum) - $before;
+            }
+        }
+
+        return null;
+    }
 }

@@ -228,7 +228,7 @@ class PaymentOutcomeIntakeTest extends TestCase
         $this->assertSame(PaymentState::STATUS_SUKSES, $this->intake()->check($paid)->status());
 
         [$abandoned] = $this->pendingBooking(expiredAt: now()->subMinutes(3));
-        $this->gateway->answer = ProviderOutcome::unknown('midtrans', (string) $abandoned->order_id);
+        $this->gateway->answer = $this->outcome($abandoned, 'pending');
 
         $this->assertSame(PaymentState::STATUS_GAGAL, $this->intake()->check($abandoned)->status());
     }
@@ -252,6 +252,7 @@ class PaymentOutcomeIntakeTest extends TestCase
             'provider' => 'midtrans',
             'expired_at' => now()->subMinutes(3),
         ]);
+        $this->gateway->answer = $this->outcome($staleBooking, 'pending');
 
         $this->artisan('bookings:expire-payments')->assertSuccessful();
 
@@ -260,6 +261,77 @@ class PaymentOutcomeIntakeTest extends TestCase
         $this->assertSame(PaymentState::STATUS_GAGAL, $staleSubscription->fresh()->status);
         $this->assertSame(PaymentState::STATUS_PENDING, $withinMargin->fresh()->status);
         $this->assertSame(2, $this->gateway->queries);
+    }
+
+    public function test_a_silent_provider_keeps_the_payment_open_and_a_later_answer_pays_the_booking(): void
+    {
+        [$payment, $booking] = $this->pendingBooking(expiredAt: now()->subMinutes(3));
+
+        $this->artisan('bookings:expire-payments')->assertSuccessful();
+        $this->assertSame(PaymentState::STATUS_PENDING, $payment->fresh()->status);
+
+        // Not every minute, and not on every poll of a status page
+        $this->artisan('bookings:expire-payments')->assertSuccessful();
+        $this->intake()->check($payment);
+        $this->assertSame(1, $this->gateway->queries);
+
+        $this->travel(6)->minutes();
+        $this->gateway->answer = $this->outcome($payment, 'sukses');
+        $this->artisan('bookings:expire-payments')->assertSuccessful();
+
+        $this->assertSame(PaymentState::STATUS_SUKSES, $payment->fresh()->status);
+        $this->assertSame('paid', $booking->fresh()->status);
+        $this->assertSame(0, Refund::count());
+    }
+
+    public function test_money_found_after_the_slot_was_given_away_becomes_one_refund(): void
+    {
+        [$payment, $booking] = $this->pendingBooking(expiredAt: now()->subMinutes(3));
+        app(PaymentLifecycle::class)->transition($payment, PaymentTransition::Expired);
+
+        $this->travel(6)->minutes();
+        $this->gateway->answer = $this->outcome($payment, 'sukses');
+        $this->artisan('bookings:expire-payments')->assertSuccessful();
+        $this->travel(3)->hours();
+        $this->artisan('bookings:expire-payments')->assertSuccessful();
+
+        $this->assertSame(PaymentState::STATUS_GAGAL, $payment->fresh()->status);
+        $this->assertSame('cancelled', $booking->fresh()->status);
+        $this->assertSame(1, Refund::where('payment_id', $payment->id)->count());
+        $this->assertSame(1, $this->gateway->queries);
+        $this->assertNull($payment->fresh()->provider_check_at);
+    }
+
+    public function test_an_unpaid_answer_ends_the_questions_about_a_closed_payment(): void
+    {
+        [$payment] = $this->pendingBooking(expiredAt: now()->subMinutes(3));
+        $this->gateway->answer = $this->outcome($payment, 'pending');
+
+        $this->artisan('bookings:expire-payments')->assertSuccessful();
+        foreach (range(1, 4) as $step) {
+            $this->travel(2)->hours();
+            $this->artisan('bookings:expire-payments')->assertSuccessful();
+        }
+
+        $this->assertSame(PaymentState::STATUS_GAGAL, $payment->fresh()->status);
+        $this->assertSame(2, $this->gateway->queries);
+        $this->assertSame(0, Refund::count());
+    }
+
+    public function test_a_provider_silent_for_a_day_closes_the_payment_and_alerts_once(): void
+    {
+        [$payment, $booking] = $this->pendingBooking(expiredAt: now()->subMinutes(3));
+        Log::spy();
+
+        for ($hour = 0; $hour < 30; $hour++) {
+            $this->artisan('bookings:expire-payments')->assertSuccessful();
+            $this->travel(1)->hours();
+        }
+
+        $this->assertSame(PaymentState::STATUS_GAGAL, $payment->fresh()->status);
+        $this->assertSame('cancelled', $booking->fresh()->status);
+        $this->assertLessThan(20, $this->gateway->queries);
+        Log::shouldHaveReceived('critical')->withArgs(fn (string $message): bool => str_contains($message, 'never answered for payment '.$payment->order_id))->once();
     }
 
     public function test_payer_cancel_cancels_the_gateway_checkout_after_commit(): void
@@ -318,6 +390,7 @@ class PaymentOutcomeIntakeTest extends TestCase
             'idtenant' => $this->tenant->id,
             'jumlah' => $amount,
             'provider' => 'midtrans',
+            'snap_token' => 'snap-token',
             'expired_at' => $expiredAt ?? now()->addHour(),
         ]);
         $booking = Booking::factory()->create([

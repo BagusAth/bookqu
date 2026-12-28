@@ -39,6 +39,8 @@ Unexpected checkout/reschedule failures return generic Indonesian messages to cu
 
 `App\Rules\PhoneNumber` is the one format of a saved WhatsApp or phone number (FR-BOOKING-004).
 
+The `Booking` and `Payment` models save an Indonesian number as `08…` whatever the spelling typed; other countries stay as typed (BQ-211). Searches by phone number compare `PhoneNumber::searchKey`, and every typed search goes through `App\Support\LikePattern`, so `%` and `_` are ordinary characters. A booking of several slots shows, per slot, its share of what was paid (`BookingPricing::paidSlotAmount`): add-ons and the promo are spread over the slots and the shares add up to the payment.
+
 `App\Domain\Booking\CheckoutLimits` owns the numbers and messages of FR-BOOKING-026. `ValidateCheckoutSlots` and `CreateBooking` check the sessions of one checkout; `CreateBooking` counts the unpaid orders of a phone number under the tenant lock, so parallel requests cannot pass it. The hourly limit is per internet address and therefore needs real client addresses (`operations.md` §8).
 
 Every owner page (Booking, its panel, Beranda, Kalender, Pelanggan and the search) labels a pending booking through `GetBookingBadges` or the same two rules, `BookingRules::heldPendingIds` and `StatusBadge::forBooking`: "Menunggu bayar" only while the slot is held, otherwise "Waktu bayar habis", "Pembayaran gagal" or "Dibayar, belum terkonfirmasi". Reading changes no status. Tab counts ignore search and filters; the result has its own count (BQ-191).

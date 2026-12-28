@@ -57,7 +57,7 @@ class PhoneNumberFormsTest extends TestCase
         $this->assertSame(0, Booking::withoutGlobalScopes()->count());
 
         $this->postJson(route('owner.bookings.walkin'), $form + ['nomorhp' => '0812 3456 7890'])->assertCreated();
-        $this->assertDatabaseHas('bookings', ['idtenant' => $this->tenant->id, 'nomorhp' => '0812 3456 7890']);
+        $this->assertDatabaseHas('bookings', ['idtenant' => $this->tenant->id, 'nomorhp' => '081234567890']);
     }
 
     public function test_business_profile_and_account_refuse_an_invalid_number(): void

@@ -7,6 +7,7 @@ namespace App\Actions\Dashboard;
 use App\Actions\Booking\GetBookingBadges;
 use App\Actions\Booking\ListWalkInSlots;
 use App\Actions\Schedule\GetDayOccupancy;
+use App\Actions\Schedule\GetSlotRunway;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
@@ -106,6 +107,19 @@ final class GetDashboardAgenda
                 'date' => $today->toDateString(), 'start' => $slot['start'], 'end' => $slot['end'], 'label' => self::dotted($slot['label']),
                 'url' => route('owner.bookings.create', ['slot' => $slot['id'], 'layanan' => $slot['service'], 'tanggal' => $today->toDateString()]),
             ])->values()->all();
+    }
+
+    /** The first day after today with a slot customers can book, in words, or null when none is open. */
+    public function nextOpenDay(Tenant $tenant, Carbon $today): ?string
+    {
+        $next = collect(app(GetSlotRunway::class)->execute($tenant))->pluck('next_open')->filter()
+            ->filter(fn (string $date): bool => $date > $today->toDateString())->min();
+
+        return match (true) {
+            $next === null => null,
+            $next === $today->copy()->addDay()->toDateString() => 'besok',
+            default => Carbon::parse($next)->locale('id')->translatedFormat('l, j M'),
+        };
     }
 
     /**

@@ -32,5 +32,6 @@ Why significant architectural decisions were made. Write one with `_TEMPLATE.md`
 | [ADR-0024](ADR-0024-all-modules-released.md) | Every owner portal module is released; legacy paths are removed | Accepted | 2026-11-16 |
 | [ADR-0025](ADR-0025-freemium-plans-fees-and-downgrade.md) | Freemium plans, booking fees and the downgrade to Basic | Accepted | 2026-12-22 |
 | [ADR-0026](ADR-0026-customers-table-and-payment-link.md) | Customer rows and one link between payments and bookings | Accepted | 2026-12-27 |
+| [ADR-0027](ADR-0027-asking-the-provider-again.md) | Asking the provider again when a payment's outcome is unknown | Accepted | 2026-12-28 |
 
 Phase 2 package (BQ-028) complete at ADR-0015. ADR-0016 to ADR-0022 come from the owner portal redesign (BQ-126 phase 6), accepted by the Tech Lead on 2026-11-04 (gate G3).

@@ -193,6 +193,8 @@ class PaymentLifecycle
         $payment->update([
             'status' => PaymentState::STATUS_GAGAL,
             'metode' => $method ?? $payment->metode,
+            // BookQu closed it, not the provider: money may still have arrived, so the provider is asked again (ADR-0027)
+            'provider_check_at' => $transition->cancelsGatewayLink() ? PaymentRules::nextProviderCheck($payment) : null,
         ]);
         $consequences->withdraw($payment, $transition);
     }

@@ -10,7 +10,7 @@ Owns the owner's view of customers (one row per customer, kept from the bookings
 | `owner.reviews` (Ulasan page), `owner.reviews.reply`, `owner.reviews.toggle` | `Owner/OwnerReviewController` → `Actions/Review/GetReviewsPage`, `ReplyToReview`, `ToggleReviewVisibility` |
 | `booking.manage.review` | `Customer/BookingManageController::storeReview` (Management access grant required) |
 
-A customer is one row in `customers` per business and identity (ADR-0026). `App\Domain\Customer\CustomerIdentity` decides the identity from the booking (normalized email, else phone, else the booking; AC-PLG-01) and `CustomerDirectory` keeps the row, called by the `Booking` model. The customer shows the contact details of the newest booking and is listed while it has a booking. Counts and spending are read from the bookings, never stored.
+A customer is one row in `customers` per business and identity (ADR-0026). `App\Domain\Customer\CustomerIdentity` decides the identity from the booking (normalized email, else phone in one spelling through `PhoneNumber::stored`, else the booking; AC-PLG-01) and `CustomerDirectory` keeps the row, called by the `Booking` model. The customer shows the contact details of the newest booking and is listed while it has a booking. Counts and spending are read from the bookings, never stored.
 
 Spending (rule 8, AC-PLG-02) is `Actions/Customer/SumCustomerPayments`: successful booking payments, each counted once, for bookings that are paid, completed or no-show. The list and the panel use it; a Kasir gets no spending figures or payment history (AC-PLG-03).
 

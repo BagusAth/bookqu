@@ -10,6 +10,13 @@ use Illuminate\Support\Carbon;
 
 class PaymentRules
 {
+    /** How long after its deadline an unanswered payment is still asked about (ADR-0027). */
+    public const PROVIDER_CHECK_HOURS = 24;
+
+    private const FIRST_PROVIDER_CHECK_MINUTES = 5;
+
+    private const LONGEST_PROVIDER_CHECK_MINUTES = 120;
+
     /**
      * Check if a payment has expired based on its expired_at timestamp.
      */
@@ -65,6 +72,36 @@ class PaymentRules
             && Carbon::parse($payment->expired_at)->addMinutes(self::settlementMarginMinutes())->isPast();
     }
 
+    /**
+     * When to ask the provider again about a payment past its deadline, or null when the window is over or
+     * there is no provider page to ask about (ADR-0027). The pause grows with the age: 5 minutes at first, 2 hours at most.
+     */
+    public static function nextProviderCheck(Payment $payment): ?Carbon
+    {
+        if (! self::hasProvider($payment) || ! self::hasCheckout($payment) || $payment->expired_at === null) {
+            return null;
+        }
+
+        $closedAt = Carbon::parse($payment->expired_at)->addMinutes(self::settlementMarginMinutes());
+        $from = $closedAt->isFuture() ? $closedAt : now();
+        $age = (int) $closedAt->diffInMinutes($from);
+
+        return $age >= self::PROVIDER_CHECK_HOURS * 60 ? null
+            : $from->copy()->addMinutes(min(self::LONGEST_PROVIDER_CHECK_MINUTES, max(self::FIRST_PROVIDER_CHECK_MINUTES, $age)));
+    }
+
+    /** Whether the provider gave this payment a page to pay on; without one nobody can have paid. */
+    public static function hasCheckout(Payment $payment): bool
+    {
+        return filled($payment->payment_url) || filled($payment->snap_token) || filled($payment->external_id);
+    }
+
+    /** Whether an online provider collects this payment (not free, cash or a walk-in). */
+    public static function hasProvider(Payment $payment): bool
+    {
+        return in_array(self::providerOf($payment), [PaymentState::METODE_SINGAPAY, PaymentState::METODE_MIDTRANS], true);
+    }
+
     public static function settlementCutoff(): Carbon
     {
         return now()->subMinutes(self::settlementMarginMinutes());
@@ -73,7 +110,7 @@ class PaymentRules
     public static function hasProviderLink(Payment $payment): bool
     {
         return in_array($payment->provider, [PaymentState::METODE_SINGAPAY, PaymentState::METODE_MIDTRANS], true)
-            || filled($payment->payment_url) || filled($payment->snap_token) || filled($payment->external_id);
+            || self::hasCheckout($payment);
     }
 
     /**

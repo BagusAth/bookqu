@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Actions\Payment\PaymentOutcomeIntake;
 use App\Domain\Payment\PaymentRules;
+use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Support\TenantContext;
@@ -36,9 +37,12 @@ class ExpireBookingPayments extends Command
         // Booking and subscription payments past their deadline plus the settlement margin (ADR-0009)
         $expiredPayments = Payment::withoutGlobalScopes()
             ->whereIn('tipe', ['booking', 'subscription'])
-            ->where('status', 'pending')
-            ->whereNotNull('expired_at')
-            ->where('expired_at', '<', now()->subMinutes(PaymentRules::settlementMarginMinutes()))
+            ->where(fn ($due) => $due
+                ->where(fn ($open) => $open->where('status', PaymentState::STATUS_PENDING)
+                    ->where('expired_at', '<', PaymentRules::settlementCutoff())
+                    ->where(fn ($planned) => $planned->whereNull('provider_check_at')->orWhere('provider_check_at', '<=', now())))
+                // Closed by BookQu without a final answer: ask whether money arrived after all (ADR-0027)
+                ->orWhere(fn ($closed) => $closed->where('status', PaymentState::STATUS_GAGAL)->where('provider_check_at', '<=', now())))
             ->orderBy('expired_at')
             ->orderBy('id')
             ->get(['id', 'idtenant']);
@@ -70,11 +74,19 @@ class ExpireBookingPayments extends Command
                     return;
                 }
 
+                $closed = $payment->status === PaymentState::STATUS_GAGAL;
+
                 // Load all pending bookings linked to this payment
                 $bookings = Booking::query()
                     ->where('idpayment', $payment->id)
                     ->where('status', 'pending')
                     ->get();
+
+                if ($isDryRun && $closed) {
+                    $this->line(" [DRY] Would ask the provider again about closed Payment #{$payment->id} (order: {$payment->order_id})");
+
+                    return;
+                }
 
                 if ($isDryRun) {
                     $this->line(" [DRY] Would cancel Payment #{$payment->id} (order: {$payment->order_id}) and {$bookings->count()} booking(s)");
@@ -83,11 +95,24 @@ class ExpireBookingPayments extends Command
                 }
 
                 try {
+                    if ($closed) {
+                        $intake->recheck($payment);
+                        $this->line("  Asked the provider again about closed Payment #{$payment->id}");
+
+                        return;
+                    }
+
                     // Ask the payment's own provider first, then expire it if it is still pending (ADR-0007)
                     $result = $intake->check($payment);
 
                     if ($result->status() === 'sukses') {
                         $this->line("  Payment #{$payment->id} verified as successful by its provider. Skipped cancellation.");
+
+                        return;
+                    }
+
+                    if ($result->status() === PaymentState::STATUS_PENDING) {
+                        $this->line("  Payment #{$payment->id} kept: its provider gave no answer yet.");
 
                         return;
                     }

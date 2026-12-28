@@ -4,6 +4,7 @@
 > **Date:** 2026-10-30
 > **Decider:** agathan (architecture lead) — delegated to the agent's recommendation on 2026-10-30
 > **Work item:** BQ-071 (implementation), BQ-003, BQ-012, BQ-028 (Phase 2 package)
+> **Amended by:** [ADR-0027](ADR-0027-asking-the-provider-again.md): an `unknown` answer no longer expires a payment (decision 3)
 
 ## Context
 

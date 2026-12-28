@@ -9,6 +9,8 @@ use App\Actions\Subscription\TenantHasFeature;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Tenant;
+use App\Rules\PhoneNumber;
+use App\Support\LikePattern;
 use App\Support\ServiceArtwork;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
@@ -37,17 +39,17 @@ final class SearchOwnerRecords
         }
 
         $withCustomerPages = $this->hasFeature->execute($tenant, 'customers');
-        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query).'%';
-        $digits = preg_replace('/\D+/', '', $query) ?? '';
+        $like = LikePattern::contains($query);
+        $phone = PhoneNumber::searchKey($query);
 
         $matches = Booking::query()
             ->with(['layanan:id,namalayanan,image_url', 'payment:id,status'])
             ->where('idtenant', $tenant->id)
-            ->where(function ($builder) use ($like, $digits): void {
+            ->where(function ($builder) use ($like, $phone): void {
                 $builder->where('booking_code', 'like', $like)
                     ->orWhere('namapelanggan', 'like', $like);
-                if (strlen($digits) >= 4) {
-                    $builder->orWhere('nomorhp', 'like', '%'.$digits.'%');
+                if ($phone !== null) {
+                    $builder->orWhere('nomorhp', 'like', '%'.$phone.'%');
                 }
             })
             ->orderByDesc('tanggalbooking')
@@ -71,10 +73,10 @@ final class SearchOwnerRecords
         $customers = Customer::query()
             ->where('idtenant', $tenant->id)
             ->whereHas('bookings')
-            ->where(function ($builder) use ($like, $digits): void {
+            ->where(function ($builder) use ($like, $phone): void {
                 $builder->where('name', 'like', $like);
-                if (strlen($digits) >= 4) {
-                    $builder->orWhere('phone', 'like', '%'.$digits.'%');
+                if ($phone !== null) {
+                    $builder->orWhere('phone', 'like', '%'.$phone.'%');
                 }
             })
             ->orderByDesc('updated_at')->orderByDesc('id')

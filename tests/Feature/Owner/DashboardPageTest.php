@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Owner;
 
+use App\Actions\Dashboard\GetDashboard;
 use App\Models\Booking;
 use App\Models\OpeningHour;
 use App\Models\Payment;
@@ -67,6 +68,16 @@ class DashboardPageTest extends TestCase
         Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => '2026-11-30', 'jam_mulai' => '09:00:00', 'jam_selesai' => '09:59:00']);
         TenantPayoutAccount::create(['idtenant' => $this->tenant->id, 'bank_kode' => 'bca', 'bank_nama' => 'BCA', 'nomor_rekening' => '1234567890', 'nama_pemilik_rekening' => 'Pemilik', 'is_default' => true, 'changed_at' => now()->subDays(3)]);
         $this->tenant->forceFill(['booking_link_shared_at' => now()->subDay()])->save();
+    }
+
+    public function test_a_day_without_slots_names_the_next_day_that_has_one(): void
+    {
+        $this->finishGuide();
+        $nextOpen = fn (): ?string => app(GetDashboard::class)->live($this->tenant, $this->owner)['next_open'];
+        $this->assertSame('Rabu, 25 Nov', $nextOpen());
+
+        Schedule::withoutGlobalScopes()->delete();
+        $this->assertNull($nextOpen());
     }
 
     /**

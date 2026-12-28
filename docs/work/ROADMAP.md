@@ -25,7 +25,7 @@ From the current state to a production-ready, maintainable BookQu. Each phase en
 
 | Branch | Contains | New work |
 |---|---|---|
-| `integration` | The first release: everything finished, up to BQ-210; **not** BQ-203 | Start a new branch from here |
+| `integration` | The first release: everything finished, up to BQ-211; **not** BQ-203 | Start a new branch from here |
 | `agathan-rilis-kedua` | The second release: BQ-203 (with BQ-198) on top of BQ-199 to BQ-202 | None; it waits until the first release has been stable in production |
 | `agathan` | A free workspace, equal to `integration` when it was set up on 2026-12-28 | Exploration; nothing depends on it |
 
