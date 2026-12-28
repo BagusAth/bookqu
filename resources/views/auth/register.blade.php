@@ -20,6 +20,7 @@
 <x-auth.layout title="Daftar" :heading="$googleProfile ? 'Lengkapi data bisnis' : 'Daftar akun baru'"
     :intro="$googleProfile ? 'Satu langkah lagi untuk mulai memakai BookQu dengan akun Google Anda.' : 'Gratis, tanpa kartu kredit.'"
     aside="Mulai gratis. Link booking Anda siap dibagikan hari ini juga.">
+    <x-slot:scene><x-auth.share /></x-slot:scene>
     <x-auth.messages title="Pendaftaran belum berhasil" :fields="['name', 'email', 'password', 'password_confirmation', ...$businessFields]" />
 
     @if ($earlyAccessEmail)

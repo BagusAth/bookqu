@@ -1,2 +1,6 @@
 @import '../shared/base.css';
 @import '../shared/bq-components.css';
+
+/* The left half of the account pages grows on a large screen and tightens on a low one. */
+@custom-variant wide (@media (min-width: 1800px) and (min-height: 850px));
+@custom-variant short (@media (max-height: 760px));

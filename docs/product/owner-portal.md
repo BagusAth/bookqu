@@ -806,6 +806,7 @@ Soft colours may be used, not only the full ones, on every page that wears the B
 - Beside each other, use at most three soft colours in one view, with paper or white between them. A page is not a rainbow.
 - Colour never carries the message alone: a state also has a word or an icon.
 - Text on every pair in the table reaches at least 4.5:1 (WCAG AA). Marigold, coral and the edge colours are not text colours.
+- On a desktop the left half of the sign-in pages is solid violet, like the opening of the public home, with its sentence and picture centred. The picture shows what the form leads to and never contains something that looks like a button or a field.
 - Fill flat. A gradient is allowed only when it draws something, such as the split of a bar, never as decoration.
 - The public pages use soft colours more freely, as scenery (`docs/technical/domains/public-site.md`, "Look of the public pages"). The customer pages of a business do not use these tokens: their soft tints come from the colour of that business (`docs/technical/design/desain-a-sampul-imersif.md` §2).
 

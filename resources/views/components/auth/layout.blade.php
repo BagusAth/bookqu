@@ -1,14 +1,15 @@
 {{--
     Shell of the account pages (sign in, sign up, reset, verification, invitation, two-step). On phone the
-    card overlaps a light band; from lg up the band becomes the left half: the example board, or `picture`
-    (one of public/images/akun) on pages about the account itself. `aside` is the sentence on that half.
+    card overlaps a light band; from lg up the band becomes the left half, violet like the opening of the public home,
+    with everything on it centred. `aside` is the sentence there; below it stands what the form leads to: the `scene`
+    slot, `picture` (one of public/images/akun) on pages about the account itself, or else the example board.
     `scripts` false loads no JavaScript bundle.
 --}}
 @props([
     'title',
     'heading',
     'intro' => null,
-    'aside' => 'Satu link untuk pelanggan, satu kalender untuk Anda.',
+    'aside' => 'Jadwal hari ini sudah menunggu Anda.',
     'picture' => null,
     'noindex' => false,
     'scripts' => true,
@@ -30,16 +31,23 @@
     @vite($scripts ? ['resources/css/auth/app.css', 'resources/js/auth/app.js'] : ['resources/css/auth/app.css'])
 </head>
 <body class="min-h-screen bg-bq-background font-owner text-bq-ink antialiased lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-    <div class="relative overflow-hidden bg-linear-to-b from-bq-primary-light to-bq-background px-4 pb-24 pt-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:p-12">
-        <x-public.landing.orbit class="-right-32 -top-48 size-[380px] lg:-bottom-64 lg:-right-64 lg:top-auto lg:size-[760px]" />
-        <x-public.landing.brand class="relative self-start" />
-        <div class="relative my-auto hidden lg:block" aria-hidden="true">
-            <p class="max-w-[460px] text-[30px] font-bold leading-tight tracking-[-.02em] text-balance xl:text-[36px]">{{ $aside }}</p>
-            @if ($picture)
-                <img src="{{ asset('images/akun/'.$picture.'.svg') }}" alt="" class="mt-9 size-64 rounded-[32px] border-[6px] border-bq-surface object-cover shadow-bq-card xl:size-72">
-            @else
-                <x-public.landing.board :figures="false" class="mt-9 max-w-[540px] shadow-[0_20px_50px_rgb(87_70_217/0.12)]" />
-            @endif
+    <div class="relative overflow-hidden bg-linear-to-b from-bq-primary-light to-bq-background px-4 pb-24 pt-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:bg-bq-primary lg:bg-none lg:p-12 lg:text-white lg:short:py-7">
+        <x-public.landing.orbit class="-right-32 -top-48 size-[380px] lg:hidden" />
+        <span aria-hidden="true" class="absolute left-1/2 top-[58%] hidden aspect-square w-[130%] -translate-x-1/2 rounded-full border border-white/15 lg:block">
+            <span class="absolute inset-[18%] rounded-full bg-bq-primary-hover/40"></span>
+        </span>
+        <x-public.landing.brand class="relative self-start lg:text-white lg:[&>img]:brightness-0 lg:[&>img]:invert" />
+        <div class="relative m-auto hidden w-full max-w-[540px] lg:block wide:max-w-[700px]" aria-hidden="true">
+            <p class="text-center text-[30px] font-bold leading-tight tracking-[-.02em] text-balance xl:text-[36px] wide:text-[44px] short:text-[26px]">{{ $aside }}</p>
+            <div class="mt-9 short:mt-5">
+                @isset($scene)
+                    {{ $scene }}
+                @elseif ($picture)
+                    <img src="{{ asset('images/akun/'.$picture.'.svg') }}" alt="" class="mx-auto size-64 rounded-[32px] border-[6px] border-bq-surface object-cover shadow-bq xl:size-72 wide:size-96 short:size-56">
+                @else
+                    <x-public.landing.board class="shadow-bq" />
+                @endisset
+            </div>
         </div>
     </div>
 
