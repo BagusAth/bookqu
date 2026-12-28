@@ -8,6 +8,7 @@ use App\Actions\Subscription\CreateTrialSubscription;
 use App\Models\Booking;
 use App\Models\OpeningHour;
 use App\Models\OwnerBlockedDate;
+use App\Models\Payment;
 use App\Models\Plan;
 use App\Models\Schedule;
 use App\Models\Service;
@@ -57,15 +58,15 @@ final class CalendarPageTest extends TestCase
 
         $day = $this->actingAs($tenant->user)->get($url)->assertOk()->assertViewHas('unitMode', true)->viewData('dayGrid');
 
-        $this->assertSame(['Ruang A'], array_column($day['columns'], 'name'));
-        $this->assertSame($slot->id, $day['columns'][0]['slots'][0]['id']);
+        $this->assertSame(['Ruang A'], array_column($day['rows'], 'name'));
+        $this->assertSame($slot->id, $day['rows'][0]['slots'][0]['id']);
 
         $small = Plan::create(['namapaket' => 'small', 'hargabulanan' => 149000, 'maxlayanan' => 5, 'maxbooking' => 300]);
         $subscription->update(['idplan' => $small->id, 'status' => 'active', 'langganan_berakhir' => now()->addMonth()]);
 
         $day = $this->get($url)->assertOk()->assertViewHas('unitMode', false)->viewData('dayGrid');
 
-        $this->assertSame(['Sesi Studio'], array_column($day['columns'], 'name'));
+        $this->assertSame(['Sesi Studio'], array_column($day['rows'], 'name'));
     }
 
     public function test_the_week_sentence_names_a_busiest_day_only_when_days_differ(): void
@@ -133,29 +134,68 @@ final class CalendarPageTest extends TestCase
         $this->assertSame('2028-03-01', $leapMonth->viewData('next')->toDateString());
     }
 
-    public function test_week_puts_sessions_in_lanes_and_counts_what_does_not_fit(): void
+    public function test_the_week_has_a_row_per_service_with_its_bookings_and_free_hours_per_day(): void
     {
         [$tenant, $book, $slot] = $this->calendarBusiness('2028-01-31 10:30:00');
-        $services = Service::factory()->count(4)->create(['idtenant' => $tenant->id, 'kapasitas' => 1]);
-        foreach ($services->take(3) as $service) {
-            $book($slot($service, '2028-02-01', '10:00', '12:00'));
+        [$studio, $class, $idle] = array_map(fn (string $name): Service => Service::factory()->create(['idtenant' => $tenant->id, 'namalayanan' => $name, 'kapasitas' => 1]), ['A Studio', 'B Kelas', 'C Tanpa Jam']);
+        $booking = $book($slot($studio, '2028-02-01', '10:00', '12:00'));
+        $slot($studio, '2028-02-01', '13:00', '14:00');
+        foreach (['13:30', '15:00', '17:00'] as $start) {
+            $slot($class, '2028-02-01', $start, substr($start, 0, 3).'59');
         }
-        $free = $slot($services[3], '2028-02-01', '11:00', '12:00');
-        $slot($services[0], '2028-02-01', '13:00', '14:00');
-        $slot($services[1], '2028-02-01', '13:30', '14:30');
-        $book($slot($services[0], '2028-01-31', '09:00', '10:00'), 'cancelled');
+        $cancelled = $book($slot($studio, '2028-01-31', '09:00', '10:00'), 'cancelled');
 
         $page = $this->get(route('owner.calendar', ['view' => 'week', 'date' => '2028-01-31']))->assertOk();
         $grid = $page->viewData('weekGrid');
-        $tuesday = $grid['days']['2028-02-01'];
+        $rows = array_column($grid['rows'], null, 'id');
+        $studioDay = $rows[$studio->id]['cells']['2028-02-01'];
+        $classDay = $rows[$class->id]['cells']['2028-02-01'];
+        $cancelledDay = $rows[$studio->id]['cells']['2028-01-31'];
 
-        $this->assertSame([[0, 0, 120]], array_map(fn (array $session): array => [$session['lane'], $session['offset'], $session['length']], $tuesday['sessions']));
-        $this->assertSame([2, 1, true], [$tuesday['more'][0]['count'], $tuesday['more'][0]['lane'], $tuesday['more'][0]['beside']]);
-        $this->assertSame([[$free->id, true, 0], [$tuesday['offers'][1]['id'], false, 1]], array_map(fn (array $offer): array => [$offer['id'], $offer['beside'], $offer['also']], $tuesday['offers']));
-        $this->assertSame(3, $page->viewData('days')['2028-02-01']['free']);
-        $this->assertSame(30, $grid['nowOffset']);
-        $this->assertCount(1, $grid['days']['2028-01-31']['outside']);
-        $this->assertNull($this->get(route('owner.calendar', ['view' => 'week', 'date' => '2028-02-07']))->viewData('weekGrid')['nowOffset']);
+        $this->assertSame([$studio->id, $class->id], array_keys($rows));
+        $this->assertSame([$idle->namalayanan], $grid['idle']);
+        $this->assertSame([1, '13.00', 2], [$studioDay['count'], $studioDay['freeLabel'], count($studioDay['items'])]);
+        $this->assertSame([0, '3 slot'], [$classDay['count'], $classDay['freeLabel']]);
+        // The shown hours run from 10.00 to 18.00, so 10.30 lies a sixteenth along them, and only a session of 90 minutes names its hour.
+        $this->assertSame([['10.00', '12.00', '16.00'], 6.25], [array_column($grid['ticks'], 'label'), $grid['now']]);
+        $this->assertSame([null, '10'], array_column($studioDay['bars'], 'hour'));
+        $this->assertSame(0, $cancelledDay['count']);
+        $this->assertSame([route('owner.bookings.panel', $cancelled->id)], array_column($cancelledDay['bookings'], 'url'));
+        $page->assertSee($booking->namapelanggan)->assertSee($cancelled->namapelanggan)->assertSee('Tanpa jam minggu ini: C Tanpa Jam');
+    }
+
+    public function test_the_day_shows_every_service_and_names_the_ones_without_hours(): void
+    {
+        [$tenant, $book, $slot] = $this->calendarBusiness('2028-01-31 08:00:00');
+        $services = Service::factory()->count(9)->create(['idtenant' => $tenant->id, 'kapasitas' => 1]);
+        $bookings = $services->map(fn (Service $service): Booking => $book($slot($service, '2028-01-31', '10:00', '11:00')));
+        Service::factory()->create(['idtenant' => $tenant->id, 'namalayanan' => 'Sesi Tanpa Jam']);
+
+        $page = $this->get(route('owner.calendar', ['view' => 'day', 'date' => '2028-01-31']))->assertOk();
+        $grid = $page->viewData('dayGrid');
+
+        $this->assertEqualsCanonicalizing($services->pluck('id')->all(), array_column($grid['rows'], 'id'));
+        $this->assertSame(['paid' => 9], array_filter($grid['states']));
+        $this->assertSame(['Sesi Tanpa Jam'], $grid['idle']);
+        $page->assertSee('9 booking di 9 layanan')->assertSee('Sesi Tanpa Jam tanpa jam di hari ini');
+        $bookings->each(fn (Booking $booking) => $page->assertSee($booking->namapelanggan));
+    }
+
+    public function test_the_unit_view_announces_bookings_that_have_no_unit(): void
+    {
+        config(['modules.units' => 'released']);
+        [$tenant, $book, $slot] = $this->calendarBusiness('2028-01-31 08:00:00');
+        $unit = Unit::factory()->create(['idtenant' => $tenant->id, 'name' => 'Ruang A', 'is_active' => true]);
+        [$withUnit, $without] = [Service::factory()->create(['idtenant' => $tenant->id]), Service::factory()->create(['idtenant' => $tenant->id])];
+        $withUnit->units()->attach($unit->id);
+        $book($slot($withUnit, '2028-01-31', '10:00', '11:00'));
+        $book($slot($without, '2028-01-31', '10:00', '11:00'));
+
+        $page = $this->get(route('owner.calendar', ['view' => 'day', 'date' => '2028-01-31', 'kolom' => 'unit']))->assertOk()->assertViewHas('unitMode', true);
+
+        $this->assertSame(['Ruang A'], array_column($page->viewData('dayGrid')['rows'], 'name'));
+        $this->assertSame(1, $page->viewData('withoutRow'));
+        $page->assertSee('1 booking lain tanpa unit, lihat per layanan');
     }
 
     public function test_month_summary_counts_bookings_that_were_not_cancelled(): void
@@ -230,9 +270,81 @@ final class CalendarPageTest extends TestCase
         $service = Service::factory()->create(['idtenant' => $tenant->id]);
         Schedule::factory()->create(['idtenant' => $tenant->id, 'idlayanan' => $service->id, 'tanggal' => '2028-01-20']);
 
-        $this->get(route('owner.calendar', ['date' => '2028-03-01']))->assertOk()
+        $this->get(route('owner.calendar', ['date' => '2028-03-01']))->assertOk()->assertSee('Libur setiap Rabu')->assertDontSee('Buka slot');
+        $this->get(route('owner.calendar', ['date' => '2028-03-06']))->assertOk()
             ->assertDontSee('Belum ada jam buka')
             ->assertSee('Slot di periode ini belum dibuka')->assertSee('Slot baru terbuka sampai Kamis, 20 Januari 2028.');
-        $this->get(route('owner.calendar', ['date' => '2027-12-01']))->assertOk()->assertSee('Tidak ada slot di periode ini');
+        $this->get(route('owner.calendar', ['date' => '2027-12-01']))->assertOk()->assertSee('Tidak ada booking di hari itu');
+    }
+
+    public function test_a_booking_whose_payment_time_ran_out_leaves_its_hour_free_and_uncounted(): void
+    {
+        [$tenant, $book, $slot] = $this->calendarBusiness('2028-01-31 08:00:00');
+        $service = Service::factory()->create(['idtenant' => $tenant->id, 'kapasitas' => 1]);
+        $pay = fn (Booking $booking, CarbonImmutable $until) => $booking->update(['idpayment' => Payment::factory()->create(['idtenant' => $tenant->id, 'status' => 'pending', 'expired_at' => $until])->id]);
+        $lapsed = $book($slot($service, '2028-01-31', '10:00', '11:00'), 'pending');
+        $held = $book($slot($service, '2028-01-31', '12:00', '13:00'), 'pending');
+        $pay($lapsed, CarbonImmutable::now()->subHours(2));
+        $pay($held, CarbonImmutable::now()->addMinutes(20));
+        $url = fn (array $query = []): string => route('owner.calendar', ['date' => '2028-01-31'] + $query);
+
+        $page = $this->get($url())->assertOk()->assertSee('Waktu bayar habis');
+        $day = $page->viewData('days')['2028-01-31'];
+
+        $this->assertSame([1, 1], [$day['booked'], $day['free']]);
+        $this->assertSame([[], true], [$day['slots'][0]['bookings'], $day['slots'][0]['walkIn']]);
+        $this->assertSame([route('owner.bookings.panel', $lapsed->id)], array_column($day['bookings'], 'url'));
+        $this->assertSame(['pending' => 1], $page->viewData('dayGrid')['states']);
+        foreach (['pending' => $held, 'lapsed' => $lapsed] as $status => $booking) {
+            $this->assertSame([[route('owner.bookings.panel', $booking->id)]], array_map(
+                fn (array $slot): array => array_column($slot['bookings'], 'url'), $this->get($url(['status' => $status]))->viewData('days')['2028-01-31']['slots']));
+        }
+        $this->assertSame(1, $this->get($url(['view' => 'month']))->viewData('monthSummary')['bookings']);
+    }
+
+    public function test_a_filter_without_a_result_says_so_and_can_be_removed(): void
+    {
+        [$tenant, $book, $slot] = $this->calendarBusiness('2028-01-31 08:00:00');
+        $service = Service::factory()->create(['idtenant' => $tenant->id, 'kapasitas' => 1]);
+        $book($slot($service, '2028-01-31', '10:00', '11:00'));
+
+        foreach (['day', 'week'] as $view) {
+            foreach (['cancelled', 'blocked'] as $status) {
+                $this->get(route('owner.calendar', ['view' => $view, 'date' => '2028-01-31', 'status' => $status]))->assertOk()
+                    ->assertSee('Tidak ada yang cocok dengan filter')->assertDontSee('belum dibuka')
+                    ->assertSee('href="'.e(route('owner.calendar', ['view' => $view, 'date' => '2028-01-31'])).'">Hapus filter', false);
+            }
+        }
+        $this->get(route('owner.calendar', ['date' => '2028-01-31', 'status' => 'paid']))->assertSee('Hanya tampil:')->assertSee('Hapus filter');
+    }
+
+    public function test_the_unit_view_leads_to_the_services_when_none_of_them_uses_a_unit(): void
+    {
+        config(['modules.units' => 'released']);
+        [$tenant, $book, $slot] = $this->calendarBusiness('2028-01-31 08:00:00');
+        $book($slot(Service::factory()->create(['idtenant' => $tenant->id]), '2028-01-31', '10:00', '11:00'));
+
+        $this->get(route('owner.calendar', ['date' => '2028-01-31', 'kolom' => 'unit']))->assertOk()
+            ->assertSee('1 booking tidak memakai unit')->assertSee('Lihat per layanan')->assertDontSee('Belum ada jam buka');
+    }
+
+    public function test_a_phone_folds_finished_sessions_and_shows_the_places_of_a_class(): void
+    {
+        [$tenant, $book, $slot] = $this->calendarBusiness('2028-01-31 12:00:00');
+        $class = Service::factory()->create(['idtenant' => $tenant->id, 'kapasitas' => 12]);
+        $book($slot($class, '2028-01-31', '08:00', '09:00'), 'completed');
+        $book($slot($class, '2028-01-31', '09:00', '10:00'));
+        $next = $slot($class, '2028-01-31', '14:00', '15:00');
+        $book($next);
+        $book($next);
+
+        $html = $this->get(route('owner.calendar', ['date' => '2028-01-31']))->assertOk()->getContent();
+        $phone = strstr(strstr($html, 'aria-label="Jadwal menurut jam">'), '</ol>'."\n\n", true);
+
+        $this->assertStringContainsString('1 selesai', $phone);
+        $this->assertStringContainsString('Belum ditutup', substr($phone, strrpos($phone, 'data-calendar-done') + strpos(strstr($phone, 'data-calendar-done'), '</details></li>')));
+        $card = strstr($phone, 'data-calendar-class="'.$next->id.'"');
+        $this->assertStringContainsString('2/12 peserta', $card);
+        $this->assertStringContainsString(e(route('owner.bookings.create', ['slot' => $next->id, 'layanan' => $class->id, 'tanggal' => '2028-01-31', 'dari' => 'kalender'])), $card);
     }
 }

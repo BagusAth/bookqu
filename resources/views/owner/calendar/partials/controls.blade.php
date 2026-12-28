@@ -52,7 +52,7 @@
         <p><a class="bq-link inline-flex min-h-11 items-center gap-2" href="{{ $scheduleUrl }}"><x-owner.icon name="clock" class="size-4.5" />Atur jam buka</a></p>
     @endif
     <div class="flex justify-end gap-2">
-        <a class="bq-btn bq-btn-secondary" href="{{ route('owner.calendar', ['view' => $view, 'date' => $date->toDateString()] + ($unitMode ? ['kolom' => 'unit'] : [])) }}">Hapus filter</a>
+        <a class="bq-btn bq-btn-secondary" href="{{ $clearFiltersUrl }}">Hapus filter</a>
         <x-ui.button type="submit" variant="primary">Terapkan</x-ui.button>
     </div>
 </form>

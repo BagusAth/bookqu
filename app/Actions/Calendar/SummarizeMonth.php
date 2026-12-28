@@ -14,7 +14,7 @@ final class SummarizeMonth
     /**
      * @param  array<string, array<string, mixed>>  $days  the days of one month from GetOwnerCalendarData, by date
      * @param  bool  $allSlots  whether the days hold every slot; with a filter on state nothing is said about missing slots
-     * @return array{month: string, bookings: int, text: string, busiest: list<array{date: string, number: int, label: string, occupancy: int}>, empty: ?array{title: string, from: ?string}}
+     * @return array{month: string, bookings: int, text: string, busiest: list<array{date: string, number: int, label: string, occupancy: int, booked: int}>, empty: ?array{title: string, from: ?string}}
      */
     public function execute(array $days, string $today, bool $allSlots): array
     {
@@ -22,7 +22,7 @@ final class SummarizeMonth
         $month = $first->translatedFormat('F');
         $filled = array_filter($days, fn (array $day): bool => $day['booked'] > 0);
         $busiest = array_filter($days, fn (array $day): bool => $day['closed'] === null && $day['occupancy'] > 0);
-        uasort($busiest, fn (array $a, array $b): int => [$b['occupancy'], $a['number']] <=> [$a['occupancy'], $b['number']]);
+        uasort($busiest, fn (array $a, array $b): int => [$b['occupancy'], $b['booked'], $a['number']] <=> [$a['occupancy'], $a['booked'], $b['number']]);
         $busiest = array_slice($busiest, 0, self::BUSIEST, true);
 
         return [
@@ -33,7 +33,7 @@ final class SummarizeMonth
                 1 => 'Semuanya di tanggal '.reset($filled)['number'].' '.$month.'.',
                 default => 'Terisi '.count($filled).' hari, mulai '.reset($filled)['number'].' '.$month.'.',
             },
-            'busiest' => array_map(fn (string $date, array $day): array => ['date' => $date, 'number' => $day['number'], 'label' => $day['label'], 'occupancy' => $day['occupancy']], array_keys($busiest), $busiest),
+            'busiest' => array_map(fn (string $date, array $day): array => ['date' => $date, 'number' => $day['number'], 'label' => $day['label'], 'occupancy' => $day['occupancy'], 'booked' => $day['booked']], array_keys($busiest), $busiest),
             'empty' => $allSlots ? $this->withoutSlots($days, $first->translatedFormat('M'), $today) : null,
         ];
     }

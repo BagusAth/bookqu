@@ -1,41 +1,45 @@
 {{--
-    The day by the hour: one column per service or unit (Variation 4). A line per hour and per column keeps the eye
-    on its row and column, the names stay in view while scrolling, a grey band is the break, marigold is now.
+    One day by the hour: a row per service or unit, time from left to right. The names stay in view while the hours
+    scroll sideways, a grey band is the break and the marked line is now. Each row's slots come from the slot view.
 --}}
-@props(['columns', 'hours', 'breaks' => [], 'nowOffset' => null, 'nowLabel' => null, 'minutes', 'blockTone' => null])
+@props(['rows', 'hours', 'breaks' => [], 'nowOffset' => null, 'nowLabel' => null, 'minutes', 'hourWidth' => 58, 'blockTone' => null])
 
-<div {{ $attributes->class('bq-panel bq-day-grid-frame') }} role="region" aria-label="Jadwal menurut jam" tabindex="0">
-    <div class="bq-day-grid" style="--bq-calendar-columns: {{ count($columns) }}; --bq-calendar-minutes: {{ $minutes }}">
-        <span aria-hidden="true" class="bq-day-grid-head left-0 z-30 rounded-tl-bq-panel"></span>
-        @foreach ($columns as $column)
-            <div @class(['bq-day-grid-head z-20 min-w-0 border-l px-2 pt-3 pb-2.5', 'rounded-tr-bq-panel' => $loop->last])>
-                @isset($column['picture'])<x-ui.service-image :src="$column['picture']" class="mb-2 h-13 w-full rounded-bq-control" />@endisset
-                <p class="line-clamp-2 leading-[18px] font-bold text-bq-ink" title="{{ $column['name'] }}">{{ $column['name'] }}</p>
-                @if ($column['note'] ?? null)<p class="truncate text-bq-small text-bq-text-muted" title="{{ $column['note'] }}">{{ $column['note'] }}</p>@endif
-            </div>
-        @endforeach
-        <div class="bq-day-grid-track sticky left-0 z-10 bg-bq-surface" aria-hidden="true">
+@php $at = fn (int|float $offset): string => round($offset / $minutes * 100, 3).'%'; @endphp
+<div {{ $attributes->class('relative') }} x-data="ownerDayGrid({{ $nowOffset === null ? 'null' : round($nowOffset / $minutes, 3) }})">
+<div x-show="earlier" x-cloak class="bq-day-grid-edge bq-day-grid-earlier"><button type="button" x-on:click="step(-1)" class="bq-day-grid-step" aria-label="Lihat jam sebelumnya" title="Jam sebelumnya"><x-owner.icon name="chevron-left" class="size-4.5" /></button></div>
+<div x-show="later" x-cloak class="bq-day-grid-edge bq-day-grid-later"><button type="button" x-on:click="step(1)" class="bq-day-grid-step" aria-label="Lihat jam berikutnya" title="Jam berikutnya"><x-owner.icon name="chevron-right" class="size-4.5" /></button></div>
+<div class="bq-day-grid-frame" x-ref="frame" x-on:scroll.passive="look()" role="region" aria-label="Jadwal menurut jam" tabindex="0">
+    <div class="bq-day-grid" style="--bq-calendar-hours: {{ $minutes / 60 }}; --bq-calendar-hour: {{ $hourWidth }}px">
+        <span aria-hidden="true" class="bq-day-grid-name"></span>
+        <div class="relative h-9" aria-hidden="true">
             @foreach ($hours as $hour)
-                <span class="bq-num absolute left-3 -translate-y-1/2 text-bq-small text-bq-text-muted" style="top: calc({{ $hour['offset'] }} * var(--bq-calendar-minute))">{{ str_replace(':', '.', $hour['label']) }}</span>
+                {{-- A label starts at its line; the one the time now would cover is left out. --}}
+                @php $beside = fn (int $width): bool => $nowOffset === null || ($hour['offset'] - $nowOffset) * $width / 60 > 28 || ($hour['offset'] - $nowOffset) * $width / 60 <= -58; @endphp
+                @if ($beside($hourWidth))
+                    <span @class(['bq-num absolute top-2 text-bq-small text-bq-text-muted', 'bq-day-grid-tight' => ! $beside(42)]) style="left: {{ $at($hour['offset']) }}">{{ $hour['label'] }}</span>
+                @endif
             @endforeach
             @if ($nowOffset !== null)
-                <span class="bq-num absolute left-1.5 z-10 -translate-y-1/2 rounded-bq-small bg-bq-accent px-1.5 py-0.5 text-bq-small font-bold text-bq-ink" style="top: calc({{ $nowOffset }} * var(--bq-calendar-minute))">{{ $nowLabel }}</span>
+                <span class="bq-num absolute top-1.5 z-10 -translate-x-1/2 rounded-bq-small bg-bq-accent px-1.5 py-0.5 text-bq-small font-bold text-bq-ink" style="left: {{ $at($nowOffset) }}">{{ $nowLabel }}</span>
             @endif
         </div>
-        @foreach ($columns as $column)
-            <section aria-label="{{ $column['name'] }}" class="bq-day-grid-track bq-day-grid-lines relative border-l border-bq-border">
+        @foreach ($rows as $row)
+            <div class="bq-day-grid-name">
+                @isset($row['picture'])<x-ui.service-image :src="$row['picture']" class="size-9 rounded-bq-small" />@endisset
+                <span class="min-w-0"><span class="line-clamp-3 leading-4.25 font-bold break-words text-bq-ink" title="{{ $row['name'] }}">{{ $row['name'] }}</span>@if ($row['note'] ?? null)<span class="block truncate text-bq-small text-bq-text-muted" title="{{ $row['note'] }}">{{ $row['note'] }}</span>@endif</span>
+            </div>
+            <section aria-label="{{ $row['name'] }}" class="bq-day-grid-track" style="--bq-slot-lanes: {{ $row['lanes'] }}">
                 @foreach ($breaks as $break)
-                    <div class="absolute inset-x-0 grid place-content-center bg-bq-surface-2 text-bq-small text-bq-text-muted" style="top: calc({{ $break['offset'] }} * var(--bq-calendar-minute)); height: calc({{ $break['length'] }} * var(--bq-calendar-minute))"><span @class(['sr-only' => $loop->parent->index !== intdiv(count($columns) - 1, 2)])>Istirahat</span></div>
+                    <div class="absolute inset-y-0 bg-bq-surface-2" title="Istirahat" style="left: {{ $at($break['offset']) }}; width: {{ $at($break['length']) }}"><span class="sr-only">Istirahat</span></div>
                 @endforeach
-                @if ($nowOffset !== null)
-                    <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 z-[5] border-t-2 border-bq-accent" style="top: calc({{ $nowOffset }} * var(--bq-calendar-minute))"></div>
-                @endif
-                @foreach ($column['slots'] as $slot)
-                    <div class="bq-day-grid-slot" style="--bq-slot-top: {{ $slot['offset'] }}; --bq-slot-length: {{ $slot['length'] }}; --bq-slot-lane: {{ $slot['lane'] }}; --bq-slot-lanes: {{ $column['lanes'] }}">
+                @if ($nowOffset !== null)<span aria-hidden="true" class="bq-day-grid-now" style="left: {{ $at($nowOffset) }}"></span>@endif
+                @foreach ($row['slots'] as $slot)
+                    <div class="bq-day-grid-slot" style="--bq-slot-left: {{ $at($slot['offset']) }}; --bq-slot-width: {{ $at($slot['length']) }}; --bq-slot-lane: {{ $slot['lane'] }}">
                         @include('owner.calendar.partials.grid-slot')
                     </div>
                 @endforeach
             </section>
         @endforeach
     </div>
+</div>
 </div>

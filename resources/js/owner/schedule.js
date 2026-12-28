@@ -8,7 +8,10 @@ document.addEventListener('alpine:init', () => {
         const data = await response.json();
         if (!response.ok) {
             const messages = Object.values(data.errors ?? {}).flat();
-            throw new Error(messages.join(' ') || data.error || 'Permintaan tidak dapat diproses.');
+            const error = new Error(messages.join(' ') || data.error || 'Permintaan tidak dapat diproses.');
+            // Which field each message is about, so a form can put it there.
+            error.fields = data.errors ?? (data.error_field ? { [data.error_field]: [data.error] } : {});
+            throw error;
         }
         return data;
     }
@@ -32,13 +35,15 @@ document.addEventListener('alpine:init', () => {
     };
     const clock = (minutes) => String(Math.floor(minutes / 60)).padStart(2, '0') + '.' + String(minutes % 60).padStart(2, '0');
 
-    Alpine.data('scheduleOpeningHours', (openingHours) => ({
+    Alpine.data('scheduleOpeningHours', (openingHours, unset = false) => ({
         nextKey: 0,
         edit: null,
         initial: '',
         days: {},
         closed: {},
         errors: [],
+        // What is wrong per day: { messages, fields: ['0.opens_at'] }.
+        problems: {},
         busy: false,
         dragged: false,
         held: null,
@@ -111,7 +116,7 @@ document.addEventListener('alpine:init', () => {
             window.addEventListener('pointercancel', stop, { once: true });
         },
         summary(day) {
-            if (this.closed[day]) return 'Tutup';
+            if (this.closed[day]) return unset && this.allClosed ? 'Belum diatur' : 'Tutup';
             return this.days[day].map((interval) => (interval.opens_at || '…') + ' sampai ' + (interval.closes_at || '…')).join(', ');
         },
         get allClosed() {
@@ -148,9 +153,32 @@ document.addEventListener('alpine:init', () => {
                 this.closed[day] = this.closed[source];
             }
         },
+        wrong(day, index, side) {
+            const fields = this.problems[day]?.fields ?? [];
+            return this.problems[day] && (fields.length === 0 || fields.includes(index + '.' + side)) ? 'true' : null;
+        },
+        // Messages about a day go to that day, the first one opens; the others stay above the save bar.
+        refuse(errors, form) {
+            const problems = {};
+            for (const [key, messages] of Object.entries(errors)) {
+                const [, day, field] = key.match(/^days\.([1-7])(?:\.(\d+\.\w+))?$/) ?? [];
+                if (!day) {
+                    this.errors.push(...messages);
+                    continue;
+                }
+                problems[day] ??= { messages: [], fields: [] };
+                problems[day].messages = [...new Set([...problems[day].messages, ...messages])];
+                if (field) problems[day].fields.push(field);
+            }
+            this.problems = problems;
+            const first = Object.keys(problems)[0];
+            if (first) this.edit = Number(first);
+            this.$nextTick(() => window.showRefusal(form));
+        },
         async save(form) {
             this.busy = true;
             this.errors = [];
+            this.problems = {};
             const fields = new FormData(form);
             const days = Object.fromEntries(Object.entries(this.days).map(([day, intervals]) => [
                 day, this.closed[day] ? [] : intervals.map(({ opens_at, closes_at }) => ({ opens_at: sentTime(opens_at), closes_at: sentTime(closes_at) })),
@@ -177,11 +205,11 @@ document.addEventListener('alpine:init', () => {
                         window.location.reload();
                         return;
                     }
-                    this.errors = Object.values(data.errors ?? {}).flat();
+                    if (data.errors) return this.refuse(data.errors, form);
                 }
-                if (!this.errors.length) this.errors = ['Jam buka gagal disimpan.'];
+                this.refuse({ form: ['Jam buka gagal disimpan. Coba lagi.'] }, form);
             } catch {
-                this.errors = ['Jam buka gagal disimpan.'];
+                this.refuse({ form: ['Jam buka belum tersimpan karena koneksi terputus. Coba lagi.'] }, form);
             } finally {
                 this.busy = false;
             }
@@ -193,6 +221,8 @@ document.addEventListener('alpine:init', () => {
         checkedFields: '',
         started: false,
         error: '',
+        // The message of each field that is wrong, by its name.
+        problems: {},
         busy: false,
         openingChoices: [],
         openingWarning: '',
@@ -220,11 +250,30 @@ document.addEventListener('alpine:init', () => {
             this.changed(form);
         },
         // Every change counts the result again, once the form is complete.
-        changed(form) {
+        changed(form, settled = false) {
             this.preview = null;
             this.error = '';
             clearTimeout(this.timer);
-            this.timer = setTimeout(() => this.check(form), 350);
+            this.timer = setTimeout(() => this.check(form, settled), 350);
+        },
+        // A field that is filled in wrongly says so, but not while it is still being typed in. An empty one waits.
+        findProblems(form, settled) {
+            const said = { jammulai: 'Tulis jam seperti 08.00.', jamselesai: 'Tulis jam seperti 17.00 atau 24.00.', intervalslot: 'Isi 5 sampai 480 menit, kelipatan 5.' };
+            this.problems = Object.fromEntries([...form.elements]
+                .filter((field) => field.name && field.value !== '' && field.willValidate && !field.checkValidity() && (settled || field !== document.activeElement))
+                .map((field) => [field.name, said[field.name] ?? field.validationMessage]));
+        },
+        get headline() {
+            if (this.preview) return this.preview.to_create ? this.preview.to_create + ' slot baru akan dibuka' : (this.preview.days_count === 0 && this.preview.closed_count ? (this.preview.closed_count === 1 ? 'Tanggal ini tutup' : 'Semua tanggal ini tutup') : 'Tidak ada slot baru');
+            if (this.busy) return 'Menghitung…';
+            return Object.keys(this.problems).length ? 'Belum bisa dihitung' : 'Pratinjau';
+        },
+        get note() {
+            if (!this.preview) return Object.keys(this.problems).length ? 'Perbaiki dulu kolom yang ditandai merah.' : 'Isi tanggal dan jam untuk melihat jumlah slot.';
+            const { to_create, already_exist, closed_count, days_count } = this.preview;
+            if (days_count === 0 && closed_count) return 'Pilih tanggal lain, atau buka lagi tanggalnya di tab Libur & tutup.';
+            const skipped = [already_exist ? already_exist + ' slot sudah ada, tidak digandakan.' : '', closed_count ? closed_count + ' tanggal tutup dilewati.' : ''].filter(Boolean).join(' ');
+            return (to_create ? 'Belum disimpan. Tekan tombolnya untuk membuka. ' : (skipped ? '' : 'Rentang jamnya lebih pendek dari jaraknya.')) + skipped;
         },
         useOpeningHours(form) {
             const value = form.elements.tanggalmulai.value;
@@ -242,7 +291,7 @@ document.addEventListener('alpine:init', () => {
             form.elements.jammulai.value = shownTime(interval.opens_at);
             form.elements.jamselesai.value = shownTime(interval.closes_at);
             this.openingWarning = '';
-            this.changed(form);
+            this.changed(form, true);
         },
         fingerprint(form) {
             return new URLSearchParams(new FormData(form)).toString();
@@ -250,11 +299,12 @@ document.addEventListener('alpine:init', () => {
         canSave(form) {
             return !this.busy && this.preview?.to_create > 0 && this.checkedFields === this.fingerprint(form);
         },
-        async check(form) {
+        async check(form, settled = false) {
             if (this.busy) {
-                this.changed(form);
+                this.changed(form, settled);
                 return;
             }
+            this.findProblems(form, settled);
             if (!form.checkValidity()) return;
             this.busy = true;
             const fields = this.fingerprint(form);
@@ -265,7 +315,9 @@ document.addEventListener('alpine:init', () => {
                     this.checkedFields = fields;
                 }
             } catch (error) {
-                this.error = error.message;
+                const known = Object.entries(error.fields ?? {}).filter(([name]) => ['tanggalmulai', 'tanggalselesai', 'jammulai', 'jamselesai', 'intervalslot'].includes(name));
+                this.problems = Object.fromEntries(known.map(([name, messages]) => [name, messages[0]]));
+                this.error = known.length ? '' : error.message;
             } finally {
                 this.busy = false;
             }
@@ -277,6 +329,11 @@ document.addEventListener('alpine:init', () => {
         ...initial,
         get value() {
             return this.type === 'fixed' ? this.fixed : (1 + (Number(this.percent) || 0) / 100).toFixed(2);
+        },
+        // SlotPricing does not apply a rule that would make the weekend free, so it is refused.
+        get problem() {
+            if (this.type === 'multiplier') return Number(this.percent) < -99 ? 'Potongan akhir pekan paling banyak 99%.' : '';
+            return this.type === 'fixed' && this.fixed !== '' && Number(this.fixed) < 1 ? 'Harga akhir pekan paling sedikit Rp1.' : '';
         },
         get result() {
             const amount = this.type === 'fixed' ? Number(this.fixed) || 0 : this.base * Number(this.value);
