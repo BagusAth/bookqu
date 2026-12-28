@@ -12,6 +12,10 @@ use App\Support\TenantContext;
 
 class PayoutEligibility
 {
+    public const REASON_NO_BALANCE = 'Saldo belum tersedia untuk ditarik.';
+
+    public const REASON_NO_ACCOUNT = 'Tambahkan rekening penarikan terlebih dahulu.';
+
     /**
      * Compute all eligibility rejection reasons in strict priority order.
      *
@@ -45,7 +49,7 @@ class PayoutEligibility
 
         // 4. Available balance
         if ((float) $tenant->saldo_platform <= 0) {
-            $reasons[] = 'Saldo belum tersedia untuk ditarik.';
+            $reasons[] = self::REASON_NO_BALANCE;
         }
 
         // 5. Open in-flight payouts (pending + approved) >= max_open
@@ -66,7 +70,7 @@ class PayoutEligibility
             ->whereNull('deleted_at')
             ->count());
         if ($accountCount === 0) {
-            $reasons[] = 'Tambahkan rekening penarikan terlebih dahulu.';
+            $reasons[] = self::REASON_NO_ACCOUNT;
         }
 
         return $reasons;

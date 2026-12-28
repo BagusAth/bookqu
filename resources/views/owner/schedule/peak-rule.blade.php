@@ -1,4 +1,4 @@
-{{-- Add or change one peak-hour rule, open in its place in the list. --}}
+{{-- Add or change one peak-hour rule, open above the rule cards. --}}
 @php
     $formKey = $rule ? 'peak-'.$rule->id : 'peak-new';
     $isOld = old('_form') === $formKey;
@@ -6,7 +6,7 @@
     $chosenDays = array_map('intval', (array) $value('days', []));
     $chosenServices = $isOld ? array_map('intval', (array) old('service_ids', [])) : ($rule?->services->modelKeys() ?? []);
 @endphp
-<x-owner.inline-form :id="$formKey" class="bq-row-form" :title="$rule ? 'Ubah jam ramai' : 'Tambah jam ramai'" description="Ditambahkan ke harga slot yang mulai di jam ini." :reopen-for="$formKey">
+<x-owner.inline-form :id="$formKey" icon="clock" :title="$rule ? 'Ubah jam ramai' : 'Tambah jam ramai'" description="Ditambahkan ke harga slot yang mulai di jam ini." :reopen-for="$formKey">
     <form id="{{ $formKey }}-form" method="POST" class="grid gap-x-8 gap-y-5 lg:grid-cols-2" action="{{ $rule ? route('owner.schedule.peak-rules.update', $rule) : route('owner.schedule.peak-rules.store') }}">
         @csrf
         @if ($rule) @method('PUT') @endif
@@ -44,7 +44,7 @@
             <form id="delete-peak-{{ $rule->id }}" method="POST" action="{{ route('owner.schedule.peak-rules.destroy', $rule) }}" class="mr-auto">
                 @csrf
                 @method('DELETE')
-                <x-ui.button variant="danger" x-on:click="$dispatch('open-confirm', { title: 'Hapus aturan jam ramai?', message: {{ \Illuminate\Support\Js::from('Tambahan harga dari '.$rule->name.' berhenti berlaku. Booking yang sudah dibuat tidak berubah.') }}, formId: $el.form.id, trigger: $el })">Hapus aturan</x-ui.button>
+                <x-ui.button variant="danger" x-on:click="$dispatch('open-confirm', { title: 'Hapus aturan jam ramai?', message: 'Tambahan harganya berhenti berlaku. Booking yang sudah dibuat tidak berubah.', detail: {{ \Illuminate\Support\Js::from($rule->name) }}, icon: 'clock', formId: $el.form.id, trigger: $el })">Hapus aturan</x-ui.button>
             </form>
         @endif
         <x-ui.button x-on:click="hide()">Batal</x-ui.button>

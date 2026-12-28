@@ -209,3 +209,4 @@ Tugas yang ditutup setelah itu: ambil dari riwayat Git, `git log --oneline -- "d
 | BQ-209 | Take the fees of online payments off net revenue in Laporan, its exports and the weekly summary (D-040) | product-change | insights | selesai |
 | BQ-210 | Match the privacy policy and the terms to today's features; approved by the Tech Lead and the Product Lead (D-040) | product-change | public-site | selesai |
 | BQ-211 | Fix the findings of the pre-release check: ask the provider again about unclear payments, one spelling per phone number, small payouts, matching report figures, first opening hours and small screens (ADR-0027, D-041) | bug-fix | payment | selesai |
+| BQ-212 | Redraw every owner page, form and dialog after approved proposals; slot and payout-account warnings move into "Perlu Anda" (D-043) | product-change | insights | selesai |

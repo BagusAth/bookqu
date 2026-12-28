@@ -2,22 +2,27 @@
 @php
     // The first time, hours alone would open nothing (BQ-211): automatic slots are the suggested choice until hours are saved once.
     $suggestAutoOpen = $overview['services'] > 0 && $overview['auto_open'] === 0 && collect($openingHours)->flatten(1)->isEmpty();
+    $hoursUnset = collect($openingHours)->flatten(1)->isEmpty();
 @endphp
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_19rem]">
     <form class="bq-rows" x-data="scheduleOpeningHours(@js($openingHours))" data-guard x-bind:data-dirty="(changed || other).toString()"
         action="{{ route('owner.schedule.opening-hours') }}" method="POST" @submit.prevent="save($event.currentTarget)">
         @csrf
         @method('PUT')
+        {{-- Nothing filled in yet: one start for the whole week, drawn as dashed bars in the days below. --}}
+        <div x-show="allClosed" x-cloak class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-t-bq-panel bg-bq-primary-light px-4 py-4 sm:px-5">
+            <div class="min-w-0 flex-1 basis-56">
+                <p class="text-bq-section text-bq-ink">Mulai dari jam yang umum</p>
+                <p class="text-bq-text">Setiap hari 09.00 sampai 17.00, lalu sesuaikan.</p>
+            </div>
+            <x-ui.button variant="primary" class="max-sm:w-full" x-on:click="fillWeek()">Pakai jam ini</x-ui.button>
+        </div>
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 px-4 pt-4 pb-2 sm:px-5">
             <h2 class="text-bq-section text-bq-ink">Jam buka mingguan</h2>
-            <p class="text-bq-small text-bq-text-muted"><span class="@2xl/page:hidden">Ketuk satu hari untuk mengubah jamnya.</span><span class="hidden @2xl/page:inline">Tarik ujung batang untuk mengubah jam, atau ketuk untuk mengetik.</span></p>
+            <p x-show="!allClosed" class="text-bq-small text-bq-text-muted"><span class="@2xl/page:hidden">Ketuk satu hari untuk mengubah jamnya.</span><span class="hidden @2xl/page:inline">Tarik ujung batang untuk mengubah jam, atau ketuk untuk mengetik.</span></p>
         </div>
         <div class="hidden grid-cols-[4.5rem_minmax(0,1fr)_3rem] gap-4 px-5 text-bq-small text-bq-text-muted @2xl/page:grid" aria-hidden="true">
             <div class="relative col-start-2 h-5"><template x-for="tick in ticks" :key="tick.label"><span class="absolute -translate-x-1/2 tabular-nums" x-bind:style="'left:' + tick.left + '%'" x-text="tick.label"></span></template></div>
-        </div>
-        <div x-show="allClosed" x-cloak class="mx-4 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-bq-control bg-bq-primary-light px-4 py-3 sm:mx-5">
-            <p class="min-w-0 flex-1 basis-56">Jam buka belum diisi. Mulai dari jam yang umum, lalu sesuaikan.</p>
-            <x-ui.button @click="fillWeek()">Isi 09.00 sampai 17.00</x-ui.button>
         </div>
         @foreach ($weekdays as $day => $label)
             <div @class(['border-t border-bq-border' => ! $loop->first])>
@@ -25,7 +30,10 @@
                     <button type="button" class="col-span-2 grid min-h-11 cursor-pointer grid-cols-subgrid items-center text-left" x-on:click="if (dragged) return; edit = edit === {{ $day }} ? null : {{ $day }}" x-bind:aria-expanded="edit === {{ $day }}" aria-controls="hours-{{ $day }}">
                         <b class="text-bq-ink" :class="closed[{{ $day }}] && 'text-bq-text-muted'">{{ $label }}</b>
                         <span class="min-w-0">
-                            <span class="block text-bq-text-muted" :class="closed[{{ $day }}] || '@2xl/page:sr-only'" x-text="summary({{ $day }})"></span>
+                            <span class="block text-bq-text-muted" :class="(!closed[{{ $day }}] || allClosed) && '@2xl/page:sr-only'" x-text="summary({{ $day }})"></span>
+                            <span x-show="allClosed" x-cloak aria-hidden="true" class="relative hidden h-9 rounded-bq-small bg-bq-background @2xl/page:block">
+                                <span class="absolute inset-y-0 flex items-center justify-between rounded-bq-small border-[1.5px] border-dashed border-bq-selected-border px-2.5 text-bq-small font-semibold text-bq-text-muted tabular-nums" x-bind:style="suggested"><span>09.00</span><span>17.00</span></span>
+                            </span>
                             <span x-show="!closed[{{ $day }}]" aria-hidden="true" data-hours-bar class="relative mt-1 block h-3 overflow-clip rounded-bq-tiny bg-bq-background @2xl/page:mt-0 @2xl/page:h-9 @2xl/page:rounded-bq-small">
                                 <template x-for="segment in segments({{ $day }})" :key="segment.key">
                                     <span class="absolute inset-y-0 flex items-center justify-between overflow-clip rounded-bq-tiny bq-hours-segment bg-bq-primary-border px-2.5 text-bq-small font-bold text-bq-ink tabular-nums @2xl/page:rounded-bq-small" x-bind:style="'left:' + segment.left + '%;width:' + segment.width + '%'">
@@ -84,7 +92,7 @@
         <ul role="alert" x-show="errors.length" x-cloak class="mx-4 mb-4 grid gap-1 rounded-bq-control bg-bq-danger-bg px-4 py-3 text-bq-danger sm:mx-5">
             <template x-for="(error, index) in errors" :key="index"><li x-text="error"></li></template>
         </ul>
-        <x-ui.savebar>
+        <x-ui.savebar x-show="changed || other" x-cloak>
             <span x-show="changed || other" x-cloak class="mr-auto text-bq-text-muted" role="status">Belum disimpan</span>
             <a href="{{ route('owner.schedule', ['tab' => 'hours']) }}" data-discard x-show="changed || other" x-cloak class="bq-btn bq-btn-ghost">Batal</a>
             <button :disabled="busy" class="bq-btn bq-btn-primary" x-text="busy ? 'Menyimpan…' : 'Simpan jam'">Simpan jam</button>
@@ -98,6 +106,9 @@
                     <h2 id="price-by-hour" class="text-bq-section text-bq-ink">Harga per jam, {{ $exampleDate->locale('id')->translatedFormat('l, j M') }}</h2>
                     <p class="text-bq-small text-bq-text-muted">{{ $priceExample->namalayanan }}, harga dasar {{ \App\Support\Rupiah::format($priceExample->harga) }}</p>
                 </div>
+                @if ($hoursUnset)
+                    <p class="flex items-center gap-3 rounded-bq-control border-[1.5px] border-dashed border-bq-selected-border px-3.5 py-3 text-bq-text-muted"><x-owner.icon name="clock" class="size-5 shrink-0" />Harga tiap jam muncul di sini setelah jam buka disimpan.</p>
+                @else
                 <form action="{{ route('owner.schedule.price-simulator') }}" x-data="schedulePriceSimulator(@js((string) $priceExample->id))" x-init="simulate($el)" class="grid gap-3" x-on:submit.prevent>
                     <input type="hidden" name="idlayanan" value="{{ $priceExample->id }}">
                     <input type="hidden" name="tanggal" value="{{ $exampleDate->toDateString() }}">
@@ -116,6 +127,7 @@
                     </ul>
                     <p x-show="error" x-cloak x-text="error" class="text-bq-danger" role="alert"></p>
                 </form>
+                @endif
                 <x-ui.button :href="route('owner.schedule', ['tab' => 'prices'])">Ubah aturan harga</x-ui.button>
             </section>
         @endif

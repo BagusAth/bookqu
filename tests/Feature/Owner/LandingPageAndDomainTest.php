@@ -425,6 +425,21 @@ class LandingPageAndDomainTest extends TestCase
         $this->visitDomain('studio.example.com')->assertNotFound();
     }
 
+    /** §8.9: steps before a domain is saved, the records while it waits, neither once it is connected. */
+    public function test_the_domain_section_shows_only_what_the_current_state_needs(): void
+    {
+        Queue::fake();
+        $page = route('owner.booking-page', ['section' => 'domain']);
+
+        $this->actingAs($this->owner)->get($page)->assertSee('Tiga langkah menghubungkan domain')->assertSee('Dengan domain sendiri')->assertDontSee('Tambahkan dua catatan ini')->assertDontSee('id="remove-domain"', false);
+
+        $this->post(route('owner.booking-page.domain'), ['custom_domain' => 'studio.example.com']);
+        $this->get($page)->assertSee('Menunggu pengecekan')->assertSee('Tambahkan dua catatan ini')->assertSee('id="remove-domain"', false)->assertDontSee('Tiga langkah menghubungkan domain');
+
+        $this->connectDomain();
+        $this->get($page)->assertSee('Domain Anda, sudah terhubung')->assertSee('https://studio.example.com')->assertDontSee('Tambahkan dua catatan ini');
+    }
+
     public function test_an_apex_domain_connects_through_the_configured_a_record(): void
     {
         Queue::fake();

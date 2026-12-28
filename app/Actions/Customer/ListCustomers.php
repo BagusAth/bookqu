@@ -32,7 +32,10 @@ class ListCustomers
     /** A customer is dormant after this many days without a visit and with nothing booked ahead. */
     public const DORMANT_AFTER_DAYS = 60;
 
-    public function __construct(private SumCustomerPayments $sumCustomerPayments, private PrepareGreetings $prepareGreetings) {}
+    /** The visit heat of a row covers this many months, the current one included. */
+    public const VISIT_MONTHS = 6;
+
+    public function __construct(private SumCustomerPayments $sumCustomerPayments, private PrepareGreetings $prepareGreetings, private GetCustomerHighlights $getHighlights) {}
 
     /**
      * @return array{
@@ -43,6 +46,8 @@ class ListCustomers
      *     filter: string|null,
      *     sort: string,
      *     sortOptions: array<string, string>,
+     *     visitMonths: list<string>,
+     *     highlights: array<string, mixed>|null,
      * }
      */
     public function execute(Tenant $tenant, string $search, ?string $filter, bool $canViewRevenue, string $requestedSort = ''): array
@@ -96,11 +101,13 @@ class ListCustomers
         $ids = collect($customers->items())->map(fn (object $customer): int => (int) $customer->id)->values()->all();
         $spent = $canViewRevenue ? $this->sumCustomerPayments->execute((int) $tenant->id, $ids) : [];
         $upcoming = $this->upcoming((int) $tenant->id, $ids);
-        $usual = $filter === 'dormant' ? $this->usualServices((int) $tenant->id, $ids) : [];
+        $usual = $this->usualServices((int) $tenant->id, $ids);
+        $months = array_map(fn (int $back): Carbon => Carbon::now()->startOfMonth()->subMonths($back), range(self::VISIT_MONTHS - 1, 0));
+        $visits = $filter === 'dormant' ? [] : $this->visitsPerMonth((int) $tenant->id, $ids, $months);
 
         $storefront = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
         $greetings = $filter === 'dormant' ? $this->prepareGreetings->execute($tenant, $usual, $storefront) : null;
-        $customers->getCollection()->transform(function (object $customer) use ($spent, $upcoming, $usual, $canViewRevenue, $monthStart, $dormantBefore, $tenant, $greetings): object {
+        $customers->getCollection()->transform(function (object $customer) use ($spent, $upcoming, $usual, $canViewRevenue, $monthStart, $dormantBefore, $tenant, $greetings, $visits): object {
             $id = (int) $customer->id;
             $identifier = (string) $customer->identifier;
             $customer->total_bookings = (int) $customer->total_bookings;
@@ -111,6 +118,7 @@ class ListCustomers
             $customer->days_away = $customer->last_visit_date ? (int) Carbon::parse((string) $customer->last_visit_date)->startOfDay()->diffInDays(Carbon::today()) : null;
             $customer->usual_service = $usual[$id]->namalayanan ?? null;
             $customer->picture = $usual[$id]->picture_url ?? ServiceArtwork::urlFor(null, $tenant->jenisbisnis);
+            $customer->visits = $visits[$id] ?? array_fill(0, self::VISIT_MONTHS, 0);
             $customer->panel_url = route('owner.customers.panel', ['identifier' => $identifier]);
             $customer->whatsapp_url = GetCustomerPanel::whatsAppUrl((string) $customer->phone);
             $customer->segment = match (true) {
@@ -135,6 +143,9 @@ class ListCustomers
             'filter' => $filter,
             'sort' => $sort,
             'sortOptions' => $sortOptions,
+            'visitMonths' => array_map(fn (Carbon $month): string => $month->locale('id')->translatedFormat('M'), $months),
+            // The cards describe the whole list; beside a search or a segment they would only push the answer down.
+            'highlights' => $filter === null && $search === '' && $counts[''] > 0 ? $this->getHighlights->execute($tenant, $canViewRevenue) : null,
         ];
     }
 
@@ -177,6 +188,33 @@ class ListCustomers
             })
             ->select(['customers.id', 'customers.identity AS identifier', 'customers.name', 'customers.email', 'customers.phone',
                 'figures.total_bookings', 'figures.last_booking_date', 'figures.first_seen', 'figures.last_visit_date', 'figures.has_upcoming']);
+    }
+
+    /**
+     * How many finished sessions each customer had per month, oldest month first: the same count as in the customer panel.
+     *
+     * @param  list<int>  $customerIds
+     * @param  list<Carbon>  $months
+     * @return array<int, list<int>>
+     */
+    private function visitsPerMonth(int $tenantId, array $customerIds, array $months): array
+    {
+        if ($customerIds === []) {
+            return [];
+        }
+
+        $query = DB::table('bookings')->select('idcustomer')
+            ->where('idtenant', $tenantId)->whereIn('idcustomer', $customerIds)
+            ->where('status', BookingState::STATUS_COMPLETED)->where('tanggalbooking', '>=', $months[0]->toDateString())
+            ->groupBy('idcustomer');
+        foreach ($months as $index => $month) {
+            $query->selectRaw('SUM(CASE WHEN tanggalbooking >= ? AND tanggalbooking < ? THEN 1 ELSE 0 END) AS month_'.$index,
+                [$month->toDateString(), $month->copy()->addMonth()->toDateString()]);
+        }
+
+        return $query->get()->mapWithKeys(fn (object $row): array => [
+            (int) $row->idcustomer => array_map(fn (int $index): int => (int) $row->{'month_'.$index}, array_keys($months)),
+        ])->all();
     }
 
     /**

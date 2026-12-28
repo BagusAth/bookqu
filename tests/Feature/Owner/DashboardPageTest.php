@@ -115,20 +115,6 @@ class DashboardPageTest extends TestCase
         }
         $this->assertBanner('booking-limit');
 
-        // 4. no payout account (Pemilik only) beats the limit
-        TenantPayoutAccount::withoutGlobalScopes()->delete();
-        $this->assertBanner('payout-account');
-        $kasir = (string) $this->actingAs($this->member('kasir'))->get(route('owner.dashboard'))->getContent();
-        $this->assertStringNotContainsString('data-beranda-banner="payout-account"', $kasir);
-        $this->actingAs($this->owner);
-
-        // 3. a service without an open slot in the next 7 days
-        Service::factory()->create(['idtenant' => $this->tenant->id, 'namalayanan' => 'Tanpa Slot']);
-        $this->assertBanner('slot-runway');
-        $kasir = (string) $this->actingAs($this->member('kasir'))->get(route('owner.dashboard'))->getContent();
-        $this->assertStringNotContainsString('data-beranda-banner="slot-runway"', $kasir);
-        $this->actingAs($this->owner);
-
         // 2. trial ends within 3 days
         $this->subscribe('pro', 'trial', now()->addDays(2));
         $this->assertBanner('trial-ending');
@@ -136,6 +122,43 @@ class DashboardPageTest extends TestCase
         // 1. plan ended
         $this->subscribe('pro', 'trial', now()->subDay());
         $this->assertBanner('plan-ended')->assertSee('memakai paket Basic');
+    }
+
+    public function test_missing_slots_and_payout_account_are_items_for_the_roles_that_can_solve_them(): void
+    {
+        $this->finishGuide();
+        $actions = fn (User $user) => collect($this->actingAs($user)->getJson(route('owner.dashboard.polling'))->assertOk()->json('data.actions'))->keyBy('key');
+        $this->assertSame([], $actions($this->owner)->all());
+
+        TenantPayoutAccount::withoutGlobalScopes()->delete();
+        Service::factory()->create(['idtenant' => $this->tenant->id, 'namalayanan' => 'Tanpa Slot']);
+
+        $items = $actions($this->owner);
+        $this->assertSame('Tanpa Slot kehabisan slot', $items['slots']['title']);
+        $this->assertSame(route('owner.schedule', ['tab' => 'slots']), $items['slots']['url']);
+        $this->assertSame(route('owner.payments', ['tab' => 'rekening']), $items['payout-account']['url']);
+        $this->assertSame([], $actions($this->member('kasir'))->all());
+
+        Service::factory()->create(['idtenant' => $this->tenant->id]);
+        $slots = $actions($this->owner)['slots'];
+        $this->assertSame([2, 'Layanan perlu slot baru'], [$slots['count'], $slots['title']]);
+    }
+
+    public function test_the_next_booking_after_today_is_ready_for_the_big_card(): void
+    {
+        $this->finishGuide();
+        $this->booking('2026-11-20', '08:00:00', '08:59:00');
+        $next = $this->booking('2026-11-21', '09:00:00', '09:59:00', ['namapelanggan' => 'Besok Pagi', 'nomorhp' => '081234567890']);
+        Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'sukses', 'jumlah' => 77000, 'created_at' => now()->subDay()]);
+
+        $this->actingAs($this->owner)->getJson(route('owner.dashboard.polling'))->assertOk()
+            ->assertJsonPath('data.next.day', 'Besok')
+            ->assertJsonPath('data.next.time', '09.00')
+            ->assertJsonPath('data.next.customer', 'Besok Pagi')
+            ->assertJsonPath('data.next.chat', 'https://wa.me/6281234567890')
+            ->assertJsonPath('data.next.panel_url', route('owner.bookings.panel', $next))
+            ->assertJsonFragment(['yesterday' => 'Rp77.000'])
+            ->assertJsonFragment(['taken' => 1, 'total' => 1]);
     }
 
     private function assertBanner(string $kind): TestResponse
@@ -342,7 +365,21 @@ class DashboardPageTest extends TestCase
         $this->assertSame(['09.00', '15.00'], array_column($data['tomorrow']['bookings'], 'time'));
         $this->assertStringNotContainsString(':', $data['today'][0]['time']);
 
-        $this->get(route('owner.dashboard'))->assertSee('Sedang berlangsung')->assertSee('Besok');
+        $this->get(route('owner.dashboard'))->assertSee('Papan hari ini')->assertSee('Besok');
+    }
+
+    public function test_a_booking_whose_payment_time_ran_out_is_not_counted_as_in_progress(): void
+    {
+        $this->finishGuide();
+        $payment = fn (Carbon $expires): int => Payment::factory()->create(['idtenant' => $this->tenant->id, 'status' => 'pending', 'expired_at' => $expires])->id;
+        $this->booking('2026-11-20', '10:00:00', '10:59:00', ['namapelanggan' => 'Lewat', 'status' => 'pending', 'idpayment' => $payment(now()->subHours(2))]);
+        $this->booking('2026-11-20', '10:15:00', '11:14:00', ['namapelanggan' => 'Ditahan', 'status' => 'pending', 'idpayment' => $payment(now()->addMinutes(20))]);
+
+        $today = $this->actingAs($this->owner)->getJson(route('owner.dashboard.polling'))->assertOk()->json('data.today');
+
+        $this->assertSame(['Lewat', 'Ditahan'], array_column($today, 'customer'));
+        $this->assertSame([true, false], array_column($today, 'lapsed'));
+        $this->assertSame([false, true], array_column($today, 'in_progress'));
     }
 
     public function test_tomorrow_is_named_in_indonesian_even_when_the_app_locale_is_english(): void

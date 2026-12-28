@@ -30,7 +30,7 @@ class GetUnitsOverview
     public function execute(Tenant $tenant): array
     {
         $units = Unit::query()->where('idtenant', $tenant->id)
-            ->with(['services' => fn ($query) => $query->where('services.idtenant', $tenant->id)->select('services.id', 'namalayanan')])
+            ->with(['services' => fn ($query) => $query->where('services.idtenant', $tenant->id)->select('services.id', 'namalayanan', 'image_url')])
             ->orderBy('name')->get();
         [$seats, $bindings] = BookingRules::seatsTakenSql();
         $slotsByService = Schedule::where('idtenant', $tenant->id)
@@ -46,6 +46,9 @@ class GetUnitsOverview
         foreach ($units as $unit) {
             $serviceIds = $unit->services->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
             $image = $assets->get((string) $unit->image_path);
+            $slots = $unit->services->flatMap(fn ($service) => $slotsByService->get($service->getKey(), []));
+            $usage = $unit->is_active ? UnitUtilisation::forSlots($slots) : null;
+            $blocks = $axis === null || ! $unit->is_active ? [] : $this->blocks($slots->all(), $axis);
             $list[] = [
                 'image_asset_id' => $image?->id,
                 'image_url' => $image?->url,
@@ -57,13 +60,14 @@ class GetUnitsOverview
                 'is_active' => $unit->is_active,
                 'service_ids' => $serviceIds,
                 'service_names' => $unit->services->pluck('namalayanan')->all(),
-                'usage_today' => $unit->is_active
-                    ? UnitUtilisation::forSlots($unit->services->flatMap(fn ($service) => $slotsByService->get($service->getKey(), [])))
-                    : null,
+                'services' => $unit->services->take(3)->map(fn ($service): array => ['name' => (string) $service->getAttribute('namalayanan'), 'picture' => (string) $service->getAttribute('picture_url')])->values()->all(),
+                'usage_today' => $usage,
+                'state' => $this->state($usage, $blocks),
                 'today' => $axis === null || ! $unit->is_active ? null : [
                     'from' => $this->clock($axis[0]),
                     'to' => $this->clock($axis[1]),
-                    'blocks' => $this->blocks($unit->services->flatMap(fn ($service) => $slotsByService->get($service->getKey(), []))->all(), $axis),
+                    'now' => $this->nowPosition($axis),
+                    'blocks' => $blocks,
                 ],
             ];
             if ($unit->is_active) {
@@ -160,11 +164,42 @@ class GetUnitsOverview
     }
 
     /**
+     * What the unit is doing right now: switched off, without slots today, in use until a time, or free.
+     *
+     * @param  array{offeredMinutes: int, ...}|null  $usage
+     * @param  list<array{state: string, until: string, ...}>  $blocks
+     * @return array{key: string, label: string}
+     */
+    private function state(?array $usage, array $blocks): array
+    {
+        $running = array_column(array_filter($blocks, fn (array $block): bool => $block['state'] === 'now'), 'until');
+
+        return match (true) {
+            $usage === null => ['key' => 'inactive', 'label' => 'Nonaktif'],
+            $running !== [] => ['key' => 'busy', 'label' => 'Dipakai sampai '.max($running)],
+            $usage['offeredMinutes'] === 0 => ['key' => 'closed', 'label' => 'Tidak ada slot hari ini'],
+            default => ['key' => 'free', 'label' => 'Kosong sekarang'],
+        };
+    }
+
+    /**
+     * Where the present stands on the day's line; null before the first and after the last slot.
+     *
+     * @param  array{int, int}  $axis
+     */
+    private function nowPosition(array $axis): ?float
+    {
+        $now = $this->minutes(Carbon::now('Asia/Jakarta')->format('H:i'));
+
+        return $now < $axis[0] || $now > $axis[1] ? null : round(($now - $axis[0]) / max(1, $axis[1] - $axis[0]) * 100, 2);
+    }
+
+    /**
      * The booked slots of one unit today as positions on the day's line.
      *
      * @param  array<int, Schedule>  $slots
      * @param  array{int, int}  $axis
-     * @return list<array{left: float, width: float, state: string, label: string}>
+     * @return list<array{left: float, width: float, state: string, until: string, label: string}>
      */
     private function blocks(array $slots, array $axis): array
     {
@@ -185,6 +220,7 @@ class GetUnitsOverview
                     $start <= $now => 'now',
                     default => 'later',
                 },
+                'until' => $this->clock($end),
                 'label' => $this->clock($start).'–'.$this->clock($end),
             ];
         }

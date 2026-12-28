@@ -70,12 +70,19 @@
         <x-owner.shortcuts />
 
         {{-- The shared upgrade prompt a locked menu opens (owner-portal.md §3 rule 6) --}}
-        <x-owner.dialog id="owner-upgrade-dialog" title="Fitur paket lebih tinggi" size="sm">
+        <x-owner.dialog id="owner-upgrade-dialog" title="Fitur paket lebih tinggi" description="Data dan pengaturan Anda yang lain tidak berubah." icon="lock" size="sm">
             <div x-data="{ feature: '' }" x-on:open-upgrade.window="feature = $event.detail.feature">
-                <span class="mb-3 grid size-12 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary" aria-hidden="true"><x-owner.icon name="lock" class="size-6" /></span>
-                <p class="text-bq-form text-bq-ink"><b x-text="feature"></b> belum termasuk paket Anda.</p>
-                <p class="mt-1 text-bq-text-muted">Naikkan paket untuk memakai fitur ini. Data dan pengaturan Anda yang lain tidak berubah.</p>
-                <a href="{{ route('owner.subscription') }}" class="bq-btn bq-btn-primary mt-4">Lihat paket</a>
+                <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5" aria-hidden="true">
+                    <div class="grid gap-2 rounded-bq-control border border-dashed border-bq-border-strong p-3.5"><i class="block h-2 w-2/3 rounded-full bg-bq-surface-2"></i><i class="block h-2 w-full rounded-full bg-bq-surface-2"></i><i class="block h-6 w-full rounded-bq-tiny bg-bq-surface-2"></i></div>
+                    <x-owner.icon name="chevron-right" class="size-5 text-bq-primary" />
+                    <div class="bq-selected grid gap-2 rounded-bq-control p-3.5"><i class="block h-2 w-2/3 rounded-full bg-bq-selected-border"></i><i class="block h-2 w-full rounded-full bg-bq-primary-border"></i><i class="block h-6 w-full rounded-bq-tiny bg-bq-heat-2"></i></div>
+                </div>
+                <p class="mt-4 text-bq-form text-bq-ink"><b x-text="feature"></b> belum termasuk paket Anda.</p>
+                <p class="mt-0.5 text-bq-text-muted">Naikkan paket untuk membukanya. Bandingkan dulu isinya, tidak ada yang langsung ditagih.</p>
+                <div class="mt-5 grid grid-cols-2 gap-2">
+                    <button type="button" x-on:click="$dispatch('close-dialog', { id: 'owner-upgrade-dialog' })" class="bq-btn bq-btn-secondary">Nanti saja</button>
+                    <a href="{{ route('owner.subscription') }}" class="bq-btn bq-btn-primary">Bandingkan paket</a>
+                </div>
             </div>
         </x-owner.dialog>
     @endif

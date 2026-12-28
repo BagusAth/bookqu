@@ -88,7 +88,7 @@ class SubscriptionNotificationsAndHelpTest extends TestCase
             ->assertSee('Medium')
             ->assertSee('Anda memakai Medium')
             ->assertSee('10 Des')
-            ->assertSee('2 dari 10 layanan')
+            ->assertSeeInOrder(['layanan', '2 dari 10'])
             ->assertSee('data-plan-features="basic"', false)
             ->assertSee(route('owner.checkout.invoice', 'SUB-PAID-1'))
             ->assertSee(route('owner.checkout.payment', 'SUB-OPEN-1'))
@@ -184,6 +184,17 @@ class SubscriptionNotificationsAndHelpTest extends TestCase
             ->assertSee('Paket hampir habis')->assertDontSee('Booking baru Rani');
         $this->get(route('owner.notifications', ['type' => 'booking']))
             ->assertSee('Booking baru Rani')->assertDontSee('Paket hampir habis');
+    }
+
+    public function test_the_bell_says_the_day_and_which_items_wait_for_the_owner(): void
+    {
+        $old = $this->notify($this->owner, NewBookingOwnerNotification::class, ['title' => 'Booking baru', 'event_type' => 'new_booking']);
+        $this->owner->notifications()->whereKey($old)->update(['created_at' => now()->subDay()]);
+        $this->notify($this->owner, SubscriptionReminderNotification::class, ['title' => 'Paket hampir habis']);
+
+        $this->actingAs($this->owner)->getJson(route('owner.notifications'))->assertOk()
+            ->assertJsonPath('data.0.day', 'Hari ini')->assertJsonPath('data.0.needs_you', true)
+            ->assertJsonPath('data.1.day', 'Kemarin')->assertJsonPath('data.1.needs_you', false);
     }
 
     public function test_notifications_are_grouped_by_local_day_newest_first(): void

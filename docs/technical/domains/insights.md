@@ -21,10 +21,10 @@ BQ-111: the analytics series come from grouped queries (period computed in a der
 
 BQ-136: Beranda (owner-portal.md §8.1, FR-DASH-008) replaces the old dashboard and its charts (AC-BRD-07); trends belong to Laporan (BQ-147). `GetDashboard` prepares:
 
-- one banner by priority (AC-BRD-01): monthly quota used up, plan ended in the last 14 days, trial or paid plan ending within 7 days, slot runway warning (`GetSlotRunway`), no payout account (`payouts.manage`), monthly bookings at 80% or more (`GetDashboardBanner`);
+- one banner by priority (AC-BRD-01): monthly quota used up, plan ended in the last 14 days, trial or paid plan ending within 7 days, monthly bookings at 80% or more (`GetDashboardBanner`);
 - today's figures. Waiting for payment uses `BookingRules::applyOccupiesSlotCondition`. Revenue is successful booking payments created today (AC-BRD-02), hidden without `revenue.view` (AC-BRD-03). Occupancy is today's slots holding an occupying booking;
-- "Perlu tindakan" with counts and links (AC-BRD-04);
-- today's schedule with "Sedang berlangsung" (`GetBookingTimeRanges`), tomorrow's summary and the next booking on an empty day;
+- "Perlu Anda" with counts and links (AC-BRD-04), among them services short of slots (`GetSlotRunway`, `schedule.manage`) and a missing payout account (`payouts.manage`);
+- today's schedule with "Sedang berlangsung" (`GetBookingTimeRanges`), tomorrow's summary and the next booking after today;
 - the booking link card and the role- and plan-aware quick actions;
 - the new owner guide. Its steps come from data. `tenants.booking_link_shared_at` is recorded by `owner.dashboard.link-shared`, and `tenants.owner_guide_completed_at` is set once all steps are true or the business has a booking (`GetDashboardGuide`, T-04), so the guide never returns (AC-BRD-05).
 

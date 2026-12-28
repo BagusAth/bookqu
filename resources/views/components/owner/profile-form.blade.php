@@ -9,7 +9,7 @@
     $hasErrors = $errors->any() && old('_form') === 'complete-profile';
 @endphp
 
-<x-owner.inline-form id="complete-profile" title="Lengkapi profil bisnis" description="Empat isian, lalu akun siap dipakai." reopen-for="complete-profile" x-on:open-complete-profile.window="show($event.detail?.trigger)">
+<x-owner.inline-form id="complete-profile" icon="user" title="Lengkapi profil bisnis" description="Empat isian, lalu akun siap dipakai." reopen-for="complete-profile" x-on:open-complete-profile.window="show($event.detail?.trigger)">
     <form method="POST" action="{{ route('owner.profile.complete') }}" id="form-complete-profile" x-data="{ sending: false }" x-on:submit="sending = true" class="grid max-w-2xl gap-4 sm:grid-cols-2">
         @csrf
         <input type="hidden" name="_form" value="complete-profile">

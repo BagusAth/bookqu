@@ -19,6 +19,8 @@ use App\Models\Tenant;
 use App\Support\Rupiah;
 use App\Support\StatusBadge;
 use App\Support\TenantContext;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 class GetSubscriptionOverview
@@ -34,6 +36,8 @@ class GetSubscriptionOverview
      * Compute and aggregate subscription, plan, usage, limits, and payment history for a tenant.
      *
      * @return array{
+     *     matrix: list<array{label: string, cells: array<string, string|bool>}>,
+     *     timeline: list<string>,
      *     langgananaktif: ?Subscription,
      *     comparison: list<array<string, mixed>>,
      *     planLabel: string,
@@ -53,6 +57,8 @@ class GetSubscriptionOverview
     {
         if ($tenant === null) {
             return [
+                'matrix' => app(GetPlanMatrix::class)->execute(),
+                'timeline' => [],
                 'langgananaktif' => null,
                 'comparison' => $this->comparison(null, null),
                 'planLabel' => PlanCapability::label(PlanCapability::BASIC),
@@ -125,6 +131,8 @@ class GetSubscriptionOverview
         $periodEnd = $langgananaktif !== null ? SubscriptionState::periodEnd($langgananaktif)?->timezone('Asia/Jakarta') : null;
 
         return [
+            'matrix' => app(GetPlanMatrix::class)->execute(),
+            'timeline' => EntitlementRules::hasPaidPlan($langgananaktif) && $periodEnd !== null ? self::timeline($periodEnd) : [],
             'langgananaktif' => $langgananaktif,
             'statusLabel' => $this->statusLabel($langgananaktif),
             'endDate' => $periodEnd?->locale('id')->translatedFormat($periodEnd->isCurrentYear() ? 'j M' : 'j M Y'),
@@ -154,6 +162,39 @@ class GetSubscriptionOverview
             'sisahari' => $sisahari,
             'riwayatpembayaran' => $riwayatpembayaran,
         ];
+    }
+
+    /**
+     * The stops from today to the end of the plan: days in the last week, weeks in the last month, otherwise the first of a month.
+     * At most five stops between the two ends, so the line fits a phone.
+     *
+     * @return list<string>
+     */
+    private static function timeline(CarbonInterface $end): array
+    {
+        $today = CarbonImmutable::now('Asia/Jakarta')->startOfDay();
+        $last = CarbonImmutable::parse($end->toDateString(), 'Asia/Jakarta');
+        $days = (int) $today->diffInDays($last);
+        $write = fn (CarbonImmutable $day, string $format): string => $day->locale('id')->translatedFormat($format);
+        if ($days <= 0) {
+            return ['Hari ini'];
+        }
+
+        [$first, $step, $format] = match (true) {
+            $days <= 7 => [$today->addDay(), fn (CarbonImmutable $day): CarbonImmutable => $day->addDay(), 'D'],
+            $days <= 35 => [$today->addWeek(), fn (CarbonImmutable $day): CarbonImmutable => $day->addWeek(), 'j M'],
+            default => [$today->startOfMonth()->addMonth(), fn (CarbonImmutable $day): CarbonImmutable => $day->addMonth(), 'M'],
+        };
+        $stops = [];
+        for ($day = $first; $day->lt($last); $day = $step($day)) {
+            // The month the plan ends in is named by the last stop itself.
+            if ($format !== 'M' || ! $day->isSameMonth($last)) {
+                $stops[] = $write($day, $format);
+            }
+        }
+        $every = (int) ceil(count($stops) / 5);
+
+        return ['Hari ini', ...array_values(array_filter($stops, fn (int $index): bool => ($index + 1) % max(1, $every) === 0, ARRAY_FILTER_USE_KEY)), $write($last, 'j M')];
     }
 
     /**
@@ -197,7 +238,7 @@ class GetSubscriptionOverview
      * The plans on offer, cheapest first, with the price this business pays.
      *
      * @param  array{staff: int, services: int}  $used
-     * @return list<array{key: string, label: string, planId: int|null, price: float, listPrice: float, isCurrent: bool, action: string|null, isUpgrade: bool, changes: list<array{label: string, now: string, then: string, lost: bool}>}>
+     * @return list<array{key: string, label: string, planId: int|null, price: float, listPrice: float, isFreePlan: bool, isCurrent: bool, action: string|null, isUpgrade: bool, changes: list<array{label: string, now: string, then: string, lost: bool}>}>
      */
     private function comparison(?Tenant $tenant, ?Subscription $current, array $used = ['staff' => 0, 'services' => 0]): array
     {
@@ -216,6 +257,7 @@ class GetSubscriptionOverview
                 'planId' => $plan?->id,
                 'price' => $plan && $tenant ? PlanPricing::monthly($tenant, $plan, $current) : (float) ($plan->hargabulanan ?? 0),
                 'listPrice' => (float) ($plan->hargabulanan ?? 0),
+                'isFreePlan' => $plan === null || ! PlanCapability::isPurchasable($key),
                 'isCurrent' => $key === $currentKey,
                 'isUpgrade' => $isUpgrade,
                 'changes' => PlanCapability::getPlanLevel($key) < PlanCapability::getPlanLevel($currentKey) ? $this->changes($currentKey, $key, $used) : [],

@@ -34,14 +34,14 @@
     @endunless
 
     @if ($accountHasPassword)
-    <x-owner.inline-form id="rekening-form" title="Tambah rekening" title-expr="account.id ? 'Ubah rekening' : 'Tambah rekening'" description="Uang dari BookQu ditransfer ke sini." :initially-open="$refused">
-        <form id="payout-account-form" method="POST" x-bind:action="account.id ? url(@js(route('owner.payout-accounts.update', ['account' => '__ID__'])), account.id) : @js(route('owner.payout-accounts.store'))" class="grid max-w-xl grid-cols-[minmax(0,1fr)] gap-4">
+    <x-owner.inline-form id="rekening-form" icon="wallet" title="Tambah rekening" title-expr="account.id ? 'Ubah rekening' : 'Tambah rekening'" description="Uang dari BookQu ditransfer ke sini." :initially-open="$refused">
+        <form id="payout-account-form" method="POST" x-bind:action="account.id ? url(@js(route('owner.payout-accounts.update', ['account' => '__ID__'])), account.id) : @js(route('owner.payout-accounts.store'))" class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @2xl/page:grid-cols-2 @2xl/page:gap-x-5">
             @csrf
             <input type="hidden" name="_method" value="PUT" x-bind:disabled="!account.id">
             <input type="hidden" name="_action" value="save_account">
             <input type="hidden" name="account_id" x-bind:value="account.id || ''">
             {{-- The number and holder are never kept in the session (bootstrap/app.php), so a refused form asks for them again. --}}
-            @if ($refused)<x-ui.banner title="Ketik ulang nomor dan nama pemilik" description="Keduanya sengaja tidak kami simpan saat isian ditolak." />@endif
+            @if ($refused)<x-ui.banner class="@2xl/page:col-span-2" title="Ketik ulang nomor dan nama pemilik" description="Keduanya sengaja tidak kami simpan saat isian ditolak." />@endif
             <x-ui.field label="Bank" for="account-bank" name="bank_kode">
                 <x-ui.select id="account-bank" name="bank_kode" x-model="account.bank_kode" required>
                     <option value="">Pilih bank</option>
@@ -54,7 +54,7 @@
             <x-ui.field label="Nama pemilik rekening" for="account-holder" name="nama_pemilik_rekening" hint="Harus sama dengan nama di buku tabungan.">
                 <x-ui.input id="account-holder" name="nama_pemilik_rekening" maxlength="150" required x-model="account.nama_pemilik_rekening" />
             </x-ui.field>
-            <div class="grid gap-1.5 border-t border-bq-border pt-4">
+            <div class="grid gap-1.5">
                 <label for="account-password" class="bq-label">Kata sandi akun Anda</label>
                 <x-ui.input id="account-password" type="password" name="current_password" required autocomplete="current-password" />
                 <p class="bq-hint">Untuk memastikan ini benar Anda.</p>
@@ -117,7 +117,7 @@
             </section>
         </div>
 
-        <x-owner.dialog id="hapus-rekening" title="Hapus rekening ini?" size="sm" description="Rekening yang dipakai pencairan berjalan tidak bisa dihapus.">
+        <x-owner.dialog id="hapus-rekening" icon="trash" tone="danger" title="Hapus rekening ini?" size="sm" description="Rekening yang dipakai pencairan berjalan tidak bisa dihapus.">
             <div class="mb-4 rounded-bq-control bg-bq-background px-4 py-3"><b class="block text-bq-ink" x-text="names[deleteId]?.[0]"></b><span class="block break-words text-bq-text-muted" x-text="names[deleteId]?.[1]"></span></div>
             <form id="payout-account-delete-form" method="POST" x-bind:action="deleteId ? url(@js(route('owner.payout-accounts.destroy', ['account' => '__ID__'])), deleteId) : ''" class="grid gap-1.5">
                 @csrf

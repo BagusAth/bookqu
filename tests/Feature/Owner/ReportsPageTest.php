@@ -427,7 +427,7 @@ class ReportsPageTest extends TestCase
         $customers = $action->execute($this->tenant, $period, 'pelanggan');
         $summary = $action->execute($this->tenant, $period, 'ringkasan');
 
-        $this->assertSame(2.0, $customers['customers']['advanceDays']);
+        $this->assertSame(2.0, $customers['customers']['leadTimes']['average']);
         $this->assertSame('5 Nov 2026 – 7 Nov 2026', $summary['comparison']['label']);
         $this->assertSame(25000.0, $summary['comparison']['net']);
         $this->assertSame(1, $summary['comparison']['bookings']);

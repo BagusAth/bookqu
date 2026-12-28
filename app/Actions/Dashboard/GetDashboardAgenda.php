@@ -6,6 +6,7 @@ namespace App\Actions\Dashboard;
 
 use App\Actions\Booking\GetBookingBadges;
 use App\Actions\Booking\ListWalkInSlots;
+use App\Actions\Customer\GetCustomerPanel;
 use App\Actions\Schedule\GetDayOccupancy;
 use App\Actions\Schedule\GetSlotRunway;
 use App\Domain\Booking\BookingRules;
@@ -55,6 +56,8 @@ final class GetDashboardAgenda
                 && ($booking->idpayment === null || $payment instanceof Payment && BookingRules::onlinePaymentHoldEnd($booking, $payment) === null);
             $group = $paymentGroups[$booking->idpayment] ?? [$booking];
             $statusUrl = route('owner.bookings.status', $booking->id);
+            // Never paid and no longer held: the customer is not coming, so it is not a booking of today.
+            $lapsed = $booking->status === BookingState::STATUS_PENDING && in_array($badges[(int) $booking->id][1], ['neutral', 'danger'], true);
 
             return [
                 'id' => (int) $booking->id,
@@ -65,13 +68,15 @@ final class GetDashboardAgenda
                 'service_id' => (int) $booking->idlayanan,
                 'picture' => $booking->layanan->picture_url ?? ServiceArtwork::urlFor(null),
                 'customer' => (string) $booking->namapelanggan,
+                'chat' => GetCustomerPanel::whatsAppUrl((string) $booking->nomorhp),
                 'staff' => $booking->staffName(),
                 'service' => (string) ($booking->layanan->namalayanan ?? '-'),
                 'status' => array_combine(['label', 'tone'], $badges[(int) $booking->id]),
+                'lapsed' => $lapsed,
                 'payment' => $booking->payment instanceof Payment
                     ? array_combine(['label', 'tone'], StatusBadge::for('payment', (string) $booking->payment->status))
                     : ['label' => 'Tanpa pembayaran online', 'tone' => 'neutral'],
-                'in_progress' => $end !== null && $start <= $now->format('H:i') && $now->format('H:i') < $end
+                'in_progress' => ! $lapsed && $end !== null && $start <= $now->format('H:i') && $now->format('H:i') < $end
                     && in_array($booking->status, [BookingState::STATUS_PAID, BookingState::STATUS_PENDING], true),
                 // The same rule as "Perlu tindakan" on Booking: paid, over and not marked yet.
                 'to_close' => $booking->status === BookingState::STATUS_PAID && $range !== null && BookingRules::sessionHasEnded([$booking], $now),
@@ -150,7 +155,7 @@ final class GetDashboardAgenda
      *
      * @param  Collection<int, Booking>  $bookings
      * @param  array<int, BookingTimeRange>  $ranges
-     * @return array{from: int, to: int, services: list<array{id: int, name: string, picture: string}>, hidden: int}
+     * @return array{from: int, to: int, services: list<array{id: int, name: string, picture: string, duration: string}>, hidden: int}
      */
     public function board(Tenant $tenant, Collection $bookings, array $ranges, Carbon $today): array
     {
@@ -177,7 +182,7 @@ final class GetDashboardAgenda
             'from' => $starts === [] ? 0 : intdiv(min($starts), 60) * 60,
             'to' => $ends === [] ? 0 : ($overnight ? 1440 : (int) ceil(max($ends) / 60) * 60),
             'services' => $shown->map(fn (Service $service): array => [
-                'id' => (int) $service->id, 'name' => $service->namalayanan, 'picture' => $service->picture_url,
+                'id' => (int) $service->id, 'name' => $service->namalayanan, 'picture' => $service->picture_url, 'duration' => (int) $service->durasi.' menit',
             ])->values()->all(),
             'hidden' => $services->count() - $shown->count(),
         ];
@@ -207,16 +212,16 @@ final class GetDashboardAgenda
                 'service' => $booking->layanan->namalayanan ?? 'Layanan dihapus',
                 'picture' => $booking->layanan->picture_url ?? ServiceArtwork::urlFor(null),
                 'time' => self::dotted(substr((string) $booking->jam, 0, 5)),
-                'status' => BookingState::formatLabel($booking->status),
+                'status' => BookingState::formatLabel($booking->status), 'paid' => $booking->status === BookingState::STATUS_PAID,
                 'url' => route('owner.bookings.panel', $booking->id),
             ])->values()->all(),
         ];
     }
 
     /**
-     * The next booking after today, for the empty-day message.
+     * The next booking after today: the hero when nothing is left today, and the empty-day message.
      *
-     * @return array{date: string, time: string, customer: string}|null
+     * @return array{date: string, day: string, time: string, customer: string, service: string, picture: string, chat: string|null, panel_url: string}|null
      */
     public function nextBooking(Tenant $tenant): ?array
     {
@@ -225,12 +230,19 @@ final class GetDashboardAgenda
             ->where('status', '!=', BookingState::STATUS_CANCELLED)
             ->orderBy('tanggalbooking')
             ->orderBy('jam')
-            ->first(['id', 'tanggalbooking', 'jam', 'namapelanggan']);
+            ->with('layanan:id,namalayanan,image_url')
+            ->first(['id', 'idlayanan', 'tanggalbooking', 'jam', 'namapelanggan', 'nomorhp']);
+        $date = $next === null ? null : Carbon::parse((string) $next->tanggalbooking)->locale('id');
 
         return $next === null ? null : [
-            'date' => Carbon::parse((string) $next->tanggalbooking)->locale('id')->translatedFormat('l, j M'),
+            'date' => $date->translatedFormat('l, j M'),
+            'day' => $date->isTomorrow() ? 'Besok' : $date->translatedFormat('D j M'),
             'time' => self::dotted(substr((string) $next->jam, 0, 5)),
             'customer' => (string) $next->namapelanggan,
+            'service' => $next->layanan->namalayanan ?? 'Layanan dihapus',
+            'picture' => $next->layanan->picture_url ?? ServiceArtwork::urlFor(null),
+            'chat' => GetCustomerPanel::whatsAppUrl((string) $next->nomorhp),
+            'panel_url' => route('owner.bookings.panel', $next->id),
         ];
     }
 

@@ -19,18 +19,12 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantPayoutAccount;
 use App\Models\User;
-use App\Support\DateIs;
-use App\Support\PaymentFeeLines;
-use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
-use App\Support\StatusBadge;
 use App\Support\TenantContext;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -46,7 +40,7 @@ class GetPaymentsPage
         'cara' => 'Cara kerja',
     ];
 
-    public function __construct(private GetBalanceLedger $getBalanceLedger) {}
+    public function __construct(private GetBalanceLedger $getBalanceLedger, private GetCustomerPayments $getCustomerPayments) {}
 
     /**
      * @param  array<string, mixed>  $filters
@@ -60,18 +54,6 @@ class GetPaymentsPage
         $activeTab = array_key_exists((string) $tab, self::TABS) ? (string) $tab : 'saldo';
         $accounts = TenantPayoutAccount::where('idtenant', $tenant->id)->orderByDesc('is_default')->latest()->get();
         $eligibilityReasons = PayoutEligibility::reasons($tenant, $user);
-        $transactionStatuses = [
-            PaymentState::STATUS_SUKSES => 'Berhasil',
-            PaymentState::STATUS_PENDING => 'Menunggu pembayaran',
-            PaymentState::STATUS_GAGAL => 'Gagal',
-        ];
-        $status = is_string($filters['status'] ?? null) ? $filters['status'] : '';
-        $transactionFilters = [
-            'search' => is_string($filters['search'] ?? null) ? mb_substr(trim($filters['search']), 0, 100) : '',
-            'status' => isset($transactionStatuses[$status]) ? $status : '',
-            'from' => self::validDate($filters['from'] ?? null),
-            'to' => self::validDate($filters['to'] ?? null),
-        ];
 
         $page = [
             'activeTab' => $activeTab,
@@ -81,16 +63,13 @@ class GetPaymentsPage
             // Every account change repeats the password; one made through Google may not have it yet (BQ-205).
             'accountHasPassword' => $tenant->user?->hasPassword() ?? true,
             'eligibilityReasons' => $eligibilityReasons,
+            'payoutSteps' => self::payoutSteps($eligibilityReasons),
             'payoutRules' => $this->payoutRules($tenant),
             'requestKey' => (string) Str::uuid(),
         ];
 
         return $page + match ($activeTab) {
-            'transaksi' => [
-                'transactions' => $this->transactions($tenant, 20, $transactionFilters),
-                'transactionFilters' => $transactionFilters,
-                'transactionStatuses' => $transactionStatuses,
-            ],
+            'transaksi' => $this->getCustomerPayments->execute($tenant, $filters),
             'saldo' => [
                 'ledger' => $ledger = $this->getBalanceLedger->execute($tenant),
                 'ledgerBookings' => $this->ledgerBookings($ledger['rows']),
@@ -107,13 +86,25 @@ class GetPaymentsPage
         };
     }
 
-    private static function validDate(mixed $value): ?string
+    /**
+     * The way to a first payout as three steps, read from the reasons that block it; `other` are the reasons that are no step.
+     *
+     * @param  list<string>  $reasons
+     * @return array{steps: list<array{label: string, text: string, done: bool}>, other: list<string>}
+     */
+    private static function payoutSteps(array $reasons): array
     {
-        if (! is_string($value) || ! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $value, $parts)) {
-            return null;
-        }
+        $hasAccount = ! in_array(PayoutEligibility::REASON_NO_ACCOUNT, $reasons, true);
+        $hasBalance = ! in_array(PayoutEligibility::REASON_NO_BALANCE, $reasons, true);
 
-        return checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) ? $value : null;
+        return [
+            'steps' => [
+                ['label' => 'Tambah rekening', 'text' => $hasAccount ? 'Sudah ada' : PayoutEligibility::REASON_NO_ACCOUNT, 'done' => $hasAccount],
+                ['label' => 'Saldo masuk', 'text' => $hasBalance ? 'Siap dicairkan' : PayoutEligibility::REASON_NO_BALANCE, 'done' => $hasBalance],
+                ['label' => 'Cairkan', 'text' => 'Ditransfer ke rekening Anda', 'done' => false],
+            ],
+            'other' => array_values(array_diff($reasons, [PayoutEligibility::REASON_NO_ACCOUNT, PayoutEligibility::REASON_NO_BALANCE])),
+        ];
     }
 
     /**
@@ -135,63 +126,6 @@ class GetPaymentsPage
                 'refund' => Refund::whereIn('payment_id', (clone $bookingPayments)->select('id'))->distinct()->count('payment_id'),
             ],
         ];
-    }
-
-    /**
-     * Customer payments with their booking, service and refunded amount.
-     *
-     * @param  array{search?: string, status?: string, from?: ?string, to?: ?string}  $filters
-     * @return LengthAwarePaginator<int, mixed>
-     */
-    private function transactions(Tenant $tenant, int $perPage, array $filters): LengthAwarePaginator
-    {
-        $payments = Payment::where('idtenant', $tenant->id)
-            ->where('tipe', PaymentState::TIPE_BOOKING)
-            ->when($filters['status'] ?? '', fn (Builder $query, string $status) => $query->where('status', $status))
-            ->when($filters['from'] ?? null, fn (Builder $query, string $from) => $query->where(DateIs::from('created_at', $from)))
-            ->when($filters['to'] ?? null, fn (Builder $query, string $to) => $query->where(DateIs::until('created_at', $to)))
-            ->when($filters['search'] ?? '', function (Builder $query, string $search) use ($tenant): void {
-                $term = '%'.$search.'%';
-                $matchingPayments = DB::table('bookings')->select('bookings.idpayment')->whereNotNull('bookings.idpayment')->where('bookings.idtenant', $tenant->id)
-                    ->where(fn (QueryBuilder $details) => $details->whereLike('booking_code', $term)->orWhereLike('namapelanggan', $term));
-                $query->where(fn (Builder $matching) => $matching->whereLike('order_id', $term)
-                    ->orWhereLike('nama_pembayar', $term)
-                    ->orWhereIn('id', $matchingPayments));
-            })
-            ->with(['bookings:id,idpayment,idlayanan,booking_code,namapelanggan', 'bookings.layanan:id,namalayanan,image_url'])
-            ->latest('created_at')
-            ->latest('id')
-            ->paginate($perPage)
-            ->withQueryString();
-
-        /** @var Collection<int, float> $refunded */
-        $refunded = Refund::whereIn('payment_id', $payments->getCollection()->pluck('id'))
-            ->selectRaw('payment_id, SUM(jumlah) AS total')
-            ->groupBy('payment_id')
-            ->pluck('total', 'payment_id');
-
-        return $payments->through(function (Payment $payment) use ($refunded): array {
-            $bookings = $payment->bookings;
-            $first = $bookings->first();
-            $refund = (float) ($refunded[$payment->id] ?? 0);
-
-            return [
-                'orderId' => (string) ($payment->order_id ?: 'PAY-'.$payment->id),
-                'clock' => $payment->created_at?->timezone('Asia/Jakarta')->format('H.i') ?? '—',
-                'day' => $payment->created_at ? self::day($payment->created_at) : '',
-                'picture' => $first instanceof Booking && $first->layanan instanceof Service ? $first->layanan->picture_url : null,
-                'customer' => (string) ($first->namapelanggan ?? '-'),
-                'service' => $bookings->map(fn ($booking): string => (string) ($booking->layanan->namalayanan ?? ''))->filter()->unique()->implode(', ') ?: '-',
-                'bookingCode' => (string) ($first->booking_code ?? ''),
-                'bookingPanel' => $first instanceof Booking && filled($first->booking_code) ? route('owner.bookings.panel', $first->id) : null,
-                'bookingHref' => $first instanceof Booking ? route('owner.bookings', ['panel' => $first->id]) : null,
-                'amount' => Rupiah::format($payment->jumlah),
-                'balance' => PaymentFeeLines::for($payment),
-                'method' => PaymentMethodLabel::for($payment->metode) ?? '-',
-                'status' => array_combine(['label', 'tone'], StatusBadge::for('payment', (string) $payment->status)),
-                'refund' => $refund > 0 ? 'Refund '.Rupiah::format($refund) : null,
-            ];
-        });
     }
 
     /** "Hari ini", "Kemarin" or the date, with the year only when it is another year. */

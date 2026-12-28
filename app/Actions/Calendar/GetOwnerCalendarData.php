@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\DB;
 
 final class GetOwnerCalendarData
 {
-    public function __construct(private ArrangeDayGrid $arrangeDayGrid, private GetBookingBadges $badges) {}
+    public function __construct(private ArrangeDayGrid $arrangeDayGrid, private ArrangeWeekGrid $arrangeWeekGrid, private SummarizeMonth $summarizeMonth, private GetBookingBadges $badges) {}
 
     /** @return array<string, mixed> */
     public function execute(Tenant $tenant, Request $request): array
@@ -92,7 +92,8 @@ final class GetOwnerCalendarData
         $status = isset($statuses[$status]) ? $status : '';
         $filters = array_filter(['service_id' => $serviceId, 'unit_id' => $unitId, 'staff_id' => $staffId, 'status' => $status, 'kolom' => $unitMode ? 'unit' : null]);
 
-        $closedDates = OwnerBlockedDate::where('idtenant', $tenant->id)->whereBetween('tanggal', $queryBounds)->pluck('alasan', 'tanggal');
+        $closedDates = OwnerBlockedDate::where('idtenant', $tenant->id)->whereBetween('tanggal', $queryBounds)->get(['alasan', 'tanggal'])
+            ->mapWithKeys(fn (OwnerBlockedDate $blocked): array => [CarbonImmutable::parse($blocked->tanggal)->toDateString() => $blocked->alasan]);
         [$taken, $bindings] = BookingRules::seatsTakenSql();
         $schedules = Schedule::where('idtenant', $tenant->id)
             ->whereBetween('tanggal', $queryBounds)
@@ -117,12 +118,14 @@ final class GetOwnerCalendarData
         $bySlot = $bookings->whereNotNull('idschedule')->filter($fillsSlot)->groupBy('idschedule');
         $running = [];
         $ended = [];
-        $busyUnits = [];
-        $rosters = [];
+        // Read once for all services, so a week or a month with many of them costs the same number of queries.
+        $scheduledServices = $schedules->pluck('idlayanan')->map(fn ($id): int => (int) $id)->unique()->values()->all();
+        $busyUnits = $schedules->isEmpty() ? [] : BookingRules::unitBusyRangesByService((int) $tenant->id, $scheduledServices, ...$bounds);
+        $rosters = $schedules->isEmpty() ? [] : StaffRoster::forServices((int) $tenant->id, $scheduledServices, ...$bounds);
         $days = [];
         for ($day = $start->startOfDay(); $day->lte($end); $day = $day->addDay()) {
             $key = $day->toDateString();
-            $days[$key] = ['label' => $day->translatedFormat('l, j M'), 'number' => $day->day, 'slots' => [], 'bookings' => [], 'weekBookings' => [], 'occupied' => 0, 'occupancy' => 0,
+            $days[$key] = ['label' => $day->translatedFormat('l, j M'), 'number' => $day->day, 'slots' => [], 'bookings' => [], 'weekBookings' => [], 'occupied' => 0, 'occupancy' => 0, 'booked' => 0, 'free' => 0,
                 'closed' => $closedDates->has($key) ? ($closedDates->get($key) ?: 'Tutup') : null];
         }
 
@@ -138,9 +141,7 @@ final class GetOwnerCalendarData
             $refusal = null;
             $available = false;
             if (! $closed && ! $past && $seats < $capacity && $service instanceof Service) {
-                $busyUnits[$service->id] ??= BookingRules::unitBusyRanges((int) $tenant->id, (int) $service->id, ...$bounds);
-                $rosters[$service->id] ??= StaffRoster::forService((int) $tenant->id, (int) $service->id, ...$bounds);
-                $refusal = AvailabilityRules::refusal($slot, seatsTaken: $seats, unitBusy: $busyUnits[$service->id], dateBlocked: false, staff: $rosters[$service->id]);
+                $refusal = AvailabilityRules::refusal($slot, seatsTaken: $seats, unitBusy: $busyUnits[$service->id] ?? [], dateBlocked: false, staff: $rosters[$service->id]);
                 $available = $refusal === null;
             }
             $slotBookings = $bySlot->get($slot->id, collect());
@@ -154,6 +155,7 @@ final class GetOwnerCalendarData
             $running[$slot->id] = $range->start->lte($now) && $range->end->gt($now);
             $ended[$slot->id] = $range->end !== null && $range->end->lte($now);
             $days[$key]['occupied'] += (int) ($seats > 0);
+            $days[$key]['free'] += (int) ($available && $seats === 0);
             $days[$key]['slots'][] = [
                 'id' => $slot->id,
                 'date' => $key,
@@ -194,7 +196,7 @@ final class GetOwnerCalendarData
             if (! isset($days[$key])) {
                 continue;
             }
-            $days[$key]['bookingCount'] = ($days[$key]['bookingCount'] ?? 0) + 1;
+            $days[$key]['booked'] += (int) $fillsSlot($booking);
             $card = $this->bookingCard($booking, $badges[$booking->id][0], $ended[$booking->idschedule] ?? $key < $today) + ['running' => $running[$booking->idschedule] ?? false];
             $days[$key]['weekBookings'][] = $card;
             if (! $fillsSlot($booking) || ! isset($shownSlotIds[$booking->idschedule])) {
@@ -229,15 +231,18 @@ final class GetOwnerCalendarData
         $dayGrid = $view === 'day' ? $this->arrangeDayGrid->execute($columnOptions, $todaySlots, $chosenColumns, $bounds[0] === $today ? $todayTime : null,
             OpeningHour::where('idtenant', $tenant->id)->where('day_of_week', $date->dayOfWeekIso)->orderBy('opens_at')->get()
                 ->map(fn (OpeningHour $hours): array => [(string) $hours->opens_at, (string) $hours->closes_at])->all()) : null;
+        $weekGrid = $view === 'week' ? $this->arrangeWeekGrid->execute($days, $today, $todayTime, $status === 'blocked' ? 'Ditutup' : 'Tersedia') : null;
+        $monthSummary = $view === 'month' ? $this->summarizeMonth->execute($days, $today, $status === '') : null;
         $hasEntries = array_any($days, fn (array $day): bool => $day['slots'] !== [] || $day['bookings'] !== [] || $day['closed'] !== null);
         $emptyPeriod = $hasEntries ? null : $this->emptyPeriod((int) $tenant->id, $days, $today);
         $strip = $view === 'day' ? app(GetDayOccupancy::class)->execute($tenant, $date->startOfWeek(), 7, $serviceId, $unitId) : [];
         $summary = $this->summary(collect($view === 'day' ? $strip : $days)->filter(fn (array $day): bool => $day['total'] > 0 && $day['closed'] === null));
         $monthOffset = $start->dayOfWeekIso - 1;
         $scheduleUrl = $canEdit ? route('owner.schedule') : null;
+        $openSlotsUrl = $canEdit && ($monthSummary['empty']['from'] ?? null) !== null ? route('owner.schedule', ['tab' => 'slots', 'mulai' => $monthSummary['empty']['from']]) : null;
 
         return compact('views', 'view', 'date', 'dateLabel', 'previous', 'next', 'today', 'todayTime', 'monthOffset',
-            'filters', 'services', 'units', 'staff', 'slotStatuses', 'statuses', 'unitMode', 'canViewUnits', 'days', 'dayGrid', 'hasEntries', 'emptyPeriod', 'scheduleUrl', 'strip', 'summary');
+            'filters', 'services', 'units', 'staff', 'slotStatuses', 'statuses', 'unitMode', 'canViewUnits', 'days', 'dayGrid', 'weekGrid', 'monthSummary', 'hasEntries', 'emptyPeriod', 'scheduleUrl', 'openSlotsUrl', 'strip', 'summary');
     }
 
     /**
@@ -273,7 +278,7 @@ final class GetOwnerCalendarData
     }
 
     /**
-     * One sentence about the shown days: the busiest and, when it differs, the quietest.
+     * One sentence about the shown days: the busiest and the quietest, or that they are all alike.
      *
      * @param  Collection<covariant array-key, covariant array<string, mixed>>  $days
      */
@@ -285,6 +290,9 @@ final class GetOwnerCalendarData
             return 'Belum ada jam yang terisi di periode ini.';
         }
         $name = fn (array $day): string => str_replace(',', '', $day['label']);
+        if ($days->count() > 1 && $quietest['occupancy'] === $busiest['occupancy']) {
+            return 'Semua hari sama ramai, '.$busiest['occupancy'].'% terisi.';
+        }
         $text = $name($busiest).' paling ramai, '.$busiest['occupancy'].'% terisi.';
 
         return $quietest['occupancy'] < $busiest['occupancy'] ? $text.' '.$name($quietest).' paling lengang, '.$quietest['occupancy'].'%.' : $text;

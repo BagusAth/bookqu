@@ -3,15 +3,17 @@
 namespace Tests\Feature\Owner;
 
 use App\Models\Tenant;
+use App\Models\TenantMember;
 use App\Models\TenantPayoutAccount;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Tests\Concerns\GivesPlan;
 use Tests\TestCase;
 
 class SettingsTest extends TestCase
 {
-    use RefreshDatabase;
+    use GivesPlan, RefreshDatabase;
 
     protected User $user;
 
@@ -38,6 +40,20 @@ class SettingsTest extends TestCase
         $response = $this->actingAs($this->user)->get('/owner/settings');
         $response->assertStatus(200);
         $response->assertSeeText('Profil bisnis');
+    }
+
+    /** §8.14 Notifikasi: every member sees only the topics that hold an event of their own. */
+    public function test_notification_topics_follow_the_role_of_the_member(): void
+    {
+        $topics = fn (User $user): array => array_column($this->actingAs($user)->get(route('owner.settings', ['tab' => 'notifications']))->assertOk()->viewData('notificationGroups'), 'title');
+
+        $this->assertSame(['Booking', 'Uang', 'Paket'], $topics($this->user));
+
+        $this->givePlan($this->tenant);
+        $kasir = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
+        TenantMember::create(['idtenant' => $this->tenant->id, 'iduser' => $kasir->id, 'role' => 'kasir', 'accepted_at' => now()]);
+        app()->forgetScopedInstances();
+        $this->assertSame([], $topics($kasir));
     }
 
     public function test_owner_can_update_business_profile(): void

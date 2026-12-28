@@ -131,10 +131,25 @@ final class GetNotificationsPage
         });
     }
 
-    private static function needsYou(string $type, string $event): bool
+    /** Whether this notification still asks the owner to decide or do something. */
+    public static function needsYou(string $type, string $event): bool
     {
         return array_key_exists($type, self::NEEDS_YOU)
             && (self::NEEDS_YOU[$type] === null || in_array($event, self::NEEDS_YOU[$type], true));
+    }
+
+    /** The heading a notification stands under, in the list and in the bell. */
+    public static function day(?CarbonInterface $createdAt): string
+    {
+        $createdAt = $createdAt?->copy()->timezone('Asia/Jakarta');
+
+        return match (true) {
+            $createdAt === null => 'Tanpa tanggal',
+            $createdAt->isToday() => 'Hari ini',
+            $createdAt->isYesterday() => 'Kemarin',
+            $createdAt->gte(now('Asia/Jakarta')->startOfWeek(CarbonInterface::MONDAY)) => 'Minggu ini',
+            default => 'Lebih lama',
+        };
     }
 
     /**
@@ -146,19 +161,12 @@ final class GetNotificationsPage
         $data = (array) $notification->data;
         $category = self::category((string) $notification->type);
         $createdAt = $notification->created_at?->copy()->timezone('Asia/Jakarta')->locale('id');
-        $day = match (true) {
-            $createdAt === null => 'Tanpa tanggal',
-            $createdAt->isToday() => 'Hari ini',
-            $createdAt->isYesterday() => 'Kemarin',
-            $createdAt->gte(now('Asia/Jakarta')->startOfWeek(CarbonInterface::MONDAY)) => 'Minggu ini',
-            default => 'Lebih lama',
-        };
 
         return [
             'id' => (string) $notification->id,
             'title' => (string) ($data['title'] ?? 'Pemberitahuan'),
             'message' => (string) ($data['message'] ?? ''),
-            'day' => $day,
+            'day' => self::day($createdAt),
             'time' => $createdAt?->locale('id')->diffForHumans(),
             'dateTime' => $createdAt?->toIso8601String(),
             'timeLabel' => $createdAt?->locale('id')->translatedFormat($createdAt->isCurrentYear() ? 'j M, H.i' : 'j M Y, H.i'),

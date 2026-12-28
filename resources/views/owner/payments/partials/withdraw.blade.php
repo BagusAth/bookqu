@@ -19,7 +19,7 @@
 @endphp
 
 <div x-data="ownerPayout({{ \Illuminate\Support\Js::from($payoutState) }})">
-    <x-owner.inline-form id="cairkan" title="Berapa yang dicairkan?" title-expr="heading" :initially-open="$refused">
+    <x-owner.inline-form id="cairkan" icon="wallet" title="Berapa yang dicairkan?" title-expr="heading" :initially-open="$refused">
         <div class="grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-4">
             <div x-show="!payoutUnconfirmed" class="grid grid-cols-3 gap-1.5" aria-hidden="true">
                 @foreach ([1, 2, 3] as $number)<span class="h-1.5 rounded-full" x-bind:class="step >= {{ $number }} ? 'bg-bq-selected-border' : 'bg-bq-surface-2'"></span>@endforeach
@@ -46,7 +46,7 @@
                 </div>
             </div>
 
-            <fieldset x-show="step === 2" x-cloak class="grid gap-2.5">
+            <fieldset x-show="step === 2" x-cloak class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5">
                 <legend class="sr-only">Langkah 2 dari 3: rekening tujuan</legend>
                 @foreach ($accounts as $account)
                     <label class="flex min-h-16 cursor-pointer items-center gap-4 rounded-bq-panel border border-bq-border px-4 py-3 has-checked:border-2 has-checked:border-bq-primary has-checked:bg-bq-primary-light">

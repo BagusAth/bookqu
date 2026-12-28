@@ -1,6 +1,7 @@
 {{--
     Accessible dialog (BQ-129, owner-portal.md §9). Open with
     $dispatch('open-dialog', { id: '…', trigger: $el }); close with $dispatch('close-dialog', { id: '…' }).
+    `icon` and `tone` (brand, danger) colour the head, so a dialog that deletes never looks like one that informs.
     Focus moves in, Tab stays inside, Escape closes, focus returns to the trigger (resources/js/owner/ui.js).
 --}}
 @props([
@@ -10,6 +11,8 @@
     'size' => 'md',
     'reopenFor' => null,
     'sheet' => false,
+    'icon' => null,
+    'tone' => 'brand',
 ])
 
 @php
@@ -39,7 +42,7 @@
         x-transition:enter-end="translate-y-0"
         @class([
         'fixed inset-0 z-[110] flex items-end justify-center pointer-events-none',
-        'sm:items-center sm:p-4' => ! $sheet,
+        'bq-dialog-stage sm:items-center sm:p-4' => ! $sheet,
     ])>
         <div
             x-ref="panel"
@@ -55,24 +58,25 @@
                 $width.' sm:rounded-bq-overlay' => ! $sheet,
             ])
         >
-            <div class="sticky top-0 z-10 flex items-start justify-between gap-4 bg-bq-surface px-5 pt-5 pb-3 sm:px-6">
-                <div>
+            <div @class(['sticky top-0 z-10 flex items-center gap-3 px-5 py-4 sm:px-6', $tone === 'danger' ? 'bg-bq-danger-bg' : 'bg-bq-primary-light'])>
+                @if ($icon)<span aria-hidden="true" @class(['grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-surface', $tone === 'danger' ? 'text-bq-danger' : 'text-bq-primary'])><x-owner.icon :name="$icon" /></span>@endif
+                <div class="min-w-0 flex-1">
                     <h2 id="{{ $id }}-title" class="text-xl leading-7 font-bold tracking-tight text-bq-ink">{{ $title }}</h2>
                     @if ($description)
-                        <p id="{{ $id }}-description" class="mt-1 text-bq-body text-bq-text-muted">{{ $description }}</p>
+                        <p id="{{ $id }}-description" class="mt-0.5 text-bq-body text-bq-text-muted">{{ $description }}</p>
                     @endif
                 </div>
-                <button type="button" x-on:click="hide()" aria-label="Tutup" class="-mt-1.5 -mr-2 grid size-11 shrink-0 place-items-center rounded-bq-control text-bq-text-muted hover:bg-bq-background hover:text-bq-text">
+                <button type="button" x-on:click="hide()" aria-label="Tutup" class="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center self-start rounded-bq-control text-bq-text-muted hover:bg-bq-surface hover:text-bq-text">
                     <x-owner.icon name="x" class="h-5 w-5" />
                 </button>
             </div>
 
-            <div class="px-5 pt-1 pb-6 text-bq-body text-bq-text sm:px-6">
+            <div class="px-5 pt-5 pb-6 text-bq-body text-bq-text sm:px-6">
                 {{ $slot }}
             </div>
 
             @isset($footer)
-                <div class="flex flex-col-reverse gap-2 sticky bottom-0 bg-bq-surface px-5 pt-3 pb-5 sm:flex-row sm:px-6 sm:justify-end">
+                <div class="sticky bottom-0 flex flex-col-reverse gap-2 border-t border-bq-border bg-bq-background px-5 py-4 sm:flex-row sm:px-6 sm:justify-end">
                     {{ $footer }}
                 </div>
             @endisset

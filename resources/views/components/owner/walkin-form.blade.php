@@ -21,11 +21,11 @@
 @endphp
 
 <form method="POST" action="{{ route('owner.bookings.walkin') }}" x-data="ownerWalkInForm(@js($slotsUrl), @js($config))"
-    x-on:submit="save($event)" x-on:input="changed($event)" x-on:change="changed($event)" data-focus-form {{ $attributes->class('bq-panel') }}>
+    x-on:submit="save($event)" x-on:input="changed($event)" x-on:change="changed($event)" data-focus-form {{ $attributes->class('grid grid-cols-[minmax(0,1fr)] gap-4') }}>
     @csrf
     <input type="hidden" name="_form" value="{{ $idPrefix }}">
 
-    <div class="grid gap-6 p-4 sm:p-6">
+    <div class="contents">
         <div x-show="conflict" x-cloak role="alert" class="grid gap-2 rounded-bq-panel bg-bq-accent-bg px-5 py-4">
             <p class="font-bold text-bq-ink" x-text="conflict?.title"></p>
             <p x-text="'Booking ini belum tersimpan dan isian Anda tidak hilang. ' + (conflict?.alternatives.length ? 'Jam terdekat yang masih kosong:' : (conflict?.several ? 'Pilih ulang jam yang berurutan.' : 'Pilih tanggal lain untuk melihat jam kosong.'))"></p>
@@ -41,8 +41,10 @@
         <p x-show="errors.error" x-cloak x-text="errors.error?.[0]" class="text-bq-danger" role="alert"></p>
         <x-owner.field-error name="error" :form="$idPrefix" />
 
-        <fieldset>
-            <legend class="bq-label mb-2">Layanan</legend>
+        <fieldset class="bq-panel min-w-0 overflow-clip">
+            <legend class="sr-only">Layanan</legend>
+            <x-ui.panel-head number="1" title="Layanan" description="Apa yang dipesan pelanggan" />
+            <div class="p-4 sm:p-5">
             <div x-show="loading && !services.length" class="grid grid-cols-3 gap-2.5 sm:grid-cols-5" aria-hidden="true">
                 @for ($i = 0; $i < 3; $i++)<span class="h-28 rounded-bq-control bg-bq-surface-2"></span>@endfor
             </div>
@@ -57,10 +59,13 @@
             </div>
             <button type="button" x-show="services.length > shownServices.length" x-cloak x-on:click="allServices = true" class="bq-link mt-2 min-h-11" x-text="'Lihat ' + (services.length - shownServices.length) + ' layanan lain'"></button>
             <p x-show="!loading && !failed && !services.length" x-cloak class="text-bq-text-muted">Belum ada layanan aktif. Tambah layanan dulu di menu Layanan.</p>
+            </div>
         </fieldset>
 
-        <div class="grid gap-6 lg:grid-cols-2 lg:gap-8">
-            <div class="grid content-start gap-5">
+        <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+            <section class="bq-panel min-w-0 overflow-clip">
+                <x-ui.panel-head number="2" title="Waktu" description="Hanya jam yang benar-benar kosong bisa dipilih" />
+                <div class="grid content-start gap-5 p-4 sm:p-5">
                 <div>
                     <label for="{{ $idPrefix }}-date" class="bq-label">Tanggal</label>
                     <div class="mt-2 flex flex-wrap gap-2">
@@ -85,7 +90,7 @@
                             <label class="relative" x-bind:title="slot.reason">
                                 <input type="checkbox" name="schedule_ids[]" :value="slot.id" aria-describedby="{{ $idPrefix }}-hours-hint" x-bind:aria-label="dotted(slot.start) + (slot.reason ? ', ' + slot.reason : '')" :checked="isPicked(slot)"
                                     :disabled="!slot.available || saving" x-on:change="toggle(slot)" class="peer sr-only">
-                                <span class="bq-num grid min-h-11 cursor-pointer place-items-center rounded-bq-control bg-bq-background font-bq-display text-bq-section font-bold text-bq-ink peer-checked:bq-selected peer-disabled:cursor-not-allowed peer-disabled:font-medium peer-disabled:text-bq-text-muted peer-disabled:line-through peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"
+                                <span class="bq-num grid min-h-11 cursor-pointer place-items-center rounded-bq-control bg-bq-surface font-bq-display text-bq-section font-bold text-bq-ink inset-ring inset-ring-bq-border-strong peer-checked:bq-selected peer-disabled:bg-bq-surface-2 peer-disabled:inset-ring-0 peer-disabled:cursor-not-allowed peer-disabled:font-medium peer-disabled:text-bq-text-muted peer-disabled:line-through peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"
                                     x-text="dotted(slot.start)"></span>
                             </label>
                         </template>
@@ -158,9 +163,12 @@
                         <p x-text="messages[0]" class="text-bq-danger" role="alert"></p>
                     </template>
                 </fieldset>
-            </div>
+                </div>
+            </section>
 
-            <div class="grid content-start gap-5">
+            <section class="bq-panel min-w-0 overflow-clip">
+                <x-ui.panel-head number="3" title="Pelanggan dan bayar" description="Pelanggan lama cukup diketik namanya" />
+                <div class="grid content-start gap-5 p-4 sm:p-5">
                 <div class="grid gap-4 sm:grid-cols-2" x-on:click.outside="customers = []" x-on:keydown.escape="customers = []">
                     <div class="sm:col-span-2">
                         <label for="{{ $idPrefix }}-name" class="bq-label">Nama pelanggan</label>
@@ -220,11 +228,12 @@
                     <p x-show="errors.catatan" x-text="errors.catatan?.[0]" class="mt-1 text-bq-danger" role="alert"></p>
                     <x-owner.field-error name="catatan" :form="$idPrefix" />
                 </div>
-            </div>
+                </div>
+            </section>
         </div>
     </div>
 
-    <div class="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-b-bq-panel border-t border-bq-border bg-bq-surface px-4 py-3.5 max-md:-mx-3 max-md:rounded-none max-md:pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-6">
+    <div class="sticky bottom-0 z-10 flex items-center justify-between gap-3 rounded-bq-panel bg-bq-surface px-4 py-3.5 shadow-bq max-md:-mx-3 max-md:rounded-none max-md:pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-6">
         <p aria-live="polite">
             <span class="bq-num block font-bq-display text-bq-figure-medium font-bold text-bq-ink" x-text="picked ? rupiah(total) : 'Pilih jam'">Pilih jam</span>
             <span class="block text-bq-small text-bq-text-muted" x-text="picked ? summary : 'Harga mengikuti jam yang dipilih.'">Harga mengikuti jam yang dipilih.</span>

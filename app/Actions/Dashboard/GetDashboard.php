@@ -7,6 +7,7 @@ namespace App\Actions\Dashboard;
 use App\Actions\Booking\GetBookingTimeRanges;
 use App\Actions\Owner\GetOwnerNavigation;
 use App\Actions\Team\ResolveTenantMembership;
+use App\Actions\Tenant\BuildBookingQr;
 use App\Domain\Booking\BookingState;
 use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Team\TenantPermission;
@@ -41,6 +42,7 @@ class GetDashboard
         private GetDashboardFigures $figures,
         private GetDashboardActions $actions,
         private GetDashboardAgenda $agenda,
+        private BuildBookingQr $buildBookingQr,
     ) {}
 
     /**
@@ -48,7 +50,7 @@ class GetDashboard
      *     banner: array<string, mixed>|null,
      *     guide: array<string, mixed>|null,
      *     live: array<string, mixed>,
-     *     link: array{url: string, share_text: string, qr_url: string|null}|null,
+     *     link: array{url: string, share_text: string, qr_url: string|null, qr_svg: string}|null,
      *     quickActions: list<array<string, string>>,
      *     guidePicture: string,
      *     counter: array{greeting: string, name: string}|null,
@@ -64,17 +66,15 @@ class GetDashboard
         $navigation = collect($this->getOwnerNavigation->execute($user));
         $storefront = $tenant->slug ? CustomerBookingRoutes::url('customer.booking.program', $tenant->slug) : null;
 
-        $banner = $this->banner->execute($tenant, $subscription, $role);
-
         return [
-            // The guide already asks for open slots; the banner would say the same thing twice.
-            'banner' => $guide !== null && ($banner['kind'] ?? null) === 'slot-runway' ? null : $banner,
+            'banner' => $this->banner->execute($tenant, $subscription, $role),
             'guide' => $guide,
             'live' => $guide === null ? $this->live($tenant, $user) : [],
             'link' => $storefront === null ? null : [
                 'url' => $storefront,
                 'share_text' => 'Booking '.($tenant->namabisnis ?: 'kami').' secara online: '.$storefront,
                 'qr_url' => $navigation->firstWhere('id', 'booking-page')['url'] ?? null,
+                'qr_svg' => $this->buildBookingQr->svg($tenant),
             ],
             'quickActions' => $this->quickActions($navigation, $role, $subscription),
             'counter' => $guide === null && ! TenantPermission::allowsRole($role, 'services.manage') ? $this->counter($user) : null,
@@ -86,7 +86,7 @@ class GetDashboard
     /**
      * Sections 2–4, also served by the live refresh: figures, needs action, today and tomorrow.
      *
-     * @return array{empty_slots: list<array<string, mixed>>, board: array<string, mixed>, figures: list<array<string, string>>, actions: list<array<string, mixed>>, today: list<array<string, mixed>>, tomorrow: array<string, mixed>, ahead: list<array<string, mixed>>, next: array<string, string>|null, next_open: string|null}
+     * @return array{empty_slots: list<array<string, mixed>>, board: array<string, mixed>, figures: list<array<string, string|int>>, actions: list<array<string, mixed>>, today: list<array<string, mixed>>, tomorrow: array<string, mixed>, ahead: list<array<string, mixed>>, next: array<string, string|null>|null, next_open: string|null}
      */
     public function live(Tenant $tenant, User $user): array
     {
@@ -117,7 +117,7 @@ class GetDashboard
             'board' => $this->agenda->board($tenant, $todayBookings, $ranges, $today),
             'tomorrow' => $this->agenda->tomorrow($tenant),
             'ahead' => $todayBookings->isEmpty() ? $this->agenda->ahead($tenant) : [],
-            'next' => $todayBookings->isEmpty() ? $this->agenda->nextBooking($tenant) : null,
+            'next' => $this->agenda->nextBooking($tenant),
             'next_open' => $todayBookings->isEmpty() && $emptySlots === [] ? $this->agenda->nextOpenDay($tenant, $today) : null,
         ];
     }

@@ -1,6 +1,7 @@
 document.addEventListener('alpine:init', () => {
     async function json(url, options = {}) {
-        const response = await fetch(url, { ...options, headers: { Accept: 'application/json', ...options.headers } });
+        const response = await fetch(url, { ...options, headers: { Accept: 'application/json', ...options.headers } })
+            .catch(() => { throw new Error('Koneksi terputus. Periksa internet Anda, lalu coba lagi.'); });
         if (!response.headers.get('content-type')?.includes('application/json')) {
             throw new Error('Permintaan gagal. Muat ulang halaman lalu coba lagi.');
         }
@@ -71,6 +72,11 @@ document.addEventListener('alpine:init', () => {
             return Array.from({ length: Math.floor(span / step) + 1 }, (_, index) => ({
                 label: String(from + index * step).padStart(2, '0') + '.00', left: (index * step * 100) / span,
             }));
+        },
+        // Where 09.00 to 17.00 would sit, while no day is open yet.
+        get suggested() {
+            const { from, span } = this.scale;
+            return 'left:' + ((9 - from) * 100) / span + '%;width:' + 800 / span + '%';
         },
         segments(day) {
             const { from, span } = this.scale;
@@ -200,6 +206,19 @@ document.addEventListener('alpine:init', () => {
             if (form.elements.jammulai.value) this.changed(form);
             else this.useOpeningHours(form);
         },
+        // Opened from a service or an empty day of the Slot tab: that service and those dates are filled in.
+        prefill(form, { id, service, from, until }) {
+            if (id !== 'slot-bulk' || !from) return;
+            const choice = [...form.querySelectorAll('[name=idlayanan]')].find((field) => field.value === String(service));
+            if (choice && !choice.checked) choice.click();
+            const last = form.elements.tanggalselesai.max;
+            form.elements.tanggalmulai.value = from;
+            form.elements.tanggalselesai.value = last && until > last ? last : until;
+            this.started = true;
+            form.elements.jammulai.value = form.elements.jamselesai.value = '';
+            this.useOpeningHours(form);
+            this.changed(form);
+        },
         // Every change counts the result again, once the form is complete.
         changed(form) {
             this.preview = null;
@@ -215,7 +234,7 @@ document.addEventListener('alpine:init', () => {
             }
             const weekday = new Date(value + 'T00:00:00Z').getUTCDay() || 7;
             this.openingChoices = openingHours[weekday] || [];
-            this.openingWarning = this.openingChoices.length ? '' : 'Hari itu tutup menurut jam buka. Isi jamnya sendiri bila tetap ingin membuka slot.';
+            this.openingWarning = this.openingChoices.length ? '' : Object.keys(openingHours).length === 0 ? 'Jam buka belum diisi, jadi isi jamnya sendiri.' : 'Hari itu tutup menurut jam buka. Isi jamnya sendiri bila tetap ingin membuka slot.';
             if (this.openingChoices.length) this.applyOpeningHours(form, this.openingChoices[0]);
         },
         applyOpeningHours(form, interval) {
@@ -310,6 +329,12 @@ document.addEventListener('alpine:init', () => {
             return ['closed', 'closed_date'].includes(this.status) && this.hours.length === 0;
         },
         rupiah: (amount) => 'Rp' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(Number(amount) || 0)),
+        // The hours are read when the panel opens; a day of the week chart brings its own date.
+        opened(form, { id, date }) {
+            if (id !== 'price-check') return;
+            if (date) form.elements.tanggal.value = date;
+            this.simulate(form);
+        },
         async simulate(form) {
             if (this.busy) return;
             this.busy = true;

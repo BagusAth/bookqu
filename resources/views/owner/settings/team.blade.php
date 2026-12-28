@@ -9,7 +9,7 @@
     @if ($locked)
         <x-owner.upgrade-prompt feature="Akun tim" plan="Basic+" description="Anggota di bawah tetap tersimpan dan bisa masuk lagi begitu paketnya aktif." />
     @elseif ($seatLimit !== 0)
-        <x-owner.inline-form id="undang" title="Undang anggota" description="Kami kirim link ke emailnya. Mereka membuat kata sandi sendiri." reopen-for="undang">
+        <x-owner.inline-form id="undang" icon="mail" title="Undang anggota" description="Kami kirim link ke emailnya. Mereka membuat kata sandi sendiri." reopen-for="undang">
             <form method="POST" action="{{ route('owner.team.invite') }}" id="form-undang" x-data="{ sending: false }" x-on:submit="sending = true" class="grid items-start gap-4 @3xl/page:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @3xl/page:gap-6">
                 @csrf
                 <input type="hidden" name="_form" value="undang">
@@ -28,13 +28,13 @@
         </x-owner.inline-form>
     @endif
 
-    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section class="bq-rows" aria-labelledby="members-title">
-            <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
-                <div><h2 id="members-title" class="text-bq-section text-bq-ink">Yang bisa masuk ke akun ini</h2><p class="text-bq-text-muted">{{ $members->count() }} orang, termasuk Anda. {{ $seatLimit === null ? 'Akun tim di paket Anda tanpa batas.' : $seatUsage.' dari '.$seatLimit.' akun tim terpakai.' }}</p></div>
-                @if (! $locked && $seatLimit !== 0)<x-ui.button variant="primary" icon="plus" x-data="{ away: {{ \Illuminate\Support\Js::from(request()->query('buka') === 'undang' || old('_form') === 'undang') }} }" x-show="! away" x-on:open-dialog.window="if ($event.detail.id === 'undang') away = true" x-on:dialog-closed.window="if ($event.detail.id === 'undang') away = false" x-on:click="$dispatch('open-dialog', { id: 'undang', trigger: $el })">Undang anggota</x-ui.button>@endif
-            </header>
-            <ul class="border-t border-bq-border">
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @4xl/page:grid-rows-[auto_1fr]">
+        <section class="bq-rows overflow-clip" aria-label="Yang bisa masuk ke akun ini">
+            <x-ui.panel-head title="Yang bisa masuk ke akun ini" icon="customers" tone="brand"
+                :description="$members->count().' orang, termasuk Anda. '.($seatLimit === null ? 'Akun tim di paket Anda tanpa batas.' : $seatUsage.' dari '.$seatLimit.' akun tim terpakai.')">
+                <x-slot:aside>@if (! $locked && $seatLimit !== 0)<x-ui.button variant="primary" icon="plus" x-data="{ away: {{ \Illuminate\Support\Js::from(request()->query('buka') === 'undang' || old('_form') === 'undang') }} }" x-show="! away" x-on:open-dialog.window="if ($event.detail.id === 'undang') away = true" x-on:dialog-closed.window="if ($event.detail.id === 'undang') away = false" x-on:click="$dispatch('open-dialog', { id: 'undang', trigger: $el })">Undang anggota</x-ui.button>@endif</x-slot:aside>
+            </x-ui.panel-head>
+            <ul>
                 @foreach ($members as $member)
                     @php $isOwner = \App\Domain\Team\TenantPermission::isOwnerRole($member->role); $name = $member->user?->namalengkap ?? 'Akun dihapus'; @endphp
                     <li class="bq-row flex-wrap">
@@ -54,14 +54,14 @@
                                             @csrf @method('PATCH')
                                             <input type="hidden" name="role" value="{{ $value }}">
                                             <button type="button" class="bq-chip text-bq-text-muted" aria-label="Jadikan {{ $name }} {{ $roleLabel }}"
-                                                x-on:click="$dispatch('open-confirm', { title: {{ \Illuminate\Support\Js::from('Jadikan '.$roleLabel.'?') }}, message: {{ \Illuminate\Support\Js::from($roleSummaries[$value].' Berlaku langsung.') }}, detail: {{ \Illuminate\Support\Js::from($name) }}, formId: 'team-role-{{ $member->id }}-{{ $value }}', confirmText: {{ \Illuminate\Support\Js::from('Jadikan '.$roleLabel) }}, tone: 'primary', trigger: $el })">{{ $roleLabel }}</button>
+                                                x-on:click="$dispatch('open-confirm', { title: {{ \Illuminate\Support\Js::from('Jadikan '.$name.' '.$roleLabel.'?') }}, message: {{ \Illuminate\Support\Js::from($roleSummaries[$value].' Berlaku langsung.') }}, formId: 'team-role-{{ $member->id }}-{{ $value }}', confirmText: {{ \Illuminate\Support\Js::from('Jadikan '.$roleLabel) }}, tone: 'primary', icon: 'user', trigger: $el })">{{ $roleLabel }}</button>
                                         </form>
                                     @endif
                                 @endforeach
                             </div>
                             <form method="POST" action="{{ route('owner.team.revoke', $member->id) }}" id="team-revoke-{{ $member->id }}" x-data>
                                 @csrf @method('DELETE')
-                                <x-ui.button variant="ghost" class="px-3 text-bq-danger hover:bg-bq-danger-bg" x-on:click="$dispatch('open-confirm', { title: 'Cabut akses?', message: 'Anggota ini langsung keluar dan tidak bisa masuk lagi ke bisnis Anda. Catatan pekerjaannya tetap ada.', detail: {{ \Illuminate\Support\Js::from($name.', '.\App\Domain\Team\TenantPermission::label($member->role)) }}, formId: 'team-revoke-{{ $member->id }}', confirmText: 'Cabut akses', tone: 'danger', trigger: $el })">Cabut akses</x-ui.button>
+                                <x-ui.button variant="ghost" class="px-3 text-bq-danger hover:bg-bq-danger-bg" x-on:click="$dispatch('open-confirm', { title: {{ \Illuminate\Support\Js::from('Cabut akses '.$name.'?') }}, icon: 'user', message: 'Anggota ini langsung keluar dan tidak bisa masuk lagi ke bisnis Anda. Catatan pekerjaannya tetap ada.', detail: {{ \Illuminate\Support\Js::from('Peran sekarang: '.\App\Domain\Team\TenantPermission::label($member->role)) }}, formId: 'team-revoke-{{ $member->id }}', confirmText: 'Cabut akses', tone: 'danger', trigger: $el })">Cabut akses</x-ui.button>
                             </form>
                         @endif
                     </li>
@@ -72,31 +72,32 @@
                         <div class="min-w-0 flex-1 basis-40"><b class="block truncate text-bq-ink" title="{{ $invitation->email }}">{{ $invitation->email }}</b><span class="text-bq-small text-bq-text-muted">Diundang sebagai {{ \App\Domain\Team\TenantPermission::label($invitation->role) }}, belum diterima. Berlaku sampai {{ \Carbon\Carbon::parse($invitation->expires_at)->locale('id')->translatedFormat('j M') }}.</span></div>
                         <form method="POST" action="{{ route('owner.team.invitation-revoke', $invitation->id) }}" id="team-invite-revoke-{{ $invitation->id }}" x-data>
                             @csrf @method('DELETE')
-                            <x-ui.button x-on:click="$dispatch('open-confirm', { title: 'Batalkan undangan?', message: 'Link yang sudah dikirim tidak bisa dipakai lagi.', detail: {{ \Illuminate\Support\Js::from($invitation->email) }}, formId: 'team-invite-revoke-{{ $invitation->id }}', confirmText: 'Batalkan undangan', cancelText: 'Kembali', tone: 'danger', trigger: $el })">Batalkan undangan</x-ui.button>
+                            <x-ui.button x-on:click="$dispatch('open-confirm', { title: 'Batalkan undangan?', icon: 'user', message: 'Link yang sudah dikirim tidak bisa dipakai lagi.', detail: {{ \Illuminate\Support\Js::from($invitation->email) }}, formId: 'team-invite-revoke-{{ $invitation->id }}', confirmText: 'Batalkan undangan', cancelText: 'Kembali', tone: 'danger', trigger: $el })">Batalkan undangan</x-ui.button>
                         </form>
                     </li>
                 @endforeach
             </ul>
         </section>
 
-        <section class="bq-rows p-4 sm:p-5 @4xl/page:row-span-2" aria-labelledby="roles-title">
-            <h2 id="roles-title" class="text-bq-section text-bq-ink">Beda perannya</h2>
-            <table class="mt-2 w-full">
+        <section class="bq-rows overflow-clip @4xl/page:row-span-2" aria-label="Beda perannya">
+            <x-ui.panel-head title="Beda perannya" icon="lock" />
+            <div class="px-4 pt-1 pb-3 sm:px-5"><table class="w-full">
                 <thead><tr class="text-bq-small text-bq-text-muted"><th class="text-left font-medium"><span class="sr-only">Pekerjaan</span></th>@foreach ($roleTable['roles'] as $label)<th scope="col" class="w-18 py-2 text-center font-medium">{{ $label }}</th>@endforeach</tr></thead>
                 <tbody>
                     @foreach ($roleTable['rows'] as $label => $cells)
                         <tr class="border-t border-bq-border"><th scope="row" class="py-2.5 pr-2 text-left font-medium text-bq-text">{{ $label }}</th>@foreach ($cells as $allowed)<td class="text-center">@if ($allowed)<x-owner.icon name="check" class="mx-auto size-5 text-bq-success" /><span class="sr-only">Boleh</span>@else<span class="text-bq-text-muted">Tidak</span>@endif</td>@endforeach</tr>
                     @endforeach
                 </tbody>
-            </table>
+            </table></div>
         </section>
 
-        <section class="bq-rows p-4 sm:p-5" aria-labelledby="activity-title">
-            <h2 id="activity-title" class="text-bq-section text-bq-ink">Riwayat aktivitas</h2>
+        <section class="bq-rows overflow-clip" aria-label="Riwayat aktivitas">
+            <x-ui.panel-head title="Riwayat aktivitas" description="Siapa mengubah apa" icon="clock" />
+            <div class="p-4 sm:p-5">
             @if ($activity->isEmpty())
-                <p class="mt-1 text-bq-text-muted">Belum ada yang tercatat. Perubahan yang dibuat anggota tim muncul di sini.</p>
+                <p class="text-bq-text-muted">Belum ada yang tercatat. Perubahan yang dibuat anggota tim muncul di sini.</p>
             @else
-                <ol class="mt-4 grid grid-cols-[minmax(0,1fr)]">
+                <ol class="grid grid-cols-[minmax(0,1fr)]">
                     @foreach ($activityGroups as ['entry' => $entry, 'times' => $times])
                         <li class="relative pb-4 pl-6 last:pb-0 before:absolute before:top-1.5 before:left-0 before:size-2.5 before:rounded-full before:bg-bq-selected-border not-last:after:absolute not-last:after:top-4 not-last:after:bottom-0 not-last:after:left-1 not-last:after:w-0.5 not-last:after:bg-bq-border">
                             <b class="block text-bq-ink">{{ $entry->label }}@if ($times > 1)<span class="font-medium text-bq-text-muted">, {{ $times }} kali</span>@endif</b>
@@ -106,6 +107,7 @@
                 </ol>
                 <x-ui.pager :paginator="$activity" noun="aktivitas" class="mt-4" />
             @endif
+            </div>
         </section>
     </div>
 @endif

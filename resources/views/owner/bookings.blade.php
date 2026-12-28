@@ -15,7 +15,7 @@
 @endphp
 
 @section('content')
-<div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4" @if ($tab === 'upcoming') x-data="ownerDockList" @else x-data @endif data-refresh-after-move
+<div class="bq-cards-edgeless mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4" @if ($tab === 'upcoming') x-data="ownerDockList" @else x-data @endif data-refresh-after-move
     @if ($initialPanelUrl)
         x-init="$nextTick(() => $dispatch('open-booking-panel', { url: @js($initialPanelUrl) }))"
     @endif
@@ -25,7 +25,7 @@
             <x-slot:action><a class="bq-btn bq-btn-secondary max-md:hidden" href="{{ $exportUrl }}"><x-owner.icon name="download" class="size-4.5" />Ekspor CSV</a></x-slot:action>
         @endif
     </x-owner.page-header>
-    <x-owner.tabs :tabs="$tabs" :active="$tab" :counts="$tabCounts" label="Bagian halaman Booking" />
+    <x-owner.tabs :tabs="$tabs" :active="$tab" :counts="$tabCounts" label="Bagian halaman Booking" chips />
 
     @if ($cancellationRequests?->isNotEmpty())
         <section id="permintaan-pembatalan" class="space-y-3 rounded-bq-panel bg-bq-accent-bg p-4 sm:p-5">
@@ -121,11 +121,11 @@
                     <p class="min-w-0 flex-1 basis-56"><b class="text-bq-ink">{{ $endedCount }} sesi sudah lewat dan belum ditutup.</b> Centang yang datang, atau tandai semuanya sekaligus.</p>
                     <span class="flex flex-wrap gap-2">
                         <x-ui.button variant="primary" x-show="picked > 0" x-cloak
-                            x-on:click="$dispatch('open-confirm', { title: 'Tandai booking terpilih selesai?', message: 'Jam berurutan yang sudah lewat di booking yang sama ikut ditandai. Booking yang sedang minta refund atau pembatalan dilewati.', formId: 'bulk-complete', confirmText: 'Tandai selesai', tone: 'primary' })">
+                            x-on:click="$dispatch('open-confirm', { title: 'Tandai booking terpilih selesai?', message: 'Jam berurutan yang sudah lewat di booking yang sama ikut ditandai. Booking yang sedang minta refund atau pembatalan dilewati.', formId: 'bulk-complete', icon: 'check', confirmText: 'Tandai selesai', tone: 'primary' })">
                             <span x-text="'Tandai selesai (' + picked + ')'">Tandai selesai</span>
                         </x-ui.button>
                         <x-ui.button
-                            x-on:click="$dispatch('open-confirm', { title: 'Tandai {{ $endedCount }} booking selesai?', message: 'Semua sesi yang sudah lewat dan belum ditutup ditandai selesai, kecuali yang sedang minta refund atau pembatalan. Tandai dulu pelanggan yang tidak datang.', formId: 'bulk-complete-all', confirmText: 'Tandai {{ $endedCount }} selesai', tone: 'primary' })">
+                            x-on:click="$dispatch('open-confirm', { title: 'Tandai {{ $endedCount }} booking selesai?', message: 'Semua sesi yang sudah lewat dan belum ditutup ditandai selesai, kecuali yang sedang minta refund atau pembatalan. Tandai dulu pelanggan yang tidak datang.', formId: 'bulk-complete-all', icon: 'check', confirmText: 'Tandai {{ $endedCount }} selesai', tone: 'primary' })">
                             Tandai selesai semua ({{ $endedCount }})
                         </x-ui.button>
                     </span>
@@ -179,7 +179,7 @@
                                             @method('PATCH')
                                             <input type="hidden" name="status" value="completed">
                                             <x-ui.button size="sm"
-                                                x-on:click="$dispatch('open-confirm', { title: 'Tandai booking selesai?', message: 'Pastikan sesi pelanggan sudah selesai. Jam berurutan yang sudah dimulai di booking yang sama ikut ditandai.', detail: {{ \Illuminate\Support\Js::from($booking->namapelanggan) }}, formId: $el.form.id, confirmText: 'Tandai selesai', tone: 'primary' })">Tandai selesai</x-ui.button>
+                                                x-on:click="$dispatch('open-confirm', { title: 'Tandai booking selesai?', icon: 'check', message: 'Pastikan sesi pelanggan sudah selesai. Jam berurutan yang sudah dimulai di booking yang sama ikut ditandai.', detail: {{ \Illuminate\Support\Js::from($booking->namapelanggan) }}, formId: $el.form.id, confirmText: 'Tandai selesai', tone: 'primary' })">Tandai selesai</x-ui.button>
                                         </form>
                                     @elseif ($row['task'] === 'refund')
                                         <x-ui.button size="sm" variant="soft" :data-booking-panel-url="$panel"

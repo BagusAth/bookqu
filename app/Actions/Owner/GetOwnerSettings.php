@@ -13,6 +13,7 @@ use App\Domain\Booking\BookingRules;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Notifications\NotificationPreferences;
 use App\Domain\Subscription\EntitlementRules;
+use App\Domain\Team\TenantPermission;
 use App\Infrastructure\Integrations\GoogleCalendar;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -88,9 +89,11 @@ final class GetOwnerSettings
         }
         $notificationPreferences = $user?->getAttribute('notification_preferences') ?? [];
 
+        $roleLabel = $role === '' ? 'Anggota' : (TenantPermission::isOwnerRole($role) ? 'Pemilik' : TenantPermission::label($role));
+
         $data = compact(
             'tenant', 'accountUser', 'canDeleteBusiness', 'canManageTeam', 'tabs', 'tab',
-            'storefrontUrl', 'bookingPolicy', 'notificationEvents', 'notificationPreferences', 'hasAutomation',
+            'storefrontUrl', 'bookingPolicy', 'notificationEvents', 'notificationPreferences', 'hasAutomation', 'roleLabel',
         );
 
         if ($tab === 'tim') {
@@ -104,6 +107,10 @@ final class GetOwnerSettings
             $data['apiAllowed'] = $showApi;
             $data += $showApi ? app(ManageOwnerApiCredentials::class)->overview($tenant) : [];
         }
+        if ($tab === 'notifications') {
+            $data['notificationGroups'] = $this->notificationGroups($notificationEvents);
+            $data['sampleService'] = $tenant->exists ? Service::where('idtenant', $tenant->id)->where('is_active', true)->orderBy('id')->value('namalayanan') : null;
+        }
         if ($tab === 'profile') {
             $data['profileImage'] = $tenant->exists
                 ? $tenant->banner_url ?? Service::where('idtenant', $tenant->id)->where('is_active', true)->orderBy('id')->first()?->picture_url
@@ -114,6 +121,29 @@ final class GetOwnerSettings
         }
 
         return $data;
+    }
+
+    /**
+     * The events of this member under the topic they belong to; a topic without an event is left out.
+     *
+     * @param  array<string, array{string, ?string}>  $events
+     * @return list<array{title: string, icon: string, tone: string, events: array<string, array{string, ?string}>}>
+     */
+    private function notificationGroups(array $events): array
+    {
+        $groups = [];
+        foreach ([
+            ['Booking', 'bookings', 'brand', ['new_booking', 'cancellation', 'reschedule']],
+            ['Uang', 'wallet', 'data', ['payment_success', 'refund_request', 'payout_status']],
+            ['Paket', 'card', 'now', ['plan_status']],
+        ] as [$title, $icon, $tone, $keys]) {
+            $own = array_intersect_key($events, array_flip($keys));
+            if ($own !== []) {
+                $groups[] = ['title' => $title, 'icon' => $icon, 'tone' => $tone, 'events' => $own];
+            }
+        }
+
+        return $groups;
     }
 
     /**

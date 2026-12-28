@@ -7,7 +7,8 @@ Built in BQ-129 for `docs/product/owner-portal.md` §9. Every owner page uses th
 | Page header | `<x-owner.page-header title purpose>` + `action` slot | One primary action per page |
 | Tabs | `<x-owner.tabs :tabs="['key' => 'Label']" param="tab">` | Active tab in the URL; unknown value → first tab |
 | Dock | `<x-owner.dock id title>` | Details beside the page from 1200 px, in place of the content below that; opening one closes the other |
-| In-place form | `<x-owner.inline-form id title reopen-for>` | Adding or changing something without covering the page; `open-dialog` with its id, or `?buka={id}` in the address |
+| Panel head | `<x-ui.panel-head title description icon number tone>` | The coloured head of a panel or a step of a form; `aside` holds a badge, link or button. The panel needs `overflow-clip` |
+| In-place form | `<x-owner.inline-form id title icon reopen-for>` | Adding or changing something without covering the page; `open-dialog` with its id, or `?buka={id}` in the address |
 | First-time list | `<x-owner.first-time title description scene :hints>` + `action` slot | A list that never had anything in it. For "no result" use `x-ui.empty` |
 | Booking panel | `$dispatch('open-booking-panel', { url })` | In the dock, rendered once by the layout; JSON contract in `booking-panel.blade.php` (filled by BQ-135) |
 | Customer panel | `$dispatch('open-customer-panel', { url: route('owner.customers.panel', ['identifier' => …]) })` | Rendered once by the layout; JSON contract in `customer-panel.blade.php` (`GetCustomerPanel`, BQ-137). "Catat booking" opens the form page with the customer filled in |
@@ -16,8 +17,8 @@ Built in BQ-129 for `docs/product/owner-portal.md` §9. Every owner page uses th
 | Upgrade prompt | `<x-owner.upgrade-prompt feature plan>` | The page decides access through `EntitlementRules` |
 | Gallery picker | `<x-owner.gallery-picker name :images>` (`model` binds the choice to page state) | One gallery per business (BQ-142): Layanan and Halaman Booking → Tampilan pick from it |
 | Empty state | `<x-owner.empty-state title description action-label action-href>` | What it is, how to start, one button |
-| Dialog | `<x-owner.dialog id title>` | Only for irreversible or rare changes; forms use the in-place form. `role="dialog"`, focus trap, Escape, focus returns to the trigger (`resources/js/owner/ui.js`) |
-| Confirm dialog | `$dispatch('open-confirm', { title, message, formId, tone })` | Never native `confirm()`/`alert()` (guardrail `native-dialogs`) |
+| Dialog | `<x-owner.dialog id title icon tone>` | Only for irreversible or rare changes; forms use the in-place form. `role="dialog"`, focus trap, Escape, focus returns to the trigger (`resources/js/owner/ui.js`) |
+| Confirm dialog | `$dispatch('open-confirm', { title, message, formId, tone, icon, picture })` | Never native `confirm()`/`alert()` (guardrail `native-dialogs`) |
 | Unsaved changes | `data-guard` on the form (`"edited"` after a refused save), `x-bind:data-dirty` when the form keeps its own state, `data-discard` on its own "Batalkan" link | `resources/js/owner/unsaved.js` asks before the page is left; for long forms, never for search or filters |
 | Toast | session flashes, or `window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } }))` | The only place a flash message appears |
 | Permission denied, not found | `resources/views/errors/403.blade.php`, `errors/owner.blade.php` | Inside the owner shell; never repeats the exception message |

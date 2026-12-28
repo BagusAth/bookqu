@@ -81,7 +81,7 @@
             <x-slot:action><x-ui.button variant="primary" :href="route('owner.booking-page')">Bagikan halaman booking</x-ui.button></x-slot:action>
         </x-owner.first-time>
     @else
-        <x-owner.inline-form id="periode" title="Periode laporan" description="Selalu dibandingkan dengan periode sebelumnya yang sama panjang." :initially-open="$period['key'] === 'kustom' && ! request()->filled('dari')">
+        <x-owner.inline-form id="periode" icon="calendar" title="Periode laporan" description="Selalu dibandingkan dengan periode sebelumnya yang sama panjang." :initially-open="$period['key'] === 'kustom' && ! request()->filled('dari')">
             <nav class="flex flex-wrap gap-2" aria-label="Pilih periode">
                 @foreach (\App\Support\ReportPeriod::PRESETS as $key => $label)
                     @continue($key === 'kustom')

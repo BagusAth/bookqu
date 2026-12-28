@@ -242,6 +242,18 @@ class PaymentsPageTest extends TestCase
             ->assertSee(route('owner.bookings', ['panel' => $match->bookings()->withoutGlobalScopes()->value('id')]));
     }
 
+    public function test_saldo_tab_marks_which_steps_to_a_payout_are_done(): void
+    {
+        $done = fn (): array => array_column($this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']))->assertOk()->viewData('payoutSteps')['steps'], 'done');
+        $this->tenant->update(['saldo_platform' => 0]);
+        $this->assertSame([true, false, false], $done());
+
+        $this->account->delete();
+        $this->tenant->update(['saldo_platform' => 300000]);
+        $this->assertSame([false, true, false], $done());
+        $this->get(route('owner.payments', ['tab' => 'saldo']))->assertSee('Tambahkan rekening penarikan terlebih dahulu.');
+    }
+
     public function test_saldo_tab_shows_the_request_steps_eligibility_and_payout_stages(): void
     {
         $this->tenant->update(['saldo_platform' => 0]);

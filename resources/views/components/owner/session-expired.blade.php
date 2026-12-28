@@ -35,16 +35,16 @@
     x-show="buka"
     x-cloak
     style="display: none;"
-    class="fixed inset-0 z-[130] flex items-center justify-center bg-bq-ink/50 p-4"
+    class="bq-dialog-stage fixed inset-0 z-[130] flex items-center justify-center bg-bq-ink/50 p-4"
     role="dialog"
     aria-modal="true"
     aria-labelledby="session-expired-title"
 >
-    <div class="grid w-full max-w-110 justify-items-center rounded-bq-overlay bg-bq-surface p-6 text-center shadow-bq">
-        <x-ui.rings icon="lock" />
-        <h2 id="session-expired-title" class="mt-4 text-xl leading-7 font-bold tracking-tight text-bq-ink">Sesi Anda telah berakhir</h2>
-        <p class="mt-1.5 text-bq-form text-pretty text-bq-text-muted">Demi keamanan, Anda keluar setelah lama tidak aktif. Perubahan terakhir belum tersimpan.</p>
-        <div class="mt-6 grid w-full gap-2 sm:grid-cols-2">
+    <div class="w-full max-w-110 overflow-clip rounded-bq-overlay bg-bq-surface text-center shadow-bq">
+        <div class="grid h-36 place-items-center overflow-clip bg-bq-primary-light"><x-ui.rings icon="lock" /></div>
+        <h2 id="session-expired-title" class="px-6 pt-5 text-xl leading-7 font-bold tracking-tight text-bq-ink">Sesi Anda telah berakhir</h2>
+        <p class="mt-1.5 px-6 text-bq-form text-pretty text-bq-text-muted">Demi keamanan, Anda keluar setelah lama tidak aktif. Perubahan terakhir belum tersimpan.</p>
+        <div class="grid gap-2 px-6 pt-5 pb-6 sm:grid-cols-2">
             <button type="button" x-on:click="window.location.reload()" class="bq-btn bq-btn-secondary" id="btn-session-expired-reload">Muat ulang halaman</button>
             <a href="{{ route('login') }}" class="bq-btn bq-btn-primary max-sm:order-first" id="btn-session-expired-login">Masuk lagi</a>
         </div>

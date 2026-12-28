@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\Schedule\GetScheduleOverview;
+use App\Actions\Schedule\GetSlotRunway;
 use App\Actions\Subscription\TenantHasFeature;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
@@ -12,6 +14,7 @@ use App\Models\Booking;
 use App\Models\RefundRequest;
 use App\Models\Review;
 use App\Models\Tenant;
+use App\Models\TenantPayoutAccount;
 use App\Models\User;
 use App\Notifications\OwnerPayoutStatusChangedNotification;
 use App\Support\DateIs;
@@ -19,13 +22,14 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /**
  * What waits for a decision of the member on Beranda, by role (AC-BRD-04).
  */
 final class GetDashboardActions
 {
-    public function __construct(private TenantHasFeature $hasFeature) {}
+    public function __construct(private TenantHasFeature $hasFeature, private GetSlotRunway $getSlotRunway) {}
 
     /**
      * "Perlu tindakan" (AC-BRD-04): only items with a count, each linking to where it is resolved.
@@ -59,12 +63,21 @@ final class GetDashboardActions
                 'count' => $endedEarlier + $endedToday];
         }
 
+        // T-39: only a member who can open slots sees this; for a Kasir it had no action.
+        if (TenantPermission::allowsRole($role, 'schedule.manage')) {
+            $short = collect($this->getSlotRunway->execute($tenant))->where('warning', true)->values();
+            $items[] = ($short->count() === 1 ? self::singleService($short->first()) : []) + ['key' => 'slots', 'label' => 'Layanan yang perlu slot baru', 'url' => route('owner.schedule', ['tab' => 'slots']),
+                'count' => $short->count()];
+        }
+
         if (TenantPermission::allowsRole($role, 'reviews.manage') && $this->hasFeature->execute($tenant, 'reviews')) {
             $items[] = ['key' => 'reviews', 'label' => 'Ulasan bintang 3 atau kurang belum dibalas', 'url' => route('owner.reviews'),
                 'count' => Review::where('idtenant', $tenant->id)->where('rating', '<=', 3)->whereNull('balasan')->count()];
         }
 
         if (TenantPermission::allowsRole($role, 'payouts.manage') && Route::has('owner.payments')) {
+            $items[] = ['key' => 'payout-account', 'label' => 'Rekening pencairan belum disimpan', 'url' => route('owner.payments', ['tab' => 'rekening']),
+                'count' => TenantPayoutAccount::where('idtenant', $tenant->id)->exists() ? 0 : 1];
             $items[] = ['key' => 'payouts', 'label' => 'Perubahan status pencairan', 'url' => route('owner.payments', ['tab' => 'saldo']),
                 'count' => $user->unreadNotifications()->where('type', OwnerPayoutStatusChangedNotification::class)->count()];
         }
@@ -75,6 +88,19 @@ final class GetDashboardActions
         ));
     }
 
+    /**
+     * @param  array<string, mixed>  $service  a row of GetSlotRunway
+     * @return array{title: string, detail: string, icon: string}
+     */
+    private static function singleService(array $service): array
+    {
+        return [
+            'title' => $service['service'].($service['reason'] === GetSlotRunway::REASON_ENDING ? ' hampir habis slot' : ' kehabisan slot'),
+            'detail' => Str::ucfirst(GetScheduleOverview::problem($service)).'.',
+            'icon' => 'clock',
+        ];
+    }
+
     /** @return array<string, string> */
     private function singleRefund(?RefundRequest $request): array
     {
@@ -83,17 +109,24 @@ final class GetDashboardActions
         return $booking === null ? [] : [
             'title' => $booking->namapelanggan.' minta refund',
             'detail' => ($booking->layanan->namalayanan ?? 'Layanan dihapus').', '.Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('l, j M').'.',
+            'icon' => 'wallet',
         ];
     }
 
-    /** @return array{title: string, detail: string, verb: string, icon: string} */
+    /**
+     * Without an icon the count stands in its place.
+     *
+     * @return array{title: string, detail: string, verb: string, icon: string|null}
+     */
     private static function wording(string $key, int $count): array
     {
         [$title, $detail, $verb, $icon] = match ($key) {
-            'refunds' => [$count.' permintaan refund', 'Pelanggan menunggu keputusan Anda.', 'Putuskan', 'wallet'],
-            'cancellations' => [$count.' permintaan pembatalan', 'Diajukan Kasir, menunggu keputusan Anda.', 'Putuskan', 'x'],
-            'ended' => [$count.' sesi sudah lewat', 'Tandai selesai atau tidak datang.', 'Tandai', 'check'],
-            'reviews' => [$count.' ulasan bintang 1–3 belum dibalas', 'Pelanggan kurang puas menunggu jawaban Anda.', 'Balas', 'star'],
+            'refunds' => ['Permintaan refund', 'Pelanggan menunggu keputusan Anda.', 'Putuskan', null],
+            'cancellations' => ['Permintaan pembatalan', 'Diajukan Kasir, menunggu keputusan Anda.', 'Putuskan', null],
+            'ended' => ['Sesi sudah lewat', 'Tandai selesai atau tidak datang.', 'Tandai', null],
+            'payout-account' => ['Simpan rekening pencairan', 'Supaya uang booking online bisa dicairkan.', 'Simpan', 'wallet'],
+            'slots' => ['Layanan perlu slot baru', 'Jam kosongnya habis atau hampir habis.', 'Buka slot', null],
+            'reviews' => ['Ulasan bintang 1–3 belum dibalas', 'Pelanggan kurang puas menunggu jawaban Anda.', 'Balas', null],
             default => ['Status pencairan berubah', $count.' pembaruan belum Anda baca.', 'Lihat', 'wallet'],
         };
 

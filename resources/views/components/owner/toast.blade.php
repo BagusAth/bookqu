@@ -22,17 +22,17 @@
     class="pointer-events-none fixed inset-x-3 bottom-[calc(var(--spacing-bq-bottom-nav)+1.25rem+env(safe-area-inset-bottom))] z-[120] flex flex-col gap-2 sm:left-auto sm:w-96 md:top-[calc(var(--spacing-bq-topbar)+0.5rem)] md:bottom-auto"
 >
     <template x-for="toast in toasts.slice(-2)" x-bind:key="toast.id">
-        <div role="status" class="pointer-events-auto flex items-start gap-3 rounded-bq-panel bg-bq-surface p-3 shadow-bq">
-            <span class="grid size-10 shrink-0 place-items-center rounded-bq-control" aria-hidden="true"
+        <div role="status" class="pointer-events-auto flex items-stretch overflow-clip rounded-bq-panel bg-bq-surface shadow-bq">
+            <span class="grid w-14 shrink-0 place-items-center" aria-hidden="true"
                 x-bind:class="{ 'bg-bq-success-bg text-bq-success': toast.type === 'success', 'bg-bq-danger-bg text-bq-danger': toast.type === 'error', 'bg-bq-warning-bg text-bq-warning': toast.type === 'warning' }">
-                <x-owner.icon name="check" class="size-5" x-show="toast.type === 'success'" /><x-owner.icon name="alert" class="size-5" x-show="toast.type !== 'success'" />
+                <span class="grid size-9 place-items-center rounded-full bg-bq-surface"><x-owner.icon name="check" class="size-5" x-show="toast.type === 'success'" /><x-owner.icon name="alert" class="size-5" x-show="toast.type !== 'success'" /></span>
             </span>
-            <div class="min-w-0 flex-1 self-center">
+            <div class="min-w-0 flex-1 self-center py-3 pl-3.5">
                 <p class="font-bold break-words text-bq-ink" x-text="toast.title"></p>
                 <p class="break-words text-bq-text-muted" x-show="toast.detail" x-text="toast.detail"></p>
             </div>
             <button type="button" x-show="toast.action" x-on:click="toast.action(); remove(toast.id)" class="bq-btn bq-btn-secondary bq-btn-sm self-center">Coba lagi</button>
-            <button type="button" x-on:click="remove(toast.id)" aria-label="Tutup pesan" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-bq-control text-bq-text-muted hover:bg-bq-background"><x-owner.icon name="x" class="size-4.5" /></button>
+            <button type="button" x-on:click="remove(toast.id)" aria-label="Tutup pesan" class="m-1.5 grid size-10 shrink-0 cursor-pointer place-items-center rounded-bq-control text-bq-text-muted hover:bg-bq-background"><x-owner.icon name="x" class="size-4.5" /></button>
         </div>
     </template>
 </div>

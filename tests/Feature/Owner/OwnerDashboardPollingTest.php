@@ -128,7 +128,7 @@ class OwnerDashboardPollingTest extends TestCase
         $this->get(route('owner.dashboard'))
             ->assertOk()
             ->assertDontSee($payload, false)
-            ->assertSee('x-text="row.customer"', false)
+            ->assertSee('x-text="item.row.customer"', false)
             ->assertDontSee('x-html', false);
     }
 

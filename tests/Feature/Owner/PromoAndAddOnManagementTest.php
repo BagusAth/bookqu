@@ -234,4 +234,21 @@ class PromoAndAddOnManagementTest extends TestCase
         $payment = Payment::factory()->create(['idtenant' => $this->tenant->id, 'tipe' => 'booking', 'status' => 'pending']);
         DB::table('booking_pricing_reservations')->insert(['payment_id' => $payment->id, $column => $id, 'quantity' => $quantity]);
     }
+
+    public function test_add_ons_that_need_the_owner_come_first_and_can_be_filtered_by_stock(): void
+    {
+        foreach (['Cukup' => 4, 'Tanpa akhir' => null, 'Sisa tiga' => 3, 'Kosong' => 0] as $name => $stock) {
+            AdditionalItem::create(['idtenant' => $this->tenant->id, 'name' => $name, 'price' => 5000, 'stock' => $stock, 'is_unlimited' => $stock === null]);
+        }
+        AdditionalItem::create(['idtenant' => $this->otherTenant->id, 'name' => 'Milik lain', 'price' => 5000, 'stock' => 0, 'is_unlimited' => false]);
+        $names = fn (array $query): array => $this->get(route('owner.services', ['tab' => 'add-ons'] + $query))->assertOk()->viewData('items')->pluck('name')->all();
+
+        $this->assertSame(['Kosong', 'Sisa tiga', 'Cukup', 'Tanpa akhir'], $names([]));
+        $this->assertSame(['Sisa tiga'], $names(['stok' => 'hampir']));
+        $this->assertSame(['Kosong'], $names(['stok' => 'habis']));
+        $this->assertSame([], $names(['stok' => 'habis', 'search' => 'Sisa']));
+        $this->assertSame(['Kosong', 'Sisa tiga', 'Cukup', 'Tanpa akhir'], $names(['stok' => 'lain']));
+        $this->assertSame([], $names(['search' => '%']));
+        $this->assertSame(['' => 4, 'hampir' => 1, 'habis' => 1], $this->get(route('owner.services', ['tab' => 'add-ons']))->viewData('counts'));
+    }
 }

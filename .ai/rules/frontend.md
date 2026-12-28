@@ -24,10 +24,11 @@ Search `resources/views/components/` before creating one; when editing a large v
 Owner pages use the `x-ui.*` primitives and `x-owner.*` blocks listed in `resources/views/components/owner/README.md`. Markup that cannot use a component (Alpine templates, class variables) uses the same `bq-*` classes. A new pattern becomes a component before a second page copies it. The look is described in `docs/product/owner-portal.md` §9.
 
 ## Owner design rules
-- Colours only from the `bq-*` tokens in `resources/css/shared/base.css`; no raw Tailwind palette colours or hex values in owner views. Each colour has one meaning; the meanings are in `docs/product/owner-portal.md` §9. Solid violet fills one main action per page; a chosen item uses `bq-selected`, never a solid fill.
+- Colours only from the `bq-*` tokens in `resources/css/shared/base.css`; no raw Tailwind palette colours or hex values in owner views. Each colour has one meaning; the meanings are in `docs/product/owner-portal.md` §9. Solid violet fills one main action per page; a chosen item uses `bq-selected`, never a solid fill. Page tabs (`x-owner.tabs`) and view switches (`x-ui.segmented`) have their own shape; never imitate one with chips.
 - Soft colours (`bq-primary-light`, `bq-data-bg`, `bq-data-soft`, `bq-success-bg`, `bq-accent-bg`, `bq-warning-bg`, `bq-danger-bg`, `bq-info-bg`, `bq-surface-2`) may fill areas, tiles and rows on owner, admin, sign-in and public pages. Each keeps the meaning of its full colour; the table and limits are in `docs/product/owner-portal.md` §9 "Soft colours".
 - Sentence case, text at least 13 px (badges, tab counts and phone navigation labels may use 12 px). Amounts and times use `bq-num`.
 - Lists are table rows inside one panel, not a card per row. One primary action per view; destructive actions open the shared confirm dialog.
+- A panel, form in place or dialog opens with a head that says what it is about: `x-ui.panel-head` (icon or step number), the `icon` of `x-owner.inline-form`, the `icon` and `tone` of `x-owner.dialog`. Styles of one group of pages that utilities cannot say live in `resources/css/owner/pages/`.
 - Never cover the page to show or fill something: details open in `x-owner.dock`, forms on their own page or in `x-owner.inline-form`. `x-owner.dialog` is only for irreversible or rare changes.
 - Show the service picture (`x-ui.service-image`) wherever a service is named. A thin line (`x-ui.fill-line`) always means how full.
 - Every error state offers recovery and keeps the user's input; truncated text carries its full `title`.

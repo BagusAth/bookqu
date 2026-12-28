@@ -1,0 +1,26 @@
+/* Beranda, the top bar and the overlays: only what utilities in the view cannot say (pseudo elements, states, repeated cells). */
+@layer components {
+    /* On Beranda a booking that will not happen is white and quiet; red is for what needs a decision. */
+    .bq-today-board .bq-block-off, .bq-today-board-row.bq-block-off {
+        @apply border border-bq-border-strong text-bq-text-muted;
+        background: var(--color-bq-surface);
+    }
+    /* The list on a phone says the state in words. */
+    .bq-today-board-row::before {
+        content: none;
+    }
+    .bq-board-free {
+        @apply absolute z-10 flex items-center justify-center gap-1 overflow-hidden rounded-bq-small border border-dashed border-bq-primary bg-bq-surface text-bq-small font-semibold text-bq-primary hover:border-solid hover:bg-bq-primary-light;
+    }
+    /* Tomorrow: a rail of dots between the time and the name. */
+    .bq-rail-row {
+        @apply grid min-h-14 w-full cursor-pointer grid-cols-[3rem_auto_minmax(0,1fr)_auto] items-center gap-3 rounded-bq-control px-2 py-2 text-left hover:bg-bq-background;
+    }
+    .bq-rail-dot {
+        @apply relative size-3 rounded-full;
+    }
+    li:not(:last-child) > .bq-rail-row > .bq-rail-dot::after {
+        content: '';
+        @apply absolute top-full left-1/2 h-11 w-0.5 -translate-x-1/2 bg-bq-primary-border;
+    }
+}
