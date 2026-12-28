@@ -6,13 +6,14 @@
     // After a refused save the fields show the refused look, which is not the saved one.
     $savedLook = collect($look)->map(fn ($value, $key): string => (string) ($appearance[$key] ?? ''))->all();
     $currentTemplate = $brand::templateKey($look['button_style'], $look['card_style'], $look['font_family']);
-    $initials = mb_strtoupper(mb_substr($tenant->namabisnis ?: 'BQ', 0, 2));
+    $initials = \App\Support\Initials::of($tenant->namabisnis) ?: 'BQ';
 @endphp
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @xl/page:grid-cols-[minmax(0,1fr)_15rem] @4xl/page:grid-cols-[minmax(0,1fr)_19rem]"
     x-data="ownerAppearance({{ \Illuminate\Support\Js::from(['look' => $look, 'savedLook' => $savedLook, 'images' => $pickerImages, 'templates' => $brand::TEMPLATES, 'shapes' => $brand::SHAPES, 'surfaces' => $brand::SURFACES, 'colors' => $colors, 'automaticPattern' => $branding['automaticPattern'], 'colorsUrl' => route('owner.booking-page.appearance.colors', [], false)]) }})">
     <form method="POST" action="{{ route('owner.booking-page.appearance') }}" data-guard x-bind:data-dirty="dirty.toString()" class="grid grid-cols-[minmax(0,1fr)] gap-4">
         @csrf
-        <section class="bq-rows p-4 sm:p-5" x-data="{ detail: @js($currentTemplate === 'custom' || $errors->hasAny(['button_style', 'card_style', 'font_family'])) }">
+        <x-ui.button icon="phone" class="justify-self-start @xl/page:hidden" x-on:click="document.getElementById('phone-preview').scrollIntoView({ block: 'center' })">Lihat pratinjau</x-ui.button>
+        <section id="look-start" class="bq-rows scroll-mt-24 p-4 sm:p-5" x-data="{ detail: @js($currentTemplate === 'custom' || $errors->hasAny(['button_style', 'card_style', 'font_family'])) }">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4">
                 <h2 class="text-bq-section text-bq-ink">Gaya</h2>
                 <p class="text-bq-small text-bq-text-muted" aria-live="polite">Dipakai: <b class="text-bq-ink" x-text="template === 'custom' ? 'Kustom' : templates[template].label">{{ $currentTemplate === 'custom' ? 'Kustom' : $brand::TEMPLATES[$currentTemplate]['label'] }}</b></p>
@@ -68,7 +69,7 @@
             <fieldset aria-describedby="header-pattern-hint">
                 <legend class="text-bq-section text-bq-ink">Pola header</legend>
                 <p id="header-pattern-hint" class="text-bq-small text-bq-text-muted">Gambar garis di bagian atas halaman booking. <span x-show="image(look.cover_asset_id)" @unless ($look['cover_asset_id']) x-cloak @endunless>Halaman utama memakai foto sampul Anda, jadi pola ini tampil di halaman jadwal dan pembayaran.</span></p>
-                <div class="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+                <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(max(7rem,30%),1fr))] gap-2 sm:gap-3">
                     @foreach ([$patterns::AUTOMATIC => 'Otomatis', ...$branding['patterns']] as $key => $label)
                         <label class="bq-look relative" data-pattern-choice="{{ $key }}">
                             <input type="radio" name="header_pattern" value="{{ $key }}" x-model="look.header_pattern" class="sr-only" @checked($look['header_pattern'] === $key)>
@@ -82,7 +83,7 @@
         </section>
 
         <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-2">
-            @foreach ([['logo_asset_id', 'Logo', 'Tanpa logo, dua huruf nama bisnis yang tampil.', 'Pilih logo'], ['cover_asset_id', 'Foto sampul', 'Muncul paling atas di halaman booking.', 'Pilih sampul']] as [$name, $title, $hint, $pickLabel])
+            @foreach ([['logo_asset_id', 'Logo', 'Tanpa logo, inisial nama bisnis yang tampil.', 'Pilih logo'], ['cover_asset_id', 'Foto sampul', 'Muncul paling atas di halaman booking.', 'Pilih sampul']] as [$name, $title, $hint, $pickLabel])
                 <section class="bq-rows p-4 sm:p-5" x-data="{ open: @js($errors->has($name)) }">
                     <div class="flex items-center gap-4">
                         <template x-if="image(look.{{ $name }})"><img x-bind:src="image(look.{{ $name }})" alt="" class="size-16 shrink-0 rounded-bq-panel object-cover"></template>
@@ -109,7 +110,7 @@
             <span class="mr-auto font-semibold text-bq-ink max-sm:sr-only">Belum disimpan</span>
             <x-ui.button class="@xl/page:hidden max-sm:px-3.5" x-on:click="document.getElementById('phone-preview').scrollIntoView({ block: 'center' })">Lihat</x-ui.button>
             <x-ui.button variant="ghost" class="max-sm:px-2.5" x-on:click="undo()">Batalkan</x-ui.button>
-            <x-ui.button type="submit" variant="primary" class="max-sm:flex-1">Simpan<span class="max-sm:sr-only"> tampilan</span></x-ui.button>
+            <x-ui.button type="submit" variant="primary" class="max-sm:flex-1"><span>Simpan<span class="max-lg:sr-only"> tampilan</span></span></x-ui.button>
         </div>
     </form>
 

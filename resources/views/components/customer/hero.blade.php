@@ -22,7 +22,7 @@
 
 @php
     $title ??= 'Reservasi di '.$name;
-    $initials ??= mb_strtoupper(mb_substr($name, 0, 2));
+    $initials ??= \App\Support\Initials::of($name);
 @endphp
 
 <header {{ $attributes->class('sf-hero no-print') }} @if ($banner) data-banner @endif>

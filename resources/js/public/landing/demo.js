@@ -170,7 +170,7 @@ document.addEventListener('alpine:init', () => {
             }
 
             if (booking.status === 'paid' && booking.hour < RUNNING) {
-                return 'Perlu ditandai';
+                return 'Belum ditutup';
             }
 
             return booking.status === 'paid' && booking.hour === RUNNING ? 'Berlangsung' : STATUS[booking.status];

@@ -440,6 +440,16 @@ class LandingPageAndDomainTest extends TestCase
         $this->get($page)->assertSee('Domain Anda, sudah terhubung')->assertSee('https://studio.example.com')->assertDontSee('Tambahkan dua catatan ini');
     }
 
+    public function test_the_domain_is_not_offered_for_checking_while_bookqu_has_no_dns_target(): void
+    {
+        Queue::fake();
+        $this->actingAs($this->owner)->post(route('owner.booking-page.domain'), ['custom_domain' => 'studio.example.com']);
+        config(['custom-domains.cname_target' => '', 'custom-domains.a_records' => []]);
+
+        $this->get(route('owner.booking-page', ['section' => 'domain']))->assertOk()
+            ->assertSee('Domain belum bisa dihubungkan')->assertSee(route('owner.help'))->assertDontSee('Cek sekarang');
+    }
+
     public function test_an_apex_domain_connects_through_the_configured_a_record(): void
     {
         Queue::fake();

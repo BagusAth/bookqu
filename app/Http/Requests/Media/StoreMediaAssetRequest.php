@@ -33,4 +33,19 @@ class StoreMediaAssetRequest extends FormRequest
             'category' => ['nullable', 'string', Rule::in(array_keys(StoreMediaAsset::CATEGORIES))],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $kind = 'File ini bukan gambar JPG, PNG, WEBP, atau GIF.';
+
+        return [
+            'file.max' => 'Gambar ini lebih besar dari '.(StoreMediaAsset::MAX_KILOBYTES / 1024).' MB. Kecilkan dulu, lalu coba lagi.',
+            'file.uploaded' => 'Gambar belum terunggah. Coba lagi, atau pilih gambar yang lebih kecil.',
+            'file.image' => $kind,
+            'file.mimes' => $kind,
+        ];
+    }
 }

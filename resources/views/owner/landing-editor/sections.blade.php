@@ -16,8 +16,8 @@
                         <span class="text-bq-small text-bq-text-muted" x-text="summary(item)"></span>
                     </button>
                     <span class="flex shrink-0" x-show="index > 0">
-                        <button type="button" class="bq-btn bq-btn-ghost w-9 px-0" x-bind:aria-label="'Naikkan ' + label(item)" x-bind:disabled="index < 2" x-on:click="move(item.id, -1)"><x-owner.icon name="chevron-down" class="size-5 rotate-180" /></button>
-                        <button type="button" class="bq-btn bq-btn-ghost w-9 px-0" x-bind:aria-label="'Turunkan ' + label(item)" x-bind:disabled="index === design.sections.length - 1" x-on:click="move(item.id, 1)"><x-owner.icon name="chevron-down" class="size-5" /></button>
+                        <button type="button" class="bq-btn bq-btn-ghost w-11 px-0" data-move="up" x-bind:aria-label="'Naikkan ' + label(item)" x-bind:disabled="index < 2" x-on:click="move(item.id, -1, $el)"><x-owner.icon name="chevron-down" class="size-5 rotate-180" /></button>
+                        <button type="button" class="bq-btn bq-btn-ghost w-11 px-0" data-move="down" x-bind:aria-label="'Turunkan ' + label(item)" x-bind:disabled="index === design.sections.length - 1" x-on:click="move(item.id, 1, $el)"><x-owner.icon name="chevron-down" class="size-5" /></button>
                     </span>
                     <span class="shrink-0" x-show="index > 0">
                         <label class="flex min-h-11 cursor-pointer items-center">

@@ -322,7 +322,7 @@ class BookingPageSettingsTest extends TestCase
         $this->actingAs($this->owner)->post(route('owner.booking-page.media.store'), [
             'file' => UploadedFile::fake()->create('besar.png', 10241, 'image/png'),
             'category' => 'banner',
-        ])->assertSessionHasErrors(['file', 'category']);
+        ])->assertSessionHasErrors(['category', 'file' => 'Gambar ini lebih besar dari 10 MB. Kecilkan dulu, lalu coba lagi.']);
 
         $this->post(route('owner.booking-page.media.store'), [
             'file' => UploadedFile::fake()->create('script.svg', 2, 'image/svg+xml'),

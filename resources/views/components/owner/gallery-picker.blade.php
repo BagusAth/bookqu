@@ -32,6 +32,6 @@
                 ><img src="{{ $image['url'] }}" alt="" loading="lazy"></button>
             @endforeach
         </div>
-        @if ($galleryUrl)<a href="{{ $galleryUrl }}" class="bq-link inline-flex min-h-8 items-center">Unggah gambar ke galeri</a>@endif
+        @if ($galleryUrl)<a href="{{ $galleryUrl }}" class="bq-link inline-flex min-h-11 items-center">Unggah gambar ke galeri</a>@endif
     @endif
 </div>

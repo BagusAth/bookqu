@@ -6,6 +6,12 @@
 document.addEventListener('alpine:init', () => {
     const WIDTHS = { phone: 390, desktop: 1280 };
     const HISTORY = 60;
+    // A phone with its keyboard open or on its side.
+    const SHORT = 512;
+    const NOT_SAVED = 'Perubahan terakhir belum tersimpan. Isian Anda tetap ada di sini.';
+    const OFFLINE = 'Tidak ada koneksi. Isian Anda tetap ada di sini. Periksa internet, lalu coba lagi.';
+    // fetch() rejects with a TypeError when the request never got an answer; its text is the browser's own.
+    const isOffline = (error) => error instanceof TypeError;
     const copy = (value) => JSON.parse(JSON.stringify(value));
     const other = (keys, current) => {
         const rest = keys.filter((key) => key !== current);
@@ -19,6 +25,9 @@ document.addEventListener('alpine:init', () => {
         section: null,
         device: window.matchMedia('(min-width: 56rem)').matches ? 'desktop' : 'phone',
         status: 'saved',
+        problem: NOT_SAVED,
+        failedAction: 'save',
+        short: false,
         saving: false,
         waiting: false,
         timer: null,
@@ -36,6 +45,16 @@ document.addEventListener('alpine:init', () => {
             this.observer = new ResizeObserver(() => this.fit());
             this.observer.observe(this.$refs.canvas);
             this.$watch('device', () => this.fit());
+            const view = window.visualViewport ?? window;
+            this.measure = () => {
+                const short = (window.visualViewport?.height ?? window.innerHeight) < SHORT;
+                if (short === this.short) return;
+                this.short = short;
+                // The room for the fields changed, so the one being filled is brought back into it.
+                this.$nextTick(() => { if (this.$refs.panel.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'center' }); });
+            };
+            view.addEventListener('resize', this.measure);
+            this.measure();
             // Leaving while a change is on its way asks first; the browser only allows its own question here.
             this.guard = (event) => {
                 if (this.status === 'saved') return;
@@ -47,6 +66,7 @@ document.addEventListener('alpine:init', () => {
         destroy() {
             this.observer?.disconnect();
             window.removeEventListener('beforeunload', this.guard);
+            (window.visualViewport ?? window).removeEventListener('resize', this.measure);
             clearTimeout(this.timer);
         },
 
@@ -131,7 +151,9 @@ document.addEventListener('alpine:init', () => {
                 return true;
             } catch (error) {
                 this.status = 'failed';
-                if (action !== 'save') this.toast('error', error.message || 'Belum berhasil. Periksa koneksi, lalu coba lagi.');
+                // The red line says it and holds "Coba lagi", which repeats what the owner asked for.
+                this.failedAction = action;
+                this.problem = isOffline(error) ? OFFLINE : (error.message || NOT_SAVED);
                 return false;
             } finally {
                 this.saving = false;
@@ -154,7 +176,7 @@ document.addEventListener('alpine:init', () => {
             if (await this.send('save') || this.status === 'saved') {
                 if (target === '_blank') window.open(href, '_blank', 'noopener'); else window.location.assign(href);
             } else if (this.status === 'failed') {
-                this.toast('error', 'Perubahan terakhir belum tersimpan. Tekan Coba lagi.');
+                this.$nextTick(() => this.$refs.retry?.focus());
             }
         },
 
@@ -162,6 +184,7 @@ document.addEventListener('alpine:init', () => {
         get frameWidth() { return WIDTHS[this.device]; },
         fit() {
             const { clientWidth, clientHeight } = this.$refs.canvas;
+            if (!clientWidth || !clientHeight) return;
             // Low canvas (the editor on a phone): show the title and the button, not only the top of the page.
             const scale = Math.min(1, clientWidth / this.frameWidth, this.device === 'phone' ? Math.max(0.5, clientHeight / 480) : 1);
             Object.assign(this.$refs.frame.style, { width: `${this.frameWidth}px`, height: `${clientHeight / scale}px`, transform: `scale(${scale})`, left: `${Math.max(0, (clientWidth - this.frameWidth * scale) / 2)}px` });
@@ -296,11 +319,14 @@ document.addEventListener('alpine:init', () => {
         },
         edit(mutate, key = null) { this.change(() => mutate(this.current), key && `${this.section}-${key}`); },
         toggle(id) { this.change((design) => { const item = design.sections.find((row) => row.id === id); item.visible = !item.visible; }); },
-        move(id, by) {
+        move(id, by, button) {
             const from = this.design.sections.findIndex((item) => item.id === id);
             const to = from + by;
             if (from < 1 || to < 1 || to >= this.design.sections.length) return;
             this.change((design) => { design.sections.splice(to, 0, ...design.sections.splice(from, 1)); });
+            // The row was drawn in another place: keep the focus on its arrow, or on the other one at the end of the list.
+            const arrows = button.parentElement;
+            this.$nextTick(() => { (button.disabled ? arrows.querySelector('[data-move]:not(:disabled)') : button)?.focus(); });
         },
         dragStart(id, event) {
             this.dragged = { id, before: JSON.stringify(this.design) };
@@ -397,11 +423,11 @@ document.addEventListener('alpine:init', () => {
                 body.append('file', file);
                 const response = await fetch(urls.media, { method: 'POST', body, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content } });
                 const answer = await response.json().catch(() => ({}));
-                if (!response.ok || !answer.id) throw new Error(response.status === 413 ? 'Gambar terlalu besar. Paling besar 10 MB.' : answer.message);
+                if (!response.ok || !answer.id) throw new Error(response.status === 413 ? 'Gambar ini lebih besar dari 10 MB. Kecilkan dulu, lalu coba lagi.' : answer.message);
                 this.images.unshift(answer);
                 if (this.section === section && (this.imageLimit === 1 || this.chosenImages.length < this.imageLimit)) this.toggleImage(answer.id);
             } catch (error) {
-                this.toast('error', error.message || 'Gambar belum terunggah. Coba lagi.');
+                this.toast('error', isOffline(error) || !error.message ? 'Gambar belum terunggah. Periksa internet, lalu coba lagi.' : error.message);
             } finally {
                 this.uploading = false;
             }
