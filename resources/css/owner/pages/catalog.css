@@ -1,0 +1,101 @@
+/* Layanan, Kategori, Tambahan, Unit, Pelanggan and Ulasan: only what utilities in the view cannot say (pseudo elements, states, repeated cells). */
+@layer components {
+    /* Pelanggan: one row per customer. A table where its columns fit; beside the dock without the service; on a phone two lines. */
+    .bq-visitors-head,
+    .bq-visitor {
+        @apply gap-x-3 px-4 text-bq-body sm:px-5;
+    }
+    .bq-visitor {
+        @apply grid w-full cursor-pointer grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-y-2 py-3 text-left hover:bg-bq-background;
+    }
+    [data-selected] > .bq-visitor {
+        @apply hover:bg-transparent;
+    }
+    .bq-visitors-head {
+        @apply hidden border-b border-bq-border bg-bq-surface-2 py-3 text-bq-small font-semibold text-bq-text-muted;
+    }
+    .bq-visitor-heat {
+        @apply col-span-2 col-start-1 row-start-2;
+    }
+    .bq-visitor-total,
+    .bq-visitors-plain .bq-visitor-count {
+        @apply col-start-3 row-start-1 self-start text-right;
+    }
+    .bq-visitor-next {
+        @apply col-start-3 row-start-2 text-right whitespace-nowrap;
+    }
+    .bq-visitor-usual,
+    .bq-visitors-list:not(.bq-visitors-plain) .bq-visitor-count {
+        @apply hidden;
+    }
+    @container page (width >= 42rem) {
+        .bq-visitor {
+            grid-template-columns: 2.5rem minmax(0, 1fr) 10.5rem 7rem 9.5rem;
+        }
+        .bq-visitor > :is(.bq-visitor-heat, .bq-visitor-total, .bq-visitor-count, .bq-visitor-next) {
+            @apply col-auto row-auto self-center;
+        }
+        .bq-visitor-next {
+            @apply pl-3 text-left;
+        }
+    }
+    @container page (width >= 56rem) {
+        .bq-visitors-head,
+        .bq-visitor {
+            display: grid;
+            grid-template-columns: 2.5rem minmax(0, 1.15fr) minmax(0, 1.25fr) 10.5rem 4rem 7rem minmax(9.5rem, 0.9fr);
+        }
+        .bq-visitors-plain :is(.bq-visitors-head, .bq-visitor) {
+            grid-template-columns: 2.5rem minmax(0, 1.15fr) minmax(0, 1.25fr) 10.5rem 4rem minmax(9.5rem, 0.9fr);
+        }
+        .bq-visitor {
+            @apply min-h-16 py-2;
+        }
+        .bq-visitor-usual {
+            @apply flex min-w-0 items-center gap-2.5;
+        }
+        .bq-visitors-list:not(.bq-visitors-plain) .bq-visitor-count {
+            @apply block text-right;
+        }
+    }
+}
+
+/* Layanan, Kategori: the filter as customers see it, and a card per category in its own colour. */
+@layer components {
+    .bq-filter-pill {
+        @apply inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-full bg-bq-surface px-3.5 text-bq-small font-semibold text-bq-ink;
+    }
+    .bq-filter-pill.bg-bq-ink {
+        @apply bg-bq-ink text-white;
+    }
+    .bq-category {
+        @apply relative grid grid-cols-[minmax(0,1fr)];
+    }
+    .bq-category-head {
+        @apply flex items-center gap-3.5 rounded-t-bq-panel py-3.5 pr-14 pl-4;
+        background-color: color-mix(in srgb, var(--category) 13%, var(--color-bq-surface));
+    }
+    .bq-category-number {
+        @apply min-w-5 shrink-0 text-center font-bq-display text-4xl leading-none;
+        color: color-mix(in srgb, var(--category) 65%, var(--color-bq-ink));
+    }
+    .bq-category-services {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-2.5 p-3.5;
+    }
+    @container page (width >= 48rem) {
+        .bq-category {
+            @apply grid-cols-[18.75rem_minmax(0,1fr)_3.5rem];
+        }
+        .bq-category-head {
+            @apply rounded-l-bq-panel rounded-tr-none pr-4;
+        }
+        .bq-category-services {
+            @apply grid-cols-2;
+        }
+    }
+    @container page (width >= 60rem) {
+        .bq-category-services {
+            @apply grid-cols-3;
+        }
+    }
+}

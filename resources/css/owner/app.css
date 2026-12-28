@@ -1,5 +1,9 @@
 @import '../shared/base.css';
 @import '../shared/bq-components.css';
+@import './pages/home.css';
+@import './pages/schedule.css';
+@import './pages/catalog.css';
+@import './pages/money.css';
 
 /* ── Custom Slim Sidebar Scrollbar ── */
 /* The top bar starts and ends where the page does, also on a wide screen where the page is centred (.bq-page, 80rem). */

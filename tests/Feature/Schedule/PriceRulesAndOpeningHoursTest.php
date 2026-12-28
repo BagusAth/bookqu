@@ -175,6 +175,37 @@ class PriceRulesAndOpeningHoursTest extends TestCase
             ->getJson(route('owner.schedule.price-simulator', ['idlayanan' => $this->service->id, 'tanggal' => $date]))->assertOk();
     }
 
+    public function test_weekly_days_off_are_only_named_once_opening_hours_are_filled_in(): void
+    {
+        OpeningHour::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->delete();
+        $url = route('owner.schedule', ['tab' => 'closed']);
+        $this->actingAs($this->owner)->get($url)->assertOk()->assertSee('Jam buka belum diisi.');
+
+        OpeningHour::create(['idtenant' => $this->tenant->id, 'day_of_week' => 1, 'opens_at' => '09:00', 'closes_at' => '17:00']);
+        $this->get($url)->assertOk()->assertDontSee('Jam buka belum diisi.');
+    }
+
+    public function test_closed_dates_calendar_tells_apart_past_closed_weekly_off_and_booked_days(): void
+    {
+        OpeningHour::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->delete();
+        OpeningHour::create(['idtenant' => $this->tenant->id, 'day_of_week' => 3, 'opens_at' => '09:00', 'closes_at' => '17:00']);
+        OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => '2026-11-18', 'alasan' => 'Perawatan']);
+        $this->paidBookingOn($this->slot('2026-11-04', '10:00'));
+        $otherOwner = User::factory()->create(['role' => 'owner', 'email_verified_at' => now()]);
+        $otherTenant = Tenant::factory()->create(['iduser' => $otherOwner->id]);
+        OwnerBlockedDate::withoutGlobalScopes()->create(['idtenant' => $otherTenant->id, 'tanggal' => '2026-11-11', 'alasan' => 'Milik usaha lain']);
+
+        $months = $this->actingAs($this->owner)->get(route('owner.schedule', ['tab' => 'closed']))->assertOk()
+            ->assertSee('Tutup Rabu, 4 November 2026, 1 booking')->assertDontSee('Milik usaha lain')->viewData('months');
+
+        $this->assertSame(['November 2026', 'Desember 2026', 'Januari 2027'], array_column($months, 'label'));
+        $days = array_column($months[0]['days'], null, 'date');
+        $this->assertSame(['past', 'off', 'open', 'open', 'closed'], [
+            $days['2026-11-01']['state'], $days['2026-11-02']['state'], $days['2026-11-04']['state'], $days['2026-11-11']['state'], $days['2026-11-18']['state'],
+        ]);
+        $this->assertSame([1, 0, true, 'Perawatan'], [$days['2026-11-04']['booked'], $days['2026-11-11']['booked'], $days['2026-11-02']['today'], $days['2026-11-18']['reason']]);
+    }
+
     public function test_simulator_labels_existing_slot_overrides_at_their_exact_start_time(): void
     {
         $this->slot('2026-11-07', '09:30', 90500);

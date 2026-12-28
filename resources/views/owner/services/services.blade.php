@@ -25,24 +25,29 @@
         @endif
     </x-owner.first-time>
 @else
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <x-ui.segmented label="Tampilan layanan" :selected="$asList ? 'list' : 'cards'" :options="[
-            'cards' => ['label' => 'Kartu', 'href' => route('owner.services', request()->except(['tampil', 'page']))],
-            'list' => ['label' => 'Daftar', 'href' => route('owner.services', ['tampil' => 'daftar'] + request()->except('page'))],
-        ]" />
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2" role="group" aria-label="Cari dan tampilan">
+        <form method="GET" action="{{ route('owner.services') }}" role="search" class="bq-filter-plain flex min-w-0 flex-1 basis-40 sm:max-w-80">
+            @if ($asList)<input type="hidden" name="tampil" value="daftar">@endif
+            @if ($filters['category'])<input type="hidden" name="category" value="{{ $filters['category'] }}">@endif
+            <x-ui.search name="katakunci" :value="$filters['katakunci']" maxlength="100" label="Cari layanan" wide />
+        </form>
         @if ($filtered)
             <a class="bq-chip" href="{{ route('owner.services', request()->only('tampil')) }}" title="Hapus saringan">
                 {{ $categoryName ? 'Kategori: '.$categoryName : 'Cari: '.$filters['katakunci'] }} <x-owner.icon name="x" class="size-3.5" />
             </a>
         @endif
-        <span class="ml-auto grid gap-1.5 text-bq-text-muted max-sm:ml-0">
-            @if ($usage['unlimited'])
-                <span>{{ $usage['used'] }} layanan, tanpa batas di paket Anda</span>
-            @else
-                <span>{{ $usage['used'] }} dari {{ $usage['max'] }} layanan paket Anda</span>
-                <x-ui.fill-line class="sm:w-56" :value="$usage['used'] / max(1, $usage['max']) * 100" :now="! $usage['canCreate']" :label="$usage['used'].' dari '.$usage['max'].' layanan terpakai'" />
-            @endif
-        </span>
+        <div class="ml-auto flex items-center gap-4">
+            @unless ($usage['unlimited'])
+                <span class="grid gap-1.5 text-bq-small text-bq-text-muted">
+                    <span>{{ $usage['used'] }} dari {{ $usage['max'] }} layanan paket Anda</span>
+                    <x-ui.fill-line :value="$usage['used'] / max(1, $usage['max']) * 100" :now="! $usage['canCreate']" :label="$usage['used'].' dari '.$usage['max'].' layanan terpakai'" />
+                </span>
+            @endunless
+            <x-ui.segmented label="Tampilan layanan" :selected="$asList ? 'list' : 'cards'" :options="[
+                'cards' => ['label' => 'Kartu', 'href' => route('owner.services', request()->except(['tampil', 'page']))],
+                'list' => ['label' => 'Daftar', 'href' => route('owner.services', ['tampil' => 'daftar'] + request()->except('page'))],
+            ]" />
+        </div>
     </div>
 
     @if (count($serviceCards) === 0)

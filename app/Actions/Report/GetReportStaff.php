@@ -45,6 +45,8 @@ final class GetReportStaff
                 $rows[] = $row;
             }
         }
+        // Most completed sessions first, then money; equal people keep the order of the Staf tab.
+        usort($rows, fn (array $a, array $b): int => [$b['completed'], $b['revenue']] <=> [$a['completed'], $a['revenue']]);
         if (($completed[0] ?? 0) > 0 || ($revenue[0] ?? 0.0) != 0.0) {
             $rows[] = ['name' => self::NONE, 'completed' => $completed[0] ?? 0, 'revenue' => $revenue[0] ?? 0.0, 'usedMinutes' => 0, 'offeredMinutes' => 0, 'rate' => null];
         }

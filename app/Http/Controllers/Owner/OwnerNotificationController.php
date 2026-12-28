@@ -44,6 +44,8 @@ class OwnerNotificationController extends Controller
                         'created_at' => $notification->created_at->locale('id')->diffForHumans(),
                         'created_at_dt' => $notification->created_at->locale('id')->translatedFormat('j M Y, H.i'),
                         'category' => GetNotificationsPage::category((string) $notification->type) ?? 'lain',
+                        'day' => GetNotificationsPage::day($notification->created_at),
+                        'needs_you' => GetNotificationsPage::needsYou((string) $notification->type, (string) ($data['event_type'] ?? '')),
                         'event_type' => $data['event_type'] ?? 'info',
                         'title' => $data['title'] ?? 'Pemberitahuan',
                         'message' => $data['message'] ?? '',

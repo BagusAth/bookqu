@@ -1,6 +1,6 @@
 {{-- Galeri (FR-ASSET-005, AC-HBK-05): every picture of the business, where it is used, and one place to add more. --}}
 <div class="grid grid-cols-[minmax(0,1fr)] gap-4" x-data="ownerGalleryUpload(10 * 1024 * 1024)">
-    <x-owner.inline-form id="unggah" title="Unggah gambar" reopen-for="gallery-upload" x-effect="uploading = open">
+    <x-owner.inline-form id="unggah" icon="upload" title="Unggah gambar" reopen-for="gallery-upload" x-effect="uploading = open">
         <form id="gallery-upload-form" method="POST" action="{{ route('owner.booking-page.media.store') }}" enctype="multipart/form-data" x-on:submit="sending = true" class="grid grid-cols-[minmax(0,1fr)] items-start gap-5 @2xl/page:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
             @csrf
             <input type="hidden" name="_form" value="gallery-upload">
@@ -52,6 +52,7 @@
                     </div>
                     <x-ui.button icon="trash" icon-only class="absolute top-2 right-2 border-transparent text-bq-danger shadow-bq-card" :aria-label="'Hapus '.$image['title']" x-on:click="$dispatch('open-confirm', {{ \Illuminate\Support\Js::from([
                         'title' => 'Hapus '.$image['title'].'?',
+                        'picture' => $image['url'],
                         'message' => $image['usage'] !== [] ? 'Gambar ini dipakai sebagai '.implode(', ', $image['usage']).'. Jika dihapus, pemakaiannya ikut dilepas.' : 'Gambar ini akan dihapus dari galeri.',
                         'actionUrl' => route('owner.booking-page.media.destroy', ['asset' => $image['id']] + ($image['usage'] !== [] ? ['confirm' => 1] : [])),
                         'method' => 'DELETE',

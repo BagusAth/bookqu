@@ -110,7 +110,7 @@
     --color-bq-sidebar-active-text: #5746D9;
 
     /* Panels rest on the page with a soft shadow instead of a border; overlays cast the large one. */
-    --shadow-bq-card: 0 2px 10px rgb(29 22 56 / 0.05);
+    --shadow-bq-card: 0 0 0 1px var(--bq-card-edge, transparent), 0 2px 10px rgb(29 22 56 / 0.05);
     --shadow-bq: 0 16px 40px rgb(29 22 56 / 0.18);
     --shadow-overlay: 0 16px 40px rgb(29 22 56 / 0.18);
 }

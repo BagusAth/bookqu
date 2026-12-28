@@ -90,7 +90,14 @@ class GetBookingPageData
             'isPro' => $isPro,
             'landing' => $this->landing($tenant),
             'domain' => $this->domain($tenant),
+            'domainPicture' => $activeSection === 'domain' ? $this->picture($tenant) : null,
         ];
+    }
+
+    /** The picture a visitor sees first: the cover, or the first service of the business. */
+    private function picture(Tenant $tenant): ?string
+    {
+        return $tenant->banner_url ?? Service::where('idtenant', $tenant->id)->where('is_active', true)->orderBy('id')->first()?->picture_url;
     }
 
     /** @return list<array{name: string, price: string, picture: string, priceUnit: string, duration: int}> */

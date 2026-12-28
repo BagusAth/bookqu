@@ -15,6 +15,7 @@ use App\Models\TenantMember;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -222,6 +223,61 @@ class CustomersPageTest extends TestCase
 
         $cashier = $this->actingAs($this->kasir())->get($url)->assertOk()->assertDontSee('Pembayaran tertinggi');
         $this->assertSame('dewi@example.com', $cashier->viewData('customers')->items()[0]->identifier);
+    }
+
+    public function test_highlights_name_the_most_frequent_and_the_next_visitor_of_this_business(): void
+    {
+        $this->pay($this->booking(['tanggalbooking' => '2026-11-04', 'status' => 'completed']), 85000);
+        $this->booking(['tanggalbooking' => '2026-11-05', 'status' => 'completed']);
+        $this->booking(['namapelanggan' => 'Sudah Lewat', 'email' => 'lewat@example.com', 'tanggalbooking' => '2026-11-20', 'jam' => '08:00:00']);
+        $this->booking(['namapelanggan' => 'Dewi Sore', 'email' => 'dewi@example.com', 'tanggalbooking' => '2026-11-20', 'jam' => '18:00:00']);
+        $this->booking(['namapelanggan' => 'Batal Pagi', 'email' => 'batal@example.com', 'tanggalbooking' => '2026-11-20', 'jam' => '10:00:00', 'status' => 'cancelled']);
+        $other = Tenant::factory()->create();
+        foreach (['09:30:00', '10:00:00', '11:00:00'] as $time) {
+            $this->booking(['namapelanggan' => 'Orang Lain', 'email' => 'asing@example.com', 'tanggalbooking' => '2026-11-20', 'jam' => $time], $other);
+        }
+
+        $highlights = $this->actingAs($this->owner)->get(route('owner.customers'))->assertOk()->assertDontSee('Orang Lain')->viewData('highlights');
+        $this->assertSame(['Rani Putri', 2, 'Rp85.000'], [$highlights['most']['name'], $highlights['most']['bookings'], $highlights['most']['spent']]);
+        $this->assertSame(['Dewi Sore', 'Hari ini, 18.00', $this->service->namalayanan], [$highlights['next']['name'], $highlights['next']['when'], $highlights['next']['service']]);
+
+        $this->assertNull($this->get(route('owner.customers', ['search' => 'Rani']))->viewData('highlights'));
+        $this->assertNull($this->actingAs($this->kasir())->get(route('owner.customers'))->assertDontSee('85.000')->viewData('highlights')['most']['spent']);
+    }
+
+    public function test_a_row_shows_the_usual_service_and_the_same_visits_as_the_panel(): void
+    {
+        foreach (['2026-06-02', '2026-06-02', '2026-10-31', '2026-11-01', '2026-05-31'] as $date) {
+            $this->booking(['tanggalbooking' => $date, 'status' => 'completed']);
+        }
+        $this->booking(['tanggalbooking' => '2026-11-02', 'status' => 'no_show', 'idlayanan' => Service::factory()->create(['idtenant' => $this->tenant->id])->id]);
+
+        $response = $this->actingAs($this->owner)->get(route('owner.customers'))->assertOk();
+        $customer = $response->viewData('customers')->items()[0];
+        $this->assertSame(['Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov'], $response->viewData('visitMonths'));
+        $this->assertSame([2, 0, 0, 0, 1, 1], $customer->visits);
+        $this->assertSame($this->service->namalayanan, $customer->usual_service);
+        $this->assertSame($customer->visits, array_column($this->getJson($customer->panel_url)->json('visits'), 'count'));
+    }
+
+    public function test_the_list_needs_the_same_number_of_queries_for_one_and_for_many_customers(): void
+    {
+        $this->actingAs($this->owner);
+        $count = function (): int {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->get(route('owner.customers'))->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+        $this->booking(['tanggalbooking' => '2026-11-25']);
+        $this->get(route('owner.customers'));
+        $one = $count();
+        foreach (range(1, 12) as $number) {
+            $this->booking(['email' => "orang{$number}@example.com", 'tanggalbooking' => '2026-11-'.(10 + $number)]);
+        }
+
+        $this->assertSame($one, $count());
     }
 
     public function test_the_panel_gives_contact_links_figures_history_and_the_walk_in_prefill(): void

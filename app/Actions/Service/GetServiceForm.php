@@ -14,6 +14,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\Unit;
+use App\Support\Rupiah;
 use App\Support\ServiceArtwork;
 use Illuminate\Support\Facades\Route;
 
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 class GetServiceForm
 {
     /**
-     * @return array<string, mixed> `unitOptions` and `addOnOptions` are null when the plan does not have them
+     * @return array<string, mixed> `unitOptions` (name, note) and `addOnOptions` (name, price) are keyed by id, and null when the plan does not have them
      */
     public function execute(Tenant $tenant, ?Service $service = null): array
     {
@@ -39,8 +40,10 @@ class GetServiceForm
             'values' => $this->values($service, $gallery->firstWhere('file_path', (string) $service?->image_url), $addOns),
             'usage' => EntitlementRules::canCreateService($subscription, Service::where('idtenant', $tenant->id)->count()),
             'categoryOptions' => Category::where('idtenant', $tenant->id)->orderBy('sort_order')->orderBy('name')->pluck('name', 'id')->all(),
-            'unitOptions' => $has('units') ? Unit::where('idtenant', $tenant->id)->orderBy('name')->pluck('name', 'id')->all() : null,
-            'addOnOptions' => $addOns ? AdditionalItem::where('idtenant', $tenant->id)->orderBy('name')->pluck('name', 'id')->all() : null,
+            'unitOptions' => $has('units') ? Unit::where('idtenant', $tenant->id)->orderBy('name')->get(['id', 'name', 'type', 'kapasitas'])
+                ->mapWithKeys(fn (Unit $unit): array => [(int) $unit->id => ['name' => $unit->name, 'note' => $unit->type.', '.$unit->kapasitas.' orang']])->all() : null,
+            'addOnOptions' => $addOns ? AdditionalItem::where('idtenant', $tenant->id)->orderBy('name')->get(['id', 'name', 'price'])
+                ->mapWithKeys(fn (AdditionalItem $item): array => [(int) $item->id => ['name' => $item->name, 'price' => Rupiah::format($item->price)]])->all() : null,
             'pickerImages' => $gallery->map(fn (Asset $asset): array => ['id' => (int) $asset->id, 'url' => $asset->url, 'alt' => (string) $asset->title])->values()->all(),
             'galleryUrl' => Route::has('owner.booking-page') && ModuleRelease::state('booking-page') !== 'hidden' ? route('owner.booking-page', ['section' => 'galeri']) : null,
             'defaultPicture' => ServiceArtwork::urlFor($service?->namalayanan),

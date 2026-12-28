@@ -9,7 +9,9 @@ use App\Actions\Schedule\ChangeSelectedSlots;
 use App\Actions\Schedule\DeleteBlockedDate;
 use App\Actions\Schedule\DeleteSchedule;
 use App\Actions\Schedule\GetClosedDates;
+use App\Actions\Schedule\GetPriceWeek;
 use App\Actions\Schedule\GetScheduleOverview;
+use App\Actions\Schedule\GetSlotMatrix;
 use App\Actions\Schedule\GetSlotRunway;
 use App\Actions\Schedule\GetSlotWeek;
 use App\Actions\Schedule\UpdateScheduleAvailability;
@@ -46,7 +48,7 @@ class OwnerScheduleController extends Controller
     /**
      * Halaman manajemen jadwal.
      */
-    public function index(Request $request, GetSlotRunway $getSlotRunway, GetScheduleOverview $getScheduleOverview, GetSlotWeek $getSlotWeek, GetClosedDates $getClosedDates): View
+    public function index(Request $request, GetSlotRunway $getSlotRunway, GetScheduleOverview $getScheduleOverview, GetSlotWeek $getSlotWeek, GetSlotMatrix $getSlotMatrix, GetClosedDates $getClosedDates, GetPriceWeek $getPriceWeek): View
     {
         $tenant = $this->resolveTenant() ?? abort(404);
         $tabs = ['hours' => 'Jam buka', 'prices' => 'Harga', 'closed' => 'Libur & tutup', 'slots' => 'Slot'];
@@ -68,7 +70,11 @@ class OwnerScheduleController extends Controller
             $data['openingHours'] = $this->openingHours($tenant);
             $data['nextClosed'] = array_slice($getClosedDates->execute($tenant)['upcoming'], 0, 3);
         } elseif ($tab === 'prices') {
+            $shown = $daftarlayanan->firstWhere('id', $request->integer('layanan')) ?? $daftarlayanan->firstWhere('is_active', true) ?? $daftarlayanan->first();
+            $data['priceWeek'] = $shown ? $getPriceWeek->execute($tenant, $shown) : null;
+            $data['weekendLabel'] = GetPriceWeek::weekendLabel($tenant);
             $data['peakRules'] = PeakHourRule::where('idtenant', $tenant->id)->with('services')->orderBy('name')->get();
+            $data['peakHours'] = GetPriceWeek::peakHours($data['peakRules']);
             $data['specialDates'] = SpecialDatePrice::where('idtenant', $tenant->id)->with('service')->where(DateIs::from('tanggal', Carbon::today('Asia/Jakarta')->toDateString()))->orderBy('tanggal')->get();
             $data['peakRows'] = $data['peakRules']->map(fn (PeakHourRule $rule): array => [
                 'rule' => $rule,
@@ -83,9 +89,17 @@ class OwnerScheduleController extends Controller
             $data['bookedDates'] = $getClosedDates->bookedDates($tenant);
             // Weekly days off come from the opening hours (prototype: "Minggu, setiap minggu").
             $openDays = array_keys($this->openingHours($tenant));
+            $data['hoursUnset'] = $openDays === [];
             $data['weeklyClosed'] = $openDays === [] ? [] : array_values(array_diff_key($weekdays, array_flip($openDays)));
+            $data['months'] = $getClosedDates->months($data['closedDates']['upcoming'], $data['bookedDates'], $openDays);
         } else {
-            $data['board'] = $getSlotWeek->execute($tenant, $daftarlayanan, $request->integer('layanan'), $this->dayFrom($request->query('mulai')));
+            // One service has the board of its days; without a choice all services stand side by side.
+            $chosen = $daftarlayanan->firstWhere('id', $request->integer('layanan')) ?? ($daftarlayanan->count() === 1 ? $daftarlayanan->first() : null);
+            $from = $this->dayFrom($request->query('mulai'));
+            $data['chosen'] = $chosen;
+            $data['board'] = $chosen ? $getSlotWeek->execute($tenant, $chosen, $from) : null;
+            $data['matrix'] = $chosen || $daftarlayanan->isEmpty() ? null
+                : $getSlotMatrix->execute($tenant, $daftarlayanan, $runway, $from, $request->integer('halaman', 1));
             $data['openingHours'] = $this->openingHours($tenant);
         }
 
@@ -231,7 +245,9 @@ class OwnerScheduleController extends Controller
 
         $result = $updateScheduleAvailability->execute($tenant, $request->validated());
         $tab = $request->query('tab');
-        $destination = in_array($tab, ['prices', 'closed'], true) ? route('owner.schedule', ['tab' => $tab]) : '/owner/schedule';
+        // Back to the service whose prices were on screen.
+        $shown = array_filter(['layanan' => $tab === 'prices' ? $request->integer('layanan') : 0]);
+        $destination = in_array($tab, ['prices', 'closed'], true) ? route('owner.schedule', ['tab' => $tab] + $shown) : '/owner/schedule';
 
         if (! $result['success']) {
             return redirect($destination)

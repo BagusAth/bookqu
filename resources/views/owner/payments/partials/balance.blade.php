@@ -12,22 +12,38 @@
 
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
     <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
-        <section class="bq-ringed rounded-bq-panel bg-bq-primary-light p-5 sm:p-6 max-md:bg-bq-surface max-md:shadow-bq-card max-md:before:hidden" aria-labelledby="balance-title">
-            <h2 id="balance-title" class="text-bq-body font-semibold text-bq-text">{{ $blocked ? 'Saldo Anda' : 'Bisa dicairkan sekarang' }}</h2>
-            <p class="bq-num mt-1 text-4xl font-bold break-words text-bq-ink sm:text-5xl">{{ $rupiah($summary['available']) }}</p>
-            <p class="text-bq-text-muted">Sudah dipotong biaya</p>
-            @if ($blocked)
-                {{-- No dead button: the reason, and what the owner can do about it. --}}
-                <div class="mt-4 flex max-w-2xl items-start gap-2.5">
-                    <x-owner.icon name="lock" class="mt-0.5 size-4.5 shrink-0 text-bq-text-muted" />
-                    <div class="min-w-0"><b class="text-bq-ink">Belum dapat mengajukan pencairan</b>@foreach ($eligibilityReasons as $reason)<p class="text-bq-text">{{ $reason }}</p>@endforeach</div>
+        <section class="bq-rows overflow-clip" aria-labelledby="balance-title">
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 bg-bq-success-bg p-5 sm:p-6">
+                <div class="min-w-0">
+                    <h2 id="balance-title" class="text-bq-body font-semibold text-bq-text">{{ $blocked ? 'Saldo Anda' : 'Bisa dicairkan sekarang' }}</h2>
+                    <p class="bq-num mt-1 text-4xl font-bold break-words text-bq-ink sm:text-5xl">{{ $rupiah($summary['available']) }}</p>
+                    <p class="mt-1 text-bq-text">Sudah dipotong biaya</p>
                 </div>
-                @if ($accounts->isEmpty())<x-ui.button class="mt-4 max-sm:w-full" :href="route('owner.payments', ['tab' => 'rekening', 'buka' => 'rekening-form'])">Tambah rekening</x-ui.button>@endif
-            @else
-                <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                @if (! $blocked)
                     <button type="button" class="bq-btn bq-btn-primary max-sm:w-full" x-data x-on:click="$dispatch('open-dialog', { id: 'cairkan', trigger: $el })">Cairkan saldo</button>
-                    <p class="min-w-0 text-bq-text-muted">{{ $main ? 'Ke '.$main->bank_kode.', akhiran '.substr((string) $main->nomor_rekening, -4).', atas nama '.$main->nama_pemilik_rekening : 'Minimal '.$rupiah($payoutRules['min']).'.' }}</p>
-                </div>
+                @elseif ($accounts->isEmpty())
+                    <x-ui.button variant="primary" class="max-sm:w-full" :href="route('owner.payments', ['tab' => 'rekening', 'buka' => 'rekening-form'])">Tambah rekening</x-ui.button>
+                @endif
+            </div>
+            @if (! $blocked)
+                <p class="px-5 py-3 text-bq-text-muted sm:px-6">{{ $main ? 'Ke '.$main->bank_kode.', akhiran '.substr((string) $main->nomor_rekening, -4).', atas nama '.$main->nama_pemilik_rekening : 'Minimal '.$rupiah($payoutRules['min']).'.' }}</p>
+            @else
+                {{-- No dead button: what is done, what comes next, and anything else that stands in the way. --}}
+                @php $next = collect($payoutSteps['steps'])->search(fn (array $step): bool => ! $step['done']); @endphp
+                <h3 class="sr-only">Belum dapat mengajukan pencairan</h3>
+                @if ($payoutSteps['other'] !== [])
+                    <ul class="grid gap-1.5 border-b border-bq-border bg-bq-warning-bg px-5 py-3.5 text-bq-ink sm:px-6">
+                        @foreach ($payoutSteps['other'] as $reason)<li class="flex items-start gap-2.5"><x-owner.icon name="lock" class="mt-0.5 size-4.5 shrink-0 text-bq-warning" />{{ $reason }}</li>@endforeach
+                    </ul>
+                @endif
+                <ol class="grid @xl/page:grid-cols-3" aria-label="Langkah pencairan">
+                    @foreach ($payoutSteps['steps'] as $index => $step)
+                        <li class="flex min-w-0 items-start gap-3 px-5 py-4 not-first:border-t not-first:border-bq-border @xl/page:not-first:border-t-0 @xl/page:not-first:border-l">
+                            <span aria-hidden="true" @class(['grid size-7 shrink-0 place-items-center rounded-full text-bq-small font-bold', 'bg-bq-data-bg text-bq-data-text' => $step['done'], 'bq-selected' => ! $step['done'] && $index === $next, 'bg-bq-surface-2 text-bq-text-muted' => ! $step['done'] && $index !== $next])>@if ($step['done'])<x-owner.icon name="check" class="size-4" />@else{{ $index + 1 }}@endif</span>
+                            <span class="min-w-0"><b class="block text-bq-ink">{{ $step['label'] }}</b><span class="block text-bq-small text-bq-text-muted">{{ $step['text'] }}</span></span>
+                        </li>
+                    @endforeach
+                </ol>
             @endif
         </section>
 

@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class GetReportCustomers
 {
+    public const TOP_CUSTOMERS = 6;
+
     /**
      * Customers who booked in the period, split into new and returning.
      *
@@ -123,7 +125,38 @@ final class GetReportCustomers
             ])->values()->all();
     }
 
-    public function averageAdvanceDays(int $tenantId, ReportPeriod $period): ?float
+    /**
+     * The customers who booked most often in the period, with the service each chose most in it.
+     *
+     * @return list<array{name: string, bookings: int, service: ?string, panelUrl: string}>
+     */
+    public function mostFrequent(int $tenantId, ReportPeriod $period, int $limit = self::TOP_CUSTOMERS): array
+    {
+        $customers = $this->customerQuery($tenantId, $period)
+            ->orderByDesc('period_bookings')->orderBy('customers.name')->orderBy('customers.id')->limit($limit)->get();
+        $services = DB::table('bookings')
+            ->join('services', fn ($join) => $join->on('services.id', '=', 'bookings.idlayanan')->on('services.idtenant', '=', 'bookings.idtenant'))
+            ->where('bookings.idtenant', $tenantId)->whereIn('bookings.idcustomer', $customers->pluck('id')->all())
+            ->whereBetween('bookings.created_at', $period->dateTimeBounds())
+            ->select(['bookings.idcustomer', 'bookings.idlayanan'])->selectRaw('MAX(services.namalayanan) AS name, COUNT(*) AS total')
+            ->groupBy('bookings.idcustomer', 'bookings.idlayanan')
+            ->orderByDesc('total')->orderBy('bookings.idlayanan')->get()->unique('idcustomer')->pluck('name', 'idcustomer');
+
+        return $customers->map(fn (object $row): array => [
+            'name' => (string) $row->name,
+            'bookings' => (int) $row->period_bookings,
+            'service' => $services->get($row->id),
+            'panelUrl' => route('owner.customers.panel', ['identifier' => (string) $row->identity]),
+        ])->values()->all();
+    }
+
+    /**
+     * How many days before the session the bookings of the period were made, by calendar day and once per
+     * checkout. A session written down after it took place says nothing about booking ahead and is left out.
+     *
+     * @return array{average: ?float, total: int, buckets: list<array{label: string, count: int}>}
+     */
+    public function leadTimes(int $tenantId, ReportPeriod $period): array
     {
         $bookings = DB::table('bookings')
             ->selectRaw("CASE WHEN idpayment IS NULL THEN CONCAT('b', id) ELSE CONCAT('p', idpayment) END AS group_key")
@@ -135,11 +168,25 @@ final class GetReportCustomers
         $days = DB::connection()->getDriverName() === 'sqlite'
             ? 'JULIANDAY(DATE(session_date)) - JULIANDAY(DATE(booked_at))'
             : 'DATEDIFF(session_date, booked_at)';
-        $average = DB::query()->fromSub($bookings, 'lead_times')
-            ->selectRaw("AVG(CASE WHEN ($days) >= 0 THEN ($days) END) AS average_days")
-            ->value('average_days');
+        $leads = DB::query()->fromSub($bookings, 'period_bookings')->selectRaw("$days AS days");
+        $row = DB::query()->fromSub($leads, 'lead_times')->where('days', '>=', 0)
+            ->selectRaw('AVG(days) AS average, COUNT(*) AS total')
+            ->selectRaw('SUM(CASE WHEN days < 1 THEN 1 ELSE 0 END) AS same_day')
+            ->selectRaw('SUM(CASE WHEN days >= 1 AND days < 3 THEN 1 ELSE 0 END) AS two_days')
+            ->selectRaw('SUM(CASE WHEN days >= 3 AND days < 8 THEN 1 ELSE 0 END) AS one_week')
+            ->selectRaw('SUM(CASE WHEN days >= 8 THEN 1 ELSE 0 END) AS longer')
+            ->first();
 
-        return $average === null ? null : round((float) $average, 1);
+        return [
+            'average' => ($row->average ?? null) === null ? null : round((float) $row->average, 1),
+            'total' => (int) ($row->total ?? 0),
+            'buckets' => [
+                ['label' => 'Hari itu juga', 'count' => (int) ($row->same_day ?? 0)],
+                ['label' => '1–2 hari', 'count' => (int) ($row->two_days ?? 0)],
+                ['label' => '3–7 hari', 'count' => (int) ($row->one_week ?? 0)],
+                ['label' => 'Lebih lama', 'count' => (int) ($row->longer ?? 0)],
+            ],
+        ];
     }
 
     /** One row per customer with a booking made in the period; returning means an earlier booking exists. */
@@ -155,7 +202,7 @@ final class GetReportCustomers
 
         return DB::query()->fromSub($booked, 'booked')
             ->join('customers', 'customers.id', '=', 'booked.idcustomer')
-            ->select(['customers.name', 'booked.period_bookings'])
+            ->select(['customers.id', 'customers.identity', 'customers.name', 'booked.period_bookings'])
             ->selectRaw('CASE WHEN EXISTS ('.$earlier->toSql().') THEN 1 ELSE 0 END AS is_returning', $earlier->getBindings());
     }
 }

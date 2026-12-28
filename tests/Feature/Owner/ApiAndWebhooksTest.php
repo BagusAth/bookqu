@@ -9,6 +9,7 @@ use App\Domain\Integrations\BookingIntegrationEvent;
 use App\Infrastructure\Dns\DnsLookup;
 use App\Infrastructure\Integrations\SignedWebhook;
 use App\Jobs\DeliverOwnerWebhook;
+use App\Models\Booking;
 use App\Models\OwnerApiKey;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -64,6 +65,21 @@ final class ApiAndWebhooksTest extends TestCase
         $this->getJson('/api/v1/services')->assertTooManyRequests();
         $this->delete(route('owner.api.keys.revoke', $key->id))->assertRedirect();
         $this->getJson('/api/v1/services')->assertUnauthorized();
+    }
+
+    public function test_the_sample_on_the_page_uses_the_real_address_and_only_fields_the_api_returns(): void
+    {
+        $service = Service::factory()->create(['idtenant' => $this->tenant->id]);
+        Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $service->id]);
+        $token = $this->actingAs($this->owner)->post(route('owner.api.keys.store'), ['name' => 'Contoh'])->viewData('credential');
+        $fields = array_keys($this->withToken($token)->getJson(route('api.v1.index', ['resource' => 'bookings']))->json('data.0'));
+
+        $page = html_entity_decode($this->get(route('owner.settings', ['tab' => 'api']))->assertOk()->assertSee(route('api.v1.index', ['resource' => 'bookings']))->content());
+        preg_match('/"data": \[\{(.+?)\}\]/s', $page, $sample);
+        preg_match_all('/"([a-z_]+)":/', $sample[1], $shown);
+
+        $this->assertNotEmpty($shown[1]);
+        $this->assertSame([], array_diff($shown[1], $fields));
     }
 
     public function test_webhook_checks_dns_twice_and_signs_the_actual_body(): void

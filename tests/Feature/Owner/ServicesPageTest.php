@@ -14,6 +14,7 @@ use App\Models\Service;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantMember;
+use App\Models\Unit;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -252,5 +253,40 @@ class ServicesPageTest extends TestCase
         TenantMember::create(['idtenant' => $this->tenant->id, 'iduser' => $kasir->id, 'role' => 'kasir', 'accepted_at' => now()]);
 
         $this->actingAs($kasir)->get(route('owner.services'))->assertForbidden();
+    }
+
+    public function test_kategori_shows_the_filter_customers_get_and_a_bounded_list_of_services_per_category(): void
+    {
+        $make = fn (string $name, int $order, array $more = []): Category => Category::create(['idtenant' => $this->tenant->id, 'name' => $name, 'sort_order' => $order] + $more);
+        $first = $make('Wisuda', 1);
+        $make('Kosong', 2);
+        $this->service(['idcategory' => $make('Tersembunyi', 3, ['is_active' => false])->id]);
+        $this->service(['idcategory' => $make('Semua nonaktif', 4)->id, 'is_active' => false]);
+        $this->service(['idcategory' => $make('Alam', 5)->id]);
+        foreach (range(1, 8) as $number) {
+            $this->service(['idcategory' => $first->id, 'namalayanan' => 'Paket '.$number, 'harga' => 125000]);
+        }
+
+        $page = $this->actingAs($this->owner)->get(route('owner.categories', ['sort' => 'name_asc']))->assertOk();
+        $this->assertSame(['Wisuda', 'Alam'], $page->viewData('filterNames'));
+        $card = collect($page->viewData('categories'))->firstWhere('name', 'Wisuda');
+        $this->assertSame(8, $card['serviceCount']);
+        $this->assertSame(['Paket 1', 'Paket 2', 'Paket 3', 'Paket 4', 'Paket 5', 'Paket 6'], array_column($card['services'], 'name'));
+        $page->assertSee('Rp125.000')->assertSee('Lihat 2 layanan lainnya')->assertSee('Nonaktif');
+    }
+
+    public function test_the_form_offers_only_own_units_and_add_ons_with_what_helps_to_choose(): void
+    {
+        config(['modules.units' => 'released']);
+        $this->plan('pro', 5);
+        $other = Tenant::factory()->create();
+        foreach ([$this->tenant->id => 'Studio A', $other->id => 'Studio asing'] as $tenantId => $name) {
+            Unit::create(['idtenant' => $tenantId, 'name' => $name, 'type' => 'Ruangan', 'kapasitas' => 8, 'is_active' => true]);
+            AdditionalItem::create(['idtenant' => $tenantId, 'name' => 'Cetak '.$name, 'price' => 35000]);
+        }
+
+        $this->actingAs($this->owner)->get(route('owner.services.create'))->assertOk()
+            ->assertSee('Studio A')->assertSee('Ruangan, 8 orang')->assertSee('Rp35.000')
+            ->assertDontSee('Studio asing');
     }
 }

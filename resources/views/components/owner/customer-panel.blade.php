@@ -42,34 +42,35 @@
 
     <template x-if="data">
         <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
-            <section aria-label="Kontak" class="flex items-center gap-3">
-                <span aria-hidden="true" class="grid size-14 shrink-0 place-items-center rounded-bq-panel bg-bq-primary-light text-lg font-bold text-bq-primary" x-text="initials(data.name)"></span>
+            <section aria-label="Kontak" class="relative isolate flex items-center gap-3 overflow-clip rounded-bq-panel bg-bq-primary-light p-4">
+                <span aria-hidden="true" class="absolute -top-14 -right-12 -z-10 size-32 rounded-full bg-bq-primary-border"></span>
+                <span aria-hidden="true" class="grid size-14 shrink-0 place-items-center rounded-bq-panel bg-bq-surface font-bq-display text-xl font-bold text-bq-primary" x-text="initials(data.name)"></span>
                 <div class="min-w-0 flex-1">
                     <p x-show="data.phone" class="bq-num font-semibold text-bq-ink" x-text="data.phone"></p>
-                    <p x-show="data.email" class="break-all text-bq-text-muted" x-text="data.email"></p>
+                    <p x-show="data.email" class="truncate text-bq-small text-bq-text-muted" x-text="data.email" x-bind:title="data.email"></p>
                 </div>
                 <a x-show="data.whatsapp_url" x-bind:href="data.whatsapp_url" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-success-bg text-bq-success hover:bg-bq-success-border"><x-owner.icon name="whatsapp" /></a>
             </section>
 
-            <dl x-show="data.stats && data.stats.length" class="grid grid-cols-2 gap-2 *:min-w-0">
+            <dl x-show="data.stats && data.stats.length" class="grid grid-cols-3 gap-2 *:min-w-0">
                 <template x-for="(stat, index) in data.stats" x-bind:key="index">
-                    <div class="flex flex-col-reverse rounded-bq-control bg-bq-background px-3.5 py-2.5">
+                    <div class="flex flex-col-reverse justify-end rounded-bq-control px-3.5 py-2.5" x-bind:class="String(stat.value).startsWith('Rp') ? '-order-1 col-span-full bg-bq-success-bg py-3.5' : 'bg-bq-background'">
                         <dt class="text-bq-small text-bq-text-muted" x-text="stat.label"></dt>
-                        <dd class="bq-num font-bq-display text-bq-figure-medium font-bold text-bq-ink" x-text="stat.value"></dd>
+                        <dd class="bq-num font-bq-display font-bold text-bq-ink" x-bind:class="String(stat.value).startsWith('Rp') ? 'text-bq-title leading-8' : 'text-bq-figure-medium'" x-text="stat.value"></dd>
                     </div>
                 </template>
             </dl>
 
-            <section x-show="data.visits && data.visits.some(visit => visit.count > 0)" aria-labelledby="customer-panel-visits">
+            <section x-show="data.visits && data.visits.some(visit => visit.count > 0)" aria-labelledby="customer-panel-visits" class="rounded-bq-panel p-4 ring-1 ring-bq-border">
                 <h3 id="customer-panel-visits" class="font-bold text-bq-ink">Riwayat kedatangan</h3>
                 <ol class="mt-2 grid grid-cols-6 gap-1.5 text-center text-bq-small">
                     <template x-for="visit in data.visits || []" x-bind:key="visit.month">
-                        <li><span class="bq-num grid h-9 place-items-center rounded-bq-small font-bold" x-bind:class="visit.count ? 'bg-bq-data-bg text-bq-data-text' : 'bg-bq-surface-2 text-transparent'" x-bind:title="visit.count + ' kali datang'" x-text="visit.count"></span><span class="mt-1 block text-bq-text-muted" x-text="visit.month"></span></li>
+                        <li><span class="bq-num grid h-9 place-items-center rounded-bq-small font-bold" x-bind:class="visit.count > 2 ? 'bg-bq-heat-2 text-bq-ink' : (visit.count ? 'bg-bq-data-bg text-bq-data-text' : 'bg-bq-surface-2 text-transparent')" x-bind:title="visit.count + ' kali datang'" x-text="visit.count"></span><span class="mt-1 block text-bq-text-muted" x-text="visit.month"></span></li>
                     </template>
                 </ol>
             </section>
 
-            <section aria-labelledby="customer-panel-note" x-data="ownerCustomerNote(data)"
+            <section aria-labelledby="customer-panel-note" class="rounded-bq-panel p-4 ring-1 ring-bq-border" x-data="ownerCustomerNote(data)"
                 x-effect="$dispatch('customer-note-dirty', text !== (data.note || ''))">
                 <h3 id="customer-panel-note" class="font-bold text-bq-ink">Catatan internal</h3>
                 <p class="text-bq-small text-bq-text-muted">Hanya terlihat oleh tim Anda.</p>
@@ -83,9 +84,9 @@
                 </form>
             </section>
 
-            <section aria-labelledby="customer-panel-bookings">
+            <section aria-labelledby="customer-panel-bookings" class="rounded-bq-panel px-4 pt-4 pb-1.5 ring-1 ring-bq-border">
                 <h3 id="customer-panel-bookings" class="font-bold text-bq-ink">Riwayat booking</h3>
-                <p x-show="!data.bookings || data.bookings.length === 0" class="mt-1 text-bq-text-muted">Belum ada booking.</p>
+                <p x-show="!data.bookings || data.bookings.length === 0" class="mt-1 pb-2.5 text-bq-text-muted">Belum ada booking.</p>
                 <ul class="mt-1 divide-y divide-bq-border">
                     <template x-for="item in (data.bookings || [])" x-bind:key="item.code">
                         <li>
@@ -106,7 +107,7 @@
                 </ul>
             </section>
 
-            <section x-show="data.payments && data.payments.length" aria-labelledby="customer-panel-payments">
+            <section x-show="data.payments && data.payments.length" aria-labelledby="customer-panel-payments" class="rounded-bq-panel px-4 pt-4 pb-1.5 ring-1 ring-bq-border">
                 <h3 id="customer-panel-payments" class="font-bold text-bq-ink">Riwayat pembayaran</h3>
                 <ul class="mt-1 divide-y divide-bq-border">
                     <template x-for="item in (data.payments || [])" x-bind:key="item.order_id">

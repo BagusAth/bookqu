@@ -51,7 +51,7 @@
 
     <template x-if="data">
         <div class="grid gap-4" x-data="{ of(group) { return data.actions.map((action, index) => ({ ...action, index })).filter(action => (action.group || null) === group); } }">
-            <section aria-labelledby="booking-panel-session" class="overflow-hidden rounded-bq-panel bg-bq-background">
+            <section aria-labelledby="booking-panel-session" class="overflow-clip rounded-bq-panel ring-1 ring-bq-border">
                 <img x-bind:src="data.picture" alt="" class="h-30 w-full bg-bq-primary-light object-cover">
                 <div class="p-4">
                     <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
@@ -65,15 +65,15 @@
                         </template>
                     </div>
                     <p x-show="data.series" class="text-bq-small text-bq-text-muted" x-text="data.series && `Booking rutin, pertemuan ${data.series.position} dari ${data.series.total}`"></p>
-                    <ul class="mt-1 grid gap-1.5">
+                    <ul class="mt-2.5 grid gap-1.5">
                         <template x-for="(session, index) in data.sessions" x-bind:key="index">
-                            <li class="bq-num flex flex-wrap items-baseline gap-x-2">
+                            <li class="bq-num flex flex-wrap items-baseline justify-between gap-x-2 rounded-bq-control bg-bq-primary-light px-3.5 py-2">
                                 <span class="font-bq-display text-bq-figure-small font-bold text-bq-ink" x-text="session.time"></span>
                                 <span class="text-bq-text-muted" x-text="session.date"></span>
                             </li>
                         </template>
                     </ul>
-                    <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-bq-text-muted">
+                    <p x-show="data.participants || data.staff || data.unit" class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-bq-text-muted">
                         <span x-show="data.participants">Peserta: <span class="font-semibold text-bq-ink" x-text="data.participants"></span></span>
                         <span x-show="data.staff">Staf: <span class="font-semibold text-bq-ink" x-text="data.staff"></span></span>
                         <span x-show="data.unit">Unit: <span class="font-semibold text-bq-ink" x-text="data.unit"></span></span>
@@ -81,19 +81,19 @@
                 </div>
             </section>
 
-            <section aria-label="Pelanggan" class="flex items-center gap-3">
+            <section aria-label="Pelanggan" class="flex items-center gap-3 rounded-bq-panel p-3.5 ring-1 ring-bq-border">
                 <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light font-bold text-bq-primary" x-text="initials(data.customer.name)"></span>
                 <div class="min-w-0 flex-1">
                     <p class="font-bold break-words text-bq-ink" x-text="data.customer.name"></p>
                     <p class="bq-num text-bq-small text-bq-text-muted" x-text="data.customer.phone"></p>
-                    <p x-show="data.customer.email" class="text-bq-small break-all text-bq-text-muted" x-text="data.customer.email"></p>
-                    <button type="button" x-show="data.customer.panel_url" x-on:click="$dispatch('open-customer-panel', { url: data.customer.panel_url })" class="bq-link min-h-8 text-bq-small max-md:min-h-11">Lihat pelanggan</button>
+                    <p x-show="data.customer.email" class="truncate text-bq-small text-bq-text-muted" x-text="data.customer.email" x-bind:title="data.customer.email"></p>
+                    <button type="button" x-show="data.customer.panel_url" x-on:click="$dispatch('open-customer-panel', { url: data.customer.panel_url })" class="bq-link min-h-8 cursor-pointer text-bq-small max-md:min-h-11">Lihat pelanggan</button>
                 </div>
                 <a x-show="data.customer.whatsapp_url" x-bind:href="data.customer.whatsapp_url" target="_blank" rel="noopener" aria-label="WhatsApp pelanggan" title="WhatsApp" class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-success-bg text-bq-success hover:bg-bq-success-border"><x-owner.icon name="whatsapp" /></a>
             </section>
 
             <template x-if="data.refund_reason">
-                <section aria-labelledby="booking-panel-refund" class="rounded-bq-control bg-bq-accent-bg p-4">
+                <section aria-labelledby="booking-panel-refund" class="rounded-bq-panel bg-bq-accent-bg p-4">
                     <h3 id="booking-panel-refund" class="font-bold text-bq-ink" x-text="of('refund').length ? 'Pelanggan minta uangnya kembali' : 'Alasan refund pelanggan'"></h3>
                     <p class="mt-0.5 break-words" x-text="'“' + data.refund_reason + '”'"></p>
                     <div x-show="of('refund').length" class="bq-actions mt-3 grid grid-cols-2 gap-2">
@@ -104,21 +104,22 @@
             </template>
 
             <template x-if="of('attendance').length">
-                <section aria-labelledby="booking-panel-attendance">
+                <section aria-labelledby="booking-panel-attendance" class="rounded-bq-panel bg-bq-accent-bg p-4">
                     <h3 id="booking-panel-attendance" class="font-bold text-bq-ink">Apakah pelanggan datang?</h3>
-                    <p class="text-bq-small text-bq-text-muted">Dipakai untuk laporan dan catatan pelanggan.</p>
+                    <p class="text-bq-small text-bq-warning-copy">Dipakai untuk laporan dan catatan pelanggan.</p>
                     <div class="mt-2 grid grid-cols-2 gap-2">
                         <template x-for="action in of('attendance')" x-bind:key="action.index"><x-owner.booking-action :booking-form="$bookingForm" :reopen="$reopenBooking" /></template>
                     </div>
                 </section>
             </template>
 
-            <section aria-label="Pembayaran" class="rounded-bq-control bg-bq-background px-4 py-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-bold text-bq-ink">Pembayaran</span>
+            <section aria-label="Pembayaran" class="overflow-clip rounded-bq-panel ring-1 ring-bq-border">
+                <div class="flex flex-wrap items-center gap-2.5 px-4 py-3" x-bind:class="data.payment.status.tone === 'success' ? 'bg-bq-success-bg' : (data.payment.deadline ? 'bg-bq-accent-bg' : 'bg-bq-surface-2')">
+                    <x-owner.icon name="wallet" class="size-5 text-bq-ink" />
+                    <span class="flex-1 font-bold text-bq-ink">Pembayaran</span>
                     <span class="inline-flex items-center gap-2 text-bq-label"><span aria-hidden="true" class="size-2 rounded-full" :class="{!! sprintf($tone, 'data.payment.status.tone') !!}"></span><span x-text="data.payment.status.label"></span></span>
                 </div>
-                <dl class="mt-2 grid gap-1.5">
+                <dl class="grid gap-1.5 px-4 py-3">
                     <template x-for="(line, index) in data.payment.breakdown" x-bind:key="index">
                         <div class="flex justify-between gap-4"><dt class="text-bq-text-muted" x-text="line.label"></dt><dd class="bq-num" x-text="line.amount"></dd></div>
                     </template>
@@ -132,26 +133,26 @@
                         <div class="flex justify-between gap-4"><dt class="text-bq-text-muted">Refund</dt><dd class="text-right"><span class="font-semibold" x-text="data.payment.refund.status.label"></span> <span class="bq-num" x-text="data.payment.refund.amount"></span></dd></div>
                     </template>
                 </dl>
-                <p x-show="data.walkin_method" class="mt-1.5 text-bq-small text-bq-text-muted">Cara bayar: <span x-text="data.walkin_method"></span></p>
+                <p x-show="data.walkin_method" class="px-4 pb-3 text-bq-small text-bq-text-muted">Cara bayar: <span x-text="data.walkin_method"></span></p>
             </section>
 
             <template x-if="of('settle').length">
-                <section aria-labelledby="booking-panel-settle">
+                <section aria-labelledby="booking-panel-settle" class="rounded-bq-panel bg-bq-accent-bg p-4">
                     <h3 id="booking-panel-settle" class="font-bold text-bq-ink">Dibayar di tempat?</h3>
-                    <p class="text-bq-small text-bq-text-muted">Uang ini tidak masuk saldo BookQu.</p>
+                    <p class="text-bq-small text-bq-warning-copy">Uang ini tidak masuk saldo BookQu.</p>
                     <div class="mt-2 grid grid-cols-2 gap-2">
                         <template x-for="action in of('settle')" x-bind:key="action.index"><x-owner.booking-action :booking-form="$bookingForm" :reopen="$reopenBooking" /></template>
                     </div>
                 </section>
             </template>
 
-            <section x-show="data.note" aria-labelledby="booking-panel-note">
-                <h3 id="booking-panel-note" class="font-bold text-bq-ink">Catatan pelanggan</h3>
-                <p class="mt-0.5 break-words whitespace-pre-line text-bq-text-muted" x-text="data.note"></p>
+            <section x-show="data.note" aria-labelledby="booking-panel-note" class="rounded-bq-panel bg-bq-background p-4">
+                <h3 id="booking-panel-note" class="flex items-center gap-2 font-bold text-bq-ink"><x-owner.icon name="edit" class="size-4.5 text-bq-text-muted" />Catatan pelanggan</h3>
+                <p class="mt-1 break-words whitespace-pre-line text-bq-text" x-text="data.note"></p>
             </section>
 
             <template x-if="of('link').length">
-                <section aria-labelledby="booking-panel-link">
+                <section aria-labelledby="booking-panel-link" class="rounded-bq-panel p-4 ring-1 ring-bq-border">
                     <h3 id="booking-panel-link" class="font-bold text-bq-ink">Link booking pelanggan</h3>
                     <p class="text-bq-small text-bq-text-muted">Ganti link bila jatuh ke orang lain. Link lama langsung mati.</p>
                     <div class="mt-2 grid gap-2">
@@ -180,7 +181,7 @@
             <div class="bq-actions grid gap-2">
                 <p x-show="data.action_hint" class="text-bq-text-muted" x-text="data.action_hint"></p>
                 <a x-show="data.customer.reminder_url" x-bind:href="data.customer.reminder_url" target="_blank" rel="noopener" title="Membuka WhatsApp Anda dengan pesan yang sudah siap" class="bq-btn" x-bind:class="data.actions.some(action => action.group === 'refund') ? 'bq-btn-secondary' : 'bq-btn-soft'"><x-owner.icon name="whatsapp" class="size-4.5" />Kirim pengingat</a>
-                <div class="bq-actions grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
+                <div class="bq-actions grid grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))] *:min-w-0 gap-2">
                     <template x-for="action in data.actions.map((action, index) => ({ ...action, index })).filter(action => !action.group)" x-bind:key="action.index"><x-owner.booking-action :booking-form="$bookingForm" :reopen="$reopenBooking" /></template>
                 </div>
             </div>

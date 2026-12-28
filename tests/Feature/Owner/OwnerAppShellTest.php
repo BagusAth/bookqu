@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Owner;
 
+use App\Actions\Owner\GetOwnerShell;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Plan;
@@ -254,6 +255,24 @@ class OwnerAppShellTest extends TestCase
         $html = (string) $this->actingAs($this->owner)->get(route('owner.dashboard'))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/data-nav-id="subscription"[\s\S]{0,1500}Sisa 5 hari/', $html);
+    }
+
+    public function test_the_account_menu_shows_the_plan_only_to_who_manages_it(): void
+    {
+        Subscription::query()->delete();
+        $this->subscribe($this->tenant, 'pro', 'trial', now()->addDays(5));
+
+        $this->assertSame('Uji coba, sisa 5 hari', $this->shellOf($this->owner)['plan']['line']);
+        $this->assertTrue($this->shellOf($this->owner)['plan']['urgent']);
+        $this->assertNull($this->shellOf($this->member('kasir'))['plan']);
+    }
+
+    /** @return array<string, mixed> */
+    private function shellOf(User $user): array
+    {
+        $this->actingAs($user);
+
+        return app(GetOwnerShell::class)->execute($user, 'owner.dashboard');
     }
 
     private function booking(Tenant $tenant, string $code, string $name, string $phone): Booking

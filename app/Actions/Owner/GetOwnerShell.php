@@ -8,6 +8,7 @@ use App\Actions\Booking\ListOwnerBookings;
 use App\Actions\Schedule\GetSlotRunway;
 use App\Actions\Team\GetVisibleNotifications;
 use App\Actions\Team\ResolveTenantMembership;
+use App\Domain\Subscription\EntitlementRules;
 use App\Domain\Subscription\SubscriptionState;
 use App\Domain\Team\TenantPermission;
 use App\Models\Review;
@@ -100,6 +101,29 @@ final class GetOwnerShell
             'canSearch' => TenantPermission::allowsRole($role, 'bookings.view'),
             'canManagePlan' => TenantPermission::allowsRole($role, 'subscription.manage'),
             'canManageAccount' => TenantPermission::allowsRole($role, 'account.manage'),
+            'plan' => TenantPermission::allowsRole($role, 'subscription.manage') ? $this->plan($subscription) : null,
+        ];
+    }
+
+    /**
+     * The plan line of the account menu; the subscription is already read for the badges.
+     *
+     * @return array{label: string, line: string, urgent: bool}
+     */
+    private function plan(?Subscription $subscription): array
+    {
+        $days = $subscription !== null && SubscriptionState::isActive($subscription) ? SubscriptionState::daysUntilEnd($subscription) : null;
+        $trial = $subscription?->status === SubscriptionState::STATUS_TRIAL;
+
+        return [
+            'label' => EntitlementRules::planLabel($subscription),
+            'line' => match (true) {
+                $days === null => 'Lihat isi paket',
+                $days === 0 => 'Berakhir hari ini',
+                $trial => 'Uji coba, sisa '.$days.' hari',
+                default => 'Sisa '.$days.' hari',
+            },
+            'urgent' => $days !== null && $days <= 7,
         ];
     }
 

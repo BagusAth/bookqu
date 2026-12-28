@@ -33,6 +33,9 @@ class GetServicesPage
 
     public const TAB_CATEGORIES = 'kategori';
 
+    /** Services shown on one category card; the rest is behind the link to the list. */
+    public const int CATEGORY_SERVICES = 6;
+
     public function __construct(private GetSlotRunway $slotRunway, private GetServiceFill $serviceFill) {}
 
     /**
@@ -43,6 +46,7 @@ class GetServicesPage
      *     modeChoiceNames: list<string>,
      *     showUnits: bool,
      *     categoryOptions: list<array{id: int, name: string}>,
+     *     filterNames: list<string>,
      *     categories: list<array<string, mixed>>,
      *     usage: array{used: int, max: int, unlimited: bool, canCreate: bool, message: string|null},
      *     filters: array{katakunci: string, category: int|null, search: string, status: string, sort: string},
@@ -74,11 +78,13 @@ class GetServicesPage
             ->paginate(12)
             ->withQueryString();
 
-        $allCategories = Category::where('idtenant', $tenant->id)->orderBy('sort_order')->orderBy('name')->get();
+        $allCategories = Category::where('idtenant', $tenant->id)
+            ->withExists(['services as is_offered' => fn ($query) => $query->where('is_active', true)])->orderBy('sort_order')->orderBy('name')->get();
 
         $categories = Category::where('idtenant', $tenant->id)
             ->withCount('services')
-            ->with(['services' => fn ($query) => $query->select(['id', 'idcategory', 'namalayanan', 'image_url'])->orderBy('namalayanan')])
+            ->with(['services' => fn ($query) => $query->select(['id', 'idcategory', 'namalayanan', 'image_url', 'harga', 'is_active'])
+                ->orderByDesc('is_active')->orderBy('namalayanan')->orderBy('id')->limit(self::CATEGORY_SERVICES)])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($inner) use ($search): void {
                     $inner->where('name', 'like', '%'.$search.'%')->orWhere('description', 'like', '%'.$search.'%');
@@ -108,6 +114,9 @@ class GetServicesPage
             'services' => $services,
             'serviceCards' => $services->getCollection()->map(fn (Service $service): array => $this->serviceCard($service, $runway->get((int) $service->id), $fill[(int) $service->id] ?? null))->values()->all(),
             'categoryOptions' => $allCategories->map(fn (Category $category): array => ['id' => (int) $category->id, 'name' => (string) $category->name])->values()->all(),
+            // What customers can filter by, in their order: visible categories with a service they can book.
+            'filterNames' => $allCategories->filter(fn (Category $category): bool => $category->is_active && $category->getAttribute('is_offered'))
+                ->map(fn (Category $category): string => (string) $category->name)->values()->all(),
             'categories' => $this->categoryRows($categories),
             'usage' => $this->usage($tenant),
             'filters' => ['katakunci' => $katakunci, 'category' => $categoryFilter, 'search' => $search, 'status' => $status, 'sort' => $sort],
@@ -181,8 +190,12 @@ class GetServicesPage
             'imageUrl' => $category->image_src,
             'sortOrder' => (int) $category->sort_order,
             'serviceCount' => (int) $category->services_count,
-            'pictures' => $category->services->take(3)->pluck('picture_url')->values()->all(),
-            'serviceNames' => $category->services->pluck('namalayanan')->join(', '),
+            'services' => $category->services->map(fn ($service): array => [
+                'id' => (int) $service->getKey(),
+                'name' => (string) $service->getAttribute('namalayanan'),
+                'picture' => (string) $service->getAttribute('picture_url'),
+                'note' => $service->getAttribute('is_active') ? Rupiah::format($service->getAttribute('harga')) : 'Nonaktif',
+            ])->values()->all(),
             'isActive' => (bool) $category->is_active,
             'canDelete' => (int) $category->services_count === 0,
         ])->values()->all();

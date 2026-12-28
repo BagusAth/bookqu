@@ -1,10 +1,9 @@
-{{-- ── Tab Kategori ── rows in the order customers see them; the form opens in its place above the list. --}}
+{{-- ── Tab Kategori ── what customers can filter by, then a card per category with its services; the form opens in its place above the list. --}}
 @php
     $isSearching = $filters['search'] !== '' || $filters['status'] !== 'all';
-    $shown = collect($categories)->filter(fn (array $row): bool => $row['isActive'] && $row['serviceCount'] > 0);
 @endphp
 
-<x-owner.inline-form id="category-form-dialog" title="Kategori" description="Pelanggan memakai ini untuk menyaring layanan." title-expr="category.id ? 'Ubah kategori' : 'Tambah kategori'">
+<x-owner.inline-form id="category-form-dialog" icon="tag" title="Kategori" description="Pelanggan memakai ini untuk menyaring layanan." title-expr="category.id ? 'Ubah kategori' : 'Tambah kategori'">
     <form id="category-form" method="POST" enctype="multipart/form-data" class="grid gap-x-8 gap-y-4 lg:grid-cols-2"
           x-bind:action="category.id ? url(@js($categoryUpdateUrl), category.id) : @js(route('owner.categories.store'))">
         @csrf
@@ -35,6 +34,14 @@
                 </div>
                 <x-owner.field-error name="color" :form="$oldForm" x-show="categoryError()" />
             </fieldset>
+            <section aria-label="Yang dilihat pelanggan" class="rounded-bq-panel bg-bq-primary-light p-4">
+                <p class="mb-2.5 font-semibold text-bq-ink">Yang dilihat pelanggan</p>
+                <div class="flex min-w-0 flex-wrap gap-2" x-bind:class="category.is_active || 'opacity-60'">
+                    <span class="bq-filter-pill bg-bq-ink text-white">Semua</span>
+                    <span class="bq-filter-pill"><span class="truncate" x-text="(category.name || '').trim() || 'Nama kategori'"></span></span>
+                </div>
+                <p class="mt-2.5 text-bq-small text-bq-text-muted" x-text="category.is_active ? 'Tampil bila ada layanan yang bisa dipesan di dalamnya.' : 'Disembunyikan. Layanannya tetap bisa dipesan.'"></p>
+            </section>
         </div>
         <div class="grid content-start gap-4">
             <div class="grid gap-1.5">
@@ -76,11 +83,18 @@
         <x-slot:action><x-ui.button variant="primary" icon="plus" x-on:click="openCategory(null, $el)">Tambah kategori</x-ui.button></x-slot:action>
     </x-owner.first-time>
 @else
-    @if (! $isSearching && $shown->isNotEmpty())
-        <p class="flex min-w-0 items-center gap-2.5 text-bq-small text-bq-text-muted" title="{{ $shown->pluck('name')->join(', ') }}">
-            <x-owner.icon name="globe" class="size-4.5 shrink-0" /><span class="truncate">Saringan di halaman booking: Semua, {{ $shown->pluck('name')->join(', ') }}</span>
-        </p>
-    @endif
+    <section class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5" aria-labelledby="category-filter-title">
+        <h2 id="category-filter-title" class="mb-3 text-base font-semibold text-bq-ink">Saringan di halaman booking</h2>
+        @if ($filterNames === [])
+            <p class="text-bq-text-muted">Belum ada. Kategori muncul di sini bila tampil dan punya layanan yang bisa dipesan.</p>
+        @else
+            <ul class="flex max-h-72 min-w-0 flex-wrap gap-2 overflow-y-auto">
+                @foreach (['Semua', ...$filterNames] as $name)
+                    <li @class(['bq-filter-pill', 'bg-bq-ink text-white' => $loop->first]) title="{{ $name }}"><span class="truncate">{{ $name }}</span></li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
 
     @if (count($categories) > 5 || $isSearching)
         <form method="GET" action="{{ route('owner.categories') }}" class="flex flex-wrap items-center gap-2" role="search">
@@ -101,30 +115,43 @@
     @endif
 
     @if (count($categories) === 0)
-        <x-ui.empty title="Tidak ada kategori yang cocok" description="Ubah pencarian atau status untuk melihat kategori lain.">
+        <section class="bq-panel">
+        <x-ui.empty icon="search" title="Tidak ada kategori yang cocok" description="Ubah pencarian atau status untuk melihat kategori lain.">
             <x-slot:action><x-ui.button :href="route('owner.categories')">Tampilkan semua</x-ui.button></x-slot:action>
         </x-ui.empty>
+        </section>
     @else
-        <ul class="bq-rows" aria-label="Daftar kategori">
+        <ul class="grid grid-cols-[minmax(0,1fr)] gap-4" aria-label="Daftar kategori">
             @foreach ($categories as $row)
-                <li class="bq-row">
-                    <span class="relative grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-surface-2 font-bq-heading text-lg font-bold text-bq-ink tabular-nums">{{ $loop->iteration }}<span aria-hidden="true" class="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full ring-2 ring-bq-surface" style="background-color: {{ $row['colorHex'] }}"></span></span>
-                    <span class="min-w-0 flex-1">
-                        <b class="block truncate text-bq-ink" title="{{ $row['name'] }}">{{ $row['name'] }}</b>
-                        @if ($row['description'])<span class="block truncate text-bq-small text-bq-text-muted" title="{{ $row['description'] }}">{{ $row['description'] }}</span>@endif
-                        <span class="block text-bq-small text-bq-text-muted sm:hidden">{{ $row['serviceCount'] }} layanan{{ $row['isActive'] ? '' : ', disembunyikan' }}</span>
-                    </span>
-                    <span class="flex -space-x-2.5 max-md:hidden" title="{{ $row['serviceNames'] }}">
-                        @foreach ($row['pictures'] as $picture)<x-ui.service-image :src="$picture" class="size-9 rounded-bq-small ring-2 ring-bq-surface" />@endforeach
-                    </span>
-                    <a class="bq-link inline-flex min-h-11 w-24 items-center justify-end max-sm:hidden" href="{{ route('owner.services', ['tab' => 'layanan', 'category' => $row['id']]) }}">{{ $row['serviceCount'] }} layanan</a>
-                    <span class="w-32 max-sm:hidden"><x-ui.status-dot :tone="$row['isActive'] ? 'success' : 'neutral'">{{ $row['isActive'] ? 'Tampil' : 'Disembunyikan' }}</x-ui.status-dot></span>
-                    <x-ui.menu framed :id="'category-actions-'.$row['id']" :label="'Tindakan '.$row['name']">
+                @php $servicesUrl = route('owner.services', ['tab' => 'layanan', 'category' => $row['id']]); @endphp
+                <li class="bq-panel bq-category" style="--category: {{ $row['colorHex'] }}">
+                    <div class="bq-category-head">
+                        <b aria-hidden="true" class="bq-num bq-category-number">{{ $loop->iteration }}</b>
+                        <div class="min-w-0">
+                            <h2 class="line-clamp-2 text-base leading-5.5 font-bold text-bq-ink" title="{{ $row['name'] }}">{{ $row['name'] }}</h2>
+                            <p class="text-bq-small text-bq-text">{{ $row['serviceCount'] }} layanan, {{ $row['isActive'] ? 'tampil' : 'disembunyikan' }}</p>
+                            @if ($row['description'])<p class="line-clamp-2 text-bq-small text-bq-text-muted max-md:hidden" title="{{ $row['description'] }}">{{ $row['description'] }}</p>@endif
+                        </div>
+                    </div>
+                    <div class="bq-category-services">
+                        @forelse ($row['services'] as $service)
+                            <a href="{{ route('owner.services.edit', $service['id']) }}" title="Ubah {{ $service['name'] }}" class="flex min-w-0 items-center gap-2.5 rounded-bq-control bg-bq-background p-2 hover:bg-bq-surface-2">
+                                <x-ui.service-image :src="$service['picture']" class="size-11 rounded-bq-small" />
+                                <span class="min-w-0"><b class="block truncate text-bq-ink">{{ $service['name'] }}</b><span class="bq-num block text-bq-small text-bq-text-muted">{{ $service['note'] }}</span></span>
+                            </a>
+                        @empty
+                            <p class="col-span-full self-center text-bq-text-muted">Belum ada layanan. Pilih kategori ini saat mengubah layanan.</p>
+                        @endforelse
+                        @if ($row['serviceCount'] > count($row['services']))
+                            <a class="bq-link col-span-full inline-flex min-h-11 items-center" href="{{ $servicesUrl }}">Lihat {{ $row['serviceCount'] - count($row['services']) }} layanan lainnya</a>
+                        @endif
+                    </div>
+                    <x-ui.menu :id="'category-actions-'.$row['id']" :label="'Tindakan '.$row['name']" class="self-center @max-3xl/page:absolute! @max-3xl/page:top-2.5 @max-3xl/page:right-1.5 [&>.bq-btn]:text-bq-text-muted">
                         <button role="menuitem" tabindex="-1" type="button" x-on:click="openCategory(@js([
                             'id' => $row['id'], 'name' => $row['name'], 'description' => $row['description'], 'color' => $row['color'],
                             'sort_order' => $row['sortOrder'], 'is_active' => $row['isActive'], 'imageUrl' => $row['imageUrl'],
                         ]), $el)">Ubah</button>
-                        <a role="menuitem" tabindex="-1" href="{{ route('owner.services', ['tab' => 'layanan', 'category' => $row['id']]) }}">Lihat layanan</a>
+                        <a role="menuitem" tabindex="-1" href="{{ $servicesUrl }}">Lihat layanan</a>
                         <form method="POST" action="{{ route('owner.categories.toggle', ['id' => $row['id']]) }}" class="grid">
                             @csrf
                             <input type="hidden" name="_method" value="PATCH">
@@ -133,8 +160,10 @@
                         @if ($row['canDelete'])
                             <button role="menuitem" tabindex="-1" type="button" class="text-bq-danger" data-category-delete="{{ $row['id'] }}"
                                 x-on:click="$dispatch('open-confirm', {
-                                    title: 'Hapus kategori?',
-                                    message: @js('Kategori "'.$row['name'].'" akan dihapus permanen.'),
+                                    title: @js('Hapus kategori '.$row['name'].'?'),
+                                    icon: 'trash',
+                                    detail: 'Belum ada layanan di dalamnya',
+                                    message: @js('Pelanggan tidak bisa menyaring dengan kategori ini lagi.'),
                                     actionUrl: url(@js($categoryDestroyUrl), @js($row['id'])),
                                     method: 'DELETE',
                                     trigger: $el,

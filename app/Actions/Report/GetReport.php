@@ -128,7 +128,8 @@ class GetReport
                 ? $this->customers->promoUsage($tenantId, $period)
                 : null;
             $customers['unpaid'] = $this->customers->unpaidBookings($tenantId, $period);
-            $customers['advanceDays'] = $this->customers->averageAdvanceDays($tenantId, $period);
+            $customers['leadTimes'] = $this->customers->leadTimes($tenantId, $period);
+            $customers['top'] = $this->customers->mostFrequent($tenantId, $period);
         }
 
         $report['neverBooked'] = $tab !== 'okupansi' && $bookingsPerService === [] && $customers['active'] === 0 && $revenue['gross'] <= 0

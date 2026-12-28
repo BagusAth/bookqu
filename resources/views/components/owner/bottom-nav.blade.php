@@ -30,7 +30,7 @@
             <span class="relative">
                 <x-owner.icon :name="$item['icon']" />
                 @if ($item['badge'])
-                    <span class="absolute -right-3 -top-1 min-w-4 rounded-bq-tiny bg-bq-accent px-1 text-center text-xs font-bold leading-4 text-bq-ink" title="{{ $item['badge']['label'] ?? 'Booking perlu tindakan' }}">{{ $item['badge']['text'] }}</span>
+                    <span class="absolute -top-1.5 left-full -ml-1.5 min-w-4 rounded-bq-tiny bg-bq-accent px-1 text-center text-xs font-bold leading-4 text-bq-ink" title="{{ $item['badge']['label'] ?? 'Booking perlu tindakan' }}">{{ $item['badge']['text'] }}</span>
                 @endif
             </span>
             {{ $item['label'] }}
@@ -47,11 +47,12 @@
 
 @if (count($shell['phoneMore']) > 0)
     <x-ui.sheet id="owner-more-sheet" :title="$shell['business']" :description="$shell['user']['role']" class="md:hidden">
-        <div class="grid gap-5">
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-5">
             @if ($shell['storefrontUrl'])
-                <div class="flex items-center gap-3 rounded-bq-control border border-bq-border p-3">
+                <div class="flex items-center gap-3 rounded-bq-panel bg-bq-success-bg p-3">
+                    <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-surface text-bq-data"><x-owner.icon name="link" class="size-5" /></span>
                     <a href="{{ $shell['storefrontUrl'] }}" target="_blank" rel="noopener" class="min-w-0 flex-1"><b class="block text-bq-ink">Link booking</b><span class="block truncate text-bq-small text-bq-text-muted" title="{{ $shell['storefrontUrl'] }}">{{ preg_replace('#^https?://#', '', $shell['storefrontUrl']) }}</span></a>
-                    <x-ui.button variant="soft" icon="whatsapp" :href="'https://wa.me/?text='.rawurlencode('Booking '.$shell['business'].' secara online: '.$shell['storefrontUrl'])" target="_blank" rel="noopener">Bagikan</x-ui.button>
+                    <x-ui.button icon="whatsapp" :href="'https://wa.me/?text='.rawurlencode('Booking '.$shell['business'].' secara online: '.$shell['storefrontUrl'])" target="_blank" rel="noopener">Bagikan</x-ui.button>
                 </div>
             @endif
             @foreach (collect($shell['phoneMore'])->groupBy(fn (array $item): string => $item['group'] ?? 'Harian') as $group => $items)
@@ -59,16 +60,16 @@
                     <h3 class="mb-2 text-bq-small font-bold text-bq-text-muted">{{ $group }}</h3>
                     <ul class="grid grid-cols-4 gap-2 max-[374px]:grid-cols-3">
                         @foreach ($items as $item)
-                            @php $tile = 'relative flex h-full min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-bq-control px-1 py-2.5 text-center text-bq-phone-nav leading-4 font-semibold'; @endphp
+                            @php $tile = 'relative flex h-full min-h-22 w-full flex-col items-center justify-start gap-1.5 rounded-bq-control px-1 py-2.5 text-center text-bq-phone-nav leading-4 font-semibold'; @endphp
                             <li>
                                 @if ($item['locked'])
                                     <button type="button" x-on:click="hide(); $dispatch('open-upgrade', { feature: @js($item['label']) }); $dispatch('open-dialog', { id: 'owner-upgrade-dialog' })" class="{{ $tile }} bg-bq-background text-bq-text-muted">
-                                        <x-owner.icon :name="$item['icon']" />{{ $item['label'] }}
+                                        <span class="grid size-10 place-items-center rounded-bq-control bg-bq-surface-2"><x-owner.icon :name="$item['icon']" /></span>{{ $item['label'] }}
                                         <x-owner.icon name="lock" class="absolute top-2 right-2 size-3.5" /><span class="sr-only">, paket lebih tinggi</span>
                                     </button>
                                 @else
                                     <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif class="{{ $tile }} {{ $item['active'] ? 'bq-selected' : 'bg-bq-background text-bq-ink' }}">
-                                        <x-owner.icon :name="$item['icon']" />{{ $item['label'] }}
+                                        <span class="grid size-10 place-items-center rounded-bq-control {{ $item['active'] ? 'bg-bq-surface' : 'bg-bq-primary-light text-bq-primary' }}"><x-owner.icon :name="$item['icon']" /></span>{{ $item['label'] }}
                                         @if ($item['badge'])<span class="bq-count absolute top-1 right-1">{{ $item['badge']['text'] }}</span>@endif
                                     </a>
                                 @endif

@@ -67,7 +67,40 @@
     box-shadow: inset 0 0 0 1.5px var(--color-bq-primary);
 }
 
+/* The shown view on the track of x-ui.segmented; a utility so a checked radio can use it too. */
+@utility bq-segment-on {
+    background-color: var(--color-bq-surface);
+    color: var(--color-bq-primary);
+    box-shadow: 0 1px 3px rgb(29 22 56 / 0.16);
+}
+
+/* A dialog sits in the middle of the page area, not of the window: the sidebar does not count. Outside the layers, so it wins from the padding utility. */
+@media (width >= 48rem) {
+    body:has(#owner-sidebar) .bq-dialog-stage {
+        padding-left: calc(var(--spacing-bq-rail) + 1rem);
+    }
+}
+@media (width >= 75rem) {
+    body:has(#owner-sidebar) .bq-dialog-stage {
+        padding-left: calc(var(--spacing-bq-sidebar) + 1rem);
+    }
+}
+
 @layer components {
+    /* Cards on the paper of an owner page have a thin edge; the edge is part of shadow-bq-card. */
+    .bq-page-area {
+        --bq-card-edge: var(--color-bq-border);
+    }
+    .bq-cards-edgeless {
+        --bq-card-edge: transparent;
+    }
+    /* Two or three ways to show the same thing: one track, never mistaken for tabs. */
+    .bq-segment {
+        @apply no-scrollbar inline-flex max-w-full gap-1 overflow-x-auto rounded-bq-control bg-bq-surface-2 p-1 shadow-[inset_0_0_0_1px_var(--color-bq-border)];
+    }
+    .bq-segment-item {
+        @apply inline-flex min-h-8.5 shrink-0 cursor-pointer items-center rounded-bq-small px-3.5 text-bq-body font-semibold whitespace-nowrap text-bq-text-muted transition-colors duration-150 hover:text-bq-ink max-md:min-h-11;
+    }
     .bq-num {
         font-variant-numeric: tabular-nums;
     }
@@ -119,6 +152,16 @@
     }
     .bq-chip-on {
         @apply bq-selected hover:bg-bq-primary-light;
+    }
+    /* Sections of a page: a line of names with the open one underlined. On a phone they stay chips, over the band. */
+    .bq-tabs-line {
+        @apply md:border-b md:border-bq-border;
+    }
+    .bq-tab {
+        @apply md:min-h-11 md:rounded-none md:bg-transparent md:px-0.5 md:text-bq-text-muted md:hover:bg-transparent md:hover:text-bq-ink;
+    }
+    .bq-tab-on {
+        @apply md:text-bq-primary md:shadow-[inset_0_-3px_0_var(--color-bq-primary)] md:hover:text-bq-primary;
     }
     .bq-choice {
         @apply relative inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-bq-control border border-bq-border-strong bg-bq-surface px-4 py-2 text-bq-body font-semibold text-bq-ink transition-colors duration-150 hover:bg-bq-primary-light has-checked:border-bq-primary has-checked:bg-bq-primary-light has-checked:text-bq-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bq-primary has-disabled:cursor-not-allowed has-disabled:opacity-60;
@@ -250,7 +293,7 @@
     }
 
     .bq-inline {
-        @apply scroll-mt-20 overflow-clip rounded-bq-panel border-2 border-bq-primary bg-bq-surface shadow-bq-card;
+        @apply scroll-mt-20 overflow-clip rounded-bq-panel border-2 border-bq-primary bg-bq-surface shadow-bq-card [--bq-card-edge:transparent];
     }
     .bq-no-spin {
         appearance: textfield;
@@ -499,14 +542,6 @@
         @apply md:@min-[35rem]/page:justify-items-start md:@min-[35rem]/page:text-left;
     }
 
-    .bq-customer-head,
-    .bq-entry-person {
-        @apply md:@3xl/page:grid-cols-[2.75rem_minmax(0,1.5fr)_4rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)];
-    }
-    .bq-customer-head {
-        @apply hidden gap-x-4 border-b border-bq-border px-5 py-3 text-bq-small font-semibold text-bq-text-muted md:@3xl/page:grid;
-    }
-
     /* The new booking on the example board of the public home arrives once, after the page opens. */
     @media (prefers-reduced-motion: no-preference) {
         .bq-board-new {
@@ -536,9 +571,6 @@
     .bq-ringed-warning::before {
         background: var(--color-bq-primary-border);
         box-shadow: 0 0 0 28px var(--color-bq-accent-bg), 0 0 0 29px var(--color-bq-accent), 0 0 0 58px var(--color-bq-accent-bg), 0 0 0 59px var(--color-bq-accent);
-    }
-    .bq-board-link {
-        @apply inline-flex min-h-8 items-center rounded-[9px] px-2.5 text-bq-small font-bold whitespace-nowrap text-bq-primary hover:bg-bq-selected-border;
     }
     .bq-ringed-success::before {
         background: var(--color-bq-success-border);
@@ -681,9 +713,6 @@
     .bq-block-key.bq-block-off::before {
         content: '✕';
     }
-    .bq-week-block {
-        @apply flex h-auto min-h-11 items-center gap-3 @2xl/page:grid @2xl/page:gap-0.5;
-    }
     .bq-block-now {
         --bq-edge: var(--color-bq-warning-dot);
         --bq-fill: var(--color-bq-accent);
@@ -752,7 +781,7 @@
         min-height: var(--bq-row-double);
     }
     .bq-table-header {
-        @apply min-h-bq-control border-t-0 text-bq-label text-bq-text-muted;
+        @apply min-h-bq-control rounded-t-bq-panel border-t-0 bg-bq-surface-2 text-bq-label text-bq-text-muted;
     }
     .bq-table-group {
         @apply min-h-9 bg-bq-background py-2 text-bq-label;

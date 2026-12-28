@@ -36,7 +36,8 @@
 
     <x-owner.tabs :tabs="$tabs" :active="$tab" />
 
-    @if ($short !== [] && in_array($tab, ['hours', 'slots'], true) && ! request()->boolean('buat'))
+    {{-- The Slot tab marks these services in its own rows, so there the warning is only for a business without any slot. --}}
+    @if ($short !== [] && ($tab === 'hours' || ($tab === 'slots' && $overview['open_until'] === null)) && ! request()->boolean('buat'))
         @php
             $only = count($short) === 1 ? $short[0] : null;
             $target = $only ?? $short[0];

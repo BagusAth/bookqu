@@ -277,6 +277,7 @@ Perubahan teknis yang terlihat oleh owner atau pelanggan, diputuskan Tech Lead:
 
 ## Sudah diputuskan
 
+- D-043 · Tampilan baru semua halaman portal owner · Usulan bergambar disetujui Tech Lead pada 28 Des 2026; Product Lead bisa membukanya lagi: isi dan aturan bisnis tetap, susunan halaman, form, dan dialog diperbarui. Daftar Booking tidak berubah. Di Beranda, peringatan slot hampir habis dan rekening pencairan pindah dari spanduk ke "Perlu Anda". Tambahan dengan stok 3 atau kurang ditandai "Hampir habis" (hanya tampilan) → BQ-212
 - D-042 · Tidak ada pembayaran DP · Diputuskan Tech Lead pada 28 Des 2026; Product Lead bisa membukanya lagi: "Pembayaran DP (Segera hadir)" dihapus dari isi paket Basic+ dan DP tidak lagi dijadwalkan di rilis kedua. Pelanggan tetap membayar penuh saat memesan online. Rancangan aturannya di D-032 poin 17 disimpan sebagai arsip dan tidak dibangun. Pilihan "bayar di tempat" (D-040 poin 4) tetap belum diputuskan
 - D-041 · Perbaikan kecil dari pemeriksaan sebelum rilis · Diputuskan Tech Lead pada 28 Des 2026; Product Lead bisa membukanya lagi:
   1. Saldo di bawah batas minimal pencairan boleh dicairkan, tetapi harus seluruhnya → BQ-211

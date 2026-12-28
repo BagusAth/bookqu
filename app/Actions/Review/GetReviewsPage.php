@@ -7,6 +7,7 @@ namespace App\Actions\Review;
 use App\Models\Review;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\ServiceArtwork;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -66,7 +67,7 @@ class GetReviewsPage
         $reviews = $this->filtered($tenant, $activeTab, $search)
             ->when($stars >= 1 && $stars <= 5, fn (Builder $query) => $query->where('rating', $stars))
             ->when($serviceId > 0, fn (Builder $query) => $query->whereHas('booking', fn (Builder $booking) => $booking->where('idlayanan', $serviceId)))
-            ->with(['booking:id,idtenant,idlayanan,booking_code,namapelanggan,tanggalbooking', 'booking.layanan:id,namalayanan'])
+            ->with(['booking:id,idtenant,idlayanan,booking_code,namapelanggan,tanggalbooking', 'booking.layanan:id,namalayanan,image_url'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)
@@ -91,7 +92,7 @@ class GetReviewsPage
         ];
     }
 
-    /** @return list<array{name: string, picture: string, average: float, total: int}> the best-rated services first; the lowest-rated one is always the last row */
+    /** @return list<array{name: string, picture: string, average: float, total: int}> at most three: the two best-rated services, then the lowest-rated one */
     private function byService(Tenant $tenant): array
     {
         $rows = Review::query()->where('reviews.idtenant', $tenant->id)
@@ -104,7 +105,7 @@ class GetReviewsPage
             ->map(fn (object $row): array => ['name' => (string) $services[$row->service_id]->namalayanan, 'picture' => (string) $services[$row->service_id]->picture_url, 'average' => round((float) $row->average, 1), 'total' => (int) $row->total])
             ->sortBy([['average', 'desc'], ['total', 'desc']])->values();
 
-        return ($rated->count() > 5 ? $rated->take(4)->push($rated->last()) : $rated)->all();
+        return ($rated->count() > 3 ? $rated->take(2)->push($rated->last()) : $rated)->all();
     }
 
     /**
@@ -184,6 +185,7 @@ class GetReviewsPage
             'hidden' => (bool) $review->is_hidden,
             'customer' => (string) ($booking->namapelanggan ?? 'Pelanggan'),
             'service' => (string) ($booking?->layanan->namalayanan ?? ''),
+            'picture' => $booking?->layanan->picture_url ?? ServiceArtwork::urlFor(null),
             'bookingCode' => $code,
             // The booking opens in the booking panel once BQ-135 adds it; until then the filtered list.
             'bookingUrl' => $booking === null ? null : route('owner.bookings', ['katakunci' => $code]),

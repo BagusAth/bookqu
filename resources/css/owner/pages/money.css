@@ -1,0 +1,15 @@
+/* Transaksi, Paket, Laporan and Pengaturan: only what utilities in the view cannot say (pseudo elements, states, repeated cells). */
+@layer components {
+    /* A code sample: teal marks the method, marigold the part to fill in. */
+    .bq-code {
+        @apply overflow-x-auto rounded-bq-control bg-bq-ink px-4 py-3.5 font-mono text-bq-small leading-5.5 text-bq-primary-light;
+
+        & i {
+            @apply text-bq-heat-2 not-italic;
+        }
+
+        & u {
+            @apply text-bq-accent no-underline;
+        }
+    }
+}

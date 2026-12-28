@@ -1,0 +1,88 @@
+/* Kalender, Slot, Libur and Harga: only what utilities in the view cannot say (pseudo elements, states, repeated cells). */
+@layer components {
+    /* Slot, all services side by side: one start time. Taller where it is pressed with a finger. */
+    .bq-slot-chip {
+        @apply relative flex min-h-8.5 w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-bq-small bg-bq-surface px-1 text-bq-body font-bold text-bq-ink tabular-nums outline -outline-offset-1 outline-bq-border-strong hover:outline-bq-primary pointer-coarse:min-h-11;
+    }
+    .bq-slot-chip[data-state='booked'] {
+        @apply shadow-[inset_3px_0_0_var(--color-bq-data)] outline-0 hover:brightness-95;
+        background: var(--color-bq-data-bg);
+    }
+    .bq-slot-chip[data-state='past'] {
+        @apply bg-bq-surface-2 font-semibold text-bq-text-muted outline-0;
+    }
+    /* Closed by the owner: striped. Not bookable (unit or staff in use): grey. */
+    .bq-slot-chip[data-state='closed'] {
+        @apply font-semibold text-bq-text-muted line-through outline-bq-border;
+        background: repeating-linear-gradient(135deg, var(--color-bq-surface-2) 0 5px, var(--color-bq-background) 5px 10px);
+    }
+    .bq-slot-chip[data-state='blocked'] {
+        @apply bg-bq-surface-2 font-semibold text-bq-text-muted outline-dashed;
+    }
+    /* While slots are being chosen each free one is a checkbox: the box lies over the button of the same slot. */
+    .bq-slot-tick {
+        @apply hidden;
+    }
+    [data-choosing] .bq-slot-tick {
+        @apply absolute inset-0 flex cursor-pointer items-center justify-center gap-1.5 rounded-bq-small bg-bq-surface text-bq-body font-bold text-bq-ink tabular-nums outline -outline-offset-1 outline-bq-selected-border hover:outline-bq-primary has-checked:bg-bq-primary-light has-checked:text-bq-primary has-checked:outline-2 has-checked:-outline-offset-2 has-checked:outline-bq-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-bq-primary;
+    }
+    [data-choosing] .bq-slot-add {
+        @apply invisible;
+    }
+    .bq-slot-add {
+        @apply grid min-h-8.5 w-full cursor-pointer place-items-center rounded-bq-small text-bq-text-muted hover:bg-bq-primary-light hover:text-bq-primary pointer-coarse:min-h-11;
+    }
+    /* A new time at the end of a day on the board of one service. */
+    .bq-slot-new {
+        @apply flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-bq-control border border-dashed border-bq-selected-border px-2 text-bq-small font-semibold text-bq-primary hover:border-solid hover:bg-bq-primary-light;
+    }
+
+    /* Harga: the part of a day's price that is only paid in the busy hours, and a day that is closed. */
+    .bq-price-peak {
+        @apply bg-bq-primary-light text-bq-primary outline-2 -outline-offset-2 outline-bq-selected-border outline-dashed;
+    }
+    .bq-price-closed {
+        background: repeating-linear-gradient(135deg, var(--color-bq-surface-2) 0 6px, var(--color-bq-background) 6px 12px);
+    }
+
+    /* Kalender, week: an hour gutter and seven days on one time scale. */
+    .bq-week {
+        --bq-week-offer: 36px;
+        @apply @max-4xl/page:[--bq-week-offer:24px];
+    }
+    .bq-week-row {
+        @apply grid grid-cols-[3.25rem_repeat(7,minmax(0,1fr))];
+    }
+    .bq-week-day {
+        @apply relative min-w-0 border-l border-bq-border;
+        height: var(--bq-week-height);
+        background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--bq-week-hour) - 1px), var(--color-bq-border) calc(var(--bq-week-hour) - 1px) var(--bq-week-hour));
+    }
+    .bq-week-today {
+        background-color: color-mix(in oklab, var(--color-bq-primary-light) 45%, var(--color-bq-surface));
+    }
+    /* A session takes its lane, and leaves room for the free hours beside it (--bq-week-room). */
+    .bq-week-session {
+        @apply absolute z-1 flex flex-col justify-start gap-0 py-1 leading-4.25 *:w-full *:shrink-0 @max-4xl/page:pr-0.5 @max-4xl/page:pl-2 focus-visible:z-10;
+        --bq-week-lane-width: calc((100% - 6px - var(--bq-week-room, 0px)) / var(--bq-week-lanes));
+        left: calc(3px + var(--bq-week-lane-width) * var(--bq-week-lane));
+        width: calc(var(--bq-week-lane-width) - 1px);
+    }
+    /* Side by side there is only room for the whole time when nothing is spent on the sides. */
+    .bq-week-session[data-shared] {
+        @apply pr-0 pl-1.5;
+    }
+    .bq-week-session[data-shared] b {
+        @apply tracking-tight text-clip;
+    }
+    .bq-week-more {
+        @apply text-bq-primary;
+        background: var(--color-bq-primary-light);
+    }
+    .bq-week-offer {
+        @apply absolute right-0.75 left-0.75 grid cursor-pointer place-items-center rounded-[10px] border border-dashed border-bq-border-strong text-bq-primary hover:border-solid hover:border-bq-primary hover:bg-bq-primary-light focus-visible:z-10 data-beside:left-auto data-beside:w-[calc(var(--bq-week-offer)-2px)];
+    }
+    .bq-week-now {
+        @apply pointer-events-none absolute inset-x-0 z-2 border-t-2 border-bq-warning-dot before:absolute before:-top-1.5 before:-left-1.25 before:size-2.5 before:rounded-full before:bg-bq-accent before:ring-[1.5px] before:ring-bq-warning-dot;
+    }
+}

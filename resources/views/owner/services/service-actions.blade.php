@@ -12,7 +12,7 @@
         @method('PATCH')
         <button role="menuitem" tabindex="-1" data-service-{{ $card['isActive'] ? 'deactivate' : 'activate' }}="{{ $card['id'] }}"
             @if ($card['isActive'] && $card['futureBookingCount'] > 0)
-                type="button" x-on:click="$dispatch('open-confirm', { title: 'Nonaktifkan layanan?', message: @js($card['futureBookingCount'].' booking mendatang tetap berlaku. Pelanggan tidak dapat membuat booking baru untuk layanan ini.'), formId: $el.form.id, confirmText: 'Nonaktifkan', tone: 'primary' })"
+                type="button" x-on:click="$dispatch('open-confirm', { title: @js('Nonaktifkan '.$card['name'].'?'), detail: @js($card['priceLabel'].' / '.$card['priceUnit'].', '.$card['duration'].' menit'), picture: @js($card['picture']), message: @js($card['futureBookingCount'].' booking mendatang tetap berlaku. Pelanggan tidak dapat membuat booking baru untuk layanan ini.'), formId: $el.form.id, confirmText: 'Nonaktifkan', tone: 'primary' })"
             @else
                 type="submit"
             @endif>{{ $card['isActive'] ? 'Nonaktifkan' : 'Aktifkan' }}</button>
@@ -21,8 +21,10 @@
 @if ($card['canDelete'])
     <button role="menuitem" tabindex="-1" type="button" class="text-bq-danger" data-service-delete="{{ $card['id'] }}"
         x-on:click="$dispatch('open-confirm', {
-            title: 'Hapus layanan?',
-            message: @js('Layanan "'.$card['name'].'" akan dihapus permanen. Layanan ini belum pernah dibooking.'),
+            title: @js('Hapus '.$card['name'].'?'),
+            detail: @js($card['priceLabel'].' / '.$card['priceUnit'].', '.$card['duration'].' menit'),
+            picture: @js($card['picture']),
+            message: @js('Dihapus permanen. Layanan ini belum pernah dibooking.'),
             actionUrl: @js(route('owner.services.destroy', ['program' => $card['id']])),
             method: 'DELETE',
             trigger: $el,

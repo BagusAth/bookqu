@@ -12,22 +12,26 @@
             sending = true;
         ">
         @csrf
-        <section class="bq-rows grid gap-4 p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="identity-title">
-            <h2 id="identity-title" class="text-bq-section text-bq-ink sm:col-span-2">Identitas</h2>
+        <section class="bq-rows overflow-clip" aria-label="Identitas">
+            <x-ui.panel-head title="Identitas" description="Nama dan alamat yang dilihat pelanggan" icon="tag" />
+            <div class="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
             <x-ui.field label="Nama bisnis" for="input-namabisnis" name="namabisnis"><x-ui.input id="input-namabisnis" name="namabisnis" x-model="name" required maxlength="150" :value="old('namabisnis', $tenant->namabisnis)" autocomplete="organization" /></x-ui.field>
             <x-ui.field label="Jenis bisnis" for="input-jenisbisnis" name="jenisbisnis"><x-ui.input id="input-jenisbisnis" name="jenisbisnis" required maxlength="150" :value="old('jenisbisnis', $tenant->jenisbisnis)" /></x-ui.field>
             <x-ui.field label="Alamat link booking" for="input-slug" name="slug" class="sm:col-span-2" hint="Huruf kecil, angka, dan tanda hubung. Bila diubah, link, kode QR, dan poster lama berhenti berfungsi.">
                 <span class="flex min-w-0 items-center rounded-bq-control border border-bq-disabled bg-bq-background focus-within:outline-2 focus-within:outline-bq-primary"><span class="max-w-1/2 shrink-0 truncate pl-3 text-bq-text-muted">{{ $prefix }}</span><input id="input-slug" name="slug" x-model="slug" required maxlength="150" pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Huruf kecil, angka, dan tanda hubung" value="{{ old('slug', $tenant->slug) }}" autocapitalize="none" spellcheck="false" class="bq-input w-full min-w-0 rounded-l-none border-0 pl-1.5 outline-none"></span>
             </x-ui.field>
             <x-ui.field label="Deskripsi" for="input-deskripsi" name="deskripsi" class="sm:col-span-2"><x-ui.textarea id="input-deskripsi" name="deskripsi" x-model="text" maxlength="1000" rows="3">{{ old('deskripsi', $tenant->deskripsi) }}</x-ui.textarea></x-ui.field>
+            </div>
         </section>
-        <section class="bq-rows grid gap-4 p-4 sm:grid-cols-2 sm:p-5" aria-labelledby="contact-title">
-            <h2 id="contact-title" class="text-bq-section text-bq-ink sm:col-span-2">Kontak dan lokasi</h2>
+        <section class="bq-rows overflow-clip" aria-label="Kontak dan lokasi">
+            <x-ui.panel-head title="Kontak dan lokasi" description="Ke mana pelanggan bertanya dan datang" icon="whatsapp" />
+            <div class="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
             <x-ui.field label="WhatsApp" for="input-nomorhp" name="nomorhp"><x-ui.input type="tel" id="input-nomorhp" name="nomorhp" x-model="phone" required maxlength="20" :value="old('nomorhp', $tenant->nomorhp)" autocomplete="tel" /></x-ui.field>
             <x-ui.field label="Email bisnis" for="input-business-email" name="business_email" hint="Boleh dikosongkan."><x-ui.input type="email" id="input-business-email" name="business_email" maxlength="150" :value="old('business_email', $tenant->business_email)" /></x-ui.field>
             <x-ui.field label="Alamat" for="input-alamat" name="alamat" class="sm:col-span-2"><x-ui.input id="input-alamat" name="alamat" x-model="address" required maxlength="255" :value="old('alamat', $tenant->alamat)" /></x-ui.field>
             <x-ui.field label="Link Google Maps" for="input-map-url" name="map_url"><x-ui.input type="url" id="input-map-url" name="map_url" maxlength="2048" placeholder="https://maps.app.goo.gl/…" :value="old('map_url', $tenant->map_url)" /></x-ui.field>
             <x-ui.field label="Zona waktu" for="input-zone"><x-ui.input id="input-zone" value="WIB, Asia/Jakarta" readonly class="bg-bq-background" /></x-ui.field>
+            </div>
         </section>
         @include('owner.settings.save', ['save' => 'Simpan profil'])
     </form>
@@ -51,7 +55,7 @@
         @if ($storefrontUrl)<a class="bq-link mt-2 inline-flex min-h-11 items-center gap-2 font-semibold" href="{{ $storefrontUrl }}" target="_blank" rel="noopener">Buka halaman booking<x-owner.icon name="external" class="size-4.5" /></a>@endif
     </aside>
 
-    <x-owner.dialog id="settings-rename" title="Ubah alamat booking?">
+    <x-owner.dialog id="settings-rename" icon="link" title="Ubah alamat booking?">
         <div class="grid gap-2">
             <p class="rounded-bq-control bg-bq-background px-4 py-3 break-all text-bq-text-muted line-through"><span class="sr-only">Alamat lama: </span>{{ $prefix }}{{ $tenant->slug }}</p>
             <p class="rounded-bq-control bg-bq-primary-light px-4 py-3 font-bold break-all text-bq-ink"><span class="sr-only">Alamat baru: </span>{{ $prefix }}<span x-text="slug.trim()"></span></p>

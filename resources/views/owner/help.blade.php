@@ -26,6 +26,7 @@
     @php
         $hasContact = $contacts['whatsappUrl'] || $contacts['email'];
         $offersPlan = ! $hasWhatsappSupport && $canSeePlan;
+        $topicIcons = array_column($topics, 'icon', 'name');
     @endphp
     <div @class(['grid grid-cols-[minmax(0,1fr)] items-start gap-4', '@4xl/page:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' => $hasContact || $offersPlan || $guideUrl])>
         <section class="bq-rows px-4 py-2 sm:px-5" aria-labelledby="faq-title">
@@ -34,10 +35,10 @@
                 @foreach ($questions as $item)
                     <details class="group border-b border-bq-border last-of-type:border-b-0" data-question="{{ mb_strtolower($page.' '.$item['q'].' '.$item['a']) }}" x-show="shown($el.dataset.question, @js($page))" @if ($loop->parent->first && $loop->first) open @endif>
                         <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3">
-                            <span class="font-bold text-bq-ink">{{ $item['q'] }}</span>
+                            <span class="flex min-w-0 items-center gap-3"><span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary"><x-owner.icon :name="$topicIcons[$page] ?? 'help'" class="size-5" /></span><span class="font-bold text-bq-ink">{{ $item['q'] }}</span></span>
                             <x-owner.icon name="chevron-down" class="size-4.5 shrink-0 text-bq-text-muted transition-transform group-open:rotate-180" />
                         </summary>
-                        <p class="max-w-2xl pb-4">{{ $item['a'] }}</p>
+                        <p class="max-w-2xl pb-4 pl-13">{{ $item['a'] }}</p>
                     </details>
                 @endforeach
             @endforeach

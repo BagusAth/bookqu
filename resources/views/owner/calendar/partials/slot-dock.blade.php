@@ -23,7 +23,7 @@
             </template>
             <template x-if="selected.others?.length">
                 <section class="grid gap-2">
-                    <h4 class="font-bold text-bq-ink">Layanan lain di ruangan ini</h4>
+                    <h4 class="font-bold text-bq-ink" x-text="selected.othersLabel || 'Layanan lain di ruangan ini'"></h4>
                     <template x-for="other in selected.others" :key="other.url">
                         <a x-bind:href="other.url" class="flex min-h-13 items-center gap-3 rounded-bq-control bg-bq-background px-3 py-2 hover:bg-bq-primary-light">
                             <img x-bind:src="other.picture" alt="" class="size-9 shrink-0 rounded-bq-small object-cover">

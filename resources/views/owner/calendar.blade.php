@@ -36,7 +36,7 @@
     </div>
     <h2 class="sr-only">{{ $view === 'day' ? 'Jadwal Harian · ' : '' }}{{ $dateLabel }}</h2>
 
-    <x-owner.inline-form id="calendar-filter" title="Filter kalender">
+    <x-owner.inline-form id="calendar-filter" icon="filter" title="Filter kalender" description="Hanya tampilkan yang Anda pilih.">
         @include('owner.calendar.partials.controls')
     </x-owner.inline-form>
 
@@ -76,7 +76,7 @@
         @elseif ($view === 'day')
             @include('owner.calendar.partials.day-view', ['day' => reset($days)])
         @else
-            @include('owner.calendar.partials.range-view')
+            @include('owner.calendar.partials.'.$view.'-view')
         @endif
         @if ($hasEntries && $view !== 'month')
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-bq-small text-bq-ink">

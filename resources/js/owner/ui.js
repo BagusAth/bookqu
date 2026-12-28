@@ -645,7 +645,7 @@ import './unsaved.js';
             requestNumber: 0,
 
             get headline() {
-                const count = this.live.today.length;
+                const count = this.live.today.filter((row) => !row.lapsed).length;
                 if (count === 0) return 'Belum ada booking hari ini';
                 const running = this.live.today.filter((row) => row.in_progress).length;
                 return count + ' booking hari ini' + (running ? ', ' + running + ' sedang berlangsung' : '');
@@ -654,7 +654,34 @@ import './unsaved.js';
                 return this.live.today.find((row) => row.in_progress);
             },
             get upcoming() {
-                return this.live.today.filter((row) => this.minutes(row.start) > this.nowMinutes);
+                return this.live.today.filter((row) => !row.lapsed && this.minutes(row.start) > this.nowMinutes);
+            },
+            // The big card: the running session, else the next one of today, else the first one after today.
+            get hero() {
+                const row = this.current || this.upcoming[0];
+                if (row) {
+                    return { ...row, label: row.in_progress ? 'Berlangsung sekarang' : 'Sesi berikutnya', running: row.in_progress, today: true,
+                        when: row.in_progress ? 'Sampai ' + this.dotted(row.end) : 'Hari ini ' + this.dotted(row.start) };
+                }
+                const next = this.live.next;
+                return next ? { ...next, label: 'Sesi berikutnya', when: next.day + ' ' + next.time, running: false, today: false } : null;
+            },
+            // Phone: the day in time order, with the time now and the first free hours in their place.
+            get timeline() {
+                const rows = this.live.today.map((row) => ({ kind: 'booking', key: 'b' + row.id, at: this.minutes(row.start), row }));
+                const free = new Map();
+                this.freeSlots.forEach((slot) => free.set(slot.start, [...(free.get(slot.start) || []), slot]));
+                const open = [...free.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(0, 4).map(([start, slots]) => ({
+                    kind: 'free', key: 'f' + start, at: this.minutes(start), start, url: slots[0].url,
+                    text: slots.length > 1 ? slots.length + ' layanan' : this.serviceName(slots[0]),
+                }));
+                return [...rows, ...open, { kind: 'now', key: 'now', at: this.nowMinutes }].sort((a, b) => a.at - b.at || (a.kind === 'now' ? 1 : -1));
+            },
+            // Only the states on the board of this day are explained under it.
+            get legend() {
+                const names = { now: 'Sedang berlangsung', paid: 'Terkonfirmasi', due: 'Belum ditutup', pending: 'Menunggu bayar', done: 'Selesai', off: 'Batal atau tidak dibayar' };
+                const present = new Set(this.live.today.map((row) => this.stateKey(row)));
+                return Object.keys(names).filter((state) => present.has(state)).map((state) => ({ state, name: names[state] }));
             },
             // What follows the session shown at the counter.
             get later() {
@@ -739,11 +766,22 @@ import './unsaved.js';
                 const start = this.minutes(row.start);
                 return Math.max(4, Math.min(100, (this.nowMinutes - start) / (this.endMinutes(row) - start) * 100));
             },
+            get nowOnBoard() {
+                return this.nowMinutes >= this.live.board.from && this.nowMinutes <= this.live.board.to;
+            },
+            width(row) {
+                return this.at(this.endMinutes(row)) - this.at(this.minutes(row.start));
+            },
             minutesLeft(row) {
                 return Math.max(0, this.endMinutes(row) - this.nowMinutes);
             },
             stateLabel(row) {
                 return row.in_progress ? 'Sedang berlangsung' : (row.to_close ? 'Belum ditutup' : row.status.label);
+            },
+            stateKey(row) {
+                if (row.in_progress) return 'now';
+                if (row.to_close) return 'due';
+                return { success: 'done', warning: 'pending', info: 'paid' }[row.status.tone] || 'off';
             },
             dotClass(row) {
                 if (row.in_progress) return 'bg-bq-accent ring-1 ring-bq-warning';

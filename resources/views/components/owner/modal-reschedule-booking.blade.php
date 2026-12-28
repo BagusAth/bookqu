@@ -144,15 +144,15 @@
             <template x-for="[field, messages] in Object.entries(errors)" :key="field">
                 <p x-text="messages[0]" class="text-bq-danger" role="alert"></p>
             </template>
-            <div>
-                <p class="font-bold break-words text-bq-ink" x-text="booking?.namapelanggan"></p>
+            <div class="rounded-bq-panel bg-bq-primary-light p-4">
+                <p class="text-bq-form font-bold break-words text-bq-ink" x-text="booking?.namapelanggan"></p>
                 <p class="text-bq-small text-bq-text-muted" x-text="[booking?.layanan?.namalayanan, booking?.booking_code].filter(Boolean).join(' · ')"></p>
                 <p x-show="booking?.session_count > 1" x-cloak class="mt-1" x-text="'Semua ' + booking?.session_count + ' jam pindah bersama. Pilih jam mulai yang baru.'"></p>
-            </div>
-            <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-                <div class="rounded-bq-control bg-bq-background px-3 py-2.5"><p class="text-bq-small text-bq-text-muted">Sekarang</p><p class="bq-num font-bold text-bq-ink" x-text="booking ? shortDate(booking.tanggalbooking) + ', ' + booking.jam.slice(0, 5).replace(':', '.') : ''"></p></div>
+            <div class="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+                <div class="rounded-bq-control bg-bq-surface px-3 py-2.5"><p class="text-bq-small text-bq-text-muted">Sekarang</p><p class="bq-num font-bold text-bq-ink" x-text="booking ? shortDate(booking.tanggalbooking) + ', ' + booking.jam.slice(0, 5).replace(':', '.') : ''"></p></div>
                 <x-owner.icon name="chevron-right" class="size-5 text-bq-text-muted" />
-                <div class="rounded-bq-control px-3 py-2.5" x-bind:class="selectedSlot ? 'bq-selected' : 'bg-bq-background'" aria-live="polite"><p class="text-bq-small text-bq-text-muted">Menjadi</p><p class="bq-num font-bold text-bq-ink" x-text="selectedSlot ? shortDate(date) + ', ' + selectedSlot.jam_mulai.slice(0, 5).replace(':', '.') : 'Pilih jam'"></p></div>
+                <div class="rounded-bq-control px-3 py-2.5" x-bind:class="selectedSlot ? 'bg-bq-primary text-bq-on-primary [&_p]:text-bq-on-primary' : 'border-2 border-dashed border-bq-selected-border py-2'" aria-live="polite"><p class="text-bq-small text-bq-text-muted">Menjadi</p><p class="bq-num font-bold text-bq-ink" x-text="selectedSlot ? shortDate(date) + ', ' + selectedSlot.jam_mulai.slice(0, 5).replace(':', '.') : 'Pilih jam'"></p></div>
+            </div>
             </div>
             <x-owner.field-error name="error" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             <div>
@@ -172,7 +172,7 @@
                     <template x-for="slot in slots" :key="slot.id">
                         <label class="relative cursor-pointer has-[:disabled]:cursor-not-allowed">
                             <input type="radio" name="schedule_id" x-model="selected" :value="slot.id" x-bind:disabled="!slot.is_available || slot.is_current || saving" class="peer sr-only">
-                            <span class="block rounded-bq-control bg-bq-background px-2 py-2 text-center peer-checked:bq-selected peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary peer-disabled:text-bq-text-muted" :title="slot.formatted_time">
+                            <span class="block rounded-bq-control bg-bq-surface px-2 py-2 text-center inset-ring inset-ring-bq-border-strong peer-disabled:bg-bq-surface-2 peer-disabled:inset-ring-0 peer-checked:bq-selected peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary peer-disabled:text-bq-text-muted" :title="slot.formatted_time">
                                 <span class="block font-bq-display text-bq-clock font-bold" :class="{ 'line-through': !slot.is_available }" x-text="slot.jam_mulai.slice(0, 5).replace(':', '.')"></span>
                                 <span class="block text-xs" x-text="slot.is_current ? 'Saat ini' : (slot.is_available ? slot.formatted_price : slot.reason)"></span>
                             </span>
@@ -190,7 +190,7 @@
                     class="bq-input mt-1 block w-full">
                 <x-owner.field-error name="alasan" x-cloak x-show="{{ \Illuminate\Support\Js::from($rescheduleForm) }} === 'reschedule-' + booking?.id" />
             </div>
-            <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+            <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-bq-border pt-4">
                 <button type="button" @click="hide()" class="bq-btn bq-btn-secondary">Batal</button>
                 <button type="submit" x-ref="rescheduleSubmit" :disabled="saving || !selectedSlot" class="bq-btn bq-btn-primary"
                     x-text="saving ? 'Menyimpan…' : 'Simpan jadwal baru'">Simpan jadwal baru</button>

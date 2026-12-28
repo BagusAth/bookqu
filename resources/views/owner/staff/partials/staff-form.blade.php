@@ -7,7 +7,7 @@
     $hours = $isOld ? (array) old('hours', []) : array_map(fn ($day) => $day + ['on' => true], $member['working_hours'] ?? []);
     $customHours = $isOld ? (bool) old('custom_hours') : ($member['working_hours'] ?? null) !== null;
 @endphp
-<x-owner.inline-form :id="$formKey" :title="$member ? 'Ubah staf' : 'Tambah staf'" :description="$member ? $member['name'] : 'Orang yang melayani pelanggan.'" :reopen-for="$formKey" :class="$member ? 'bq-row-form' : ''">
+<x-owner.inline-form :id="$formKey" icon="user" :title="$member ? 'Ubah staf' : 'Tambah staf'" :description="$member ? $member['name'] : 'Orang yang melayani pelanggan.'" :reopen-for="$formKey" :class="$member ? 'bq-row-form' : ''">
     <form id="{{ $formKey }}-form" method="POST" action="{{ $member ? route('owner.services.staff.update', $member['id']) : route('owner.services.staff.store') }}" class="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 lg:grid-cols-2">
         @csrf
         @if ($member) @method('PUT') @endif
@@ -23,14 +23,14 @@
                 <p class="bq-hint">Layanan yang punya staf hanya bisa dipesan saat salah satu stafnya kosong. Untuk kelas dengan banyak peserta, jangan pilih staf.</p>
                 <x-owner.field-error name="service_ids" :form="$formKey" />
             </fieldset>
-            <div class="grid gap-2">
+        </div>
+
+        <div class="grid content-start gap-3">
+            <div class="grid gap-2 border-b border-bq-border pb-4">
                 <p class="bq-label">Foto (opsional)</p>
                 <x-owner.gallery-picker name="image_asset_id" :images="$images" :selected="$value('image_asset_id')" :gallery-url="$galleryUrl" label="Foto staf" />
                 <x-owner.field-error name="image_asset_id" :form="$formKey" />
             </div>
-        </div>
-
-        <div class="grid content-start gap-3">
             <fieldset class="grid gap-2" x-data="{ custom: @js($customHours) }">
                 <legend class="sr-only">Jam kerja</legend>
                 <input type="hidden" name="custom_hours" value="0">
@@ -68,7 +68,7 @@
             <form id="delete-staff-{{ $member['id'] }}" method="POST" action="{{ route('owner.services.staff.destroy', $member['id']) }}" class="mr-auto">
                 @csrf
                 @method('DELETE')
-                <x-ui.button variant="danger" x-on:click="$dispatch('open-confirm', { title: 'Hapus staf?', message: {{ \Illuminate\Support\Js::from($member['name'].' dihapus dari daftar staf dan tidak bisa dipilih pelanggan lagi.') }}, formId: $el.form.id, tone: 'danger', trigger: $el })">Hapus staf</x-ui.button>
+                <x-ui.button variant="danger" x-on:click="$dispatch('open-confirm', { title: {{ \Illuminate\Support\Js::from('Hapus '.$member['name'].'?') }}, icon: 'user', detail: {{ \Illuminate\Support\Js::from(count($member['service_ids']) > 0 ? 'Mengerjakan '.count($member['service_ids']).' layanan' : 'Belum mengerjakan layanan') }}, message: {{ \Illuminate\Support\Js::from('Dihapus dari daftar staf dan tidak bisa dipilih pelanggan lagi.') }}, formId: $el.form.id, tone: 'danger', trigger: $el })">Hapus staf</x-ui.button>
             </form>
         @endif
         <x-ui.button x-on:click="hide()">Batal</x-ui.button>

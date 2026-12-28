@@ -3,9 +3,9 @@
 @section('title', 'Beranda')
 
 {{--
-    Beranda (BQ-136, owner-portal.md §8.1), Variation 4: the heading says how the day stands, "Perlu Anda",
-    the board of today (one row per service), then money, tomorrow and the booking link. A phone gets the
-    running session and a list in place of the board. The new owner guide replaces the day until it is done.
+    Beranda (BQ-136, owner-portal.md §8.1): the heading says how the day stands, then the next session beside
+    "Perlu Anda", the board of today (one row per service), money, tomorrow and the booking link. A phone gets
+    the day in time order in place of the board. The new owner guide replaces the day until it is done.
     Data from App\Actions\Dashboard\GetDashboard; the live parts refresh while the page is visible and render
     as text only. No charts (AC-BRD-07).
 --}}
@@ -23,9 +23,7 @@
         @php $left = 4 - $guide['done']; @endphp
         <x-owner.page-header lift :title="['Semua langkah selesai', 'Satu langkah lagi, lalu pelanggan bisa memesan', 'Dua langkah lagi, lalu pelanggan bisa memesan', 'Tiga langkah lagi, lalu pelanggan bisa memesan', 'Empat langkah, lalu pelanggan bisa memesan'][$left]" :purpose="'Selesai '.$guide['done'].' dari 4.'" />
     @else
-        {{-- On phone only a card may overlap the band; "Perlu Anda" starts with a heading. --}}
-        <x-owner.page-header :lift="$profileIncomplete || (bool) $banner" :purpose="$counter ? null : $todayLabel"
-            x-bind:class="{ 'bq-page-header-lift': {{ $profileIncomplete || $banner ? 'true' : 'false' }} || current || live.actions.length === 0 }">
+        <x-owner.page-header lift :purpose="$counter ? null : $todayLabel">
             @if ($counter)
                 <x-slot:title>{{ $counter['greeting'] }}, {{ $counter['name'] }}<span class="mt-1 block font-owner text-bq-body font-normal tracking-normal opacity-80" x-text="headline + '.' + (upcoming.length ? ' Berikutnya ' + upcoming[0].customer + ', ' + dotted(upcoming[0].start) + '.' : '')"></span></x-slot:title>
             @else
@@ -53,7 +51,7 @@
             :data-beranda-banner="$banner['kind']">
             @if ($banner['action'])
                 <x-slot:action>
-                    <x-ui.button variant="primary" :href="$banner['action']['url']">{{ $banner['action']['label'] }}</x-ui.button>
+                    <x-ui.button :href="$banner['action']['url']">{{ $banner['action']['label'] }}</x-ui.button>
                 </x-slot:action>
             @endif
         </x-ui.banner>
@@ -100,110 +98,100 @@
         </section>
         <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
     @else
-        {{-- Phone: the running session, or the next one --}}
-        <template x-if="current">
-            <button type="button" x-on:click="open(current, $el)" class="bq-panel grid gap-3 p-3.5 text-left md:hidden">
-                <span class="flex items-center gap-3">
-                    <img x-bind:src="current.picture" alt="" class="size-12 rounded-bq-control bg-bq-primary-light object-cover">
-                    <span class="min-w-0 flex-1">
-                        <span class="block font-bold break-words text-bq-ink" x-text="current.customer"></span>
-                        <span class="block text-bq-small text-bq-text-muted" x-text="current.service + ', sampai ' + dotted(current.end)"></span>
-                    </span>
-                    <span class="shrink-0 rounded-bq-small bg-bq-accent px-2.5 py-1 text-bq-small font-bold text-bq-ink">Sekarang</span>
-                </span>
-                <span class="block h-1.5 overflow-hidden rounded-full bg-bq-accent-bg" aria-hidden="true"><span class="block h-full rounded-full bg-bq-accent" x-bind:style="'width:' + progress(current) + '%'"></span></span>
-                <span class="flex justify-between gap-3 text-bq-small text-bq-text-muted">
-                    <span x-text="upcoming.length ? 'Berikutnya ' + upcoming[0].customer + ', ' + dotted(upcoming[0].start) : 'Sesi terakhir hari ini'"></span>
-                    <span class="shrink-0" x-text="minutesLeft(current) + ' menit lagi'"></span>
-                </span>
-            </button>
-        </template>
-
-        @if ($counter)
-            {{-- The counter: who is inside now, or who comes next --}}
-            <template x-if="current || upcoming[0]">
-                <section x-data="{ get row() { return current || upcoming[0]; } }" aria-label="Sesi sekarang" class="grid overflow-hidden rounded-bq-panel bg-bq-primary-light max-md:hidden md:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
-                    <div class="grid content-center justify-items-start gap-2 p-6 lg:p-8">
-                        <span class="bq-num rounded-bq-small px-2.5 py-1 text-bq-small font-bold" x-bind:class="row.in_progress ? 'bg-bq-accent text-bq-ink' : 'bg-bq-surface text-bq-primary'" x-text="row.in_progress ? 'Berlangsung sampai ' + dotted(row.end) : 'Berikutnya pukul ' + dotted(row.start)"></span>
-                        <h2 class="font-bq-heading text-2xl font-bold break-words text-bq-ink" x-text="row.customer"></h2>
-                        <p class="text-bq-text-muted" x-text="[row.service, row.staff ? 'dengan ' + row.staff : ''].filter(Boolean).join(', ')"></p>
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-4" x-bind:class="{ '@3xl/page:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]': hero || live.today.length === 0 }">
+            {{-- The running session, or the next one --}}
+            <template x-if="live.today.length > 0 && hero">
+                <section aria-label="Sesi berikutnya" class="grid grid-cols-[minmax(0,1fr)_28%] overflow-clip rounded-bq-panel bg-bq-surface shadow-bq-card md:grid-cols-[minmax(0,1fr)_40%] md:bg-bq-primary-light md:shadow-none">
+                    <div class="grid content-center justify-items-start gap-1 p-4 sm:p-6">
+                        <p class="text-bq-text" x-text="hero.label"></p>
+                        <p class="bq-num font-bq-display text-[32px] leading-10 font-bold text-bq-ink sm:text-[44px] sm:leading-13" x-text="hero.when"></p>
+                        <h2 class="mt-1 text-bq-section break-words text-bq-ink" x-text="hero.customer"></h2>
+                        <p class="text-bq-text" x-text="[hero.service, hero.staff ? 'dengan ' + hero.staff : ''].filter(Boolean).join(', ')"></p>
+                        <template x-if="hero.running">
+                            <div class="mt-2 w-full max-w-72">
+                                <span class="block h-2 overflow-hidden rounded-full bg-bq-accent-bg" aria-hidden="true"><span class="block h-full rounded-full bg-bq-accent" x-bind:style="'width:' + progress(hero) + '%'"></span></span>
+                                <p class="mt-1 text-bq-small text-bq-text-muted" x-text="minutesLeft(hero) + ' menit lagi' + (upcoming.length ? ', lalu ' + upcoming[0].customer + ' pukul ' + dotted(upcoming[0].start) : ', sesi terakhir hari ini')"></p>
+                            </div>
+                        </template>
                         <div class="mt-3 flex flex-wrap gap-2">
-                            <template x-if="row.complete_url">
-                                <form id="counter-complete" method="POST" x-bind:action="row.complete_url">
-                                    @csrf
-                                    @method('PATCH')
-                                    <input type="hidden" name="status" value="completed">
-                                    <x-ui.button variant="soft" icon="check" x-on:click="$dispatch('open-confirm', { title: 'Tandai sesi ini selesai?', message: row.customer + ', ' + row.service + '. Pakai ini bila pelanggan sudah selesai dilayani. Jam berurutan yang sudah dimulai di booking yang sama ikut ditandai.', formId: 'counter-complete', tone: 'primary', confirmText: 'Tandai selesai', trigger: $el })">Tandai selesai</x-ui.button>
-                                </form>
-                            </template>
-                            <x-ui.button x-on:click="open(row, $el)">Buka booking</x-ui.button>
+                            @if ($counter)
+                                <template x-if="hero.complete_url">
+                                    <form id="counter-complete" method="POST" x-bind:action="hero.complete_url">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="status" value="completed">
+                                        <x-ui.button variant="soft" icon="check" class="md:bg-bq-surface" x-on:click="$dispatch('open-confirm', { title: 'Tandai sesi ini selesai?', message: hero.customer + ', ' + hero.service + '. Pakai ini bila pelanggan sudah selesai dilayani. Jam berurutan yang sudah dimulai di booking yang sama ikut ditandai.', formId: 'counter-complete', icon: 'check', tone: 'primary', confirmText: 'Tandai selesai', trigger: $el })">Tandai selesai</x-ui.button>
+                                    </form>
+                                </template>
+                            @endif
+                            <x-ui.button x-on:click="open(hero, $el)">Buka booking</x-ui.button>
+                            <a x-show="hero.chat" x-bind:href="hero.chat" target="_blank" rel="noopener" x-bind:aria-label="'Chat ' + hero.customer + ' lewat WhatsApp'" class="bq-btn bq-btn-secondary"><x-owner.icon name="whatsapp" class="size-4.5" />Chat</a>
                         </div>
                     </div>
-                    <img x-bind:src="row.picture" alt="" class="h-full max-h-64 w-full object-cover object-[50%_32%]">
+                    <div class="relative min-h-52 md:min-h-64"><img x-bind:src="hero.picture" alt="" class="absolute inset-0 size-full object-cover"></div>
                 </section>
             </template>
-        @endif
 
-        {{-- Perlu Anda (AC-BRD-04) --}}
-        <section aria-labelledby="actions-title" x-show="live.actions.length > 0" class="max-md:[&:first-of-type]:mt-0">
-            <h2 id="actions-title" class="mb-2.5 flex items-center gap-2.5 text-bq-section text-bq-ink">Perlu Anda <span class="bq-count" x-text="live.actions.length"></span></h2>
-            <ul class="bq-rows overflow-hidden">
-                <template x-for="item in live.actions" x-bind:key="item.key">
-                    <li class="flex items-center gap-3 border-b border-bq-border p-3 last:border-0 md:px-5">
-                        <span class="flex min-w-0 flex-1 items-center gap-3">
-                            <span class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-accent-bg text-bq-warning">
-                                @foreach (['wallet', 'check', 'star', 'x'] as $icon)
-                                    <template x-if="item.icon === '{{ $icon }}'"><x-owner.icon :name="$icon" /></template>
+            {{-- Empty day: what is still open today --}}
+            <section x-show="live.today.length === 0" x-cloak aria-label="Hari ini" class="grid overflow-clip rounded-bq-panel bg-bq-surface shadow-bq-card sm:grid-cols-[minmax(0,1fr)_minmax(0,36%)] md:bg-bq-primary-light md:shadow-none">
+                <div class="grid content-center justify-items-start gap-3 p-5 sm:p-6">
+                    <template x-if="freeSlots.length > 0">
+                        <div>
+                            <p class="bq-num font-bq-display text-[44px] leading-12 font-bold text-bq-ink" x-text="freeSlots.length + ' jam'"></p>
+                            <p class="max-w-sm text-bq-form text-bq-ink">masih kosong hari ini, yang terdekat pukul <span class="bq-num font-bold" x-text="dotted(freeSlots[0].start)"></span>. Bagikan link booking ke pelanggan lama Anda.</p>
+                        </div>
+                    </template>
+                    <template x-if="freeSlots.length === 0">
+                        <div>
+                            <p class="text-bq-title text-bq-ink">Hari ini tidak ada jam yang bisa dipesan</p>
+                            <p x-show="live.next_open" class="max-w-sm text-bq-form text-bq-text-muted">Pelanggan bisa memesan mulai <span class="font-semibold text-bq-ink" x-text="live.next_open"></span>.</p>
+                            <p x-show="!live.next_open" class="max-w-sm text-bq-form text-bq-text-muted">Buka slot di Jam Buka &amp; Harga supaya pelanggan bisa memesan.</p>
+                        </div>
+                    </template>
+                    <p x-show="live.next" class="text-bq-text-muted">Booking berikutnya: <span class="font-semibold text-bq-ink" x-text="live.next ? live.next.date + ', ' + live.next.time + ', ' + live.next.customer : ''"></span></p>
+                    <div class="mt-1 flex flex-wrap gap-2">
+                        @if ($link)
+                            <a x-show="freeSlots.length > 0" x-bind:href="shareFree(freeSlots)" target="_blank" rel="noopener" class="bq-btn bq-btn-primary"><x-owner.icon name="whatsapp" class="size-4.5" />Bagikan jam kosong</a>
+                            <a x-show="freeSlots.length === 0" href="{{ 'https://wa.me/?text='.rawurlencode($link['share_text']) }}" target="_blank" rel="noopener" class="bq-btn bq-btn-primary"><x-owner.icon name="whatsapp" class="size-4.5" />Bagikan link booking</a>
+                        @endif
+                        @if ($promoAction = collect($quickActions)->firstWhere('key', 'promo'))
+                            <x-ui.button x-show="freeSlots.length > 0" :href="$promoAction['url']">Buat promo hari ini</x-ui.button>
+                        @endif
+                        <x-ui.button :href="route('owner.calendar')">Buka kalender</x-ui.button>
+                    </div>
+                </div>
+                <x-ui.service-image :src="$guidePicture" class="h-40 w-full sm:h-full" />
+            </section>
+
+            {{-- Perlu Anda (AC-BRD-04) --}}
+            <section aria-labelledby="actions-title" x-show="live.actions.length > 0" class="bq-panel flex flex-col overflow-clip">
+                <h2 id="actions-title" class="flex items-center gap-2.5 border-b border-bq-border px-4 py-3.5 text-bq-section text-bq-ink sm:px-5">Perlu Anda <span class="bq-count" x-text="live.actions.length"></span></h2>
+                <ul>
+                    <template x-for="item in live.actions" x-bind:key="item.key">
+                        <li class="flex items-center gap-3 px-4 py-3.5 not-first-of-type:border-t not-first-of-type:border-bq-border sm:px-5">
+                            <span class="bq-num grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-accent-bg font-bold text-bq-ink">
+                                <span x-show="!item.icon" x-text="item.count"></span>
+                                @foreach (['wallet', 'clock'] as $icon)
+                                    <template x-if="item.icon === '{{ $icon }}'"><x-owner.icon :name="$icon" class="size-5" /></template>
                                 @endforeach
                             </span>
-                            <span class="min-w-0">
-                                <span class="block font-bold text-bq-ink" x-text="item.title"></span>
-                                <span class="block text-bq-text-muted max-md:hidden" x-text="item.detail"></span>
+                            <span class="min-w-0 flex-1">
+                                <span class="line-clamp-2 font-bold text-bq-ink" x-text="item.title" x-bind:title="item.title"></span>
+                                <span class="block text-bq-small text-bq-text-muted" x-text="item.detail"></span>
                             </span>
-                        </span>
-                        <a x-bind:href="item.url" x-bind:aria-label="item.verb + ', ' + item.label" class="bq-btn bq-btn-sm bq-btn-soft md:min-w-28" x-text="item.verb"></a>
-                    </li>
-                </template>
-            </ul>
-        </section>
-        <div x-show="live.actions.length === 0 && live.today.length > 0" x-cloak class="bq-ringed bq-ringed-success flex items-center gap-4 rounded-bq-panel bg-bq-success-bg p-4 sm:px-5">
-            <span class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-surface text-bq-success"><x-owner.icon name="check" /></span>
-            <div>
-                <p class="font-bold text-bq-ink">Semua beres</p>
-                <p class="text-bq-text-muted">Tidak ada yang perlu ditindak saat ini.</p>
-            </div>
-        </div>
-
-        {{-- Empty day: what is still open today --}}
-        <section x-show="live.today.length === 0" x-cloak aria-label="Hari ini" class="grid overflow-hidden rounded-bq-panel bg-bq-primary-light md:grid-cols-2">
-            <div class="grid content-center justify-items-start gap-3 p-5 sm:p-8">
-                <template x-if="freeSlots.length > 0">
-                    <div>
-                        <p class="bq-num font-bq-display text-[44px] leading-12 font-bold text-bq-ink" x-text="freeSlots.length + ' jam'"></p>
-                        <p class="max-w-sm text-bq-form text-bq-ink">masih kosong hari ini, yang terdekat pukul <span class="bq-num font-bold" x-text="dotted(freeSlots[0].start)"></span>. Bagikan link booking ke pelanggan lama Anda.</p>
-                    </div>
-                </template>
-                <template x-if="freeSlots.length === 0">
-                    <div>
-                        <p class="text-bq-title text-bq-ink">Hari ini tidak ada jam yang bisa dipesan</p>
-                        <p x-show="live.next_open" class="max-w-sm text-bq-form text-bq-text-muted">Pelanggan bisa memesan mulai <span class="font-semibold text-bq-ink" x-text="live.next_open"></span>.</p>
-                        <p x-show="!live.next_open" class="max-w-sm text-bq-form text-bq-text-muted">Buka slot di Jam Buka &amp; Harga supaya pelanggan bisa memesan.</p>
-                    </div>
-                </template>
-                <p x-show="live.next" class="text-bq-text-muted">Booking berikutnya: <span class="font-semibold text-bq-ink" x-text="live.next ? live.next.date + ', ' + live.next.time + ', ' + live.next.customer : ''"></span></p>
-                <div class="mt-1 flex flex-wrap gap-2">
-                    @if ($link)
-                        <a x-show="freeSlots.length > 0" x-bind:href="shareFree(freeSlots)" target="_blank" rel="noopener" class="bq-btn bq-btn-primary"><x-owner.icon name="whatsapp" class="size-4.5" />Bagikan jam kosong</a>
-                        <a x-show="freeSlots.length === 0" href="{{ 'https://wa.me/?text='.rawurlencode($link['share_text']) }}" target="_blank" rel="noopener" class="bq-btn bq-btn-primary"><x-owner.icon name="whatsapp" class="size-4.5" />Bagikan link booking</a>
-                    @endif
-                    @if ($promoAction = collect($quickActions)->firstWhere('key', 'promo'))
-                        <x-ui.button x-show="freeSlots.length > 0" :href="$promoAction['url']">Buat promo hari ini</x-ui.button>
-                    @endif
-                    <x-ui.button :href="route('owner.calendar')">Buka kalender</x-ui.button>
+                            <a x-bind:href="item.url" x-bind:aria-label="item.verb + ', ' + item.label" class="bq-btn bq-btn-secondary shrink-0" x-text="item.verb"></a>
+                        </li>
+                    </template>
+                </ul>
+            </section>
+            <div x-show="live.actions.length === 0" x-cloak class="bq-ringed bq-ringed-success flex items-center gap-4 rounded-bq-panel bg-bq-success-bg p-4 sm:p-6">
+                <span class="grid size-12 shrink-0 place-items-center rounded-bq-control bg-bq-surface text-bq-success"><x-owner.icon name="check" class="size-6" /></span>
+                <div>
+                    <p class="text-bq-section text-bq-ink">Semua beres</p>
+                    <p class="text-bq-text">Tidak ada yang perlu ditindak saat ini.</p>
                 </div>
             </div>
-            <x-ui.service-image :src="$guidePicture" class="h-44 w-full md:h-full md:max-h-72" />
-        </section>
+        </div>
 
         {{-- Empty day: how the next days stand --}}
         <section x-show="live.today.length === 0 && live.ahead.length > 0" x-cloak aria-labelledby="ahead-title" class="bq-panel p-5">
@@ -241,147 +229,147 @@
 
         {{-- The board of today: one row per service, time from left to right --}}
         @unless ($counter)
-        <section x-show="live.today.length > 0 && live.board.services.length > 0" aria-labelledby="board-title" class="rounded-bq-panel bg-bq-primary-light p-5 max-md:hidden">
-            <div class="flex items-center justify-between gap-3">
+        <section x-show="live.today.length > 0 && live.board.services.length > 0" aria-labelledby="board-title" class="bq-panel overflow-clip max-md:hidden">
+            <div class="flex items-center justify-between gap-4 border-b border-bq-border px-5 py-3">
                 <h2 id="board-title" class="text-bq-section text-bq-ink">Papan hari ini</h2>
-                <a href="{{ route('owner.calendar') }}" class="bq-link py-2"><span x-show="live.board.hidden > 0" x-text="live.board.hidden + ' layanan lain buka hari ini.'"></span> Buka kalender</a>
+                <span class="flex flex-wrap items-center justify-end gap-x-5">
+                    <span x-show="live.board.hidden > 0" class="text-bq-small text-bq-text-muted" x-text="live.board.hidden + ' layanan lain buka hari ini'"></span>
+                    @if ($link)<a x-show="freeSlots.length > 0" x-bind:href="shareFree(freeSlots)" target="_blank" rel="noopener" class="bq-link py-2">Bagikan jam kosong</a>@endif
+                    <a href="{{ route('owner.calendar') }}" class="bq-link py-2">Buka kalender</a>
+                </span>
             </div>
-            <div class="relative mt-1 grid grid-cols-[var(--bq-board-label)_minmax(0,1fr)] gap-x-3 [--bq-board-label:9.5rem] @4xl/page:[--bq-board-label:13rem]">
+            <div class="bq-today-board relative isolate mx-5 mt-4 grid grid-cols-[var(--bq-board-label)_minmax(0,1fr)] gap-x-3 [--bq-board-label:9.5rem] @4xl/page:[--bq-board-label:13rem]">
                 <div></div>
-                <div class="relative h-6 text-bq-small text-bq-text-muted" aria-hidden="true">
-                    <template x-for="hour in hours" x-bind:key="hour"><span class="bq-num absolute" x-bind:class="{ '-translate-x-1/2': hour > live.board.from }" x-bind:style="'left:' + at(hour) + '%'" x-text="clock(hour)"></span></template>
+                <div class="relative h-8 text-bq-small text-bq-text-muted" aria-hidden="true">
+                    <template x-for="hour in hours" x-bind:key="hour"><span class="bq-num absolute top-0.5" x-show="!nowOnBoard || Math.abs(at(hour) - at(nowMinutes)) > 6" x-bind:class="{ '-translate-x-1/2': hour > live.board.from }" x-bind:style="'left:' + at(hour) + '%'" x-text="clock(hour)"></span></template>
                 </div>
                 <template x-for="service in boardRows" x-bind:key="service.id">
                     <div class="contents">
                         <div class="flex min-w-0 items-center gap-2.5 py-1">
-                            <img x-bind:src="service.picture" alt="" class="size-9 shrink-0 rounded-bq-small object-cover">
-                            <span class="line-clamp-2 min-w-0 text-bq-small font-semibold text-bq-ink" x-text="service.name" x-bind:title="service.name"></span>
+                            <img x-bind:src="service.picture" alt="" class="size-10 shrink-0 rounded-bq-small object-cover">
+                            <span class="min-w-0"><span class="block truncate font-bold text-bq-ink" x-text="service.name" x-bind:title="service.name"></span><span class="block text-bq-small text-bq-text-muted" x-text="service.duration"></span></span>
                         </div>
-                        <div class="relative my-1 rounded-bq-control bg-bq-surface" x-bind:style="'min-height:' + (service.lanes * 38 + 6) + 'px'">
-                            <template x-if="service.bars.length === 0 && service.free.length > 0">
-                                <div class="flex h-11 items-center justify-between gap-3 pr-1.5 pl-3 text-bq-small">
-                                    <span class="truncate text-bq-text-muted" x-text="service.free.length + ' jam masih kosong'"></span>
-                                    <span class="flex shrink-0 gap-1.5">
-                                        <a x-bind:href="service.free[0].url" x-bind:aria-label="'Catat booking ' + service.name" class="bq-board-link">Catat</a>
-                                        @if ($link)<a x-bind:href="shareFree(service.free, service.name)" x-bind:aria-label="'Bagikan jam kosong ' + service.name + ' lewat WhatsApp'" target="_blank" rel="noopener" class="bq-board-link bg-bq-primary-light">Bagikan jam kosong</a>@endif
-                                    </span>
-                                </div>
-                            </template>
-                            <template x-for="slot in (service.bars.length ? service.free : [])" x-bind:key="'slot-' + slot.id">
+                        <div class="relative my-1 rounded-bq-control bg-bq-surface-2" x-bind:style="'min-height:' + (service.lanes * 40 + 8) + 'px'">
+                            <template x-for="slot in service.free" x-bind:key="'slot-' + slot.id">
                                 <a x-bind:href="slot.url" tabindex="-1" x-bind:title="'Catat booking pukul ' + dotted(slot.start)" x-bind:aria-label="'Catat booking ' + service.name + ' pukul ' + dotted(slot.start)"
-                                    class="group absolute top-[3px] bottom-[3px] grid place-items-center rounded-bq-small text-bq-primary/45 hover:bg-bq-primary-light hover:text-bq-primary" x-bind:style="span(slot, 0, 1)"><x-owner.icon name="plus" class="size-4" /></a>
+                                    class="bq-board-free" x-bind:style="span(slot, 0, 1)"><x-owner.icon name="plus" class="size-3.5 shrink-0" /><span class="bq-num" x-show="width(slot) > 8" x-text="dotted(slot.start)"></span></a>
                             </template>
                             <template x-for="bar in service.bars" x-bind:key="bar.id">
                                 <button type="button" x-on:click="open(bar, $el)" x-bind:style="span(bar, bar.lane, service.lanes)"
                                     x-bind:title="bar.names + ', ' + bar.time + ', ' + stateLabel(bar)" x-bind:aria-label="bar.names + ', ' + service.name + ', ' + bar.time + ', ' + stateLabel(bar)"
-                                    class="absolute cursor-pointer truncate rounded-bq-small px-2 text-bq-small font-bold" x-bind:class="barClass(bar)" x-text="bar.short"></button>
+                                    class="absolute z-10 cursor-pointer truncate rounded-bq-small px-2 text-bq-small font-bold" x-bind:class="barClass(bar)" x-text="bar.short"></button>
                             </template>
-                            <p x-show="service.bars.length === 0 && service.free.length === 0" class="grid h-full items-center px-3 text-bq-small text-bq-text-muted" style="min-height: 44px">Tidak ada booking</p>
+                            <p x-show="service.bars.length === 0 && service.free.length === 0" class="absolute inset-y-0 left-3 z-10 grid place-items-center text-bq-small text-bq-text-muted">Kosong</p>
                         </div>
                     </div>
                 </template>
-                <div x-show="nowMinutes >= live.board.from && nowMinutes <= live.board.to" class="pointer-events-none absolute inset-y-0 right-0 left-[calc(var(--bq-board-label)+0.75rem)]" aria-hidden="true">
-                    <span class="absolute top-6 bottom-0 w-0.5 rounded-full bg-bq-accent" x-bind:style="'left:' + at(nowMinutes) + '%'"></span>
+                <div x-show="nowOnBoard" class="pointer-events-none absolute inset-y-0 right-0 left-[calc(var(--bq-board-label)+0.75rem)] z-[1]" aria-hidden="true">
+                    <span class="absolute top-7 bottom-0 w-0.5 -translate-x-1/2 bg-bq-warning-dot" x-bind:style="'left:' + at(nowMinutes) + '%'"></span>
+                    <span class="bq-num absolute top-0 -translate-x-1/2 rounded-bq-small bg-bq-accent px-2 py-0.5 text-bq-small font-bold text-bq-ink" x-bind:style="'left:' + at(nowMinutes) + '%'" x-text="clock(nowMinutes)"></span>
                 </div>
             </div>
-            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-bq-small text-bq-ink">
-                <span class="bq-num rounded-bq-small bg-bq-accent px-2.5 py-1 font-bold" x-text="clock(nowMinutes) + ' sekarang'"></span>
-                <x-owner.block-legend :states="['now' => 'Sedang berlangsung', 'paid' => 'Terkonfirmasi', 'due' => 'Belum ditutup', 'pending' => 'Menunggu bayar', 'done' => 'Selesai']" />
-                <span x-show="live.empty_slots.length" class="inline-flex items-center gap-1.5 text-bq-text-muted"><x-owner.icon name="plus" class="size-3.5" />Jam kosong, klik untuk catat booking</span>
+            <div class="bq-today-board flex flex-wrap items-center gap-x-5 gap-y-2 px-5 pt-3 pb-4 text-bq-small text-bq-ink">
+                <template x-for="item in legend" x-bind:key="item.state"><span class="inline-flex items-center gap-2"><span aria-hidden="true" class="bq-block-key" x-bind:class="'bq-block-' + item.state"></span><span x-text="item.name"></span></span></template>
+                <span x-show="freeSlots.length" class="inline-flex items-center gap-1.5 text-bq-primary"><x-owner.icon name="plus" class="size-3.5" />Jam kosong, klik untuk mencatat</span>
             </div>
         </section>
-
         @endunless
 
-        {{-- Phone: the two figures of today side by side --}}
-        <dl x-show="live.today.length > 0" class="grid grid-cols-2 gap-2.5 md:hidden">
-            <template x-for="item in [figure('revenue') || figure('bookings'), figure('occupancy')].filter(Boolean)" x-bind:key="item.key">
-                <div class="bq-panel grid content-start gap-0.5 p-3.5">
-                    <dt class="text-bq-small text-bq-text-muted" x-text="{ revenue: 'Uang hari ini', bookings: 'Booking hari ini', occupancy: 'Jam terisi' }[item.key]"></dt>
-                    <dd class="bq-num font-bq-display text-bq-figure-medium font-bold text-bq-ink" x-text="item.value"></dd>
-                    <dd x-show="item.key === 'occupancy'" class="mt-1 h-1.5 overflow-hidden rounded-full bg-bq-surface-2" aria-hidden="true"><span class="block h-full rounded-full bg-bq-data" x-bind:style="'width:' + parseInt(item.value) + '%'"></span></dd>
-                </div>
-            </template>
-        </dl>
-
-        {{-- Phone: the rest of the day as a list --}}
-        <section x-show="live.today.length > 0" aria-labelledby="next-title" class="md:hidden">
-            <div class="mb-2.5 flex items-center justify-between gap-3">
-                <h2 id="next-title" class="text-bq-section text-bq-ink" x-text="upcoming.length ? 'Setelah ini' : 'Hari ini'"></h2>
-                <a href="{{ route('owner.calendar') }}" class="bq-link inline-flex min-h-11 items-center">Kalender</a>
+        {{-- Phone: the day in time order --}}
+        <section x-show="live.today.length > 0" aria-labelledby="next-title" class="bq-panel overflow-clip md:hidden">
+            <div class="flex items-center justify-between gap-3 border-b border-bq-border px-4 py-1.5">
+                <h2 id="next-title" class="text-bq-section text-bq-ink">{{ $counter ? 'Hari ini' : 'Papan hari ini' }}</h2>
+                <a href="{{ route('owner.calendar') }}" class="bq-link inline-flex min-h-11 items-center">Buka kalender</a>
             </div>
-            <ul class="grid grid-cols-[minmax(0,1fr)] gap-2.5">
-                <template x-for="row in (upcoming.length ? upcoming : live.today)" x-bind:key="row.id">
-                    <li><button type="button" x-on:click="open(row, $el)" class="bq-panel flex w-full items-center gap-3 p-3 text-left">
-                        <img x-bind:src="row.picture" alt="" class="size-13 shrink-0 rounded-bq-control bg-bq-primary-light object-cover">
-                        <span class="min-w-0 flex-1">
-                            <span class="block font-bold break-words text-bq-ink" x-text="row.customer"></span>
-                            <span class="block truncate text-bq-small text-bq-text-muted" x-text="row.service" x-bind:title="row.service"></span>
-                            <span class="mt-0.5 flex items-center gap-2 text-bq-small font-semibold text-bq-ink"><span aria-hidden="true" class="size-2 rounded-full" x-bind:class="dotClass(row)"></span><span x-text="stateLabel(row)"></span></span>
-                        </span>
-                        <span class="bq-num self-start font-bq-display text-bq-figure-medium font-bold text-bq-ink" x-text="dotted(row.start)"></span>
-                    </button></li>
+            <ol class="grid grid-cols-[minmax(0,1fr)] gap-2.5 p-4">
+                <template x-for="item in timeline" x-bind:key="item.key">
+                    <li class="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-2">
+                        <span class="bq-num font-bq-display text-bq-form font-bold text-bq-ink" x-bind:class="{ 'justify-self-start rounded-bq-small bg-bq-accent px-1.5 font-owner text-bq-small leading-6': item.kind === 'now' }" x-text="clock(item.at)"></span>
+                        <template x-if="item.kind === 'now'"><span class="h-0.5 bg-bq-warning-dot"><span class="sr-only">Sekarang</span></span></template>
+                        <template x-if="item.kind === 'free'">
+                            <a x-bind:href="item.url" class="flex min-h-14 items-center justify-between gap-3 rounded-bq-control border border-dashed border-bq-primary px-3 py-2 text-bq-primary">
+                                <span class="min-w-0"><b class="block">Jam kosong</b><span class="block truncate text-bq-small text-bq-text-muted" x-text="item.text"></span></span><x-owner.icon name="plus" class="size-5 shrink-0" />
+                            </a>
+                        </template>
+                        <template x-if="item.kind === 'booking'">
+                            <button type="button" x-on:click="open(item.row, $el)" class="bq-today-board-row min-h-14 min-w-0 rounded-bq-control py-2 pr-3 pl-4 text-left" x-bind:class="barClass(item.row)">
+                                <span class="block font-bold break-words text-bq-ink" x-text="item.row.customer"></span>
+                                <span class="block text-bq-small font-normal text-bq-text" x-text="item.row.service + ', ' + stateLabel(item.row).toLowerCase()"></span>
+                            </button>
+                        </template>
+                    </li>
                 </template>
-            </ul>
+            </ol>
         </section>
 
         <div class="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 @2xl/page:grid-cols-2 @4xl/page:grid-cols-3">
             {{-- Today in figures; the role and the plan decide which --}}
-            <section aria-labelledby="figures-title" x-bind:class="{ 'max-md:hidden': live.today.length > 0 }" class="bq-panel grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-5">
-                <h2 id="figures-title" class="text-bq-section text-bq-ink" x-text="figure('revenue') ? 'Uang hari ini' : 'Hari ini'"></h2>
-                <p>
-                    <span class="bq-num block font-bq-display text-bq-figure font-bold text-bq-ink" x-text="(figure('revenue') || figure('bookings')).value"></span>
-                    <span class="text-bq-text-muted" x-text="figure('revenue') ? figure('revenue').hint : 'booking hari ini'"></span>
-                </p>
-                <dl class="grid gap-2">
-                    <div x-show="figure('waiting')" class="flex justify-between gap-3"><dt class="text-bq-text-muted">Menunggu pembayaran</dt><dd class="bq-num font-bold text-bq-ink" x-text="figure('waiting') ? figure('waiting').value + ' booking' : ''"></dd></div>
-                    <div x-show="figure('occupancy')" class="flex flex-wrap justify-between gap-x-3"><dt class="text-bq-text-muted">Jam terisi hari ini</dt><dd class="bq-num font-bold text-bq-ink" x-text="figure('occupancy')?.value" x-bind:title="figure('occupancy')?.hint"></dd><dd class="mt-1.5 basis-full" aria-hidden="true"><span class="block h-1.5 overflow-hidden rounded-full bg-bq-surface-2"><span class="block h-full rounded-full bg-bq-data" x-bind:style="'width:' + (parseInt(figure('occupancy')?.value) || 0) + '%'"></span></span></dd></div>
-                    <div x-show="!figure('waiting')" class="flex justify-between gap-3"><dt class="text-bq-text-muted">Besok</dt><dd class="bq-num font-bold text-bq-ink" x-text="live.tomorrow.count + ' booking'"></dd></div>
-                </dl>
+            <section aria-labelledby="figures-title" class="grid grid-cols-[minmax(0,1fr)] content-start gap-5 rounded-bq-panel bg-bq-success-bg p-5">
+                <div>
+                    <h2 id="figures-title" class="font-owner text-bq-body font-normal tracking-normal text-bq-ink" x-text="figure('revenue') ? 'Uang hari ini' : 'Booking hari ini'"></h2>
+                    <p class="bq-num font-bq-display text-[40px] leading-12 font-bold text-bq-ink" x-text="(figure('revenue') || figure('bookings')).value"></p>
+                    <p x-show="figure('revenue')" class="text-bq-text">Kemarin <b class="bq-num text-bq-ink" x-text="figure('revenue')?.yesterday"></b></p>
+                    <p x-show="!figure('revenue')" class="text-bq-text" x-text="figure('bookings').hint"></p>
+                </div>
+                <div x-show="figure('occupancy')">
+                    <p class="flex justify-between gap-3 text-bq-ink"><span>Slot terisi hari ini</span><b class="bq-num" x-text="figure('occupancy')?.total ? figure('occupancy').taken + ' dari ' + figure('occupancy').total : 'Belum ada slot'"></b></p>
+                    <span class="mt-2 flex gap-1" x-show="figure('occupancy')?.total > 0 && figure('occupancy').total <= 14" aria-hidden="true">
+                        <template x-for="slot in (figure('occupancy')?.total <= 14 ? figure('occupancy').total : 0)" x-bind:key="slot"><span class="h-3 flex-1 rounded-[5px]" x-bind:class="slot <= figure('occupancy').taken ? 'bg-bq-data' : 'bg-bq-surface'"></span></template>
+                    </span>
+                    <span class="mt-2 block h-3 overflow-hidden rounded-full bg-bq-surface" x-show="figure('occupancy')?.total > 14" aria-hidden="true"><span class="block h-full bg-bq-data" x-bind:style="'width:' + (parseInt(figure('occupancy')?.value) || 0) + '%'"></span></span>
+                </div>
+                <p x-show="Number(figure('waiting')?.value) > 0" class="flex justify-between gap-3 border-t border-bq-success-border pt-3 text-bq-ink"><span>Menunggu pembayaran</span><b class="bq-num" x-text="figure('waiting')?.value + ' booking'"></b></p>
             </section>
 
-            <section aria-labelledby="tomorrow-title" class="bq-panel grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-5">
-                <div class="flex items-baseline justify-between gap-3">
+            <section aria-labelledby="tomorrow-title" class="bq-panel overflow-clip">
+                <div class="flex items-baseline justify-between gap-3 border-b border-bq-border px-5 py-3.5">
                     <h2 id="tomorrow-title" class="text-bq-section text-bq-ink">Besok, <span x-text="live.tomorrow.date"></span></h2>
                     <span x-show="live.tomorrow.count" class="shrink-0 text-bq-small text-bq-text-muted" x-text="live.tomorrow.count + ' booking'"></span>
                 </div>
-                <div x-show="live.tomorrow.count === 0" class="flex items-center gap-3">
+                <div x-show="live.tomorrow.count === 0" class="flex items-center gap-3 p-5">
                     <span class="grid size-11 shrink-0 place-items-center rounded-bq-control bg-bq-primary-light text-bq-primary"><x-owner.icon name="calendar" /></span>
                     <p class="text-bq-text-muted">Belum ada booking untuk besok.</p>
                 </div>
-                <ul x-show="live.tomorrow.count > 0" class="-mx-2">
+                <ol x-show="live.tomorrow.count > 0" class="px-3 py-2.5">
                     <template x-for="item in live.tomorrow.bookings" x-bind:key="item.url">
                         <li>
-                            <button type="button" class="flex w-full items-center gap-3 rounded-bq-control px-2 py-1.5 text-left hover:bg-bq-background"
-                                x-on:click="$dispatch('open-booking-panel', { url: item.url, trigger: $el })">
-                                <img x-bind:src="item.picture" alt="" class="size-10 shrink-0 rounded-bq-small bg-bq-primary-light object-cover">
-                                <span class="min-w-0 flex-1">
+                            <button type="button" class="bq-rail-row" x-on:click="$dispatch('open-booking-panel', { url: item.url, trigger: $el })">
+                                <span class="bq-num font-bq-display text-bq-form font-bold text-bq-ink" x-text="item.time"></span>
+                                <span class="bq-rail-dot" x-bind:class="item.paid ? 'bg-bq-data' : 'border-2 border-bq-warning-dot bg-bq-surface'" x-bind:title="item.status"><span class="sr-only" x-text="item.status"></span></span>
+                                <span class="min-w-0">
                                     <span class="block truncate font-bold text-bq-ink" x-text="item.customer" x-bind:title="item.customer"></span>
                                     <span class="block truncate text-bq-small text-bq-text-muted" x-text="item.service" x-bind:title="item.service"></span>
                                 </span>
-                                <span class="bq-num font-bq-display text-bq-section font-bold text-bq-ink" x-text="item.time"></span>
+                                <img x-bind:src="item.picture" alt="" class="size-10 rounded-bq-small bg-bq-primary-light object-cover">
                             </button>
                         </li>
                     </template>
-                </ul>
+                </ol>
+                <a x-show="live.tomorrow.count > live.tomorrow.bookings.length" href="{{ route('owner.calendar', ['date' => now('Asia/Jakarta')->addDay()->toDateString()]) }}" class="bq-link flex min-h-11 items-center border-t border-bq-border px-5" x-text="'Lihat ' + (live.tomorrow.count - live.tomorrow.bookings.length) + ' lainnya'"></a>
             </section>
 
     @endif
         {{-- Booking link --}}
         @if ($link)
-            <section aria-labelledby="link-title" class="bq-panel @2xl/page:@max-4xl/page:col-span-2 grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-5" x-data="ownerBookingLink(@js($link), @js(route('owner.dashboard.link-shared')))">
-                <h2 id="link-title" class="text-bq-section text-bq-ink">Link booking Anda</h2>
-                <p class="rounded-bq-control bg-bq-background px-3.5 py-3 break-all text-bq-ink">{{ preg_replace('#^https?://#', '', $link['url']) }}</p>
-                <div class="{{ $guide ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-2' }}">
-                    <x-ui.button variant="soft" class="col-span-full" :href="'https://wa.me/?text='.rawurlencode($link['share_text'])" target="_blank" rel="noopener" icon="whatsapp" x-on:click="mark()">Bagikan</x-ui.button>
-                    <x-ui.button x-on:click="copy()" icon="copy" :class="$link['qr_url'] ? '' : 'col-span-full'"><span x-text="copied ? 'Tersalin' : 'Salin link'">Salin link</span></x-ui.button>
-                    @if ($link['qr_url'])
-                        <x-ui.button :href="$link['qr_url']" icon="qr">Kode QR</x-ui.button>
-                    @endif
+            <section aria-labelledby="link-title" class="bq-panel @2xl/page:@max-4xl/page:col-span-2 flex flex-col overflow-clip" x-data="ownerBookingLink(@js(Arr::only($link, ['url', 'share_text'])), @js(route('owner.dashboard.link-shared')))">
+                <h2 id="link-title" class="border-b border-bq-border px-5 py-3.5 text-bq-section text-bq-ink">Link booking Anda</h2>
+                <div class="flex flex-1 flex-col gap-4 p-5">
+                    <div class="flex flex-1 items-center gap-4">
+                        {{-- The QR SVG is generated on the server from the link (BuildBookingQr); it carries no user markup. --}}
+                        <div role="img" aria-label="Kode QR untuk {{ $link['url'] }}" class="size-28 shrink-0 rounded-bq-control bg-bq-primary-light p-2.5 [&>svg]:size-full [&>svg]:rounded-[6px]">{!! $link['qr_svg'] !!}</div>
+                        <div class="min-w-0">
+                            <p class="font-bold break-words text-bq-ink">{{ preg_replace('#^https?://#', '', $link['url']) }}</p>
+                            @unless ($guide)
+                                <p x-show="freeSlots.length > 0" x-cloak class="text-bq-small text-bq-text-muted" x-text="freeSlots.length ? 'Kosong terdekat hari ini ' + dotted(freeSlots[0].start) : ''"></p>
+                            @endunless
+                            @if ($link['qr_url'])<a href="{{ $link['qr_url'] }}" class="bq-link inline-flex min-h-8 items-center text-bq-small max-md:min-h-11">Unduh QR dan poster</a>@endif
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                        <x-ui.button variant="soft" :href="'https://wa.me/?text='.rawurlencode($link['share_text'])" target="_blank" rel="noopener" icon="whatsapp" x-on:click="mark()">Bagikan</x-ui.button>
+                        <x-ui.button x-on:click="copy()" icon="copy"><span x-text="copied ? 'Tersalin' : 'Salin link'">Salin link</span></x-ui.button>
+                    </div>
                 </div>
-                @unless ($guide)
-                    <p x-show="freeSlots.length > 0" x-cloak class="text-bq-small text-bq-text-muted" x-text="freeSlots.length ? 'Jam kosong terdekat hari ini ' + dotted(freeSlots[0].start) + ', ' + serviceName(freeSlots[0]) + '.' : ''"></p>
-                @endunless
             </section>
         @endif
 

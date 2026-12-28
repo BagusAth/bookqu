@@ -191,4 +191,16 @@ class ReviewsPageTest extends TestCase
 
         $this->actingAs($kasir)->get(route('owner.reviews'))->assertForbidden();
     }
+
+    public function test_the_summary_names_at_most_three_services_the_best_and_the_lowest(): void
+    {
+        foreach ([5, 4, 3, 1] as $rating) {
+            $service = Service::factory()->create(['idtenant' => $this->tenant->id, 'namalayanan' => 'Bintang '.$rating]);
+            Booking::withoutGlobalScopes()->whereKey($this->review(['rating' => $rating])->idbooking)->update(['idlayanan' => $service->id]);
+        }
+
+        $rows = $this->actingAs($this->owner)->get(route('owner.reviews', ['tab' => 'semua']))->assertOk()->viewData('byService');
+        $this->assertCount(3, $rows);
+        $this->assertSame(['Bintang 5', 'Bintang 4', 'Bintang 1'], array_column($rows, 'name'));
+    }
 }

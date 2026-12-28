@@ -1,76 +1,162 @@
 {{--
-    Customer payments (owner-portal.md §8.12): who, for what, how, whether it arrived, and what the customer paid. Below the
-    amount: the fees and what entered the balance (D-032 point 8). A row opens its booking. Rows are grouped by day; on a phone
-    the status and dates sit behind "Filter" so the list starts on the first screen.
+    Customer payments (owner-portal.md §8.12): what came in and how it was paid, then the payments per day. The band and the
+    day totals come from aggregates (App\Actions\Payout\GetCustomerPayments), so they stay true when a day shows only its first
+    payments; "Tampilkan N lainnya" opens that day alone. A row opens its booking.
 --}}
 @php
     $filtering = array_filter($transactionFilters) !== [];
-    $extraFilters = count(array_filter(\Illuminate\Support\Arr::except($transactionFilters, 'search')));
+    $dated = $transactionFilters['from'] !== null || $transactionFilters['to'] !== null;
+    $narrowed = $transactionFilters['search'] !== '' || $dated;
+    $totals = $transactionTotals;
+    $shades = ['bg-bq-heat-4', 'bg-bq-heat-3', 'bg-bq-heat-2', 'bg-bq-heat-1 shadow-[inset_0_0_0_1px_var(--color-bq-heat-2)]'];
+    $methodIcon = fn (string $method): string => match (true) {
+        $method === 'QRIS' => 'qr',
+        $method === 'Kartu kredit' => 'card',
+        in_array($method, ['Transfer bank', 'Virtual account'], true) => 'units',
+        in_array($method, ['E-wallet', 'GoPay', 'ShopeePay', 'OVO', 'DANA'], true) => 'phone',
+        $method === 'Belum dipilih' => 'clock',
+        $method === 'Pembayaran online' => 'globe',
+        default => 'wallet',
+    };
+    $statusHref = fn (string $status): string => route('owner.payments', array_filter(['tab' => 'transaksi', 'status' => $status] + $transactionFilters));
 @endphp
 
-@if ($transactions->total() === 0 && ! $filtering)
+@if ($transactionDays->isEmpty() && ! $filtering)
     <x-owner.first-time scene="podcast" title="Uang pertama akan tercatat di sini" description="Pembayaran pelanggan muncul begitu ada yang memesan, termasuk yang belum jadi dibayar.">
         <x-slot:action><x-ui.button variant="primary" :href="route('owner.booking-page')">Bagikan halaman booking</x-ui.button><x-ui.button :href="route('owner.payments', ['tab' => 'cara'])">Lihat cara kerjanya</x-ui.button></x-slot:action>
     </x-owner.first-time>
 @else
-    <form method="GET" action="{{ route('owner.payments') }}" class="bq-filter bq-filter-plain" x-data="{ more: @js($extraFilters > 0) }">
-        <input type="hidden" name="tab" value="transaksi">
-        <div class="min-w-0 flex-1 md:min-w-60"><x-ui.search name="search" maxlength="100" :value="$transactionFilters['search']" label="Cari nama atau order" wide /></div>
-        <button type="button" class="bq-btn bq-btn-secondary md:hidden" x-on:click="more = ! more" x-bind:aria-expanded="more.toString()" aria-controls="transaction-status transaction-dates"><x-owner.icon name="filter" class="size-4.5" />Filter @if ($extraFilters > 0)<span class="tabular-nums">({{ $extraFilters }})</span>@endif</button>
-        <select id="transaction-status" name="status" aria-label="Status pembayaran" class="bq-input max-md:w-full!" x-bind:class="more || 'max-md:hidden'" x-on:change="$el.form.requestSubmit()">
-            <option value="">Semua status</option>
-            @foreach ($transactionStatuses as $value => $label)<option value="{{ $value }}" @selected($transactionFilters['status'] === $value)>{{ $label }}</option>@endforeach
-        </select>
-        <div id="transaction-dates" class="flex min-w-0 items-center gap-2 max-md:w-full" x-bind:class="more || 'max-md:hidden'">
-            @foreach (['from' => 'Dari tanggal', 'to' => 'Sampai tanggal'] as $key => $label)
-                @if ($key === 'to')<span class="text-bq-text-muted">sampai</span>@endif
-                <input type="date" name="{{ $key }}" aria-label="{{ $label }}" value="{{ $transactionFilters[$key] }}" class="bq-input min-w-0 max-md:flex-1" x-on:change="$el.form.requestSubmit()">
-            @endforeach
+    <section class="bq-rows overflow-clip" aria-labelledby="paid-title">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 bg-bq-success-bg p-4 sm:p-5">
+            <div class="min-w-0">
+                <h2 id="paid-title" class="text-bq-body font-semibold text-bq-ink">Sudah dibayar pelanggan</h2>
+                <p class="bq-num font-bq-display text-bq-figure font-bold break-words text-bq-ink">{{ $totals['paid'] }}</p>
+                @if ($narrowed || $totals['refunded'])
+                    <p class="text-bq-small text-bq-text">
+                        @if ($narrowed){{ $transactionPeriodLabel }}@if ($transactionFilters['search'] !== ''), yang cocok dengan “{{ $transactionFilters['search'] }}”@endif.@endif
+                        @if ($totals['refunded']) <span class="bq-num">{{ $totals['refunded'] }}</span> di antaranya dikembalikan.@endif
+                    </p>
+                @endif
+            </div>
+            <dl class="flex gap-6">
+                @foreach (['sukses' => 'berhasil', 'pending' => 'menunggu', 'gagal' => 'tidak jadi'] as $key => $label)
+                    <div class="flex flex-col-reverse justify-end"><dt class="text-bq-small text-bq-text">{{ $label }}</dt><dd class="bq-num font-bq-display text-bq-figure-medium font-bold text-bq-ink">{{ $totals['counts'][$key] }}</dd></div>
+                @endforeach
+            </dl>
         </div>
-        <noscript><button class="bq-btn bq-btn-secondary">Cari</button></noscript>
-        @if ($filtering)<a href="{{ route('owner.payments', ['tab' => 'transaksi']) }}" class="bq-btn bq-btn-ghost">Hapus filter</a>@endif
-    </form>
-
-    @if ($transactions->total() === 0)
-        <x-ui.empty title="Tidak ada transaksi yang cocok" description="Coba nama lain, atau hapus filternya." />
-    @else
-        <section class="bq-rows" aria-label="Transaksi pembayaran">
-            <div class="hidden grid-cols-[3.5rem_2.75rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_11rem] gap-x-4 px-5 py-3 text-bq-small text-bq-text-muted @3xl/page:grid" aria-hidden="true"><span>Waktu</span><span class="col-span-2">Pelanggan</span><span>Cara bayar</span><span>Status</span><span class="text-right">Dibayar</span></div>
-            @foreach ($transactions->getCollection()->groupBy('day') as $day => $rows)
-            <h2 class="border-bq-border bg-bq-background px-3.5 py-2 text-bq-small font-bold text-bq-ink not-first:border-t sm:px-5 @max-3xl/page:first-of-type:rounded-t-bq-panel @max-3xl/page:first-of-type:border-t-0">{{ $day ?: 'Tanpa tanggal' }}</h2>
-            <ul>
-                @foreach ($rows as $row)
-                    @php $tone = $row['status']['tone'] === 'danger' ? 'neutral' : $row['status']['tone']; @endphp
-                    <li @class(['relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-t border-bq-border px-3.5 py-3 sm:gap-x-4 sm:px-5 @3xl/page:grid-cols-[3.5rem_auto_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_11rem]', 'hover:bg-bq-background' => $row['bookingPanel']])>
-                        <b class="bq-num hidden text-bq-ink @3xl/page:block">{{ $row['clock'] }}</b>
-                        <x-ui.service-image :src="$row['picture']" :name="$row['service']" class="size-11 rounded-bq-control @max-3xl/page:row-span-2 @max-3xl/page:self-start" />
+        @if ($totals['methods'] !== [])
+            <div class="px-4 pt-4 sm:px-5">
+                <div class="flex h-3.5 gap-1" aria-hidden="true">
+                    @foreach ($totals['methods'] as $method)<span class="min-w-1.5 rounded-bq-tiny {{ $shades[$loop->index] }}" style="flex: {{ $method['share'] }} 1 0"></span>@endforeach
+                </div>
+            </div>
+            <ul class="grid grid-cols-2 gap-x-3 gap-y-4 px-4 pt-4 pb-4 sm:px-5 sm:pb-5 @3xl/page:grid-cols-4" aria-label="Pembagian menurut cara bayar">
+                @foreach ($totals['methods'] as $method)
+                    <li class="flex min-w-0 items-center gap-2.5">
+                        <span aria-hidden="true" class="h-9 w-2.5 shrink-0 rounded-full {{ $shades[$loop->index] }}"></span>
                         <span class="min-w-0">
-                            @if ($row['bookingPanel'])
-                                <a href="{{ $row['bookingHref'] }}" x-data class="block truncate font-semibold text-bq-ink after:absolute after:inset-0" title="{{ $row['customer'] }}, {{ $row['bookingCode'] }}"
-                                    x-on:click.prevent="$dispatch('open-booking-panel', { url: @js($row['bookingPanel']), trigger: $el })">{{ $row['customer'] }}</a>
-                            @else
-                                <b class="block truncate text-bq-ink">{{ $row['customer'] }}</b>
-                            @endif
-                            <span class="block truncate text-bq-small text-bq-text-muted" title="{{ $row['service'] }}">{{ $row['service'] }}</span>
-                            <span class="sr-only">{{ $row['orderId'] }}</span>
+                            <b class="block truncate text-bq-ink" title="{{ $method['label'] }}">{{ $method['label'] }}</b>
+                            <span class="block text-bq-small text-bq-text-muted">{{ $method['count'] }} pembayaran</span>
+                            <b class="bq-num block text-bq-small text-bq-ink">{{ $method['amount'] }}</b>
                         </span>
-                        <span class="hidden truncate text-bq-text-muted @3xl/page:block" title="{{ $row['method'] }}">{{ $row['method'] === '-' ? 'Belum dipilih' : $row['method'] }}</span>
-                        <x-ui.status-dot :$tone class="hidden! @3xl/page:inline-flex!">{{ $row['status']['label'] }}</x-ui.status-dot>
-                        <span class="text-right">
-                            <span class="sr-only">Dibayar pelanggan</span>
-                            <b @class(['bq-num block text-bq-form', 'text-bq-ink' => $row['status']['tone'] === 'success', 'text-bq-text-muted' => $row['status']['tone'] !== 'success'])>{{ $row['amount'] }}</b>
-                            @if ($row['refund'])<span class="block text-bq-small font-medium text-bq-danger">{{ $row['refund'] }}</span>@endif
-                            @foreach ($row['balance'] as $line)
-                                @continue(count($row['balance']) === 1 && $line['amount'] === $row['amount'])
-                                <span @class(['text-bq-small text-bq-text-muted', 'block' => $loop->last, 'hidden @3xl/page:block' => ! $loop->last])>{{ $line['label'] }} <span class="bq-num">{{ $line['amount'] }}</span></span>
-                            @endforeach
-                        </span>
-                        <span class="col-span-2 col-start-2 flex flex-wrap items-center gap-x-3 text-bq-small text-bq-text-muted @3xl/page:hidden"><x-ui.status-dot :$tone>{{ $row['status']['label'] }}</x-ui.status-dot><span class="bq-num">{{ $row['clock'] }}</span></span>
                     </li>
                 @endforeach
             </ul>
-            @endforeach
-            <x-ui.pager :paginator="$transactions" noun="transaksi" />
-        </section>
+        @else
+            <p class="px-4 py-3.5 text-bq-text-muted sm:px-5">Belum ada pembayaran yang masuk{{ $narrowed ? ' di pilihan ini' : '' }}.</p>
+        @endif
+    </section>
+
+    <div x-data="{ dates: false }" class="grid grid-cols-[minmax(0,1fr)] gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="GET" action="{{ route('owner.payments') }}" class="bq-filter-plain min-w-0 flex-1 basis-60 max-md:basis-full" role="search">
+                <input type="hidden" name="tab" value="transaksi">
+                @foreach (['status', 'from', 'to'] as $key)@if ($transactionFilters[$key])<input type="hidden" name="{{ $key }}" value="{{ $transactionFilters[$key] }}">@endif @endforeach
+                <x-ui.search name="search" maxlength="100" :value="$transactionFilters['search']" label="Cari nama atau order" wide />
+                <noscript><button class="bq-btn bq-btn-secondary mt-2">Cari</button></noscript>
+            </form>
+            <nav class="no-scrollbar flex max-w-full gap-1.5 max-md:gap-1 max-md:-mx-3 max-md:overflow-x-auto max-md:px-3 max-md:py-0.5" aria-label="Status pembayaran">
+                @foreach (['' => 'Semua'] + \App\Actions\Payout\GetCustomerPayments::STATUSES as $value => $label)
+                    <a href="{{ $statusHref($value) }}" @if ($transactionFilters['status'] === $value) aria-current="true" @endif @class(['bq-chip min-h-bq-control px-3.5 max-md:px-3', 'bq-chip-on' => $transactionFilters['status'] === $value, 'shadow-bq-card' => $transactionFilters['status'] !== $value])>{{ $label }}</a>
+                @endforeach
+            </nav>
+            <button type="button" x-on:click="dates = ! dates" x-bind:aria-expanded="dates.toString()" aria-expanded="false" aria-controls="transaction-dates" @class(['bq-btn', 'bq-selected' => $dated, 'bq-btn-secondary' => ! $dated])>
+                <x-owner.icon name="calendar" class="size-4.5" />{{ $transactionPeriodLabel }}
+            </button>
+            @if ($filtering)<a href="{{ route('owner.payments', ['tab' => 'transaksi']) }}" class="bq-btn bq-btn-ghost">Hapus filter</a>@endif
+        </div>
+
+        <form id="transaction-dates" method="GET" action="{{ route('owner.payments') }}" x-show="dates" x-cloak class="bq-rows grid gap-4 p-4 sm:p-5">
+            <input type="hidden" name="tab" value="transaksi">
+            @foreach (['status', 'search'] as $key)@if ($transactionFilters[$key])<input type="hidden" name="{{ $key }}" value="{{ $transactionFilters[$key] }}">@endif @endforeach
+            <div>
+                <p class="bq-label">Pilih cepat</p>
+                <div class="mt-1.5 flex flex-wrap gap-2">
+                    @foreach ($transactionPeriods as $period)<a href="{{ $period['href'] }}" @if ($period['active']) aria-current="true" @endif @class(['bq-chip', 'shadow-[inset_0_0_0_1px_var(--color-bq-border)]' => ! $period['active'], 'bq-chip-on' => $period['active']])>{{ $period['label'] }}</a>@endforeach
+                </div>
+            </div>
+            <div class="flex flex-wrap items-end gap-3">
+                <x-ui.field label="Dari tanggal" for="transaction-from" class="max-sm:w-full"><x-ui.input type="date" id="transaction-from" name="from" :value="$transactionFilters['from']" /></x-ui.field>
+                <x-ui.field label="Sampai tanggal" for="transaction-to" class="max-sm:w-full"><x-ui.input type="date" id="transaction-to" name="to" :value="$transactionFilters['to']" /></x-ui.field>
+                <x-ui.button type="submit" variant="soft" class="max-sm:w-full">Terapkan tanggal</x-ui.button>
+            </div>
+        </form>
+    </div>
+
+    @if ($transactionDays->isEmpty())
+        <section class="bq-rows"><x-ui.empty icon="search" title="Tidak ada transaksi yang cocok" description="Coba nama lain, atau hapus filternya."><x-slot:action><x-ui.button :href="route('owner.payments', ['tab' => 'transaksi'])">Hapus filter</x-ui.button></x-slot:action></x-ui.empty></section>
+    @else
+        @foreach ($transactionDays as $day)
+            <section class="bq-rows grid grid-cols-[minmax(0,1fr)] overflow-clip @3xl/page:grid-cols-[13rem_minmax(0,1fr)]" aria-labelledby="day-{{ $day['date'] }}">
+                <div class="flex items-center justify-between gap-4 bg-bq-surface-2 px-4 py-3 @3xl/page:block @3xl/page:p-5">
+                    <div class="min-w-0">
+                        <h2 id="day-{{ $day['date'] }}" class="text-bq-section text-bq-ink">{{ $day['title'] }}</h2>
+                        <p class="text-bq-small text-bq-text-muted">{{ $day['subtitle'] }}</p>
+                    </div>
+                    <div class="text-right @3xl/page:mt-3.5 @3xl/page:text-left">
+                        <p @class(['bq-num font-bq-display text-bq-figure-medium font-bold', 'text-bq-ink' => $day['isPaid'], 'text-bq-text-muted' => ! $day['isPaid']])>{{ $day['amount'] }}</p>
+                        <p class="text-bq-small text-bq-text">{{ $day['summary'] }}</p>
+                    </div>
+                </div>
+                <div class="min-w-0">
+                    <ul>
+                        @foreach ($day['rows'] as $row)
+                            <li @class(['relative flex min-w-0 items-center gap-3 px-4 py-2.5 not-first:border-t not-first:border-bq-border sm:px-5', 'hover:bg-bq-background' => $row['bookingPanel']])>
+                                <x-ui.service-image :src="$row['picture']" :name="$row['service']" @class(['size-10.5 rounded-bq-control', 'opacity-60' => ! $row['paid']]) />
+                                <span class="min-w-0 flex-1">
+                                    @if ($row['bookingPanel'])
+                                        <a href="{{ $row['bookingHref'] }}" x-data class="block truncate font-bold text-bq-ink after:absolute after:inset-0" title="{{ $row['customer'] }}, {{ $row['bookingCode'] }}"
+                                            x-on:click.prevent="$dispatch('open-booking-panel', { url: @js($row['bookingPanel']), trigger: $el })">{{ $row['customer'] }}</a>
+                                    @else
+                                        <b class="block truncate text-bq-ink" title="{{ $row['customer'] }}">{{ $row['customer'] }}</b>
+                                    @endif
+                                    <span class="block truncate text-bq-small text-bq-text-muted" title="{{ $row['service'] }}">{{ $row['service'] }}</span>
+                                    @unless ($row['paid'])<x-ui.status-dot :tone="$row['status']['tone']">{{ $row['status']['label'] }}</x-ui.status-dot>@endunless
+                                    <span class="sr-only">{{ $row['orderId'] }}</span>
+                                </span>
+                                <span class="hidden w-40 min-w-0 shrink-0 items-center gap-2 @2xl/page:flex">
+                                    <x-owner.icon :name="$methodIcon($row['method'])" class="size-4.5 shrink-0 text-bq-text-muted" />
+                                    <span class="min-w-0"><span class="block truncate text-bq-text" title="{{ $row['method'] }}">{{ $row['method'] }}</span><span class="bq-num block text-bq-small text-bq-text-muted">{{ $row['clock'] }}</span></span>
+                                </span>
+                                <span class="shrink-0 text-right @2xl/page:min-w-32">
+                                    <span class="sr-only">{{ $row['paid'] ? 'Dibayar pelanggan' : 'Belum dibayar' }}</span>
+                                    <b @class(['bq-num block font-bq-display text-lg/6 font-bold', 'text-bq-ink' => $row['paid'], 'text-bq-text-muted' => ! $row['paid']])>{{ $row['amount'] }}</b>
+                                    <span class="block text-bq-small text-bq-text-muted @2xl/page:hidden">{{ $row['method'] }}, <span class="bq-num">{{ $row['clock'] }}</span></span>
+                                    @if ($row['refund'])<span class="block text-bq-small font-medium text-bq-danger">{{ $row['refund'] }}</span>@endif
+                                    @foreach ($row['balance'] as $line)
+                                        @continue(count($row['balance']) === 1 && $line['amount'] === $row['amount'])
+                                        <span @class(['text-bq-small text-bq-text-muted', 'block' => $loop->last, 'hidden @3xl/page:block' => ! $loop->last])>{{ $line['label'] }} <span class="bq-num">{{ $line['amount'] }}</span></span>
+                                    @endforeach
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @if ($day['more'] > 0)
+                        <a href="{{ $day['href'] }}" class="flex min-h-11 items-center border-t border-bq-border px-4 py-2.5 font-semibold text-bq-primary hover:bg-bq-primary-light sm:px-5">Tampilkan {{ $day['more'] }} lainnya<span class="sr-only"> pada {{ $day['title'] }}</span></a>
+                    @endif
+                </div>
+            </section>
+        @endforeach
+        @if ($transactionPager->hasPages())<x-ui.pager :paginator="$transactionPager" :noun="$transactionPagerNoun" class="bq-rows" />@endif
     @endif
 @endif

@@ -20,7 +20,7 @@ use Carbon\Carbon;
 final class GetDashboardFigures
 {
     /**
-     * @return list<array<string, string>>
+     * @return list<array<string, string|int>>
      */
     public function execute(Tenant $tenant, int $bookingsToday, bool $canViewRevenue, bool $fullDashboard = true): array
     {
@@ -45,18 +45,19 @@ final class GetDashboardFigures
 
         if ($canViewRevenue) {
             // AC-BRD-02: successful booking payments created today, gross: what customers paid, walk-ins included.
-            $revenue = (float) Payment::where('idtenant', $tenant->id)
+            $revenueOf = fn (Carbon $day): string => Rupiah::format((float) Payment::where('idtenant', $tenant->id)
                 ->where('tipe', 'booking')
                 ->where('status', 'sukses')
-                ->whereBetween('created_at', [Carbon::today(), Carbon::today()->endOfDay()])
-                ->sum('jumlah');
-            $figures[] = ['key' => 'revenue', 'label' => 'Pendapatan hari ini', 'value' => Rupiah::format($revenue), 'hint' => 'Dibayar pelanggan, sebelum biaya'];
+                ->whereBetween('created_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])
+                ->sum('jumlah'));
+            $figures[] = ['key' => 'revenue', 'label' => 'Pendapatan hari ini', 'value' => $revenueOf(Carbon::today()), 'hint' => 'Dibayar pelanggan, sebelum biaya', 'yesterday' => $revenueOf(Carbon::yesterday())];
         }
 
         $figures[] = [
             'key' => 'occupancy', 'label' => 'Slot terisi hari ini',
             'value' => $totalSlots > 0 ? (int) round($occupiedSlots / $totalSlots * 100).'%' : '–',
             'hint' => $totalSlots > 0 ? $occupiedSlots.' dari '.$totalSlots.' slot' : 'Belum ada slot hari ini',
+            'taken' => $occupiedSlots, 'total' => $totalSlots,
         ];
 
         return $figures;

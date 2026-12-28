@@ -21,8 +21,8 @@
     <x-owner.page-header lift :title="$promo ? 'Ubah promo' : 'Buat promo'" :back="route('owner.promos')" back-label="Promo"
         :purpose="$promo ? 'Perubahan berlaku untuk booking berikutnya.' : 'Tiket berubah selagi Anda mengisi.'" />
 
-    <div class="bq-rows overflow-clip">
-        <div class="p-4 sm:p-6">
+    <section aria-labelledby="promo-preview-title" class="rounded-bq-panel bg-bq-primary-light p-4 sm:p-5">
+        <h2 id="promo-preview-title" class="mb-3 font-bold text-bq-ink">Yang didapat pelanggan</h2>
             <div class="bq-promo bq-ticket" aria-live="polite">
                 <div class="bq-promo-stub">
                     <span class="bq-promo-mark" x-show="type === 'percentage'" aria-hidden="true">%</span>
@@ -37,14 +37,17 @@
                 </div>
             </div>
             @if ($quiet)
-                <p class="mt-3 flex items-start gap-2.5 rounded-bq-control bg-bq-primary-light px-4 py-3"><x-owner.icon name="clock" class="mt-0.5 size-4.5 shrink-0 text-bq-primary" />Hari dan jam sudah diisi dengan waktu paling sepi 30 hari terakhir: {{ $quiet['dayName'] }}, sekitar pukul {{ $quiet['hour'] }}.</p>
+                <p class="mt-3 flex items-start gap-2.5 rounded-bq-control bg-bq-surface px-4 py-3"><x-owner.icon name="clock" class="mt-0.5 size-4.5 shrink-0 text-bq-primary" />Hari dan jam sudah diisi dengan waktu paling sepi 30 hari terakhir: {{ $quiet['dayName'] }}, sekitar pukul {{ $quiet['hour'] }}.</p>
             @endif
+    </section>
 
-            <form id="{{ $promo ? 'form-edit-voucher' : 'form-add-voucher' }}" method="POST" action="{{ $promo ? route('owner.promos.update', $promo->id) : route('owner.promos.store') }}" data-guard="{{ $errors->any() ? 'edited' : '' }}" class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 lg:grid-cols-2">
+            <form id="{{ $promo ? 'form-edit-voucher' : 'form-add-voucher' }}" method="POST" action="{{ $promo ? route('owner.promos.update', $promo->id) : route('owner.promos.store') }}" data-guard="{{ $errors->any() ? 'edited' : '' }}" class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
                 @csrf
                 @if ($promo) @method('PUT') @endif
                 <input type="hidden" name="_form" value="{{ $formKey }}">
-                <div class="grid content-start gap-5">
+                <section class="bq-panel min-w-0 overflow-clip">
+                    <x-ui.panel-head number="1" title="Kode dan potongan" description="Kode diketik pelanggan saat memesan" />
+                    <div class="grid content-start gap-5 p-4 sm:p-5">
                     <x-ui.field label="Kode promo" for="promo-code" name="code" hint="Huruf, angka, dan tanda hubung, tanpa spasi.">
                         <x-ui.input id="promo-code" name="code" :value="$state['code']" x-model="code" required maxlength="50" autocomplete="off" autocapitalize="characters" class="font-semibold uppercase placeholder:font-normal placeholder:normal-case" placeholder="Misalnya: SEPI20" />
                     </x-ui.field>
@@ -73,11 +76,16 @@
                         <x-ui.field label="Kuota" for="promo-limit" name="usage_limit">
                             <x-ui.input id="promo-limit" type="number" name="usage_limit" inputmode="numeric" :value="$value('usage_limit')" min="1" placeholder="Tanpa batas" />
                         </x-ui.field>
-                        <x-ui.field class="max-sm:col-span-2" label="Mulai" for="promo-start" name="start_date"><x-ui.input id="promo-start" type="date" name="start_date" :value="$value('start_date')" /></x-ui.field>
-                        <x-ui.field class="max-sm:col-span-2" label="Berakhir" for="promo-end" name="end_date"><x-ui.input id="promo-end" type="date" name="end_date" :value="$value('end_date')" /></x-ui.field>
                     </div>
-                </div>
-                <div class="grid content-start gap-5">
+                    </div>
+                </section>
+                <section class="bq-panel min-w-0 overflow-clip">
+                    <x-ui.panel-head number="2" title="Kapan berlaku" description="Kosongkan bila berlaku kapan saja" />
+                    <div class="grid content-start gap-5 p-4 sm:p-5">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <x-ui.field label="Mulai" for="promo-start" name="start_date"><x-ui.input id="promo-start" type="date" name="start_date" :value="$value('start_date')" /></x-ui.field>
+                        <x-ui.field label="Berakhir" for="promo-end" name="end_date"><x-ui.input id="promo-end" type="date" name="end_date" :value="$value('end_date')" /></x-ui.field>
+                    </div>
                     {{-- FR-VOUCHER-006 (D-026) --}}
                     <fieldset class="grid gap-2">
                         <legend class="bq-label mb-2">Hanya di hari</legend>
@@ -101,10 +109,12 @@
                             <x-ui.switch end name="is_active" value="1" :checked="(string) $value('is_active') === '1'" label="Promo aktif" description="Matikan untuk menghentikan kode ini sementara." />
                         </div>
                     @endif
-                </div>
-                <fieldset class="grid min-w-0 gap-2 border-t border-bq-border pt-5 lg:col-span-2" x-data="{ picking: services.length > 0 }">
+                    </div>
+                </section>
+                <fieldset class="bq-panel min-w-0 overflow-clip lg:col-span-2" x-data="{ picking: services.length > 0 }">
                     <legend class="sr-only">Layanan</legend>
-                    <p class="bq-label" aria-hidden="true">Berlaku untuk</p>
+                    <x-ui.panel-head number="3" title="Berlaku untuk" description="Semua layanan, atau hanya yang Anda pilih" />
+                    <div class="grid gap-2 p-4 sm:p-5">
                     <input type="hidden" name="applicable_services" value="">
                     <div class="flex flex-wrap gap-2">
                         <label class="bq-choice"><input type="radio" class="sr-only" name="service_scope" value="all" x-bind:checked="!picking" x-on:change="picking = false; services = []">Semua layanan</label>
@@ -120,22 +130,21 @@
                     </div>
                     <x-owner.field-error name="applicable_services" />
                     <x-owner.field-error name="applicable_services.*" />
+                    </div>
                 </fieldset>
             </form>
-        </div>
-        <div class="bq-inline-footer">
+        <div class="bq-panel flex flex-wrap items-center justify-end gap-2 px-4 py-3.5 sm:px-5">
             @if ($promo)
                 <div class="mr-auto flex flex-wrap gap-2">
                     <form id="delete-promo" method="POST" action="{{ route('owner.promos.destroy', $promo->id) }}">
                         @csrf
                         @method('DELETE')
-                        <x-ui.button variant="danger" x-on:click="$dispatch('open-confirm', { title: {{ \Illuminate\Support\Js::from('Hapus promo '.$promo->code.'?') }}, message: 'Kode ini tidak bisa dipakai lagi. Booking yang sudah memakainya tidak berubah.', formId: 'delete-promo', trigger: $el })">Hapus promo</x-ui.button>
+                        <x-ui.button variant="danger" x-on:click="$dispatch('open-confirm', { title: {{ \Illuminate\Support\Js::from('Hapus promo '.$promo->code.'?') }}, message: 'Kode ini tidak bisa dipakai lagi. Booking yang sudah memakainya tidak berubah.', detail: {{ \Illuminate\Support\Js::from(((int) $promo->used_count).' kali dipakai') }}, formId: 'delete-promo', icon: 'tag', tone: 'danger', trigger: $el })">Hapus promo</x-ui.button>
                     </form>
                 </div>
             @endif
             <x-ui.button :href="route('owner.promos')">Batal</x-ui.button>
             <x-ui.button type="submit" variant="primary" :form="$promo ? 'form-edit-voucher' : 'form-add-voucher'">{{ $promo ? 'Simpan perubahan' : 'Buat promo' }}</x-ui.button>
         </div>
-    </div>
 </div>
 @endsection

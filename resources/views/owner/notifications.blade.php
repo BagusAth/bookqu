@@ -69,11 +69,11 @@
         {{-- The whole row opens the item; a button shows only where someone has to act. Unread is a dot and a bold title. --}}
         <div class="bq-rows" aria-label="Daftar notifikasi">
             @foreach ($notifications->getCollection()->groupBy('day') as $day => $items)
-                <h2 @class(['px-4 pt-5 pb-2 text-bq-section text-bq-ink sm:px-5', 'border-t border-bq-border' => ! $loop->first])>{{ $day }}</h2>
+                <h2 @class(['bg-bq-surface-2 px-4 py-2.5 font-bold text-bq-ink sm:px-5', 'border-t border-bq-border' => ! $loop->first])>{{ $day }}</h2>
                 <ul>
                     @foreach ($items as $item)
-                        <li class="relative flex items-start gap-3 px-4 py-3 not-first:border-t not-first:border-bq-border hover:bg-bq-background sm:items-center sm:px-5">
-                            <span @class(['relative grid size-10 shrink-0 place-items-center rounded-bq-control', 'bg-bq-warning-bg text-bq-warning' => $item['needsYou'] && $item['unread'], 'bg-bq-surface-2 text-bq-text-muted' => ! ($item['needsYou'] && $item['unread'])]) aria-hidden="true">
+                        <li @class(['relative flex items-start gap-3 px-4 py-3.5 not-first:border-t not-first:border-bq-border hover:bg-bq-surface-2 sm:items-center sm:px-5', 'bg-bq-background' => $item['unread']])>
+                            <span @class(['relative grid size-11 shrink-0 place-items-center rounded-bq-control', match (true) { $item['needsYou'] && $item['unread'] => 'bg-bq-warning-bg text-bq-warning', in_array($item['icon'], ['card', 'wallet'], true) => 'bg-bq-success-bg text-bq-data', default => 'bg-bq-primary-light text-bq-primary' }]) aria-hidden="true">
                                 <x-owner.icon :name="$item['icon']" class="size-5" />
                                 @if ($item['unread'])<span class="absolute -top-1 -right-1 size-3 rounded-full border-2 border-bq-surface bg-bq-primary"></span>@endif
                             </span>

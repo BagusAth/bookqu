@@ -435,4 +435,30 @@ class CapacityUnitsAndNoShowTest extends TestCase
             ->assertSessionHasNoErrors()->assertSessionHas('sukses', fn (string $message) => str_contains($message, 'ditandai sebagai tidak datang.'));
         $this->assertSame('no_show', $booking->fresh()->status);
     }
+
+    public function test_each_unit_says_what_it_is_doing_now(): void
+    {
+        $this->asPro();
+        $busy = $this->service();
+        $free = $this->service();
+        $this->paidBooking($this->slot($busy, '10:00'));
+        $this->slot($busy, '13:00');
+        $this->slot($free, '10:00');
+        $this->shareUnit($busy);
+        $this->shareUnit($free);
+        $this->shareUnit($this->service());
+        $this->shareUnit($free)->update(['is_active' => false]);
+        $states = fn (): array => collect($this->actingAs($this->owner)->getJson(route('owner.units'))->assertOk()->json('units'))
+            ->sortBy('id')->pluck('state.label')->all();
+
+        $this->travelTo(Carbon::parse(self::DATE.' 10:30:00', 'Asia/Jakarta'));
+        $this->assertSame(['Dipakai sampai 11.00', 'Kosong sekarang', 'Tidak ada slot hari ini', 'Nonaktif'], $states());
+        $this->assertEquals(12.5, $this->getJson(route('owner.units'))->json('units.0.today.now'));
+
+        $this->travelTo(Carbon::parse(self::DATE.' 11:30:00', 'Asia/Jakarta'));
+        $this->assertSame('Kosong sekarang', $states()[0]);
+
+        $this->travelTo(Carbon::parse(self::DATE.' 15:00:00', 'Asia/Jakarta'));
+        $this->assertNull($this->getJson(route('owner.units'))->json('units.0.today.now'));
+    }
 }

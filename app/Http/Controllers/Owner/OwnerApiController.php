@@ -43,14 +43,14 @@ final class OwnerApiController extends Controller
         $tenant = $this->tenant();
         $secret = $action->createWebhook($tenant, (string) $request->validated('name'), (string) $request->validated('url'));
 
-        return $this->showOnce($tenant, 'Secret webhook baru', $secret);
+        return $this->showOnce($tenant, 'Kunci rahasia alamat baru', $secret);
     }
 
     public function deleteWebhook(int $id, ManageOwnerApiCredentials $action): RedirectResponse
     {
         $action->deleteWebhook($this->tenant(), $id);
 
-        return redirect()->to(route('owner.settings', ['tab' => 'api']))->with('sukses', 'Endpoint webhook dihapus.');
+        return redirect()->to(route('owner.settings', ['tab' => 'api']))->with('sukses', 'Alamat kabar dihapus.');
     }
 
     public function testWebhook(int $id, QueueManualWebhook $webhook): RedirectResponse
@@ -58,7 +58,7 @@ final class OwnerApiController extends Controller
         $webhook->test($this->tenant(), $id);
 
         return redirect()->to(route('owner.settings', ['tab' => 'api']))
-            ->with('sukses', 'Webhook uji masuk antrean pengiriman.');
+            ->with('sukses', 'Kabar uji masuk antrean pengiriman.');
     }
 
     public function redeliverWebhook(int $id, QueueManualWebhook $webhook): RedirectResponse
@@ -66,7 +66,7 @@ final class OwnerApiController extends Controller
         $webhook->redeliver($this->tenant(), $id);
 
         return redirect()->to(route('owner.settings', ['tab' => 'api']))
-            ->with('sukses', 'Webhook masuk antrean pengiriman ulang.');
+            ->with('sukses', 'Kabar masuk antrean pengiriman ulang.');
     }
 
     private function showOnce(Tenant $tenant, string $label, #[\SensitiveParameter] string $credential): Response

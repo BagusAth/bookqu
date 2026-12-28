@@ -67,7 +67,7 @@
             </x-ui.button>
         @endif
     </div>
-    <x-owner.inline-form id="calendar-service-columns" title="Kolom yang ditampilkan" description="Paling banyak 6 supaya nama tetap terbaca.">
+    <x-owner.inline-form id="calendar-service-columns" icon="layout" title="Kolom yang ditampilkan" description="Paling banyak 6 supaya nama tetap terbaca.">
         <form method="GET" action="{{ route('owner.calendar') }}" x-data="{ chosen: @js(array_map('strval', $dayGrid['selected'])) }" class="grid gap-4">
             <input type="hidden" name="view" value="day">
             <input type="hidden" name="date" value="{{ $date->toDateString() }}">

@@ -39,6 +39,47 @@ class GetClosedDates
         return ['upcoming' => $upcoming->values()->all(), 'past' => $past->reverse()->values()->all()];
     }
 
+    /**
+     * This month and the two after it, each day with what the owner has to know before closing it.
+     *
+     * @param  list<array<string, mixed>>  $upcoming  closed dates ahead, from execute()
+     * @param  array<string, int>  $booked  from bookedDates()
+     * @param  list<int>  $openDays  ISO weekdays with opening hours; empty while none are filled in
+     * @return list<array{label: string, offset: int, days: list<array{date: string, number: int, full: string, state: string, today: bool, weekOver: bool, booked: int, reason: string}>}>
+     */
+    public function months(array $upcoming, array $booked, array $openDays): array
+    {
+        $today = CarbonImmutable::today('Asia/Jakarta')->locale('id');
+        $closed = array_column($upcoming, null, 'date');
+
+        return array_map(function (int $ahead) use ($today, $closed, $booked, $openDays): array {
+            $month = $today->startOfMonth()->addMonths($ahead);
+            $days = array_map(function (int $number) use ($month, $today, $closed, $booked, $openDays): array {
+                $day = $month->setDay($number);
+                $date = $day->toDateString();
+
+                return [
+                    'date' => $date,
+                    'number' => $number,
+                    'full' => $day->translatedFormat('l, j F Y'),
+                    'state' => match (true) {
+                        $day->lt($today) => 'past',
+                        isset($closed[$date]) => 'closed',
+                        $openDays !== [] && ! in_array($day->dayOfWeekIso, $openDays, true) => 'off',
+                        default => 'open',
+                    },
+                    'today' => $day->equalTo($today),
+                    // A week that is over takes no room on a phone.
+                    'weekOver' => $day->endOfWeek()->lt($today),
+                    'booked' => $booked[$date] ?? 0,
+                    'reason' => (string) ($closed[$date]['reason'] ?? ''),
+                ];
+            }, range(1, $month->daysInMonth));
+
+            return ['label' => $month->translatedFormat('F Y'), 'offset' => $month->dayOfWeekIso - 1, 'days' => $days];
+        }, [0, 1, 2]);
+    }
+
     /** @return array<string, int> date => bookings that still hold their slot (INV-BOOK-03) */
     public function bookedDates(Tenant $tenant): array
     {
