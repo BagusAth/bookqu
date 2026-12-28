@@ -1,16 +1,14 @@
 {{--
-    Example of the owner's board of today, drawn with the same shapes as Beranda: one row per service, time from
-    left to right. A narrow place shows 12.00 to 19.00, a wide one the whole day. The example data adds up: 9 bookings
-    (4 done, 1 running, 3 confirmed, 1 waiting); the 8 paid ones make Rp2.100.000 and the waiting one Rp500.000.
+    Example of the owner's board of today on the account pages, drawn with the same shapes as Beranda: one row per
+    service, time from left to right. A narrow place shows 12.00 to 19.00, a wide one the whole day. The business is the
+    sports hall of the public home. The example data adds up: 9 bookings (4 done, 1 running, 3 confirmed, 1 waiting).
 --}}
-@props(['figures' => true])
-
 @php
     $rows = [
-        ['picture' => 'foto', 'name' => 'Studio foto', 'bars' => [['Arif', 9, 1, 'done'], ['Ina', 11, 1, 'done'], ['Deni', 13, 1, 'now'], ['Eka', 16, 1, 'confirmed']]],
-        ['picture' => 'podcast', 'name' => 'Podcast 4 orang', 'bars' => [['Kiki', 10, 2, 'done'], ['Rini', 14, 2, 'confirmed', 'new']]],
-        ['picture' => 'wisuda', 'name' => 'Foto wisuda', 'bars' => [['Tari', 15, 1.5, 'waiting']]],
-        ['picture' => 'video', 'name' => 'Green screen', 'bars' => [['Putra', 9, 2, 'done'], ['Lukman', 17, 2, 'confirmed']]],
+        ['picture' => 'futsal', 'name' => 'Futsal A', 'bars' => [['Arif', 9, 1, 'done'], ['Ina', 11, 1, 'done'], ['Deni', 13, 1, 'now'], ['Eka', 16, 1, 'confirmed']]],
+        ['picture' => 'futsal', 'name' => 'Futsal B', 'bars' => [['Kiki', 10, 2, 'done'], ['Rini', 14, 2, 'confirmed', 'new']]],
+        ['picture' => 'lapangan', 'name' => 'Badminton', 'bars' => [['Tari', 15, 1.5, 'waiting']]],
+        ['picture' => 'soccer', 'name' => 'Mini soccer', 'bars' => [['Putra', 9, 2, 'done'], ['Lukman', 17, 2, 'confirmed']]],
     ];
     $shapes = [
         'done' => 'bg-bq-surface-2 text-bq-text-muted shadow-[inset_4px_0_0_var(--color-bq-disabled)]',
@@ -18,7 +16,6 @@
         'confirmed' => 'bg-bq-data-bg text-bq-ink shadow-[inset_4px_0_0_var(--color-bq-data)]',
         'waiting' => 'border-2 border-dashed border-bq-warning-dot bg-bq-surface text-bq-ink',
     ];
-    $summary = [['Uang masuk hari ini', 'Rp2.100.000', '8 booking lunas'], ['Menunggu bayar', 'Rp500.000', 'Tari, Foto wisuda'], ['Berikutnya', '14.00', 'Rini, Podcast 4 orang']];
 @endphp
 
 <div role="img" aria-label="Contoh tampilan papan jadwal BookQu: 9 booking hari ini di empat layanan, satu sedang berlangsung dan satu menunggu bayar"
@@ -65,16 +62,4 @@
             @endforeach
         </div>
     </div>
-
-    @if ($figures)
-        <div class="grid grid-cols-2 gap-3 px-4 pt-1 pb-4 @2xl:grid-cols-3 @2xl:px-6 @2xl:pt-2 @2xl:pb-5">
-            @foreach ($summary as [$label, $value, $note])
-                <div @class(['min-w-0', 'hidden @2xl:block' => $loop->last])>
-                    <p class="text-bq-small text-bq-text-muted">{{ $label }}</p>
-                    <p @class(['bq-num font-bq-display text-bq-figure-medium font-bold @2xl:text-bq-figure-small', 'text-bq-data-text' => $loop->first])>{{ $value }}</p>
-                    <p class="truncate text-bq-small text-bq-text-muted">{{ $note }}</p>
-                </div>
-            @endforeach
-        </div>
-    @endif
 </div>
