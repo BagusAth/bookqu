@@ -560,6 +560,8 @@ The owner shall be able to cancel an eligible booking through the supported oper
 
 Amended 2026-11-04 (D-001, D-011): a reason is required. Cancelling a booking paid online always creates a full refund (FR-REFUND-006). A Kasir cannot cancel; the Kasir submits a cancellation request that a Pemilik or Manajer decides (FR-TEAM-006).
 
+Amended 2026-12-29 (D-047): the customer reads this reason in the email and on the management page, and the form says so. A reason that answers a request of the Kasir, or one written before this rule, stays with the team.
+
 ### FR-BOOKING-015 — Booking Security
 
 A customer shall not be able to manage another customer's booking merely by changing a public booking identifier.
@@ -791,6 +793,8 @@ Refunds are optional per tenant and off by default. The tenant sets in its booki
 
 When refunds are on, a customer can request a refund for a paid booking before the deadline, giving a reason and the bank account to receive the money. One open request per booking.
 
+Amended 2026-12-29 (D-047): the customer receives an email that the request arrived. While it is open, the customer cannot move the booking.
+
 ### FR-REFUND-003 — Slot Held During a Request (Accepted 2026-11-04, D-001)
 
 While a request is open, the booking stays valid and keeps its slot.
@@ -810,6 +814,10 @@ When the business cancels a booking that was paid online, the customer always re
 ### FR-REFUND-007 — Refund Processing (Accepted 2026-11-04, D-001)
 
 The platform admin transfers the refund to the customer and records the result. The refunded amount is debited from the tenant's platform balance (FR-PAYOUT-001). Refund processing must be idempotent: one decision creates one refund.
+
+### FR-REFUND-008 — Account for Money That Is Owed (Accepted 2026-12-29, D-047)
+
+When money is owed without a request, because it arrived too late, was paid twice, or the business cancelled a paid booking, the customer gives the bank account on the management page. It is stored encrypted, once per refund. A customer who pays too late receives an email that says so and links to that page.
 
 ## Booking Management Without Account
 
@@ -1220,6 +1228,10 @@ Amended 2026-12-22 (D-032 point 12): the reminders are sent 7, 3 and 1 days befo
 ### FR-NOTIFICATION-009 — Booking Reminder by Email (Accepted 2026-12-28, D-039)
 
 One day before their session, a customer with a paid booking and an email address receives one reminder with the business, service, date, hours and the link to manage the booking. Several sessions of one payment on the same day are one email. A booking made on or after the day before needs no reminder. A booking moved to another day is reminded for its new day, and nobody is reminded twice for the same day. It applies to every plan. Automatic WhatsApp reminders stay deferred (D-021).
+
+### FR-NOTIFICATION-010 — Review Request by Email (Accepted 2026-12-29, D-047)
+
+On the day after a visit, a customer with a completed booking and an email address is asked once for a review, when the plan of the business has reviews. Nobody is asked while a session of the same payment is still to come, or when the visit already has a review.
 
 ### FR-NOTIFICATION-008 — Weekly Summary (Accepted 2026-11-17, D-025, D-026)
 

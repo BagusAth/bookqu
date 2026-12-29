@@ -153,6 +153,7 @@ Other workflows: `validate-deploy.yml` (manual: build and transfer test), `test-
 | `bookings:complete-ended` | hourly | Mark paid sessions completed 6 hours after they ended, for businesses that keep this on (FR-BOOKING-024) |
 | `domains:check` | hourly | Check the DNS of every own domain again (BQ-154) |
 | `bookings:remind-tomorrow` | hourly 09:00–16:00 | Email customers about their paid sessions of tomorrow, once per payment and day (BQ-207). The first run sends almost all; later runs pick up what failed, was moved to tomorrow or did not fit in the 45 seconds per run (`--dry-run` counts only) |
+| `bookings:ask-reviews` | hourly 10:00–16:00 | Ask customers once for a review of the visit that ended yesterday, for plans with reviews (BQ-216). `--dry-run` counts without sending |
 | `app:check-expired-subscriptions` | daily 00:00 | End trials and paid plans that ran out; remind at 7, 3 and 1 days before the end |
 | `refunds:remind-open` | daily 00:00 | Remind the team of refund requests that still wait for a decision |
 | `plans:apply-change` | daily 00:10 | Move businesses from a retired plan once their 30-day notice has passed |
