@@ -266,6 +266,8 @@ Amended 2026-12-24: the page also shows an example of a customer booking page ma
 
 Amended 2026-12-27: the example is a demo in which the visitor books, pays, moves and gives back a booking as a customer, and works with the owner's calendar, bookings, customers, page colours, promo, balance and report; it also has its own address, `/demo`. The page also tells one example day at the visitor's business, from before opening until closing; every step in it is a released feature. While early access is open, pricing tells guests about the free Premium period.
 
+Amended 2026-12-29 (D-048): the demo looks like the real booking pages and owner portal and shows ten owner menus; the visitor can also switch a service off, choose a style for the booking page and answer a review.
+
 ### FR-PUBLIC-006 — Booking Link Sharing (Accepted 2026-11-04, D-010)
 
 Every tenant can copy, open and share its booking link (including a WhatsApp share), download a QR code that encodes the current link, print a poster with the QR code and business name, and copy ready-made text for an Instagram bio and a WhatsApp message. All plans.

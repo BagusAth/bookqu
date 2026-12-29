@@ -11,11 +11,11 @@
         'court' => ['Lapangan', 'lapangan'], 'studio' => ['Studio', 'podcast'], 'barber' => ['Barbershop', 'salon'],
         'class' => ['Kelas', 'kelas'], 'clinic' => ['Klinik', 'klinik'],
     ];
-    $scenes = ['move' => ['Pelanggan pindah jam', 'calendar'], 'promo' => ['Pasang promo', 'tag'], 'refund' => ['Kembalikan uang', 'undo'], 'busy' => ['Lihat jam ramai', 'chart']];
+    $scenes = ['move' => ['Ubah jadwal', 'calendar'], 'promo' => ['Pasang promo', 'tag'], 'refund' => ['Kembalikan uang', 'undo'], 'review' => ['Balas ulasan', 'star'], 'busy' => ['Lihat jam ramai', 'chart']];
     $sides = ['customer' => 'HP pelanggan', 'owner' => 'Layar Anda'];
 @endphp
 
-<section id="demo" aria-labelledby="demo-title" x-data="bookingDemo({{ (float) config('payment.provider_fee_percent') }})" class="relative -scroll-mt-1 overflow-clip bg-bq-primary-light text-bq-ink">
+<section id="demo" aria-labelledby="demo-title" x-data="bookingDemo({{ (float) config('payment.provider_fee_percent') }}, @js(asset('images/layanan')))" class="relative -scroll-mt-1 overflow-clip bg-bq-primary-light text-bq-ink">
     <div class="lp-demo-section mx-auto max-w-[1296px] px-4 md:px-8 xl:px-12">
         @if ($page)
             <p class="mb-1 text-bq-form font-semibold text-bq-text-muted">Aplikasi booking online untuk usaha jasa</p>
