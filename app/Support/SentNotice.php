@@ -15,6 +15,8 @@ final class SentNotice
 
     public const SESSION_REMINDER = 'session-reminder';
 
+    public const REVIEW_REQUEST = 'review-request';
+
     /** True for the first caller only; that caller sends the message. */
     public static function claim(int $tenantId, string $kind, string $reference): bool
     {
