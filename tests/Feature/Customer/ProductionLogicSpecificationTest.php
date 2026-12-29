@@ -730,7 +730,8 @@ class ProductionLogicSpecificationTest extends TestCase
         Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $this->slot10->id, 'idpayment' => $payment->id]);
 
         $response = $this->grantCustomerAccess($payment, AccessProfile::Checkout)->get('/studio-foto-logic/booking/payment/'.$payment->order_id.'/invoice');
-        $response->assertRedirect('/studio-foto-logic');
+        // BQ-216 (D-047): the payment page says what happened, also to someone who paid too late.
+        $response->assertRedirect('/studio-foto-logic/booking/payment/'.$payment->order_id);
     }
 
     /**

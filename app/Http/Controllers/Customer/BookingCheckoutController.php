@@ -12,9 +12,11 @@ use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Staff\GetStaffChoices;
 use App\Domain\Booking\BookingMode;
 use App\Domain\Booking\BookingPricing;
+use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingTimeRange;
 use App\Domain\Modules\ModuleRelease;
 use App\Domain\Schedule\PriceRules;
+use App\Domain\Schedule\SlotRefusal;
 use App\Domain\Subscription\EntitlementRules;
 use App\Http\Requests\Booking\CreateBookingRequest;
 use App\Http\Requests\Booking\QuoteBookingRequest;
@@ -110,6 +112,9 @@ final class BookingCheckoutController extends StorefrontBookingController
         $showPromo = ModuleRelease::state('promos') === 'released'
             && EntitlementRules::canAccessFeature($subscription, 'promos')['allowed'];
         $participantLimit = BookingMode::participantLimit($service->booking_mode, $service->kapasitas);
+        // Never offer more people than the fullest chosen time still has room for.
+        $seatsLeft = $participantLimit > 1
+            ? max(1, min(array_map(fn (Schedule $slot): int => $participantLimit - BookingRules::seatsTaken((int) $slot->id), $schedules))) : 1;
         $addOnOptions = app(GetBookingAddOnOptions::class)->execute($tenant, [$service->id])[$service->id] ?? [];
 
         $staffName = $booking->staffId === null ? null
@@ -133,6 +138,7 @@ final class BookingCheckoutController extends StorefrontBookingController
             'showPromo',
             'addOnOptions',
             'participantLimit',
+            'seatsLeft',
             'checkoutSummary',
         ) + ['bookingPolicy' => $tenant->only([
             'refunds_enabled', 'cancel_before_hours', 'reschedule_before_hours',
@@ -265,15 +271,26 @@ final class BookingCheckoutController extends StorefrontBookingController
         // Handle slot conflict or quota error
         if (isset($result['error'])) {
             if (! empty($result['snap_error'])) {
-                return back()->with('error', $result['error'])->withInput($request->except('checkout_fingerprint'));
+                return CustomerBookingRoutes::route('customer.booking.checkout', $slug_usaha)->with('error', $result['error'])->withInput($request->except('checkout_fingerprint'));
             }
             if (isset($result['quota_error'])) {
                 return CustomerBookingRoutes::route('customer.booking.date', $slug_usaha)
                     ->withErrors(['tanggal' => $result['error']]);
             }
 
+            $refusal = $result['refusal'] ?? null;
+            if ($refusal === SlotRefusal::ServiceUnavailable) {
+                return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha)
+                    ->with('error', 'Layanan yang Anda pilih sedang tidak tersedia. Pilih layanan lain.');
+            }
+            if ($refusal === SlotRefusal::NotEnoughRoom) {
+                return CustomerBookingRoutes::route('customer.booking.checkout', $slug_usaha)
+                    ->withErrors(['peserta' => $result['error'].' Kurangi jumlahnya.'])->withInput($request->except('checkout_fingerprint'));
+            }
+
             return CustomerBookingRoutes::route('customer.booking.time', $slug_usaha)
-                ->withErrors(['jam' => $result['error']]);
+                ->withErrors(['jam' => $result['error']])
+                ->with('taken_time', $refusal?->isTaken() ? $result['slot_time'] : null);
         }
 
         $visitorSessions->record($tenant, $request->ip(), count($scheduleIds));
@@ -306,23 +323,46 @@ final class BookingCheckoutController extends StorefrontBookingController
         $schedules->first()?->load('layanan');
         $currentService = $schedules->first()?->layanan;
         abort_unless($currentService instanceof Service, 404);
-        $quote = $quoteBooking->execute($tenant, $currentService, $draft->date, $schedules, (int) ($request->validated('peserta') ?? 1),
-            $request->validated('voucher_code'), $request->validated('selected_addons') ?? []);
+        $participants = (int) ($request->validated('peserta') ?? 1);
+        $addOns = $request->validated('selected_addons') ?? [];
+        try {
+            $quote = $quoteBooking->execute($tenant, $currentService, $draft->date, $schedules, $participants, $request->validated('voucher_code'), $addOns);
+        } catch (ValidationException $refused) {
+            if (! isset($refused->errors()['voucher_code'])) {
+                throw $refused;
+            }
+
+            // The order itself is fine: show what it costs without the promo beside the reason.
+            return response()->json([
+                'message' => $refused->getMessage(),
+                'errors' => $refused->errors(),
+                'display' => $this->quoteDisplay($quoteBooking->execute($tenant, $currentService, $draft->date, $schedules, $participants, null, $addOns)),
+            ], 422);
+        }
 
         return response()->json([
             'quote' => $quote,
-            'display' => [
-                'base' => Rupiah::format($quote['base_subtotal']),
-                'total' => Rupiah::format($quote['total']),
-                'addOns' => collect($quote['add_ons'])->map(fn (array $item): array => [
-                    'id' => $item['id'],
-                    'name' => $item['name'],
-                    'quantity' => $item['quantity'],
-                    'amount' => Rupiah::format($item['amount']),
-                ])->all(),
-                'promo' => $quote['promo'] ? Rupiah::format(-$quote['promo']['discount']) : null,
-            ],
+            'display' => $this->quoteDisplay($quote),
             'checkout_fingerprint' => $checkoutState->fingerprintOfQuote($service, $draft->date, $quote, $draft->staffId),
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $quote
+     * @return array<string, mixed>
+     */
+    private function quoteDisplay(array $quote): array
+    {
+        return [
+            'base' => Rupiah::format($quote['base_subtotal']),
+            'total' => Rupiah::format($quote['total']),
+            'addOns' => collect($quote['add_ons'])->map(fn (array $item): array => [
+                'id' => $item['id'],
+                'name' => $item['name'],
+                'quantity' => $item['quantity'],
+                'amount' => Rupiah::format($item['amount']),
+            ])->all(),
+            'promo' => $quote['promo'] ? Rupiah::format(-$quote['promo']['discount']) : null,
+        ];
     }
 }

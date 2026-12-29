@@ -5,14 +5,17 @@ namespace App\Http\Controllers\Customer;
 use App\Actions\Booking\GetBookingTimeRanges;
 use App\Actions\Booking\GetInvoiceAmounts;
 use App\Actions\Customer\GetCustomerInvoice;
+use App\Actions\Customer\GetCustomerTicket;
 use App\Actions\Customer\GetPaymentExtras;
 use App\Actions\CustomerAccess\CancelCheckoutPayment;
-use App\Actions\CustomerAccess\CustomerAccessLinks;
+use App\Actions\CustomerAccess\OpenManagementAfterPayment;
 use App\Actions\Payment\OutcomeIntakeResult;
 use App\Actions\Payment\PaymentOutcomeIntake;
+use App\Domain\Booking\BookingState;
 use App\Domain\Payment\PaymentRules;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Support\CustomerBookingRoutes;
 use App\Support\Rupiah;
 use Carbon\Carbon;
@@ -21,7 +24,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class BookingPaymentController extends StorefrontBookingController
 {
-    public function showPayment(string $slug_usaha, Payment $payment)
+    public function showPayment(Request $request, string $slug_usaha, Payment $payment, OpenManagementAfterPayment $management)
     {
         $tenant = $this->resolveTenant($slug_usaha);
         if (! $tenant || $payment->idtenant !== $tenant->id) {
@@ -34,9 +37,17 @@ final class BookingPaymentController extends StorefrontBookingController
         // Recorded by the business and paid there: nothing to pay on this page
         abort_if(PaymentRules::isPaidAtBusiness($payment), 404);
 
+        // Paid too late: the page that says where the money goes, and asks for the account
+        if ($payment->status === 'gagal' && Refund::where('payment_id', $payment->id)->exists()
+            && ($manageUrl = $management->execute($request, $payment)) !== null) {
+            return redirect()->away($manageUrl);
+        }
+
         $payment->load(['bookings.layanan', 'bookings.staff']);
         $remainingSeconds = max(0, $payment->expired_at ? (int) now()->diffInSeconds($payment->expired_at, false) : 900);
-        $timeRanges = app(GetBookingTimeRanges::class)->execute($payment->bookings) + [
+        $ranges = app(GetBookingTimeRanges::class)->execute($payment->bookings);
+        $timeRanges = $ranges + [
+            'ticket' => app(GetCustomerTicket::class)->execute($payment->bookings, $ranges),
             'displayBookings' => $payment->bookings,
             'paymentTotal' => Rupiah::format($payment->jumlah),
             'sessionAmounts' => app(GetInvoiceAmounts::class)->execute($payment)['invoiceSlotAmounts'],
@@ -159,7 +170,7 @@ final class BookingPaymentController extends StorefrontBookingController
         };
     }
 
-    public function showInvoice(Request $request, string $slug_usaha, Payment $payment, GetCustomerInvoice $invoice, CustomerAccessLinks $links)
+    public function showInvoice(Request $request, string $slug_usaha, Payment $payment, GetCustomerInvoice $invoice, OpenManagementAfterPayment $management)
     {
         $tenant = $this->resolveTenant($slug_usaha);
         if (! $tenant || $payment->idtenant !== $tenant->id) {
@@ -172,9 +183,9 @@ final class BookingPaymentController extends StorefrontBookingController
                 ->with('info', 'Pembayaran Anda belum kami terima. Jika baru saja membayar, tunggu sebentar: halaman ini membuka bukti reservasi sendiri.');
         }
 
+        // Closed without a receipt, also when the customer comes back from paying too late: that page says what happens now
         if ($payment->status !== 'sukses') {
-            return CustomerBookingRoutes::route('customer.booking.program', $slug_usaha)
-                ->with('error', 'Invoice hanya dapat diakses untuk pembayaran yang telah berhasil.');
+            return CustomerBookingRoutes::route('customer.booking.payment', [$slug_usaha, $payment->order_id]);
         }
 
         $bookings = Booking::with(['layanan', 'staff'])
@@ -189,6 +200,6 @@ final class BookingPaymentController extends StorefrontBookingController
 
         return view('customer.booking.invoice', $invoice->execute($tenant, $payment, $bookings,
             CustomerBookingRoutes::url('customer.booking.program', $slug_usaha),
-            $links->managementForPayment($request, $payment)));
+            $bookings->contains('status', BookingState::STATUS_CANCELLED) ? null : $management->execute($request, $payment)));
     }
 }

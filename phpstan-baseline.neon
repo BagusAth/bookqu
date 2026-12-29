@@ -189,59 +189,53 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$namalayanan\.$#'
 			identifier: property.notFound
-			count: 2
-			path: app/Notifications/BookingStatusChangedOwnerNotification.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
 			count: 1
 			path: app/Notifications/BookingStatusChangedOwnerNotification.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>namalayanan" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 1
 			path: app/Notifications/BookingStatusChangedOwnerNotification.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$harga\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Notifications/NewBookingOwnerNotification.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$jumlah\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Notifications/NewBookingOwnerNotification.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$namalayanan\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Notifications/NewBookingOwnerNotification.php
 
 		-
 			message: '#^Instanceof between string and Carbon\\Carbon will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
-			count: 2
+			count: 1
 			path: app/Notifications/NewBookingOwnerNotification.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>harga" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 1
 			path: app/Notifications/NewBookingOwnerNotification.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>jumlah" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 1
 			path: app/Notifications/NewBookingOwnerNotification.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>namalayanan" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 1
 			path: app/Notifications/NewBookingOwnerNotification.php

@@ -177,7 +177,7 @@ class CapacityUnitsAndNoShowTest extends TestCase
         $tooMany = $this->book($service, $slot, 2);
         $this->assertStringContainsString('Sisa tempat', $tooMany['error']);
         $this->assertArrayNotHasKey('error', $this->book($service, $slot, 1));
-        $this->assertStringContainsString('sudah dibooking', $this->book($service, $slot, 1)['error']);
+        $this->assertStringContainsString('Jam 10.00 sudah terisi', $this->book($service, $slot, 1)['error']);
 
         $this->assertSame(3, (int) Booking::where('idschedule', $slot->id)->sum('peserta'));
         $this->assertSame([0, 1, 2], DB::table('booking_seats')->where('active_idschedule', $slot->id)->orderBy('seat_no')->pluck('seat_no')->map(fn ($s) => (int) $s)->all());
@@ -253,7 +253,7 @@ class CapacityUnitsAndNoShowTest extends TestCase
         $rentalSlot = $this->slot($rental, '10:30');
 
         // AC-UNT-01: checkout, walk-in and reschedule
-        $this->assertStringContainsString('Unit untuk jam 10:30', $this->book($rental, $rentalSlot)['error']);
+        $this->assertStringContainsString('Jam 10.30 sudah terisi', $this->book($rental, $rentalSlot)['error']);
         $this->assertNull(app(CreateWalkInBooking::class)->execute($this->tenant->fresh(), ['idschedule' => $rentalSlot->id, 'namapelanggan' => 'Budi', 'nomorhp' => '081234567890']));
 
         $moved = $this->paidBooking($this->slot($rental, '13:00'));

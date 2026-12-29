@@ -3,14 +3,14 @@
     takes over. The page content needs `sf-has-bottom-bar` so the bar never covers it (§8).
     Props `label` and `total` fill the left side; the `summary` slot replaces them (for Alpine-bound text).
     Slots: default = the primary action; `note` = a short rule shown from tablet up.
-    Set `always` to keep it on desktop too.
+    Set `always` to keep it on desktop too, and `wrap` to put the action below a total that needs the whole line.
 --}}
-@props(['label' => null, 'total' => null, 'always' => false, 'ariaLabel' => 'Aksi utama'])
+@props(['label' => null, 'total' => null, 'always' => false, 'wrap' => false, 'ariaLabel' => 'Aksi utama'])
 
 <div role="region" aria-label="{{ $ariaLabel }}" @unless ($always) data-phone-tablet @endunless {{ $attributes->class('sf-bottom-bar no-print') }}>
-    <div class="mx-auto flex max-w-[1240px] items-center gap-3 md:px-4">
+    <div @class(['mx-auto flex max-w-[1240px] items-center gap-3 md:px-4', 'flex-wrap' => $wrap])>
         @isset($summary)
-            <div class="min-w-0 grow">{{ $summary }}</div>
+            <div @class(['grow', $wrap ? 'min-w-fit' : 'min-w-0'])>{{ $summary }}</div>
         @elseif ($label || $total)
             <div class="min-w-0 grow">
                 @if ($label)

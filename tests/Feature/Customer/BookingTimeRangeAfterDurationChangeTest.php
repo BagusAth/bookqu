@@ -18,6 +18,7 @@ use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\StorefrontBranding;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -66,7 +67,7 @@ class BookingTimeRangeAfterDurationChangeTest extends TestCase
         $show->assertSee('14.00 – 15.00', false)
             ->assertSee(str_replace('-', '', $this->date).'T140000/'.str_replace('-', '', $this->date).'T150000', false)
             ->assertSee('60 menit')
-            ->assertSee('3 Nov 2026, 14.00')
+            ->assertSee('Bisa diubah sampai 3 Nov, 14.00 WIB')
             ->assertDontSee('17:32')
             ->assertDontSee('15:30')
             ->assertDontSee('90 menit');
@@ -103,11 +104,14 @@ class BookingTimeRangeAfterDurationChangeTest extends TestCase
         foreach ([new BookingConfirmedMail($booking, $manageUrl), new BookingRescheduledMail($booking, $manageUrl), new BookingCancelledMail($booking)] as $mail) {
             $html = $mail->render();
             $this->assertStringContainsString(e($this->tenant->namabisnis), $html);
-            $this->assertStringContainsString('14.00 – 15.00 WIB', $html);
-            $this->assertStringContainsString('Rabu, 4 Nov 2026', $html);
-            $this->assertStringContainsString('Rp150.000', $html);
-            $this->assertStringContainsString('bgcolor="#FDE047"', $html);
-            $this->assertStringContainsString('color:#17151F', $html); // Design A §2.1 dark text on a light brand.
+            $schedule = $mail instanceof BookingCancelledMail ? ['Rabu, 4 Nov 2026 · 14.00 – 15.00 WIB'] : ['Rab, 4 Nov', '2026', '14.00', 'sampai 15.00', 'Rp150.000'];
+            foreach ($schedule as $text) {
+                $this->assertStringContainsString($text, $html);
+            }
+            // Design A §2.1: a light brand keeps its hue and a button on which the words read.
+            $branding = StorefrontBranding::for($this->tenant->fresh());
+            $this->assertStringContainsString('bgcolor="'.$branding['action'].'"', $html);
+            $this->assertStringContainsString('color:'.$branding['onAction'], $html);
             $this->assertMatchesRegularExpression('/src="https?:\/\/[^"]+business-logo\.png"/', $html);
             $action = $mail instanceof BookingCancelledMail
                 ? rtrim(config('app.url'), '/').'/'.$this->tenant->slug : $manageUrl;

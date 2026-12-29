@@ -103,7 +103,7 @@ class BookingManageTest extends TestCase
         $this->get('/'.$this->tenant->slug)->assertOk()->assertSee('href="https://wa.me/6281299887766?', false);
         $this->get(route('booking.manage', $this->booking->booking_code))->assertOk()
             ->assertSee('href="https://wa.me/6281299887766?', false)
-            ->assertSee('Reservasi dibuat')->assertDontSee('Detail Dilihat');
+            ->assertSee('Dipesan')->assertDontSee('Detail Dilihat');
         $this->get(route('booking.manage.payment', $this->payment->order_id))->assertOk()
             ->assertSee('href="https://wa.me/6281299887766?', false);
         $this->assertDatabaseHas('booking_logs', ['booking_id' => $this->booking->id, 'event' => 'viewed']);
@@ -129,14 +129,17 @@ class BookingManageTest extends TestCase
         $single = route('booking.manage', $this->booking->booking_code);
         $group = route('booking.manage.payment', $this->payment->order_id);
         $this->grantCustomerAccess($this->payment)->get($single)->assertOk()
-            ->assertSeeText('Hubungi pemilik')->assertDontSee('name="nomor_rekening"', false);
+            ->assertSeeText('Tanya bisnis')->assertDontSee('Ajukan pengembalian dana');
+        $form = route('booking.manage.refund', $this->booking->booking_code);
+        $this->get($form)->assertRedirect($single);
 
         $this->tenant->update(['refunds_enabled' => true]);
         foreach ([$single, $group] as $url) {
-            $this->get($url)->assertOk()->assertSee('name="nomor_rekening"', false)
-                ->assertSee(route('booking.manage.cancel', $this->booking->booking_code))
-                ->assertSeeText('Booking tetap berlaku sampai pemilik menyetujui pengajuan Anda.');
+            $this->get($url)->assertOk()->assertSee('href="'.$form.'"', false);
         }
+        $this->get($form)->assertOk()->assertSee('name="nomor_rekening"', false)
+            ->assertSee(route('booking.manage.cancel', $this->booking->booking_code))
+            ->assertSeeText('Reservasi tetap berlaku sampai bisnis menyetujui.');
     }
 
     public function test_customer_requests_refund_then_owner_approves_half_and_admin_processes_it(): void

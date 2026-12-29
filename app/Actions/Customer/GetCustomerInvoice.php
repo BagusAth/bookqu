@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
 
 final class GetCustomerInvoice
 {
-    public function __construct(private GetBookingTimeRanges $ranges, private GetInvoiceAmounts $amounts, private GetPaymentExtras $extras) {}
+    public function __construct(private GetBookingTimeRanges $ranges, private GetInvoiceAmounts $amounts, private GetPaymentExtras $extras, private GetCustomerTicket $ticket) {}
 
     /**
      * @param  iterable<Booking>  $bookings  Bookings already authorized for this invoice.
@@ -62,10 +62,13 @@ final class GetCustomerInvoice
 
         return [
             'tenant' => $tenant,
+            'ticket' => $this->ticket->execute($bookings, $ranges),
             'invoice' => [
                 'number' => $payment->order_id,
                 'date' => Carbon::parse($payment->updated_at ?? $payment->created_at)->timezone('Asia/Jakarta')->locale('id')->translatedFormat('l, j M Y'),
                 'isCancelled' => $isCancelled,
+                'isFree' => (float) $payment->jumlah <= 0,
+                'shortDate' => Carbon::parse($payment->updated_at ?? $payment->created_at)->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y'),
                 'refund' => $refunds->isEmpty() ? null : [
                     'amount' => Rupiah::format($refunds->sum('jumlah')),
                     'status' => StatusBadge::for('refund', $refunds->first()->status)[0],

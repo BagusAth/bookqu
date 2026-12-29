@@ -22,7 +22,7 @@
     </div>
 @endif
 
-<div role="group" aria-label="{{ $label }}" x-ref="dateStrip" {{ $attributes->class('sf-scroll-row max-w-full gap-1 p-1') }}>
+<div role="group" aria-label="{{ $label }}" x-ref="dateStrip" {{ $attributes->class('sf-scroll-row relative max-w-full gap-1 p-1') }}>
     @foreach ($dates as $day)
         @php
             $date = \Illuminate\Support\Carbon::parse($day['date'])->locale('id');

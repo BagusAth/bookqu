@@ -127,7 +127,7 @@ class CustomerAccessTest extends TestCase
         ];
     }
 
-    public function test_success_page_only_offers_management_to_a_session_with_the_matching_management_grant(): void
+    public function test_the_paid_page_opens_management_only_for_the_browser_that_paid(): void
     {
         [$payment] = $this->reservation();
         $invoice = route('customer.booking.slug.invoice', ['slug_usaha' => $payment->tenant->slug, 'payment' => $payment->order_id]);
@@ -142,16 +142,24 @@ class CustomerAccessTest extends TestCase
         [$sibling] = $this->reservation(tenant: $payment->tenant);
         $this->enter($sibling);
         $this->enter($payment, AccessProfile::Checkout);
-        $response = $this->get($invoice)->assertOk()->assertViewHas('manageUrl');
-        $this->assertNull($response->viewData('manageUrl'));
-        $response->assertDontSee('href="'.e($destination).'"', false);
         $this->get($destination)->assertNotFound();
-
-        $this->enter($payment);
-        $this->enter($payment, AccessProfile::Checkout);
         $this->get($invoice)->assertOk()->assertViewHas('manageUrl', $destination)
             ->assertSee('href="'.e($destination).'"', false);
         $this->get($destination)->assertOk();
+        $this->get($invoice)->assertOk();
+        $this->assertSame(1, CustomerAccessGrant::withoutGlobalScopes()->where('payment_id', $payment->id)
+            ->where('profile', AccessProfile::Management)->count(), 'A reload reuses the grant of this session.');
+    }
+
+    public function test_an_unpaid_order_gives_no_management_access(): void
+    {
+        [$payment] = $this->reservation('pending');
+        $this->enter($payment, AccessProfile::Checkout);
+
+        $this->get(route('customer.booking.slug.payment', ['slug_usaha' => $payment->tenant->slug, 'payment' => $payment->order_id]))->assertOk();
+        $this->get(route('customer.booking.slug.invoice', ['slug_usaha' => $payment->tenant->slug, 'payment' => $payment->order_id]))->assertRedirect();
+        $this->get(route('booking.manage.payment', ['order_id' => $payment->order_id]))->assertNotFound();
+        $this->assertDatabaseMissing('customer_access_grants', ['payment_id' => $payment->id, 'profile' => AccessProfile::Management->value]);
     }
 
     public function test_success_page_has_no_management_destination_after_booking_cancellation(): void
@@ -365,7 +373,7 @@ class CustomerAccessTest extends TestCase
     public function test_bootstrap_has_no_external_resources_and_rejects_invalid_attempts_with_rate_limit(): void
     {
         $this->get('/access')->assertOk()->assertSee('history.replaceState', false)
-            ->assertSee('Membuka reservasi Anda…')->assertSee('Link tidak berlaku atau sudah kedaluwarsa.')
+            ->assertSee('Membuka reservasi Anda…')->assertSee('Link ini sudah tidak berlaku')
             ->assertDontSee('src=', false)->assertHeader('X-Robots-Tag', 'noindex, nofollow');
         for ($attempt = 0; $attempt < 15; $attempt++) {
             $this->postJson('/access', ['credential' => 'invalid'])->assertNotFound();

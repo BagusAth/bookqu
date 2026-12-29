@@ -31,7 +31,7 @@ final class CustomerComponentsTest extends TestCase
             <x-customer.service-row href="/b" name="Sesi video" price="Rp300.000" duration="120 menit" />
             <x-customer.category-chips :categories="[['key' => 'all', 'label' => 'Semua layanan', 'short' => 'Semua', 'count' => 2]]" active="all" />
             <x-customer.summary-panel title="Sesi foto" :rows="['Tanggal' => 'Sen, 23 Nov 2026']" total="Rp150.000" />
-            <x-customer.ticket month="Nov" day="23" weekday="Senin" service="Sesi foto" time="14.00 – 15.00 WIB" code="BQ-7F3K2" />
+            <x-customer.ticket status="Lunas" code="BQ-7F3K2" :ticket="['service' => 'Sesi foto', 'picture' => null, 'date' => 'Sen, 23 Nov', 'year' => '2026', 'fullDate' => 'Senin, 23 Nov 2026', 'time' => '14.00 – 15.00', 'start' => '14.00', 'end' => '15.00', 'details' => ['60 menit'], 'sessions' => []]" />
             <x-customer.status-note tone="warning" title="Batas ubah jadwal lewat" />
             <x-customer.empty-state title="Tidak ada layanan" />
             <x-customer.bottom-bar label="1 sesi" total="Rp150.000"><button class="sf-btn">Lanjut</button></x-customer.bottom-bar>
@@ -40,7 +40,7 @@ final class CustomerComponentsTest extends TestCase
         foreach ([
             'Reservasi di Studio Cahaya', 'Studio foto keluarga', 'Petunjuk arah', 'Tanya lewat WhatsApp',
             'Langkah 2 dari 3', 'Pilih jadwal', 'Ganti', 'Favorit', 'Rp150.000', 'Rp300.000', 'aria-pressed="true"',
-            'Pilihan Anda', 'Kode reservasi', 'BQ-7F3K2', 'Salin', 'data-tone="warning"', 'Tidak ada layanan', 'sf-bottom-bar',
+            'Pilihan Anda', 'Senin, 23 Nov 2026, 14.00 – 15.00 WIB', 'Kode reservasi', 'BQ-7F3K2', 'Salin', 'data-tone="warning"', 'Tidak ada layanan', 'sf-bottom-bar',
         ] as $text) {
             $this->assertStringContainsString($text, $html);
         }

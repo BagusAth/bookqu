@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Rupiah;
 use App\Support\WeekdayRange;
 use App\Traits\BelongsToTenant;
 use Carbon\Carbon;
@@ -52,34 +53,40 @@ class Voucher extends Model
 
     public function isValid(float $amount = 0, ?int $serviceId = null): bool
     {
+        return $this->refusalFor($amount, $serviceId) === null;
+    }
+
+    /** Why the code cannot be used for this order, in words for the customer; null when it can. */
+    public function refusalFor(float $amount = 0, ?int $serviceId = null): ?string
+    {
         if (! $this->is_active) {
-            return false;
+            return 'Kode promo ini sudah tidak aktif.';
         }
 
         $today = Carbon::today();
         if ($this->start_date && $today->lessThan($this->start_date)) {
-            return false;
+            return 'Kode promo ini baru berlaku mulai '.Carbon::parse($this->start_date)->locale('id')->translatedFormat('j F Y').'.';
         }
         if ($this->end_date && $today->greaterThan($this->end_date)) {
-            return false;
+            return 'Masa berlaku kode promo ini sudah habis.';
         }
 
         if ($this->isUsedUp()) {
-            return false;
+            return 'Kuota kode promo ini sudah habis.';
         }
 
         if ($this->min_spending > 0 && $amount < $this->min_spending) {
-            return false;
+            return 'Belanja minimal '.Rupiah::format($this->min_spending).'. Kurang '.Rupiah::format((float) $this->min_spending - $amount).' lagi.';
         }
 
         if ($serviceId !== null && ! empty($this->applicable_services) && $this->applicable_services !== 'all') {
             $allowedServices = array_map('intval', explode(',', $this->applicable_services));
             if (! in_array($serviceId, $allowedServices)) {
-                return false;
+                return 'Kode promo ini tidak berlaku untuk layanan yang Anda pilih.';
             }
         }
 
-        return true;
+        return null;
     }
 
     /** Whether every use of the quota is taken, so the code is refused. */

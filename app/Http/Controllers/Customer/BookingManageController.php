@@ -7,8 +7,11 @@ use App\Actions\Booking\RescheduleBooking;
 use App\Actions\Customer\GetCustomerInvoice;
 use App\Actions\Customer\GetCustomerManagementPage;
 use App\Actions\Customer\GetCustomerPanel;
+use App\Actions\Customer\GetCustomerTicket;
 use App\Actions\CustomerAccess\ResolveManagementTarget;
+use App\Actions\Payment\GetCustomerRefundForm;
 use App\Actions\Payment\RequestBookingRefund;
+use App\Actions\Payment\SaveRefundAccount;
 use App\Actions\Review\ReviewBooking;
 use App\Actions\Schedule\GetAvailableSchedules;
 use App\Domain\Booking\BookingRules;
@@ -21,14 +24,23 @@ use App\Models\Payment;
 use App\Models\Review;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\Rupiah;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class BookingManageController extends Controller
 {
+    private const ACCOUNT_RULES = [
+        'bank_nama' => ['required', 'string', 'max:100'],
+        'nomor_rekening' => ['required', 'string', 'regex:/^[0-9]{5,30}$/'],
+        'nama_pemilik_rekening' => ['required', 'string', 'max:100'],
+    ];
+
     public function __construct(private ResolveManagementTarget $targets) {}
 
     private function access(Request $request): AccessContext
@@ -100,6 +112,68 @@ class BookingManageController extends Controller
         return view('customer.manage.details', $page->execute($this->access($request), $tenant, [$booking], $payment instanceof Payment ? $payment : null, group: false));
     }
 
+    // ── Refund request and account ─────────────────────────────────────────────
+
+    public function showRefund(Request $request, string $bookingCode, GetCustomerRefundForm $form): View|RedirectResponse
+    {
+        $access = $this->access($request);
+        $booking = $this->targets->booking($access, $bookingCode, AccessOperation::CancelBooking);
+        if ($form->execute($access, $booking)['refundBookingCode'] === null) {
+            return redirect($this->manageUrl($booking))->withErrors(['cancel' => 'Permintaan pengembalian dana tidak tersedia. Hubungi bisnis.']);
+        }
+        $tenant = $booking->tenant;
+        abort_unless($tenant instanceof Tenant, 404);
+        $group = $booking->paymentGroup();
+
+        return view('customer.manage.refund', [
+            'tenant' => $tenant,
+            'booking' => $booking,
+            'manageUrl' => $this->manageUrl($booking),
+            'ticket' => app(GetCustomerTicket::class)->execute($group, app(GetBookingTimeRanges::class)->execute($group)),
+            'paidLabel' => Rupiah::format($booking->payment->jumlah ?? 0),
+            'merchantWaUrl' => GetCustomerPanel::whatsAppUrl((string) $tenant->nomorhp),
+        ]);
+    }
+
+    /** Where BookQu transfers money that is already owed: paid too late, or cancelled by the business. */
+    public function saveRefundAccount(Request $request, string $bookingCode, SaveRefundAccount $save): RedirectResponse
+    {
+        $access = $this->access($request);
+        $booking = $this->targets->booking($access, $bookingCode, AccessOperation::CancelBooking);
+        $data = $this->validated($request, $this->manageUrl($booking), self::ACCOUNT_RULES);
+        try {
+            $save->execute($booking, $access, $data);
+        } catch (ValidationException $refused) {
+            throw $refused->redirectTo($this->manageUrl($booking));
+        }
+
+        return redirect($this->manageUrl($booking))->with('success', 'Rekening tersimpan. BookQu memproses transfernya.');
+    }
+
+    /**
+     * Refused input returns to the page of the form; back() could open the JSON of the free times.
+     *
+     * @param  array<string, list<string>>  $rules
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, string $returnTo, array $rules): array
+    {
+        $validator = Validator::make($request->all(), $rules, [
+            'nomor_rekening.regex' => 'Tulis nomor rekening 5 sampai 30 angka, tanpa spasi atau tanda baca.',
+            'reason.required' => 'Pilih alasannya dulu.',
+        ], ['bank_nama' => 'nama bank', 'nama_pemilik_rekening' => 'nama pemilik rekening', 'detail' => 'cerita']);
+        if ($validator->fails()) {
+            throw (new ValidationException($validator))->redirectTo($returnTo);
+        }
+
+        return $validator->validated();
+    }
+
+    private function manageRefundUrl(string $bookingCode): string
+    {
+        return route('booking.manage.refund', ['booking_code' => $bookingCode]);
+    }
+
     // ── Cancel booking ─────────────────────────────────────────────────────────
 
     public function cancel(Request $request, string $bookingCode, RequestBookingRefund $refund): RedirectResponse
@@ -107,18 +181,23 @@ class BookingManageController extends Controller
         $access = $this->access($request);
         $booking = $this->targets->booking($access, $bookingCode, AccessOperation::CancelBooking);
         if (! BookingRules::canRequestRefund($booking)) {
-            return back()->withErrors(['cancel' => 'Permintaan pengembalian dana tidak tersedia. Hubungi bisnis.']);
+            return $this->toManage($bookingCode)->withErrors(['cancel' => 'Permintaan pengembalian dana tidak tersedia. Hubungi bisnis.']);
         }
 
-        $data = $request->validate([
+        $data = $this->validated($request, $this->manageRefundUrl($bookingCode), [
             'reason' => ['required', 'string', 'max:500'],
-            'bank_nama' => ['required', 'string', 'max:100'],
-            'nomor_rekening' => ['required', 'string', 'regex:/^[0-9]{5,30}$/'],
-            'nama_pemilik_rekening' => ['required', 'string', 'max:100'],
+            'detail' => ['nullable', 'string', 'max:400'],
+            ...self::ACCOUNT_RULES,
         ]);
-        $refund->execute($booking, $access, $data);
+        $data['reason'] = mb_substr(implode('. ', array_filter([$data['reason'], trim((string) ($data['detail'] ?? ''))])), 0, 500);
+        unset($data['detail']);
+        try {
+            $refund->execute($booking, $access, $data);
+        } catch (ValidationException $refused) {
+            throw $refused->redirectTo($this->manageUrl($booking));
+        }
 
-        return redirect()->route('booking.manage', ['booking_code' => $bookingCode])
+        return redirect($this->manageUrl($booking))
             ->with('success', 'Permintaan pengembalian dana dikirim. Reservasi tetap berlaku sampai ada keputusan.');
     }
 
@@ -179,10 +258,17 @@ class BookingManageController extends Controller
         $result = $rescheduleBooking->execute($booking, $newScheduleId, 'customer', null, $newDate, $request->attributes->get('customer_access'));
 
         if (! $result['success']) {
-            return back()->withErrors(['reschedule' => $result['error']])->withInput($validated);
+            // Never back(): the last address the browser asked for may be the JSON of the free times.
+            return redirect()->route('booking.manage.reschedule.show', ['booking_code' => $bookingCode])
+                ->withErrors(['reschedule' => $result['error']])->withInput($validated);
         }
 
         return redirect($this->manageUrl($booking))->with('success', 'Jadwal reservasi sudah diubah.');
+    }
+
+    private function toManage(string $bookingCode): RedirectResponse
+    {
+        return redirect()->route('booking.manage', ['booking_code' => $bookingCode]);
     }
 
     /** The page that shows every session of the reservation. */
@@ -241,12 +327,12 @@ class BookingManageController extends Controller
 
         // Guard: only completed bookings can be reviewed
         if ($booking->status !== 'completed') {
-            return back()->withErrors(['review' => 'Ulasan hanya dapat diberikan untuk booking yang telah selesai.']);
+            return $this->toManage($bookingCode)->withErrors(['review' => 'Ulasan hanya dapat diberikan untuk reservasi yang sudah selesai.']);
         }
 
         // Guard: one review per booking
         if (Review::where('idbooking', $booking->id)->exists()) {
-            return back()->withErrors(['review' => 'Anda sudah memberikan ulasan untuk booking ini.']);
+            return $this->toManage($bookingCode)->withErrors(['review' => 'Anda sudah memberikan ulasan untuk reservasi ini.']);
         }
 
         $validated = $request->validate([
@@ -263,7 +349,7 @@ class BookingManageController extends Controller
             $request->attributes->get('customer_access'), $booking, $validated
         );
         if (! $saved) {
-            return back()->withErrors(['review' => 'Ulasan tidak dapat disimpan.']);
+            return $this->toManage($bookingCode)->withErrors(['review' => 'Ulasan tidak dapat disimpan.']);
         }
 
         return redirect()->route('booking.manage', [

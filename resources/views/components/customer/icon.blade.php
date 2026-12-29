@@ -6,6 +6,13 @@
 
 @php
     $paths = [
+        'cash' => 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5',
+        'mail' => 'M3 5h18v14H3zM3 7l9 6 9-6',
+        'phone' => 'M7 3h10v18H7zM11 18h2',
+        'refresh' => 'M20 11a8 8 0 0 0-14.5-4L3 9.5M3 4v5.5h5.5M4 13a8 8 0 0 0 14.5 4l2.5-2.5M21 20v-5.5h-5.5',
+        'refund' => 'M9 14l-5-5 5-5M4 9h10a6 6 0 0 1 0 12h-3',
+        'ticket' => 'M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v12',
+        'user' => 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21a8 8 0 0 1 16 0',
         'arrow-right' => 'M5 12h14M13 6l6 6-6 6',
         'calendar' => 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
         'calendar-add' => 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5',

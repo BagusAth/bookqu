@@ -374,12 +374,12 @@ Route::middleware('throttle:120,1,payment-webhook')->group(function (): void {
 });
 
 Route::get('/access', [CustomerAccessController::class, 'show'])
-    ->middleware('throttle:30,1,customer-status:')->name('customer.access.show');
+    ->middleware('throttle:120,1,customer-open:')->name('customer.access.show');
 Route::post('/access', [CustomerAccessController::class, 'store'])
     ->middleware('throttle:15,1,customer-exchange:')->name('customer.access.store');
 
 // Credential-free adapters; legacy token parameters never authorize access.
-Route::prefix('manage')->middleware(['throttle:60,1,customer-private:', 'customer.access:manage', 'tenant'])->group(function () {
+Route::prefix('manage')->middleware(['throttle:customer-private', 'customer.access:manage', 'tenant'])->group(function () {
     // Payment Group Management (New Primary Customer Management)
     Route::get('/payment/{order_id}', [BookingManageController::class, 'showPaymentGroup'])
         ->name('booking.manage.payment');
@@ -391,6 +391,10 @@ Route::prefix('manage')->middleware(['throttle:60,1,customer-private:', 'custome
         ->name('booking.manage');
     Route::post('/{booking_code}/cancel', [BookingManageController::class, 'cancel'])
         ->name('booking.manage.cancel');
+    Route::get('/{booking_code}/refund', [BookingManageController::class, 'showRefund'])
+        ->name('booking.manage.refund');
+    Route::post('/{booking_code}/refund-account', [BookingManageController::class, 'saveRefundAccount'])
+        ->name('booking.manage.refund-account');
     Route::get('/{booking_code}/reschedule', [BookingManageController::class, 'showReschedule'])
         ->name('booking.manage.reschedule.show');
     Route::post('/{booking_code}/reschedule', [BookingManageController::class, 'reschedule'])
@@ -467,23 +471,23 @@ $bookingSubRoutes = function (string $namePrefix) {
         ->name($namePrefix.'validate-voucher');
 
     Route::get('/booking/payment/{payment:order_id}', [BookingPaymentController::class, 'showPayment'])
-        ->middleware(['throttle:60,1,customer-private:', 'customer.access:payment'])
+        ->middleware(['throttle:customer-private', 'customer.access:payment'])
         ->name($namePrefix.'payment');
 
     Route::post('/booking/payment/{payment:order_id}/check-status', [BookingPaymentController::class, 'checkPaymentStatus'])
-        ->middleware(['throttle:30,1,customer-status:', 'customer.access:payment'])
+        ->middleware(['throttle:customer-status', 'customer.access:payment'])
         ->name($namePrefix.'check-status');
 
     Route::post('/booking/payment/{payment:order_id}/callback', [BookingPaymentController::class, 'handleCallback'])
-        ->middleware(['throttle:30,1,customer-status:', 'customer.access:payment'])
+        ->middleware(['throttle:customer-status', 'customer.access:payment'])
         ->name($namePrefix.'callback');
 
     Route::post('/booking/payment/{payment:order_id}/cancel', [BookingPaymentController::class, 'cancelPayment'])
-        ->middleware(['throttle:10,1,customer-mutation:', 'customer.access:cancel-payment'])
+        ->middleware(['throttle:customer-mutation', 'customer.access:cancel-payment'])
         ->name($namePrefix.'cancel');
 
     Route::get('/booking/payment/{payment:order_id}/invoice', [BookingPaymentController::class, 'showInvoice'])
-        ->middleware(['throttle:60,1,customer-private:', 'customer.access:invoice'])
+        ->middleware(['throttle:customer-private', 'customer.access:invoice'])
         ->name($namePrefix.'invoice');
 };
 

@@ -39,9 +39,12 @@ final class QuoteBooking
                 $this->requireFeature($subscription, 'promos', 'voucher_code');
                 $voucher = Voucher::where('idtenant', $tenant->id)
                     ->where('code', strtoupper(trim((string) $code)))->first();
-                if ($voucher === null || ($voucher->usage_limit !== null
-                    && $voucher->used_count + $this->reservations->held('voucher_id', $voucher->id) >= $voucher->usage_limit)) {
-                    throw ValidationException::withMessages(['voucher_code' => 'Kode promo tidak tersedia.']);
+                if ($voucher === null) {
+                    throw ValidationException::withMessages(['voucher_code' => 'Kode promo tidak ditemukan. Periksa lagi tulisannya.']);
+                }
+                if ($voucher->is_active && $voucher->usage_limit !== null
+                    && $voucher->used_count + $this->reservations->held('voucher_id', $voucher->id) >= $voucher->usage_limit) {
+                    throw ValidationException::withMessages(['voucher_code' => 'Kuota kode promo ini sudah habis.']);
                 }
             }
             if ($selection !== []) {
@@ -62,7 +65,7 @@ final class QuoteBooking
                     $item = $linked->get($id);
                     if ($item === null || $quantity < 1 || (! $item->is_unlimited
                         && $quantity + $this->reservations->held('additional_item_id', $id) > $item->stock)) {
-                        throw ValidationException::withMessages(['selected_addons' => 'Add-on atau jumlah yang dipilih tidak tersedia.']);
+                        throw ValidationException::withMessages(['selected_addons' => 'Stok tambahan yang Anda pilih tidak cukup. Kurangi jumlahnya.']);
                     }
                     $items[] = [
                         'id' => $id, 'name' => $item->name, 'quantity' => $quantity,

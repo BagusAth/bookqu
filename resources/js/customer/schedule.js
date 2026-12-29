@@ -21,6 +21,8 @@ document.addEventListener('alpine:init', () => {
         requestNumber: 0,
         resetSubmitting: null,
         viewMonth: monthOf(config.initialDate),
+        // The chosen time was taken by someone else: only the nearest free times first.
+        showsTaken: Boolean(config.takenTime),
 
         init() {
             this.selectedSlots = this.allCurrentSlots.filter(slot => slot.is_available
@@ -152,6 +154,14 @@ document.addEventListener('alpine:init', () => {
             return rupiah(this.selectedSlots.reduce((sum, slot) => sum + Number(slot.price || 0), 0));
         },
 
+        get nearestSlots() {
+            const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+            const taken = minutes(config.takenTime || '00:00');
+            return this.allCurrentSlots.filter(slot => slot.is_available)
+                .sort((a, b) => Math.abs(minutes(a.time) - taken) - Math.abs(minutes(b.time) - taken))
+                .slice(0, 3).sort((a, b) => a.time.localeCompare(b.time));
+        },
+
         startLabel(slot) {
             return (slot.time || '').replace(':', '.');
         },
@@ -233,6 +243,12 @@ document.addEventListener('alpine:init', () => {
                 }
                 this.selectedSlots = candidate;
             }
+        },
+
+        // Among the nearest times a new tap replaces the last one.
+        pickNearest(slot) {
+            if (this.isSubmitting) return;
+            this.selectedSlots = this.isSlotSelected(slot) ? [] : [slot];
         },
 
         isSlotSelected(slot) {
