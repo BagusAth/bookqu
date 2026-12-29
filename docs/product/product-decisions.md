@@ -277,6 +277,7 @@ Perubahan teknis yang terlihat oleh owner atau pelanggan, diputuskan Tech Lead:
 
 ## Sudah diputuskan
 
+- D-048 · Demo di halaman depan meniru halaman asli · Usulan bergambar disetujui Tech Lead pada 29 Des 2026; Product Lead bisa membukanya lagi: HP pelanggan dan layar owner di demo mengikuti bentuk aplikasi sekarang. Menu owner menjadi 10, ditambah Layanan dan Ulasan. Cerita enam langkah tetap, dan bagian lain di halaman depan tidak berubah → BQ-217
 - D-047 · Halaman pesan sampai kelola untuk pelanggan, dan semua email · Usulan bergambar disetujui Tech Lead pada 29 Des 2026; Product Lead bisa membukanya lagi:
   1. Halaman data, bayar, lunas, kelola, ubah jadwal, dan pengembalian dana memakai bentuk baru di HP, tablet, dan komputer. Harga dan aturan pemesanan tidak berubah → BQ-216
   2. Semua email ke pelanggan, owner, dan tim memakai satu keluarga bentuk. Email ke pelanggan memakai nama, warna, dan foto bisnis → BQ-216
