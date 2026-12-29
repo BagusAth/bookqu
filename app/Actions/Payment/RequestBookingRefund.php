@@ -2,6 +2,7 @@
 
 namespace App\Actions\Payment;
 
+use App\Actions\CustomerAccess\RequestManagementDelivery;
 use App\Actions\CustomerAccess\ResolveCustomerAccess;
 use App\Domain\Booking\BookingRules;
 use App\Domain\CustomerAccess\AccessContext;
@@ -18,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 final class RequestBookingRefund
 {
-    public function __construct(private ResolveCustomerAccess $access, private NotifyRefundTeam $notify) {}
+    public function __construct(private ResolveCustomerAccess $access, private NotifyRefundTeam $notify, private RequestManagementDelivery $delivery) {}
 
     /** @param array{reason: string, bank_nama: string, nomor_rekening: string, nama_pemilik_rekening: string} $data */
     public function execute(Booking $booking, AccessContext $grant, #[\SensitiveParameter] array $data): void
@@ -48,6 +49,7 @@ final class RequestBookingRefund
                 'booking_id' => $booking->id, 'status' => RefundRequestState::Open,
             ]);
             DB::afterCommit(fn () => $this->notify->execute((int) $request->idtenant, $request->id, 'refund_request'));
+            $this->delivery->execute($payment, RequestManagementDelivery::REFUND_REQUESTED, $grant);
         });
     }
 }

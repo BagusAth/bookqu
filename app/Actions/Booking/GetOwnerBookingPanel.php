@@ -196,6 +196,8 @@ final class GetOwnerBookingPanel
             && ($booking->status === BookingState::STATUS_PAID || ($payment && PaymentRules::providerOf($payment) === 'manual'))) {
             $reason = ['name' => 'reason', 'label' => 'Alasan pembatalan', 'starts' => ['Alat atau ruangan sedang diperbaiki', 'Kami tutup di tanggal itu', 'Diminta pelanggan lewat telepon']];
             if ($allowed('bookings.cancel')) {
+                // The customer reads this reason in the email and on the management page (D-047).
+                $reason['label'] = 'Alasan untuk pelanggan (dikirim lewat email)';
                 $actions[] = [
                     'label' => 'Batalkan booking', 'url' => $statusUrl, 'method' => 'PATCH', 'tone' => 'danger',
                     'fields' => ['status' => 'cancelled'], 'reason' => $reason,

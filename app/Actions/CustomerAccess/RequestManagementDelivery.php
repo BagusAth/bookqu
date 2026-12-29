@@ -18,6 +18,17 @@ final class RequestManagementDelivery
     /** The reminder of tomorrow's sessions (BQ-207). */
     public const REMINDER = 'reminder';
 
+    /** Money that goes back and still needs the customer's account: paid too late, or cancelled by the business (D-047). */
+    public const REFUND_OWED = 'refund_owed';
+
+    public const CANCELLED = 'cancelled';
+
+    /** The customer asked for a refund and the business has yet to answer. */
+    public const REFUND_REQUESTED = 'refund_requested';
+
+    /** The day after a completed session (D-047). */
+    public const REVIEW = 'review';
+
     /**
      * @param  (Closure(): void)|null  $onQueueFailure  runs after commit when the job could not be queued
      */

@@ -40,4 +40,9 @@ interface PaymentConsequences
      * The booking a refund for this payment is recorded against, if any.
      */
     public function refundBookingId(Payment $payment): ?int;
+
+    /**
+     * The payer gets this payment back because nothing can be delivered for it: tell them, after commit.
+     */
+    public function refundOwed(Payment $payment): void;
 }
