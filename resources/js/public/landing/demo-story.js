@@ -7,7 +7,7 @@ import { prefersReducedMotion } from './motion.js';
 
 const RESULT = 2800;
 const HOUR = 4;
-const COLORS = ['#B4530A', '#0B6B5D'];
+const COLORS = ['#0369A1', '#B45309'];
 
 /** Thrown inside a story that was replaced by another one, or that the visitor stopped. */
 const STOPPED = Symbol('stopped');
@@ -33,6 +33,7 @@ const STEPS = [
         async play(demo, act) {
             demo.show('customer');
             act.light('customer');
+            await act.press('to-pay');
             await act.press('pay');
             act.light();
             while (demo.step !== 'done') {
@@ -121,7 +122,7 @@ const SCENES = {
             await act.press('switch');
             await act.turnTo('customer', 800);
             await act.press('code');
-            await act.glow('pay');
+            await act.glow('total');
             await act.wait(RESULT);
         },
     },
@@ -132,9 +133,21 @@ const SCENES = {
             demo.step = 'done';
             await act.press('refund');
             await act.turnTo('owner', 900);
+            await act.press('decide');
             await act.press('give-back');
             await act.turnTo('customer', 1400);
             await act.glow('own-amount');
+            await act.wait(RESULT);
+        },
+    },
+    review: {
+        line: () => 'Balasan Anda langsung tampil di halaman pelanggan.',
+        async play(demo, act) {
+            demo.show('owner');
+            demo.open('reviews');
+            await act.press('send-reply', 900);
+            await act.turnTo('customer', 900);
+            await act.glow('reply');
             await act.wait(RESULT);
         },
     },
@@ -143,7 +156,11 @@ const SCENES = {
         async play(demo, act) {
             demo.show('owner');
             act.light('owner');
+            if (isNarrow()) {
+                await act.press('menu-more');
+            }
             await act.press('menu-report');
+            await act.glow('busiest');
             await act.wait(RESULT + 800);
         },
     },
