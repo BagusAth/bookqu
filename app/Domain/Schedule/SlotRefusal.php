@@ -55,26 +55,34 @@ enum SlotRefusal: string
         };
     }
 
+    /** Whether someone else took the time meanwhile, so another time is the way on. */
+    public function isTaken(): bool
+    {
+        return in_array($this, [self::Occupied, self::UnitBusy, self::StaffBusy, self::InconsistentGroup], true);
+    }
+
     /**
      * Customer-facing message; `$time` is the slot start (HH:MM).
      */
     public function message(string $time = ''): string
     {
+        $time = str_replace(':', '.', $time);
+
         return match ($this) {
             self::NotFound => 'Satu atau lebih jadwal tidak ditemukan atau tidak tersedia.',
             self::ForeignTenant => 'Jadwal tidak sesuai dengan unit bisnis terpilih.',
             self::ForeignService => 'Jadwal tidak sesuai dengan paket layanan terpilih.',
             self::WrongDate => 'Tanggal jadwal tidak sesuai dengan tanggal pemesanan.',
-            self::NotOpen => "Jadwal untuk jam {$time} tidak tersedia.",
-            self::DateClosed => 'Tanggal ini ditutup oleh pengelola. Silakan pilih tanggal lain.',
-            self::Past => "Waktu sesi {$time} sudah terlewat (WIB). Silakan pilih waktu lain.",
+            self::NotOpen => "Jam {$time} tidak tersedia. Pilih jam lain.",
+            self::DateClosed => 'Tanggal ini tutup. Pilih tanggal lain.',
+            self::Past => "Jam {$time} sudah lewat. Pilih jam lain.",
             self::BookingPolicy => 'Jadwal tidak memenuhi kebijakan pemesanan bisnis.',
-            self::ServiceUnavailable => 'Layanan ini sedang tidak tersedia. Silakan hubungi pengelola.',
-            self::Occupied => "Slot waktu {$time} sudah dibooking oleh pelanggan lain. Silakan pilih waktu lain.",
+            self::ServiceUnavailable => 'Layanan ini sedang tidak tersedia. Pilih layanan lain atau hubungi bisnis.',
+            self::Occupied => "Jam {$time} sudah terisi. Pilih jam lain.",
             self::NotEnoughRoom => "Sisa tempat jam {$time} tidak cukup untuk jumlah peserta ini.",
-            self::UnitBusy => "Unit untuk jam {$time} sudah dipakai booking lain. Silakan pilih waktu lain.",
-            self::StaffBusy => "Staf untuk jam {$time} sudah terisi atau tidak bekerja. Silakan pilih waktu atau staf lain.",
-            self::InconsistentGroup => "Slot waktu {$time} sedang diperiksa oleh sistem. Silakan pilih waktu lain.",
+            self::UnitBusy => "Jam {$time} sudah terisi. Pilih jam lain.",
+            self::StaffBusy => "Tidak ada staf yang bebas pada jam {$time}. Pilih jam atau staf lain.",
+            self::InconsistentGroup => "Jam {$time} belum bisa dipesan. Pilih jam lain.",
         };
     }
 }

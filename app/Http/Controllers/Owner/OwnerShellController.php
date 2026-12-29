@@ -18,6 +18,11 @@ class OwnerShellController extends Controller
 {
     use ResolvesOwnerTenant;
 
+    public function notFound(): never
+    {
+        abort(404);
+    }
+
     public function search(Request $request, SearchOwnerRecords $search): JsonResponse
     {
         $validated = $request->validate(['q' => ['nullable', 'string', 'max:100']]);

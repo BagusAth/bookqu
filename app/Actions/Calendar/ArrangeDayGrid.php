@@ -4,47 +4,38 @@ declare(strict_types=1);
 
 namespace App\Actions\Calendar;
 
-use App\Domain\Booking\BookingState;
-
+/**
+ * One day, one row per service or unit and time from left to right (owner-portal §8.2). Every row with an hour is shown:
+ * more services make the grid taller, they are never left out.
+ */
 final class ArrangeDayGrid
 {
-    private const MAX_COLUMNS = 6;
+    /** Room for the name of a session: an hour is at least this wide, and wider when sessions are short. */
+    private const HOUR_WIDTH = 58;
+
+    private const WIDEST_HOUR = 160;
 
     /**
-     * @param  list<array{id: int, name: string, picture?: string, note?: string}>  $options
+     * @param  list<array{id: int, name: string, picture?: string, note?: string, active?: bool}>  $options
      * @param  list<array<string, mixed>>  $slots
-     * @param  list<int>  $chosen
      * @param  list<array{string, string}>  $openings  opening intervals of the day, in order
      * @return array<string, mixed>
      */
-    public function execute(array $options, array $slots, array $chosen, ?string $now, array $openings = []): array
+    public function execute(array $options, array $slots, ?string $now, array $openings = []): array
     {
-        $slotsByColumn = collect($slots)->groupBy(fn (array $slot): int => (int) ($slot['column_id'] ?? $slot['service_id']));
-        $offered = collect($options)->keyBy('id');
+        $slotsByRow = collect($slots)->groupBy(fn (array $slot): int => (int) ($slot['column_id'] ?? $slot['service_id']));
         $minuteOf = static fn (string $time): int => (int) substr($time, 0, 2) * 60 + (int) substr($time, 3, 2);
         $nowMinute = $now === null ? null : $minuteOf($now);
         $openings = array_map(static fn (array $interval): array => array_map($minuteOf, $interval), $openings);
-        $priorities = $slotsByColumn->map(fn ($column): int => $column->max(static function (array $slot) use ($nowMinute): int {
-            if ($slot['bookings'] === []) {
-                return 0;
-            }
-
-            $isRunning = $nowMinute !== null && $slot['startMinute'] <= $nowMinute && $nowMinute < $slot['endMinute']
-                && array_any($slot['bookings'], fn (array $booking): bool => $booking['status'] === BookingState::STATUS_PAID);
-
-            return $isRunning ? 2 : 1;
-        }));
-        $defaults = $offered->intersectByKeys($priorities)
-            ->sortByDesc(fn (array $option): int => $priorities[$option['id']])->keys()->all();
-        $selected = array_slice(array_values(array_intersect($chosen ?: $defaults, $offered->keys()->all())), 0, self::MAX_COLUMNS);
-        $visible = $slotsByColumn->only($selected)->flatten(1);
+        $shown = collect($options)->filter(fn (array $option): bool => $slotsByRow->has($option['id']))->values();
+        $visible = $slotsByRow->only($shown->pluck('id')->all())->flatten(1);
         // The grid spans the opening hours, and further when a session starts earlier or ends later.
         $starts = $visible->pluck('startMinute')->merge(array_column($openings, 0));
         $closes = $visible->pluck('endMinute')->merge(array_column($openings, 1));
         $start = $starts->isEmpty() ? 8 * 60 : intdiv((int) $starts->min(), 60) * 60;
         $end = $closes->isEmpty() ? 22 * 60 : (int) ceil($closes->max() / 60) * 60;
         $hours = array_map(fn (int $minute): array => [
-            'label' => sprintf('%02d.00', intdiv($minute, 60)),
+            'label' => sprintf('%02d.00', intdiv($minute, 60) % 24),
             'offset' => $minute - $start,
         ], range($start, max($start, $end - 60), 60));
 
@@ -55,38 +46,52 @@ final class ArrangeDayGrid
             }
         }
 
-        $columns = [];
-        foreach ($selected as $id) {
+        $rows = $shown->map(function (array $option) use ($slotsByRow, $start): array {
             $track = [];
             $ends = [];
-            foreach ($this->oneOfferAtATime($slotsByColumn->get($id, collect())->all()) as $slot) {
+            foreach ($this->oneOfferAtATime($slotsByRow->get($option['id'])->all()) as $slot) {
                 $lane = 0;
                 while (isset($ends[$lane]) && $ends[$lane] > $slot['startMinute']) {
                     $lane++;
                 }
-                $ends[$lane] = max($slot['endMinute'], $slot['startMinute'] + 25);
+                $ends[$lane] = $slot['endMinute'];
                 $track[] = $slot + [
                     'offset' => $slot['startMinute'] - $start,
                     'length' => $slot['endMinute'] - $slot['startMinute'],
                     'lane' => $lane,
                 ];
             }
-            $columns[] = $offered[$id] + ['slots' => $track, 'lanes' => max(1, count($ends))];
-        }
+
+            return $option + ['slots' => $track, 'lanes' => max(1, count($ends))];
+        })->all();
+        $shortest = max(15, (int) $visible->map(fn (array $slot): int => $slot['endMinute'] - $slot['startMinute'])->min());
 
         return [
-            'columns' => $columns,
-            'options' => $options,
-            'selected' => $selected,
+            'rows' => $rows,
+            // Open for business but without an hour on this day: named, so nobody has to wonder where it went.
+            'idle' => collect($options)->filter(fn (array $option): bool => ($option['active'] ?? true) && ! $slotsByRow->has($option['id']))->pluck('name')->values()->all(),
+            'states' => $this->countStates($visible->pluck('bookings')->flatten(1)->unique('url')->pluck('state')->countBy()->all()),
             'hours' => $hours,
             'breaks' => $breaks,
             'minutes' => max(60, $end - $start),
+            'hourWidth' => (int) min(self::WIDEST_HOUR, max(self::HOUR_WIDTH, self::HOUR_WIDTH * 60 / $shortest)),
             'nowOffset' => $nowMinute !== null && $nowMinute >= $start && $nowMinute < $end ? $nowMinute - $start : null,
         ];
     }
 
     /**
-     * Services that share a unit offer overlapping empty hours. The unit is used once, so its column shows one empty
+     * Bookings per state in the order an owner reads them; states without a booking are left out.
+     *
+     * @param  array<string, int>  $counts
+     * @return array<string, int>
+     */
+    private function countStates(array $counts): array
+    {
+        return array_filter(array_merge(array_fill_keys(['now', 'paid', 'due', 'pending', 'done', 'off', 'cancelled', 'lapsed'], 0), $counts));
+    }
+
+    /**
+     * Services that share a unit offer overlapping empty hours. The unit is used once, so its row shows one empty
      * block and names the other services in `others`; an empty hour under a booking is left out.
      *
      * @param  array<int, array<string, mixed>>  $slots

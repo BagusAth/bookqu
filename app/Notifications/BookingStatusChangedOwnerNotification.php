@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Domain\Booking\BookingState;
 use App\Models\Booking;
+use App\Support\Letter;
 use App\Traits\LoadsBookingInTenant;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -48,56 +49,48 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
     public function toMail(object $notifiable): MailMessage
     {
         $booking = $this->bookingWithRecords();
-        $layanan = $booking->layanan;
-        $tenant = $booking->tenant;
-        $serviceName = $layanan?->namalayanan ?? 'Layanan';
-        $businessName = $tenant->namabisnis ?? 'BookQu';
+        $visit = $this->visit($booking);
+        $name = (string) $booking->namapelanggan;
+        $moment = str_replace(',', '', $visit['date']).' '.$visit['start'];
+        $by = $this->extra['updated_by'] ?? null;
+        $code = ['Kode' => $booking->booking_code];
 
-        $dashboardUrl = app(CustomerAccessLinks::class)->canonical('/owner/bookings?katakunci='.urlencode($booking->booking_code ?? $booking->namapelanggan));
+        $letter = match ($this->action) {
+            'cancelled' => Letter::fromBookQu("Booking dibatalkan: {$name}, {$moment}")
+                ->preheader('Slotnya sudah bisa dipesan pelanggan lain')
+                ->pill('Dibatalkan', 'danger')
+                ->title($name, $visit['service'])
+                ->formerly($visit['fullDate'].' · '.$visit['time'].' WIB', arrow: false)
+                ->facts($code)
+                ->small('Slotnya sudah bisa dipesan pelanggan lain.'),
+            'rescheduled' => Letter::fromBookQu("Jadwal booking diubah: {$name}, {$moment}")
+                ->preheader('Slot lama sudah bisa dipesan pelanggan lain')
+                ->pill('Jadwal diubah', 'brand')
+                ->title($name, match ($by) {
+                    'customer' => 'Pelanggan mengubah jadwalnya. '.$visit['service'],
+                    'owner' => 'Tim Anda memindah jadwal booking ini. '.$visit['service'],
+                    default => $visit['service'],
+                })
+                ->formerly(isset($this->extra['old_date'])
+                    ? $this->formatDate($this->extra['old_date']).' · '.($this->extra['old_range'] ?? $this->clock($this->extra['old_time'] ?? null)) : 'Jadwal lama')
+                ->when($visit['date'], $visit['year'], $visit['start'], $visit['end'], framed: true)
+                ->facts($code)
+                ->small('Slot lama sudah bisa dipesan pelanggan lain.'),
+            'completed' => Letter::fromBookQu("Booking selesai: {$name}, {$moment}")
+                ->preheader($visit['service'])
+                ->pill('✓ Selesai')
+                ->title($name, $visit['service'])
+                ->when($visit['date'], $visit['year'], $visit['start'], $visit['end'])
+                ->facts($code),
+            default => Letter::fromBookQu("Status booking berubah: {$name}, {$moment}")
+                ->preheader($visit['service'])
+                ->pill(BookingState::formatLabel((string) $booking->status), 'brand')
+                ->title($name, $visit['service'])
+                ->when($visit['date'], $visit['year'], $visit['start'], $visit['end'])
+                ->facts($code),
+        };
 
-        $mail = (new MailMessage)->greeting('Halo '.($notifiable->namalengkap ?? 'Pemilik').',');
-
-        if ($this->action === 'cancelled') {
-            $mail->subject("Booking dibatalkan: {$businessName}")
-                ->line("Booking oleh **{$booking->namapelanggan}** telah **dibatalkan**.")
-                ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
-                ->line("**Layanan:** {$serviceName}")
-                ->line('**Jadwal awal:** '.$this->formatDate($booking->tanggalbooking)." pukul {$this->clock($booking->jam)}");
-
-            if ($booking->payment && $booking->payment->status === 'sukses') {
-                $mail->line('Refund: otomatis diajukan, menunggu verifikasi.');
-            }
-
-            $mail->line('Slotnya sudah bisa dipesan pelanggan lain.');
-        } elseif ($this->action === 'rescheduled') {
-            $oldDate = isset($this->extra['old_date']) ? $this->formatDate($this->extra['old_date']) : '-';
-            $oldTime = $this->extra['old_range'] ?? $this->clock($this->extra['old_time'] ?? null);
-            $newDate = isset($this->extra['new_date']) ? $this->formatDate($this->extra['new_date']) : $this->formatDate($booking->tanggalbooking);
-            $newTime = $this->extra['new_range'] ?? $this->clock($this->extra['new_time'] ?? $booking->jam);
-
-            $mail->subject("Jadwal booking diubah: {$businessName}")
-                ->line("Pelanggan **{$booking->namapelanggan}** telah mengubah jadwal booking:")
-                ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
-                ->line("**Layanan:** {$serviceName}")
-                ->line("**Jadwal lama:** {$oldDate} pukul {$oldTime}")
-                ->line("**Jadwal baru:** {$newDate} pukul {$newTime}")
-                ->line('Slot lama sudah bisa dipesan pelanggan lain.');
-        } elseif ($this->action === 'completed') {
-            $mail->subject("Booking selesai: {$businessName}")
-                ->line("Booking atas nama **{$booking->namapelanggan}** telah ditandai sebagai **Selesai**.")
-                ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
-                ->line("**Layanan:** {$serviceName}")
-                ->line('**Tanggal:** '.$this->formatDate($booking->tanggalbooking)." pukul {$this->clock($booking->jam)}");
-        } else {
-            $statusLabel = BookingState::formatLabel((string) $booking->status);
-            $mail->subject("Status booking berubah: {$businessName}")
-                ->line("Status booking untuk **{$booking->namapelanggan}** telah diperbarui menjadi **{$statusLabel}**.")
-                ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
-                ->line("**Layanan:** {$serviceName}");
-        }
-
-        return $mail->action('Buka booking', $dashboardUrl)
-            ->salutation('Salam, Tim BookQu');
+        return $letter->action('Buka booking', $this->ownerUrl($booking))->forOwners()->toMail();
     }
 
     /**
@@ -118,9 +111,19 @@ class BookingStatusChangedOwnerNotification extends Notification implements Shou
             default => 'Status booking berubah',
         };
 
+        // Who did it: the customer through the booking link, or a member of the business (F-7).
+        $actor = $this->extra['updated_by'] ?? null;
         $message = match ($this->action) {
-            'cancelled' => "{$booking->namapelanggan} membatalkan reservasi {$serviceName} ({$tanggal})",
-            'rescheduled' => "{$booking->namapelanggan} menjadwalkan ulang {$serviceName} untuk {$tanggal} pukul {$jam}",
+            'cancelled' => match ($actor) {
+                'customer' => "{$booking->namapelanggan} membatalkan booking {$serviceName} ({$tanggal})",
+                'owner' => "Tim Anda membatalkan booking {$booking->namapelanggan}, {$serviceName} ({$tanggal})",
+                default => "Booking {$booking->namapelanggan} dibatalkan, {$serviceName} ({$tanggal})",
+            },
+            'rescheduled' => match ($actor) {
+                'customer' => "{$booking->namapelanggan} memindah jadwal {$serviceName} ke {$tanggal} pukul {$jam}",
+                'owner' => "Tim Anda memindah booking {$booking->namapelanggan}, {$serviceName}, ke {$tanggal} pukul {$jam}",
+                default => "Booking {$booking->namapelanggan}, {$serviceName}, dipindah ke {$tanggal} pukul {$jam}",
+            },
             'completed' => "Booking {$serviceName} atas nama {$booking->namapelanggan} telah selesai",
             default => "Status booking {$booking->namapelanggan} ({$serviceName}) menjadi ".BookingState::formatLabel((string) $booking->status),
         };

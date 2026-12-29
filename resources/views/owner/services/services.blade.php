@@ -19,7 +19,7 @@
 @if ($usage['used'] === 0)
     <x-owner.first-time title="Tambahkan layanan pertama Anda" scene="foto"
         description="Cukup nama, harga, dan durasi. Setelah disimpan, atur jam buka supaya pelanggan bisa memilih waktu."
-        :hints="[['services', 'Kartu seperti di halaman booking', 'Gambar, harga, dan durasi'], ['clock', 'Slot sampai kapan', 'Terlihat bila hampir habis'], ['units', 'Unit yang dipakai', 'Mencegah dua booking bentrok']]">
+        :hints="[['services', 'Kartu seperti di halaman booking', 'Gambar, harga, dan durasi'], ['clock', 'Slot sampai kapan', 'Terlihat bila hampir habis'], $showUnits ? ['units', 'Unit yang dipakai', 'Mencegah dua booking bentrok'] : ['check', 'Sakelar bisa dipesan', 'Matikan layanan tanpa menghapusnya']]">
         @if ($usage['canCreate'])
             <x-slot:action><x-ui.button :href="route('owner.services.create')" variant="primary" icon="plus">Tambah layanan</x-ui.button></x-slot:action>
         @endif
@@ -63,16 +63,22 @@
                     $unitNames = implode(', ', $card['unitNames']);
                 @endphp
                 <div role="row" class="bq-table-row bq-table-double">
-                    <div role="cell" class="bq-table-cell bq-table-main min-w-0">
+                    <div role="cell" class="bq-table-cell bq-table-main min-w-0 max-md:col-span-2! max-md:py-3">
                         <a href="{{ route('owner.services.edit', $card['id']) }}" class="group flex min-w-0 items-center gap-3">
                             <x-ui.service-image :src="$card['picture']" />
                             <span class="min-w-0">
                                 <span class="line-clamp-2 font-semibold text-bq-ink group-hover:underline" title="{{ $card['name'] }}">{{ $card['name'] }}</span>
-                                <span class="bq-table-caption block truncate text-bq-small text-bq-text-muted" title="{{ $caption }}">{{ $card['isActive'] ? ($caption ?: 'Tanpa kategori') : 'Tidak bisa dipesan' }}</span>
+                                <span class="bq-table-caption block truncate text-bq-small text-bq-text-muted" title="{{ $caption }}">{{ $card['isActive'] ? ($caption ?: 'Tanpa kategori') : 'Nonaktif, tidak bisa dipesan' }}</span>
+                                {{-- The columns a phone has no room for. --}}
+                                <span class="block text-bq-small text-bq-text-muted md:hidden">
+                                    <span class="block"><span class="bq-num font-semibold text-bq-ink">{{ $card['priceLabel'] }}</span> untuk <x-ui.duration :minutes="$card['duration']" /></span>
+                                    @if ($card['isActive'])<span @class(['block', 'font-semibold text-bq-warning' => $card['needsSlots']])>{{ $card['needsSlots'] ? ($card['nextOpen'] ? 'Tidak ada slot minggu ini' : ($card['openUntil'] ? 'Slot sampai '.$card['openUntil'] : 'Belum ada slot')) : 'Slot sampai '.$card['openUntil'] }}</span>@endif
+                                    @if ($showUnits && $unitNames !== '')<span class="line-clamp-2 break-words">{{ $unitNames }}</span>@endif
+                                </span>
                             </span>
                         </a>
                     </div>
-                    <div role="cell" class="bq-table-cell bq-table-end bq-num">{{ $card['priceLabel'] }}</div>
+                    <div role="cell" class="bq-table-cell bq-table-end bq-num max-md:hidden!">{{ $card['priceLabel'] }}</div>
                     <div role="cell" class="bq-table-cell"><x-ui.duration :minutes="$card['duration']" /></div>
                     @if ($showUnits)
                         <div role="cell" class="bq-table-cell truncate" title="{{ $unitNames }}">{{ $unitNames ?: 'Tanpa unit' }}</div>

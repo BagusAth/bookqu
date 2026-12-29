@@ -91,7 +91,7 @@ class RecurringBookingTest extends TestCase
         $response->assertExactJson([
             'code' => $booking->booking_code, 'panelUrl' => route('owner.bookings.panel', $booking->id),
             'href' => route('owner.bookings', ['panel' => $booking->id]), 'created' => 4, 'skipped' => 0,
-        ])->assertSessionHas('walkin_booking')->assertSessionHas('sukses');
+        ])->assertSessionHas('walkin_booking', fn (array $notice): bool => $notice['meetings'] === 4)->assertSessionMissing('sukses');
         $this->assertSame(8, Booking::where('status', 'pending')->count());
         $this->assertSame(1, Booking::distinct()->count('series_id'));
         $payments = Payment::orderBy('id')->get();

@@ -38,4 +38,6 @@ class SubscriptionConsequences implements PaymentConsequences
     {
         return null;
     }
+
+    public function refundOwed(Payment $payment): void {}
 }

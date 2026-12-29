@@ -169,6 +169,7 @@ class BookingManagementTest extends TestCase
             'Masih Bisa Bayar' => ['pending', now()->addMinutes(30), 'Menunggu bayar'],
             'Lewat Batas' => ['pending', now()->subDay(), 'Waktu bayar habis'],
             'Gagal Bayar' => ['gagal', now()->addMinutes(30), 'Pembayaran gagal'],
+            'Dibayar Telat' => ['sukses', now()->subDay(), 'Dibayar, belum terkonfirmasi'],
         ];
         $ids = [];
         foreach ($expected as $name => [$status, $deadline]) {
@@ -193,6 +194,7 @@ class BookingManagementTest extends TestCase
         $panel = app(GetCustomerPanel::class)->execute($this->tenant, CustomerIdentity::forBooking($lapsed), true);
         $this->assertContains('Waktu bayar habis', array_column(array_column($panel['bookings'], 'status'), 'label'));
         $this->assertSame(1, $response->viewData('tabCounts')['pending']);
+        $this->get('/owner/bookings?tab=cancelled')->assertSee('Lewat Batas')->assertSee('Gagal Bayar')->assertDontSee('Dibayar Telat')->assertDontSee('Masih Bisa Bayar');
         $this->assertSame(['pending'], Booking::withoutGlobalScopes()->whereKey($ids)->distinct()->pluck('status')->all(), 'Reading the page changes no status.');
     }
 
@@ -207,12 +209,12 @@ class BookingManagementTest extends TestCase
         Booking::factory()->create(['status' => 'completed', 'namapelanggan' => 'Rini Bisnis Lain']);
 
         $found = $this->actingAs($this->user)->get('/owner/bookings?tab=completed&katakunci=rini')->assertOk()
-            ->assertSee('2 booking sudah selesai.')->assertSee('1 booking cocok dengan “rini” di Selesai')->assertDontSee('Rini Bisnis Lain');
+            ->assertSee('2 booking selesai atau tidak datang.')->assertSee('1 booking cocok dengan “rini” di Selesai')->assertDontSee('Rini Bisnis Lain');
         $this->assertSame(2, $found->viewData('tabCounts')['completed']);
         $this->assertSame(1, $found->viewData('tabCounts')['cancelled']);
         $this->assertSame(1, $found->viewData('daftarbooking')->total());
 
-        $this->get('/owner/bookings?tab=completed&katakunci=tidak-ada')->assertSee('2 booking sudah selesai.')->assertSee('Tidak ada booking cocok dengan “tidak-ada” di Selesai');
+        $this->get('/owner/bookings?tab=completed&katakunci=tidak-ada')->assertSee('2 booking selesai atau tidak datang.')->assertSee('Tidak ada booking cocok dengan “tidak-ada” di Selesai');
         $this->get('/owner/bookings?tab=completed')->assertDontSee('cocok dengan');
     }
 
@@ -641,5 +643,50 @@ class BookingManagementTest extends TestCase
         foreach ([new NewBookingOwnerNotification($booking), new BookingStatusChangedOwnerNotification($booking, 'rescheduled')] as $notification) {
             $this->assertStringEndsWith('pukul 09.00', $notification->toArray($this->user)['message']);
         }
+    }
+
+    public function test_every_booking_stands_in_a_tab_and_semua_starts_with_today(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-10 12:30:00', 'Asia/Jakarta'));
+        $this->schedule->update(['tanggal' => '2027-01-01']);
+        $pending = fn (string $deadline): int => (int) Payment::factory()->create(['idtenant' => $this->tenant->id, 'status' => 'pending', 'provider' => 'singapay', 'expired_at' => $deadline])->id;
+        foreach ([
+            'Kemarin' => ['2026-11-09', '10:00:00', 'paid', null], 'Berjalan' => ['2026-11-10', '12:00:00', 'paid', null],
+            'Besok' => ['2026-11-11', '10:00:00', 'paid', null], 'Menunggu' => ['2026-11-12', '10:00:00', 'pending', $pending('2026-11-10 13:00:00')],
+            'Habis' => ['2026-11-13', '10:00:00', 'pending', $pending('2026-11-10 09:00:00')], 'Lama' => ['2026-11-01', '10:00:00', 'completed', null],
+            'Batal' => ['2026-11-02', '10:00:00', 'cancelled', null], 'Absen' => ['2026-11-03', '10:00:00', 'no_show', null],
+        ] as $name => [$date, $start, $status, $payment]) {
+            $slot = Schedule::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'tanggal' => $date, 'jam_mulai' => $start, 'jam_selesai' => Carbon::parse($start)->addHour()->format('H:i:s')]);
+            Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $slot->id, 'tanggalbooking' => $date,
+                'jam' => $start, 'status' => $status, 'idpayment' => $payment, 'namapelanggan' => $name]);
+        }
+
+        $page = $this->actingAs($this->user)->get('/owner/bookings?tab=all')->assertOk();
+
+        $counts = $page->viewData('tabCounts');
+        $this->assertSame(['action' => 1, 'upcoming' => 2, 'pending' => 1, 'completed' => 2, 'cancelled' => 2, 'all' => 8],
+            array_merge(array_flip(['action', 'upcoming', 'pending', 'completed', 'cancelled', 'all']), array_intersect_key($counts, array_flip(['action', 'upcoming', 'pending', 'completed', 'cancelled', 'all']))));
+        $this->assertSame(['Berjalan', 'Besok', 'Menunggu', 'Habis', 'Kemarin', 'Absen', 'Batal', 'Lama'], $page->viewData('daftarbooking')->pluck('namapelanggan')->all());
+        $yesterday = $page->viewData('daftarbooking')->firstWhere('namapelanggan', 'Kemarin');
+        $this->assertSame('Belum ditutup', $page->viewData('rows')[$yesterday->id]['status'][0]);
+        $this->getJson(route('owner.bookings.panel', $yesterday->id))->assertJsonPath('status.label', 'Belum ditutup');
+        $this->assertStringContainsString('tab=all', $this->get('/owner/bookings?tab=all&katakunci=tidak-ada')->assertSee('Hapus filter')->getContent());
+    }
+
+    public function test_a_page_past_the_end_shows_the_last_page_with_bookings(): void
+    {
+        Booking::factory()->count(26)->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $this->schedule->id, 'status' => 'cancelled']);
+
+        $page = $this->actingAs($this->user)->get('/owner/bookings?tab=cancelled&page=9')->assertOk();
+
+        $this->assertSame([2, 1], [$page->viewData('daftarbooking')->currentPage(), $page->viewData('daftarbooking')->count()]);
+    }
+
+    public function test_a_refused_status_change_names_the_statuses_in_words(): void
+    {
+        $booking = Booking::factory()->create(['idtenant' => $this->tenant->id, 'idlayanan' => $this->service->id, 'idschedule' => $this->schedule->id, 'status' => 'no_show']);
+
+        $this->actingAs($this->user)->patch(route('owner.bookings.status', $booking->id), ['status' => 'completed'])
+            ->assertSessionHasErrors(['error' => 'Status booking ini “Tidak datang”, jadi tidak bisa diubah menjadi “Selesai”.']);
     }
 }

@@ -385,11 +385,11 @@ class ReportsPageTest extends TestCase
 
     public function test_system_closed_payments_are_follow_up_candidates_for_this_tenant_only(): void
     {
-        $makeUnpaid = function (Service $service, string $date, string $name, string $email, ?Tenant $tenant = null): Booking {
+        $makeUnpaid = function (Service $service, string $date, string $name, string $email, ?Tenant $tenant = null, string $reason = 'Pembayaran ditutup.'): Booking {
             $booking = $this->booking($service, $date, status: 'cancelled', payment: ['status' => 'gagal'], booking: [
                 'namapelanggan' => $name, 'email' => $email, 'nomorhp' => '081234567890',
             ], tenant: $tenant)['bookings'][0];
-            BookingLog::record($booking->id, 'cancelled', 'Pembayaran ditutup.');
+            BookingLog::record($booking->id, 'cancelled', $reason);
 
             return $booking;
         };
@@ -398,7 +398,7 @@ class ReportsPageTest extends TestCase
         $makeUnpaid($this->photo, '2026-11-03', 'Sudah Booking Lagi', 'repeat@example.test');
         $ownerCancelled = $makeUnpaid($this->photo, '2026-11-04', 'Dibatalkan Pemilik', 'cancelled@example.test');
         BookingLog::record($ownerCancelled->id, 'cancelled', 'Dibatalkan oleh bisnis.', ['actor' => 'owner']);
-        $makeUnpaid($this->photo, '2026-11-05', 'Calon Terbaru', 'newest@example.test');
+        $makeUnpaid($this->photo, '2026-11-05', 'Calon Terbaru', 'newest@example.test', reason: 'Waktu pembayaran berakhir.');
         $this->booking($this->photo, '2026-12-01', status: 'completed', booking: ['email' => ' REPEAT@example.test ']);
 
         $otherTenant = Tenant::factory()->create();
@@ -413,6 +413,18 @@ class ReportsPageTest extends TestCase
         $this->assertSame(['Calon Terbaru', 'Perlu Dihubungi'], array_column($response->viewData('report')['customers']['unpaid'], 'name'));
 
         $this->actingAs($this->member('kasir'))->get(route('owner.analytics', ['tab' => 'pelanggan']))->assertForbidden();
+    }
+
+    public function test_the_report_says_how_many_bookings_hold_no_place(): void
+    {
+        $this->seedMonth();
+        // Its payment never came and its deadline has passed: no place either.
+        $this->booking($this->photo, '2026-11-09', 1, 'pending', ['jumlah' => 50000, 'status' => 'gagal']);
+
+        $summary = $this->report('ringkasan')['summary'];
+
+        $this->assertSame([5, 3], [$summary['bookings'], $summary['bookings'] - $summary['droppedBookings']]);
+        $this->actingAs($this->owner)->get(route('owner.analytics'))->assertSee('3 memakai tempat')->assertSee('2 batal atau tidak dibayar');
     }
 
     public function test_report_action_compares_an_equal_custom_period_and_counts_lead_time_once_per_booking(): void
@@ -476,8 +488,9 @@ class ReportsPageTest extends TestCase
 
         $response = $this->actingAs($this->owner)->get(route('owner.analytics', ['tab' => 'okupansi']))->assertOk()
             ->assertSee('Paling ramai Rabu pukul 09.00, 100% terisi')
-            ->assertSee('Kamis pukul 13.00 termasuk yang paling sepi')
-            ->assertSee('sama dengan 1 jam lain');
+            // D-046: the page names every quiet hour instead of one of them.
+            ->assertSee('2 jam sepi')
+            ->assertSee('Kam 13, 14');
         $occupancy = $response->viewData('report')['occupancy'];
         $map = $occupancy['heatmap'];
 
@@ -487,6 +500,8 @@ class ReportsPageTest extends TestCase
         $this->assertSame(25, $map['rates'][1][9]);
         $this->assertSame([2, 8], $map['seats'][1][9]);
         $this->assertSame([4, 13], $map['quietest']);
+        $this->assertSame([[4, 13], [4, 14]], $map['quietCells']);
+        $this->assertSame(['Kam 13, 14'], $map['quietHours']);
         $this->assertSame(0, $map['rates'][4][13]);
         $this->assertArrayNotHasKey(2, $map['rates']);
         $this->assertArrayNotHasKey(6, $map['rates']);
@@ -503,6 +518,10 @@ class ReportsPageTest extends TestCase
 
         $occupancy = $this->report('okupansi')['occupancy'];
         $this->assertSame(['Kam', '09.00', 100], [$occupancy['busiestDay'], $occupancy['busiestHour'], $occupancy['busiestRate']]);
+
+        // Equal hours are not called "the busiest" one: the heading says there are more.
+        $this->assertSame(2, $occupancy['busiestTies']);
+        $this->get(route('owner.analytics', ['tab' => 'okupansi']))->assertSee('Banyak jam penuh, termasuk Kamis pukul 09.00');
 
         $this->booking($this->photo, '2026-11-17');
         $this->assertSame('Sel', $this->report('okupansi')['occupancy']['busiestDay']);

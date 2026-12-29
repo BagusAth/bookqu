@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Report;
 
+use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Modules\ModuleRelease;
 use App\Support\ReportPeriod;
@@ -70,6 +71,9 @@ final class GetReportBookings
             ->all();
         $rate = fn (string $status): float => $bookings > 0 ? round(($byStatus[$status] ?? 0) / $bookings * 100, 1) : 0.0;
 
+        $kept = BookingRules::applyOccupiesSlotCondition($this->bookingRows($tenantId, $period));
+        $kept = (int) DB::query()->fromSub($kept, 'kept_bookings')->selectRaw("COUNT(DISTINCT CONCAT(COALESCE(idlayanan, 0), ':', group_key)) AS total")->value('total');
+
         $rating = DB::table('reviews')
             ->where('idtenant', $tenantId)
             ->whereBetween('created_at', $period->dateTimeBounds())
@@ -82,6 +86,8 @@ final class GetReportBookings
         return [
             'revenue' => $revenue['net'],
             'bookings' => $bookings,
+            // Cancelled, or never paid in time: counted in `bookings`, but without a place on the calendar.
+            'droppedBookings' => max(0, $bookings - $kept),
             'newCustomers' => $customers['new'],
             'cancellationRate' => $rate(BookingState::STATUS_CANCELLED),
             'completionRate' => $rate(BookingState::STATUS_COMPLETED),
@@ -122,12 +128,15 @@ final class GetReportBookings
      */
     private function groupedBookings(int $tenantId, ReportPeriod $period): Builder
     {
-        $rows = DB::table('bookings')
+        return DB::query()->fromSub($this->bookingRows($tenantId, $period), 'period_bookings');
+    }
+
+    private function bookingRows(int $tenantId, ReportPeriod $period): Builder
+    {
+        return DB::table('bookings')
             ->select(['idlayanan', 'idstaff', 'status'])
             ->selectRaw("CASE WHEN idpayment IS NULL THEN CONCAT('b', id) ELSE CONCAT('p', idpayment) END AS group_key")
             ->where('idtenant', $tenantId)
             ->whereBetween('tanggalbooking', $period->dateTimeBounds());
-
-        return DB::query()->fromSub($rows, 'period_bookings');
     }
 }

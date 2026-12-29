@@ -60,15 +60,30 @@ class GetPriceWeek
         return ['service' => $service, 'days' => self::withHeights($days, (int) round((float) $service->harga)), 'own' => self::ownPrices($view->where('special', true)->where('state', 'open'))];
     }
 
+    /**
+     * The weekend rule that is in force. A stored rule that SlotPricing does not apply (a value of 0) reads as no rule,
+     * so the card, the form and the price say the same.
+     *
+     * @return array{type: 'none'|'multiplier'|'fixed', value: ?float}
+     */
+    public static function weekendRule(Tenant $tenant): array
+    {
+        $type = $tenant->weekend_price_type;
+        $value = $tenant->weekend_price_value === null ? null : (float) $tenant->weekend_price_value;
+
+        return in_array($type, ['multiplier', 'fixed'], true) && SlotPricing::weekendPrice(0.0, $type, $value) !== null
+            ? ['type' => $type, 'value' => $value] : ['type' => 'none', 'value' => null];
+    }
+
     /** What the weekend rule says now, in one line. */
     public static function weekendLabel(Tenant $tenant): string
     {
-        $value = (float) $tenant->weekend_price_value;
-        $percent = (int) round(($value - 1) * 100);
+        ['type' => $type, 'value' => $value] = self::weekendRule($tenant);
+        $percent = (int) round(((float) $value - 1) * 100);
 
         return match (true) {
-            $tenant->weekend_price_type === 'fixed' && $value > 0 => 'Sabtu dan Minggu '.Rupiah::format($value),
-            $tenant->weekend_price_type === 'multiplier' && $value > 0 && $percent !== 0 => 'Sabtu dan Minggu '.($percent > 0 ? 'naik ' : 'turun ').abs($percent).'%',
+            $type === 'fixed' => 'Sabtu dan Minggu '.Rupiah::format($value),
+            $type === 'multiplier' && $percent !== 0 => 'Sabtu dan Minggu '.($percent > 0 ? 'naik ' : 'turun ').abs($percent).'%',
             default => 'Sabtu dan Minggu sama seperti hari lain',
         };
     }

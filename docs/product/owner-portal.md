@@ -229,7 +229,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
      - no payout account saved (Pemilik only);
      - payout status changes (Pemilik only).
      Beside it stands the **next session**: the running one with its progress, else the next one of today, else the first one after today, with "Buka booking" and "Chat" (WhatsApp).
-  4. **Papan hari ini.** One row per service from left to right; on a phone the day in time order with the time now and the first free hours in their place. Bookings in time order: time, customer, service, participants, booking status and payment status. The booking happening now is marked "Sedang berlangsung". Below it, a summary of tomorrow (count, first booking).
+  4. **Papan hari ini.** The board starts just before the time now and shows the next hours, with one row per service that still has a session or a free hour; every bar carries the customer's name and the time. What is over is folded: one line for the sessions that still have to be marked (with "Tandai") and one line that counts the finished ones and opens them in place. Bookings after the last hour shown are counted, never left out silently. On a phone: the finished ones folded, the ones to mark, "Berlangsung", then "Berikutnya" in time order with the first free hours in their place; it shows five sessions and four free hours and counts the rest behind a button (D-044, D-045). A Kasir, who has no money cards, also sees every other session that runs now. Below it, a summary of tomorrow (count, first booking).
   5. **Booking link card** with copy and share buttons. These are the same as Halaman Booking (§8.8).
   6. **Quick actions:** + Booking, + Layanan, + Promo (Basic+ and up), + Anggota tim (Pemilik, Basic+ and up).
   7. **New owner guide.** Shown instead of sections 2–4 until completed, then never again. A business that already has a booking is not a new owner: its guide counts as done (T-04, approved by the Tech Lead on 21 Nov 2026). Four steps, each ticked from real data:
@@ -263,13 +263,13 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
 - **Question:** "When is it busy, when is it free, and who comes?"
 - **Path:** `/owner/calendar`. **Access:** all roles. **Plan:** all.
 - **Contents:**
-  - **Day view (default on phones):** a grid of hours × services. On a phone it becomes a list per hour.
-  - **Week view:** seven days next to each other on a grid of hours. Bookings at the same time stand side by side, "+n" stands for what does not fit, and free time shows a "+" that opens the free slots. Cancelled bookings and bookings without a slot stand in a row below the grid. On a phone it is a list per day.
+  - **Day view (default on phones):** one row per service (or unit), hours from left to right. Every service with hours that day is shown, without a limit; services without hours are named above the grid, next to the number of bookings per state. On a phone it becomes a list per hour (D-044).
+  - **Week view:** one row per service and one column per day. Each cell shows its hours as a strip, the number of bookings and the free hours; pressing it opens the customers' names and the free hours under the row. Cancelled bookings are listed there but not counted. On a phone one day is chosen on top and its services stand below (D-044).
   - **Month view:** each day is filled up to the share of its slots with a booking, with the number of bookings. Next to it: the bookings of the month (cancelled ones not counted), the three busiest days, and the days without slots with a link to open them. Closed days are dark and still show their bookings.
   - **"Now" line,** a "Hari ini" button and date navigation. Month navigation never overflows (BQ-117).
   - **Filters:** service, unit (Basic+ and up), booking status.
   - **Week strip** above the day: how full each day is (share of its slots with a booking) and closed days.
-  - **Dividers** between columns and hours, and a band over a closed break between two opening intervals.
+  - **Dividers** between rows and hours, and a band over a closed break between two opening intervals.
   - **Keyboard shortcuts:** arrows, T, H/M/B, L/U and F. `?` lists them and switches them off for this device.
   - **Each slot shows** its state (free, booked, closed, past), price and, when capacity is above 1, the participant count against capacity ("3/10", D-014).
 - **Actions:**
@@ -279,6 +279,8 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
   - **Link "Atur jam buka":** goes to Jam Buka & Harga.
 - **Not here:** bulk slot creation, price rules, opening hours, booking policy.
 - **Empty states:** no slots in the visible range shows "Belum ada slot di periode ini" with a button to Jam Buka & Harga.
+  - **Counting (D-045):** a booking whose time to pay is over holds no slot, so it is not counted; it stays findable under "Waktu bayar habis". An active filter is always named above the grid, and an empty result says that the filter is the reason. On a phone finished sessions are folded and a class shows its seats and "Catat".
+  - **Week on a phone (D-046):** all services stand under one scale of hours with thin lines; a session of 90 minutes or more names its start hour, and a dark line marks the present time.
 - **Source:** inventory §2.2.
 - **Requirements:** FR-CALENDAR-001 to FR-CALENDAR-006, FR-BOOKING-010, FR-UNIT (filter).
 - **Acceptance criteria:**
@@ -288,6 +290,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
   - **AC-KAL-04:** On a 375 px screen, the day view is a list, and every action is reachable without horizontal scrolling.
   - **AC-KAL-05:** Capacity counts match the number of participants of active bookings.
   - **AC-KAL-06:** The month's booking count leaves out cancelled bookings, and the "Buka slot" link starts at the first day without slots that can still be opened.
+  - **AC-KAL-07:** Every booking of the day is on the day view, or the page says how many are not and where they are.
 
 ### 8.3 Booking
 
@@ -314,6 +317,7 @@ Home of the rule: `product.md` §7 (D-032). Entitlement is decided only by `Enti
 - **Empty states:**
   - no bookings yet: explains that bookings arrive from the booking page, and shows the link;
   - an empty tab: a short sentence per tab.
+  - **Tabs and order (D-045):** a booking whose time to pay is over stands under Dibatalkan as "Waktu bayar habis", so the tabs add up to Semua. Semua starts with today and what comes next; Mendatang and Menunggu bayar start with the nearest session. The CSV also has status, participants and source.
 - **Source:** inventory §2.3 (list, filters `katakunci` and `status`, summary).
 - **Requirements:** FR-BOOKING-008 to FR-BOOKING-016, FR-BOOKING-024, FR-BOOKING-025, FR-MULTIBOOK-005, FR-MULTIBOOK-006, FR-REFUND.
 - **Acceptance criteria:**
@@ -359,6 +363,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   | Ganti link | Booking has a customer email and no online payment is waiting | After a confirmation, every old link of the reservation stops working and a new one is sent (FR-MANAGE-010) |
 
 - **Not here:** editing customer data, editing prices, deleting a booking.
+  - **Open request (D-045):** while a refund or a cancellation asked by a Kasir waits, every role sees it, and the bottom bar holds only that decision for those who may take it. A decision already taken in another tab returns to the page with the reason.
 - **Source:** inventory §2.3 (`owner.bookings.status`, `owner.bookings.available-slots`, `owner.bookings.reschedule`). The former "Konfirmasi Lunas" for online payments stays removed (decision of 2026-11-01).
 - **Requirements:** FR-BOOKING-008, FR-BOOKING-009, FR-BOOKING-011, FR-BOOKING-014, FR-PAYMENT-003, FR-PAYMENT-011, FR-REFUND, FR-TEAM.
 - **Acceptance criteria:**
@@ -379,6 +384,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - **Search.**
   - **Highlight cards** (without a filter or search): the most frequent customer, the next one to come, and how many have not been seen for 60 days with "Sapa". On a phone only the last one.
   - **List:** name, phone, email, number of bookings, total paid, last booking, next booking, the service usually booked, and visits in each of the last six months (completed sessions, as in the customer panel).
+  - **On a phone (D-046):** a card per customer with the usual service, the phone number, the next visit in words ("Besok, 12.00") and a stamp per visit; open stamps are bookings still to come. Eight stamps at most, the rest is counted.
   - **Customer panel:**
     - contact;
     - figures: bookings, total paid, cancellations, no-shows;
@@ -513,6 +519,8 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - Deleting a free slot is allowed. A slot with an active booking can be neither deleted nor closed (INV-BOOK-03).
 - **Not here:** booking lists, booking actions, activity feed (Booking, booking panel history), booking policy (Pengaturan → Kebijakan Booking), the former bulk price adjustment panel (removed: no backend).
 - **Empty states:** the "Buka slot pertama" guide.
+- **Classes (D-046):** a service for more than one person shows its seats, one mark per seat up to sixteen and one line above that. Every booked hour stands in the week with the seats left, up to five a day and the rest counted; empty hours are one number that leads to the service. Where the page has a class, a phone shows one day at a time. A class that has started says how many people came, not how many seats are left.
+- **Slot words (D-045):** "Penuh" only when no seat is left, "Terisi sebagian" when some are taken. A weekend price goes down by 99% at most. A date with bookings cannot be closed: the page counts them and leads to them.
 - **Source:** inventory §2.4 (all six schedule routes); YATIM-1, YATIM-7.
 - **Requirements:** FR-SCHEDULE-001 to FR-SCHEDULE-010.
 - **Acceptance criteria:**
@@ -557,6 +565,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - a connected domain opens the landing page on `/` and the booking page on `/booking` (D-035).
 - **Not here:** business profile data (Pengaturan → Profil Bisnis); asset URLs. "Salin URL" is not offered, because images are used through the picker.
 - **Empty states:** a new business shows the BookQu default look, with a prompt to add a logo.
+  - **Short screens (D-045):** while the keyboard is open the landing editor hides its picture and shortens its head, so the field stays visible. A domain says "terhubung" only for the address that was saved.
 - **Source:** inventory §2.15 (appearance), §2.16 (assets), §2.17 (landing page). The logo upload accepted by the profile request moves here (inventory §7 point 3).
 - **Requirements:** FR-PUBLIC-003, FR-APPEARANCE-001 to FR-APPEARANCE-004, FR-ASSET-001 to FR-ASSET-004, FR-TENANT-007, FR-PUBLIC-004.
 - **Acceptance criteria:**
@@ -589,6 +598,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - active.
 - **Rule:** the discount is applied before payment, and the payment amount includes it.
 - **Not here:** promo usage by customer (Laporan → Pelanggan).
+  - **Used up (D-045):** an active promo without quota left stands under Berakhir as "Kuota habis", offers "Tambah kuota" and cannot be shared. "Pilih layanan" with nothing ticked is refused.
 - **Source:** inventory §2.10; customer side in inventory §6 (`validate-voucher`, `voucher_code`).
 - **Requirements:** FR-VOUCHER-001 to FR-VOUCHER-006.
 - **Acceptance criteria:**
@@ -642,6 +652,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - payment deadline;
   - the refund rules of the business (read from Kebijakan Booking).
 - **Not here:** payment gateway selection or credentials (removed, D-016); revenue charts (Laporan).
+  - **Payout words (D-045):** "pencairan" everywhere; "Ditolak" is a refusal by BookQu and "Transfer gagal" one by the bank. The three steps are hidden while a request is running.
 - **Source:**
   - inventory §2.19: all seven balance and payout-account routes;
   - inventory §2.18: the transaction history of the hidden payment settings page;
@@ -665,13 +676,16 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 - **Tab Jam ramai:**
   - occupancy rate, total, booked and free slots;
   - heat map of busy and quiet hours and days;
-  - the quietest day and hour, with a link to create a promo for them (D-026);
+  - every quietest hour by day, above the map, with a link to create a promo for them (D-026, D-046);
+  - the map joins full hours into one block without a number, marks the quietest ones "sepi" and writes a percent only in between (D-046);
   - utilisation per unit.
 - **Tab Layanan:** ranking by bookings and revenue.
 - **Tab Pelanggan:** new versus returning customers; the customers who booked most (each opens the customer panel); how many days ahead people book; promo usage; **Belum jadi membayar** (C-11): bookings in the period whose payment the system closed as `gagal`, without an owner cancellation or a later paid booking by the same customer, newest first, each with a WhatsApp link.
 - **Tab Staf** (Premium, D-032 point 6): completed bookings, net revenue and occupancy per staff member, ordered by completed bookings and then revenue, the first three on a podium. Money and bookings without a staff member are one row, "Tanpa staf". Below Premium the tab shows the upgrade prompt.
 - **Actions:** CSV export per tab. Formula-safe, refused on Basic, and computed without double counting (BQ-111).
 - **Not here:** today's operations (Beranda), individual bookings (Booking).
+  - **Revenue per day on a phone (D-046):** seven days at a time with the amount above each bar, the chosen day in large type, and the weeks of the period below to choose from.
+  - **Same number as Kalender (D-045):** next to the number of bookings the summary says how many took a slot and how many were cancelled or never paid.
 - **Source:** inventory §2.12 (analytics, export), §2.13 (schedule report, export), and the charts removed from the dashboard (§2.1).
 - **Requirements:** FR-ANALYTICS-001 to FR-ANALYTICS-006, FR-REPORT-001 to FR-REPORT-003.
 - **Acceptance criteria:**
@@ -696,6 +710,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
 | **Tim** | "Who else may sign in?" | Members with role and status; what each role may do, answered by `TenantPermission`; invite by email with a role; change role; revoke access; seat usage against the plan; activity log of all members (§5.3) | Pemilik; Basic+ and up |
 
 - **Not here:** subscription (Paket & Tagihan), balance and accounts (Pembayaran), booking page look (Halaman Booking), payment gateways (removed).
+  - **API and account (D-045):** a new key or webhook secret is shown once after a redirect, so a reload never makes a second one. Deleting the account is closed while there is a balance, with the way to Pembayaran.
 - **Source:**
   - inventory §2.14: all six settings routes, including YATIM-6;
   - the notification preferences that were not saved become real;
@@ -728,6 +743,7 @@ Opened from Beranda, Kalender, Booking, Pelanggan, search and notifications. One
   - this is the only place to change plans.
   - **Renewal rules (D-002):** renewing the same plan extends from the current end date. Changing plans starts on the payment date. Buying during a trial ends the trial.
 - **Not here:** feature marketing beyond the comparison.
+  - **Bills (D-045):** ten per page, never cut off. An open bill is the primary action; a second one is not suggested.
 - **Source:** inventory §2.21 (all seven subscription and checkout routes).
 - **Requirements:** FR-SUB-001 to FR-SUB-011.
 - **Acceptance criteria:**
@@ -798,7 +814,7 @@ Every owner page uses one token set and one component set, so pages look and beh
 - Use `x-ui.savebar` for the actions of a long form. On a phone the fields stack and the save controls stay in the form flow.
 - Use `x-ui.date-nav` for the date picker, `x-ui.search` for list search, and `x-ui.pager` with the live result count. `x-ui.table` accepts column widths. `x-owner.tabs` accepts counts and gives the marigold count to tabs that need attention.
 - Lists are tables of rows inside one panel, not cards per row; on a phone the row keeps a main line, a subtitle and an end value. One primary action per view.
-- Kalender's day view uses the day grid (`x-ui.day-grid`); Beranda shows today as a board with one row per service. Both carry the marigold "now" line.
+- Kalender's day view uses the day grid (`x-ui.day-grid`); Beranda shows today from now on as a board with one row per service. Both run from left to right and carry the marigold "now" line.
 - A card on the paper of an owner page has a thin edge (`--bq-card-edge`, part of `shadow-bq-card`), and the head of a table is `bq-surface-2`. The Booking list keeps its cards without the edge.
 - A dialog stands in the middle of the page area; the sidebar does not count. A confirmation names what it touches in its title and shows its picture, or an icon of the action.
 - Every error state offers a way to recover (retry, or keep the input), and every truncated text carries its full `title`.

@@ -97,7 +97,59 @@ final class SlotTabTest extends TestCase
 
         $shown = $this->board($class)['slots'][$slot->id];
 
-        $this->assertSame(['booked', '2/5', true], [$shown['state'], $shown['capacity'], $shown['dock']['walkIn']]);
+        $this->assertSame(['partial', '2/5', true], [$shown['state'], $shown['capacity'], $shown['dock']['walkIn']]);
+    }
+
+    public function test_slot_with_room_left_is_counted_apart_from_full_and_free_slots(): void
+    {
+        $class = $this->service('Kelas', ['kapasitas' => 2]);
+        $this->booking($this->slot($class, '2026-11-03', '10:00'), 'paid', 1);
+        $this->booking($this->slot($class, '2026-11-03', '12:00'), 'paid', 2);
+        $this->slot($class, '2026-11-03', '14:00');
+        $this->service('Lain');
+
+        $matrix = $this->matrix();
+        $day = collect($this->board($class)['days'])->firstWhere('date', '2026-11-03');
+
+        $this->assertSame([1, 1, 1], [$matrix['filled'], $matrix['partial'], $matrix['free']]);
+        $this->assertSame([1, 1, 1, 50], [$day['booked'], $day['partial'], $day['open'], $day['filled']]);
+    }
+
+    public function test_a_class_shows_every_booked_hour_with_its_seats_and_the_people_of_the_day(): void
+    {
+        $class = $this->service('Kelas', ['kapasitas' => 12]);
+        $this->service('Lain');
+        foreach (range(7, 14) as $hour) {
+            $slot = $this->slot($class, '2026-11-03', sprintf('%02d:00', $hour));
+            if (in_array($hour, [8, 14], true)) {
+                $this->booking($slot, 'paid', $hour === 8 ? 10 : 2);
+            }
+        }
+        $this->booking($this->slot($class, '2026-11-02', '09:00'), 'paid', 5);
+
+        $page = $this->actingAs($this->tenant->user)->get(route('owner.schedule', ['tab' => 'slots']))->assertOk();
+        $matrix = $page->viewData('matrix');
+        $row = collect($matrix['rows'])->firstWhere('name', 'Kelas');
+
+        $this->assertSame([5, 12], array_column(array_slice($matrix['days'], 0, 2), 'people'));
+        $this->assertSame([[10, 12], [2, 12]], array_values(array_column(array_filter($row['cells']['2026-11-03'], fn (array $slot): bool => $slot['state'] === 'partial'), 'seats')));
+        $page->assertSee('sisa 2')->assertSee('sisa 10')->assertSee('6 jam kosong')->assertSee('12 peserta kelas, 2 sesi terisi')
+            // A class that is over has no seats left to sell.
+            ->assertSee('5 orang')->assertDontSee('sisa 7');
+    }
+
+    public function test_slots_behind_the_number_say_how_many_of_them_are_taken(): void
+    {
+        $studio = $this->service('Studio');
+        $this->service('Lain');
+        foreach (range(8, 14) as $hour) {
+            $slot = $this->slot($studio, '2026-11-03', sprintf('%02d:00', $hour));
+            if ($hour === 14) {
+                $this->booking($slot, 'paid');
+            }
+        }
+
+        $this->actingAs($this->tenant->user)->get(route('owner.schedule', ['tab' => 'slots']))->assertOk()->assertSee('3 slot lagi, 1 terisi, Studio');
     }
 
     public function test_only_a_price_that_differs_from_the_rules_is_marked_as_special(): void

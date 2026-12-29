@@ -7,10 +7,12 @@
 @endphp
 <li class="bq-panel flex min-w-0 flex-col gap-4 p-4 sm:p-5" x-bind:data-writing="open || null" x-data="{ open: @js($isOpen), text: @js($hasError ? (string) old('balasan') : $review['reply']) }">
     <div class="grid grid-cols-[minmax(0,1fr)] gap-3">
-        <div class="flex items-center gap-2">
-            <x-ui.stars :value="$review['rating']" class="[&_svg]:size-5" />
-            @if ($review['rating'] <= 2)<x-ui.badge tone="warning">Nilai rendah</x-ui.badge>@endif
-            @if ($review['hidden'])<x-ui.badge tone="neutral">Disembunyikan</x-ui.badge>@endif
+        <div class="flex items-start gap-2">
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <x-ui.stars :value="$review['rating']" class="[&_svg]:size-5" />
+                @if ($review['rating'] <= 2)<x-ui.badge tone="warning">Nilai rendah</x-ui.badge>@endif
+                @if ($review['hidden'])<x-ui.badge tone="neutral">Disembunyikan</x-ui.badge>@endif
+            </div>
             <x-ui.menu :id="'review-menu-'.$review['id']" :label="'Pilihan lain untuk ulasan '.$review['customer']" class="-my-2.5 -mr-2 ml-auto [&>.bq-btn]:text-bq-text-muted">
                 @if ($review['bookingCode'] !== '')
                     <a role="menuitem" href="{{ $review['bookingUrl'] }}" title="{{ $review['bookingCode'] }}"

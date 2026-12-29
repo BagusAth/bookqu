@@ -6,13 +6,12 @@ namespace App\Http\Controllers\Owner;
 
 use App\Actions\Integrations\ManageOwnerApiCredentials;
 use App\Actions\Integrations\QueueManualWebhook;
-use App\Actions\Owner\GetOwnerSettings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Integrations\SaveApiCredentialRequest;
 use App\Models\Tenant;
+use App\Support\OneTimeCredential;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Response;
 
 final class OwnerApiController extends Controller
 {
@@ -23,12 +22,14 @@ final class OwnerApiController extends Controller
         return redirect()->to(route('owner.settings', ['tab' => 'api']), 301);
     }
 
-    public function createKey(SaveApiCredentialRequest $request, ManageOwnerApiCredentials $action): Response
+    public function createKey(SaveApiCredentialRequest $request, ManageOwnerApiCredentials $action, OneTimeCredential $once): RedirectResponse
     {
         $tenant = $this->tenant();
         $secret = $action->createKey($tenant, (string) $request->validated('name'));
 
-        return $this->showOnce($tenant, 'Kunci API baru', $secret);
+        $once->keep($request->session(), $tenant, 'Kunci API baru', $secret);
+
+        return redirect()->to(route('owner.settings', ['tab' => 'api']));
     }
 
     public function revokeKey(int $id, ManageOwnerApiCredentials $action): RedirectResponse
@@ -38,12 +39,14 @@ final class OwnerApiController extends Controller
         return redirect()->to(route('owner.settings', ['tab' => 'api']))->with('sukses', 'Kunci API dicabut.');
     }
 
-    public function createWebhook(SaveApiCredentialRequest $request, ManageOwnerApiCredentials $action): Response
+    public function createWebhook(SaveApiCredentialRequest $request, ManageOwnerApiCredentials $action, OneTimeCredential $once): RedirectResponse
     {
         $tenant = $this->tenant();
         $secret = $action->createWebhook($tenant, (string) $request->validated('name'), (string) $request->validated('url'));
 
-        return $this->showOnce($tenant, 'Kunci rahasia alamat baru', $secret);
+        $once->keep($request->session(), $tenant, 'Kunci rahasia alamat baru', $secret);
+
+        return redirect()->to(route('owner.settings', ['tab' => 'api']));
     }
 
     public function deleteWebhook(int $id, ManageOwnerApiCredentials $action): RedirectResponse
@@ -67,14 +70,6 @@ final class OwnerApiController extends Controller
 
         return redirect()->to(route('owner.settings', ['tab' => 'api']))
             ->with('sukses', 'Kabar masuk antrean pengiriman ulang.');
-    }
-
-    private function showOnce(Tenant $tenant, string $label, #[\SensitiveParameter] string $credential): Response
-    {
-        return response()->view('owner.settings', app(GetOwnerSettings::class)->execute($tenant, request()->user(), 'api')
-            + compact('label', 'credential'))
-            ->header('Cache-Control', 'private, no-store')
-            ->header('Referrer-Policy', 'no-referrer');
     }
 
     private function tenant(): Tenant

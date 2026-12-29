@@ -1,5 +1,5 @@
-{{-- One slot beside the calendar: record a booking, close or open it, set its own price. --}}
-<x-owner.dock id="calendar-slot" title="Kelola slot" behaviour="ownerCalendarSlot('calendar-slot')" x-on:open-calendar-slot.window="openSlot($event)">
+{{-- One slot beside the calendar: record a booking, close or open it, set its own price. Beranda opens it for the people of a shared session. --}}
+<x-owner.dock id="calendar-slot" :title="$slotDockTitle ?? 'Kelola slot'" behaviour="ownerCalendarSlot('calendar-slot')" x-on:open-calendar-slot.window="openSlot($event)">
     <p x-show="slotErrors.slot" x-text="slotErrors.slot?.[0]" class="text-bq-danger" role="alert"></p>
     <template x-for="selected in slot ? [slot] : []" :key="selected.id">
         <div class="grid gap-5">

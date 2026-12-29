@@ -124,8 +124,8 @@
             $checks = array_filter([
                 $summary['noShowRate'] === null || $summary['bookings'] === 0 ? null : ((float) $summary['noShowRate'] === 0.0
                     ? [true, 'Semua datang', '0 dari '.$number($summary['bookings']).' booking tidak datang']
-                    : [false, $percent($summary['noShowRate']).' tidak datang', 'dari '.$number($summary['bookings']).' booking di periode ini']),
-                $customers['unpaid'] === [] ? [true, $summary['bookings'] > 0 ? 'Semua jadi membayar' : 'Belum jadi membayar', 'Tidak ada yang berhenti di halaman pembayaran'] : null,
+                    : [false, $percent($summary['noShowRate']).' tidak datang', 'dari '.$number($summary['bookings']).' booking di periode ini'.($summary['droppedBookings'] > 0 ? ', termasuk '.$number($summary['droppedBookings']).' yang batal atau tidak dibayar' : '')]),
+                $customers['unpaid'] === [] ? [true, 'Tidak ada yang perlu dihubungi', 'Semua yang tidak jadi membayar sudah memesan lagi, atau memang tidak ada'] : null,
             ]);
         @endphp
         @if ($checks !== [])

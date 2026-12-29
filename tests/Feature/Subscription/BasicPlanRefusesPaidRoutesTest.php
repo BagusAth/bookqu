@@ -38,6 +38,15 @@ class BasicPlanRefusesPaidRoutesTest extends TestCase
         }
     }
 
+    public function test_the_offer_after_a_refused_page_names_the_feature_and_the_plan_that_opens_it(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $premium = $this->plan('premium');
+
+        $this->actingAs($tenant->user)->followingRedirects()->get(route('owner.booking-page.landing.editor'))->assertOk()
+            ->assertSee('Halaman depan dan domain sendiri')->assertSeeInOrder([route('owner.checkout', $premium->id), 'Naik ke Premium'], false);
+    }
+
     public function test_exports_are_refused_on_basic_and_allowed_from_basic_plus(): void
     {
         $tenant = Tenant::factory()->create();
@@ -45,6 +54,8 @@ class BasicPlanRefusesPaidRoutesTest extends TestCase
             $response = $this->actingAs($tenant->user)->get(route($name));
             $this->assertNotSame(200, $response->baseResponse->getStatusCode(), $name);
         }
+        $this->get(route('owner.bookings.export'))->assertForbidden()
+            ->assertSee('Buka Paket & Tagihan')->assertSee(route('owner.subscription'))->assertDontSee('Minta pemilik bisnis');
         $this->givePlan($tenant, 'basic-plus');
         $this->actingAs($tenant->user)->get(route('owner.bookings.export'))->assertOk();
     }

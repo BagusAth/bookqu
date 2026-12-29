@@ -33,7 +33,7 @@ final class GetDashboardBanner
             return [
                 'kind' => 'booking-quota-full', 'tone' => 'danger', 'used' => $used, 'max' => $quota['maxBooking'],
                 'message' => 'Kuota '.$quota['maxBooking'].' booking online bulan ini sudah habis. Halaman booking mengarahkan pelanggan ke WhatsApp Anda sampai tanggal 1.',
-                'action' => $canRenew ? ['label' => 'Upgrade ke Basic+', 'url' => route('owner.subscription')] : null,
+                'action' => $canRenew ? ['label' => 'Naik ke Basic+', 'url' => route('owner.subscription')] : null,
                 'note' => $canRenew ? null : 'Hubungi Pemilik bisnis untuk menaikkan paket.',
             ];
         }

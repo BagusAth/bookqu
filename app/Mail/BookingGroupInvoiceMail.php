@@ -7,42 +7,19 @@ namespace App\Mail;
 use App\Actions\Customer\GetCustomerEmailData;
 use App\Models\Booking;
 use App\Models\Payment;
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
+use App\Support\Letter;
 use Illuminate\Support\Collection;
 
-class BookingGroupInvoiceMail extends Mailable
+/** Confirmation of everything one payment paid for. */
+class BookingGroupInvoiceMail extends CustomerMail
 {
-    use Queueable, SerializesModels;
-
-    public string $orderId;
-
     /**
-     * @param  Collection<Booking>  $bookings
+     * @param  Collection<int, Booking>  $bookings
      */
-    public function __construct(
-        public Payment $payment,
-        public Collection $bookings,
-        public string $manageUrl
-    ) {
-        $this->orderId = $payment->order_id ?? ('PAY-'.$payment->id);
-    }
+    public function __construct(public Payment $payment, public Collection $bookings, public string $manageUrl) {}
 
-    public function envelope(): Envelope
+    protected function letter(): Letter
     {
-        return new Envelope(
-            subject: 'Konfirmasi reservasi dan bukti pembayaran — '.$this->orderId,
-        );
-    }
-
-    public function content(): Content
-    {
-        return new Content(
-            view: 'emails.booking-group-invoice',
-            with: app(GetCustomerEmailData::class)->execute($this->bookings, $this->manageUrl, $this->payment),
-        );
+        return BookingConfirmedMail::confirmation(app(GetCustomerEmailData::class)->execute($this->bookings, $this->manageUrl, $this->payment));
     }
 }

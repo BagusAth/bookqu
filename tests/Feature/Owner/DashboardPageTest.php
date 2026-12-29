@@ -375,8 +375,16 @@ class DashboardPageTest extends TestCase
         $this->booking('2026-11-20', '10:00:00', '10:59:00', ['namapelanggan' => 'Lewat', 'status' => 'pending', 'idpayment' => $payment(now()->subHours(2))]);
         $this->booking('2026-11-20', '10:15:00', '11:14:00', ['namapelanggan' => 'Ditahan', 'status' => 'pending', 'idpayment' => $payment(now()->addMinutes(20))]);
 
-        $today = $this->actingAs($this->owner)->getJson(route('owner.dashboard.polling'))->assertOk()->json('data.today');
+        $this->booking('2026-11-20', '15:00:00', '15:59:00', ['namapelanggan' => 'Lewat Sore', 'status' => 'pending', 'idpayment' => $payment(now()->subHours(2))]);
+        $this->booking('2026-11-21', '09:00:00', '09:59:00', ['namapelanggan' => 'Lewat Besok', 'status' => 'pending', 'idpayment' => $payment(now()->subHours(2))]);
+        $this->booking('2026-11-21', '10:00:00', '10:59:00', ['namapelanggan' => 'Besok']);
 
+        $data = $this->actingAs($this->owner)->getJson(route('owner.dashboard.polling'))->assertOk()->json('data');
+        $today = array_slice($data['today'], 0, 2);
+
+        $this->assertSame('1', $data['figures'][0]['value']);
+        $this->assertSame([1, 'Besok', 'Besok'], [$data['tomorrow']['count'], $data['tomorrow']['first_customer'], $data['next']['customer']]);
+        $this->assertSame(['15:00'], array_column($data['empty_slots'], 'start'));
         $this->assertSame(['Lewat', 'Ditahan'], array_column($today, 'customer'));
         $this->assertSame([true, false], array_column($today, 'lapsed'));
         $this->assertSame([false, true], array_column($today, 'in_progress'));

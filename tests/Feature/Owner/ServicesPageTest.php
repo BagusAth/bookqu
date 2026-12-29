@@ -102,6 +102,14 @@ class ServicesPageTest extends TestCase
             ->assertSee(route('owner.services.create'), false);
     }
 
+    public function test_the_heading_counts_active_services_apart_from_all_services(): void
+    {
+        $this->service();
+        $this->service(['is_active' => false]);
+
+        $this->actingAs($this->owner)->get(route('owner.services'))->assertOk()->assertSee('2 layanan, 1 aktif');
+    }
+
     public function test_new_service_fields_are_saved(): void
     {
         $category = Category::create(['idtenant' => $this->tenant->id, 'name' => 'Keluarga']);

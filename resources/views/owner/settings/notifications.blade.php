@@ -46,7 +46,7 @@
                     <div class="mt-3 overflow-clip rounded-bq-control bg-bq-surface shadow-bq">
                         <div class="flex items-center gap-3 px-4 py-3">
                             <img src="{{ asset('images/logo-icon.png') }}" alt="" width="32" height="32" class="size-8 shrink-0">
-                            <p class="min-w-0"><b class="block text-bq-small">BookQu</b><span class="block text-bq-small break-all text-bq-text-muted">ke {{ $accountUser?->email }}</span></p>
+                            <p class="min-w-0"><b class="block text-bq-small">BookQu</b><span class="block text-bq-small wrap-anywhere text-bq-text-muted">ke {{ \Illuminate\Support\Str::before((string) $accountUser?->email, '@') }}<wbr>{{ '@'.\Illuminate\Support\Str::after((string) $accountUser?->email, '@') }}</span></p>
                         </div>
                         @isset($notificationEvents['new_booking'])
                             <div class="grid gap-3 border-t border-bq-border p-4">
@@ -65,6 +65,6 @@
             </aside>
         </div>
         <x-owner.field-error name="preferences" />
-        <div class="grid grid-cols-[minmax(0,1fr)] gap-4 @4xl/page:grid-cols-[minmax(0,2.35fr)_minmax(0,1fr)]">@include('owner.settings.save', ['save' => 'Simpan pilihan'])</div>
+        @include('owner.settings.save', ['save' => 'Simpan pilihan'])
     @endif
 </form>

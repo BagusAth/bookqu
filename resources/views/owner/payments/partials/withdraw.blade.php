@@ -29,8 +29,8 @@
                 <p class="sr-only">Langkah 1 dari 3: jumlah</p>
                 <label for="withdraw-amount" class="block cursor-text rounded-bq-panel bg-bq-primary-light px-5 py-4 has-focus-visible:outline-3 has-focus-visible:outline-bq-primary">
                     <span class="block font-semibold text-bq-text">Jumlah</span>
-                    <span class="bq-num mt-1 flex items-baseline gap-2 text-4xl font-bold text-bq-ink"><span class="text-2xl text-bq-text-muted">Rp</span>
-                        <input id="withdraw-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" x-bind:value="amount === '' ? '' : formatted(amount)" x-on:input="typeAmount($el)" x-on:keydown.enter.prevent="if (amountProblem() === '') step = 2" aria-describedby="withdraw-help" x-bind:aria-invalid="amount !== '' && amountProblem() !== ''" class="w-full min-w-0 bg-transparent p-0 outline-none placeholder:text-bq-text-muted/60"></span>
+                    <span class="bq-num mt-1 flex items-baseline gap-2 text-3xl font-bold sm:text-4xl text-bq-ink"><span class="text-2xl text-bq-text-muted">Rp</span>
+                        <input id="withdraw-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" x-bind:value="amount === '' ? '' : formatted(amount)" x-on:input="typeAmount($el)" x-on:keydown.enter.prevent="if (amountProblem() === '') goTo(2)" aria-describedby="withdraw-help" x-bind:aria-invalid="amount !== '' && amountProblem() !== ''" class="w-full min-w-0 bg-transparent p-0 outline-none placeholder:text-bq-text-muted/60"></span>
                 </label>
                 <div class="flex flex-wrap gap-2">
                     @foreach ([1000000 => 'Rp1 juta', 3000000 => 'Rp3 juta', 5000000 => 'Rp5 juta'] as $value => $text)
@@ -63,11 +63,11 @@
                 <p class="sr-only">Langkah 3 dari 3: periksa</p>
                 <x-ui.banner x-show="payoutUnconfirmed" tone="warning" title="Tekan Coba lagi" description="Koneksi terputus sebelum BookQu menjawab. Permintaan yang sama tidak menjadi dua pencairan, dan saldo hanya ditahan sekali." />
                 <div class="rounded-bq-panel bg-bq-primary-light px-5 py-4">
-                    <p class="bq-num text-4xl font-bold text-bq-ink">Rp<span x-text="formatted(amount)"></span></p>
-                    <p class="mt-1 text-bq-form text-bq-text">ke <span x-text="target?.bank"></span> akhiran <span class="bq-num" x-text="target?.end"></span><br>atas nama <span x-text="target?.holder"></span></p>
+                    <p class="bq-num text-3xl font-bold wrap-anywhere text-bq-ink sm:text-4xl">Rp<span x-text="formatted(amount)"></span></p>
+                    <p class="mt-1 text-bq-form wrap-anywhere text-bq-text">ke <span x-text="target?.bank"></span> akhiran <span class="bq-num" x-text="target?.end"></span><br>atas nama <span x-text="target?.holder"></span></p>
                 </div>
                 <p x-show="!payoutUnconfirmed" class="flex items-start gap-2 text-bq-text-muted"><x-owner.icon name="info" class="mt-0.5 size-4.5 shrink-0" />Jumlah ini langsung ditahan dari saldo. Tim BookQu memeriksa lalu mentransfer di jam kerja.</p>
-                <p x-show="payoutErrors.request_key" x-text="payoutErrors.request_key?.[0]" role="alert" class="font-medium text-bq-danger"></p>
+                <p x-show="payoutErrors.request_key" x-text="payoutErrors.request_key?.[0]" x-cloak role="alert" class="font-medium text-bq-danger"></p>
                 @error('request_key')<p class="font-medium text-bq-danger">{{ $message }}</p>@enderror
                 <form id="withdraw-form" method="POST" action="{{ route('owner.payouts.request') }}" x-ref="payoutForm" x-on:submit.prevent="submitPayout($el)">
                     @csrf
@@ -79,8 +79,8 @@
         </div>
         <x-slot:footer>
             <x-ui.button x-show="step === 1" x-on:click="hide()">Batal</x-ui.button>
-            <x-ui.button x-show="step > 1 && !payoutUnconfirmed" x-cloak x-on:click="step--" ::disabled="payoutSubmitting">Kembali</x-ui.button>
-            <x-ui.button variant="primary" x-show="step < 3" x-on:click="step++" x-bind:disabled="step === 1 ? amountProblem() !== '' : !target">Lanjut</x-ui.button>
+            <x-ui.button x-show="step > 1 && !payoutUnconfirmed" x-cloak x-on:click="goTo(step - 1)" ::disabled="payoutSubmitting">Kembali</x-ui.button>
+            <x-ui.button variant="primary" x-show="step < 3" x-on:click="goTo(step + 1)" x-bind:disabled="step === 1 ? amountProblem() !== '' : !target">Lanjut</x-ui.button>
             <button type="submit" form="withdraw-form" class="bq-btn bq-btn-primary" x-show="step === 3 && !payoutUnconfirmed" x-cloak :disabled="payoutSubmitting" x-text="payoutSubmitting ? 'Memproses…' : 'Ajukan pencairan'">Ajukan pencairan</button>
             <x-ui.button x-show="payoutUnconfirmed" x-cloak x-on:click="hide()">Nanti saja</x-ui.button>
             <x-ui.button id="payout-retry" variant="primary" x-show="payoutUnconfirmed" x-cloak x-on:click="submitPayout($refs.payoutForm)" x-bind:disabled="payoutSubmitting">Coba lagi</x-ui.button>

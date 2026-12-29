@@ -12,7 +12,9 @@
         'code' => (string) $value('code'), 'type' => $value('discount_type') === 'fixed' ? 'fixed' : 'percentage', 'amount' => (string) $value('discount_value'),
         'minimum' => (string) $value('min_order_amount'), 'maximum' => (string) $value('max_discount_amount'),
         'days' => array_values(array_filter($ids('valid_days'))), 'from' => (string) $value('valid_from_time'), 'until' => (string) $value('valid_until_time'),
-        'services' => array_values(array_filter($ids('applicable_services'))), 'prices' => $services,
+        // A service that is gone has no box to untick.
+        'services' => array_values(array_intersect(array_map(strval(...), array_column($services, 'id')), $ids('applicable_services'))), 'prices' => $services,
+        'picking' => ($isOld ? old('service_scope') : $scope) === 'some',
     ];
 @endphp
 
@@ -27,12 +29,12 @@
                 <div class="bq-promo-stub">
                     <span class="bq-promo-mark" x-show="type === 'percentage'" aria-hidden="true">%</span>
                     <p class="text-bq-small font-semibold text-bq-text-muted" x-text="type === 'percentage' ? 'Diskon' : 'Potongan'"></p>
-                    <p class="font-bq-display text-4xl leading-none font-bold wrap-anywhere text-bq-primary" x-text="Number(amount) ? discount.replace(/^\S+ /, '') : (type === 'percentage' ? '0%' : 'Rp0')"></p>
+                    <p class="font-bq-display leading-none font-bold wrap-anywhere text-bq-primary" x-bind:class="type === 'fixed' && Number(amount) >= 1000000 ? 'text-2xl' : 'text-4xl'" x-text="Number(amount) ? discount.replace(/^\S+ /, '') : (type === 'percentage' ? '0%' : 'Rp0')"></p>
                 </div>
                 <div class="grid min-w-0 content-center gap-0.5 px-4 pb-4 sm:px-6 @2xl/page:py-4">
                     <p class="font-bq-display text-2xl leading-tight font-bold break-all text-bq-ink uppercase" x-text="code || 'KODE'">{{ $state['code'] ?: 'KODE' }}</p>
                     <p class="font-semibold text-bq-ink first-letter:uppercase" x-show="Number(minimum) || (type === 'percentage' && Number(maximum))" x-text="[Number(minimum) ? 'minimal belanja ' + rupiah(minimum) : '', type === 'percentage' && Number(maximum) ? 'potongan maksimal ' + rupiah(maximum) : ''].filter(Boolean).join(', ')"></p>
-                    <p class="text-bq-text-muted"><span x-text="when"></span>, <span x-text="services.length ? services.length + ' layanan' : 'semua layanan'"></span></p>
+                    <p class="text-bq-text-muted"><span x-text="when"></span>, <span x-text="services.length ? services.length + ' layanan' : (picking ? 'belum memilih layanan' : 'semua layanan')"></span></p>
                     <p x-show="example" x-cloak class="text-bq-text-muted"><span x-text="example?.name"></span> <s x-text="example?.before"></s> menjadi <b class="text-bq-ink" x-text="example?.after"></b></p>
                 </div>
             </div>
@@ -111,24 +113,25 @@
                     @endif
                     </div>
                 </section>
-                <fieldset class="bq-panel min-w-0 overflow-clip lg:col-span-2" x-data="{ picking: services.length > 0 }">
+                <fieldset class="bq-panel min-w-0 overflow-clip lg:col-span-2">
                     <legend class="sr-only">Layanan</legend>
                     <x-ui.panel-head number="3" title="Berlaku untuk" description="Semua layanan, atau hanya yang Anda pilih" />
                     <div class="grid gap-2 p-4 sm:p-5">
                     <input type="hidden" name="applicable_services" value="">
                     <div class="flex flex-wrap gap-2">
-                        <label class="bq-choice"><input type="radio" class="sr-only" name="service_scope" value="all" x-bind:checked="!picking" x-on:change="picking = false; services = []">Semua layanan</label>
-                        <label class="bq-choice"><input type="radio" class="sr-only" name="service_scope" value="some" x-bind:checked="picking" x-on:change="picking = true">Pilih layanan</label>
+                        <label class="bq-choice"><input type="radio" class="sr-only" name="service_scope" value="all" @checked(! $state['picking']) x-bind:checked="!picking" x-on:change="picking = false; services = []">Semua layanan</label>
+                        <label class="bq-choice"><input type="radio" class="sr-only" name="service_scope" value="some" @checked($state['picking']) x-bind:checked="picking" x-on:change="picking = true">Pilih layanan</label>
                     </div>
-                    <div x-show="picking" @if ($state['services'] === []) x-cloak @endif class="mt-1 grid gap-2">
+                    <div x-show="picking" @if (! $state['picking']) x-cloak @endif class="mt-1 grid gap-2">
                         <div class="grid grid-cols-[minmax(0,1fr)] gap-2 @xl/page:grid-cols-2 @3xl/page:grid-cols-3">
                             @foreach ($services as $service)
                                 <label class="bq-choice font-normal"><input type="checkbox" name="applicable_services[]" value="{{ $service['id'] }}" class="size-4 shrink-0" x-model="services" @checked(in_array((string) $service['id'], $state['services'], true))><span class="min-w-0 flex-1 truncate" title="{{ $service['name'] }}">{{ $service['name'] }}</span></label>
                             @endforeach
                         </div>
-                        <p class="bq-hint" aria-live="polite" x-text="services.length ? services.length + ' layanan dipilih.' : 'Belum ada yang dipilih, jadi promo berlaku untuk semua layanan.'"></p>
+                        <p class="bq-hint" aria-live="polite" x-text="services.length ? services.length + ' layanan dipilih.' : 'Pilih minimal satu layanan.'"></p>
                     </div>
                     <x-owner.field-error name="applicable_services" />
+                    <x-owner.field-error name="service_scope" />
                     <x-owner.field-error name="applicable_services.*" />
                     </div>
                 </fieldset>

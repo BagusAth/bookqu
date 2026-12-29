@@ -45,10 +45,10 @@ class RequestPayoutRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'request_key.required' => 'Kunci pengajuan tidak valid.',
-            'request_key.uuid' => 'Kunci pengajuan harus berupa UUID.',
-            'payout_account_id.required' => 'Pilih rekening penarikan tujuan.',
-            'payout_account_id.exists' => 'Rekening penarikan yang dipilih tidak valid.',
+            'request_key.required' => 'Pengajuan tidak dapat dikirim. Muat ulang halaman.',
+            'request_key.uuid' => 'Pengajuan tidak dapat dikirim. Muat ulang halaman.',
+            'payout_account_id.required' => 'Pilih rekening tujuan.',
+            'payout_account_id.exists' => 'Rekening ini tidak ada lagi. Pilih yang lain.',
             'jumlah.required' => 'Jumlah pencairan wajib diisi.',
             'jumlah.integer' => 'Jumlah pencairan harus berupa angka bulat.',
             'jumlah.min' => 'Jumlah pencairan minimal '.Rupiah::format($this->minAmount()).'.',

@@ -24,13 +24,20 @@ class CreateBookingRequest extends FormRequest
         return [
             'namapelanggan' => ['required', 'string', 'min:2', 'max:150'],
             'nomorhp' => ['bail', 'required', 'string', new PhoneNumber],
-            'email' => ['required', 'email', 'max:100'],
+            // Proof and the manage link go here: an address without a full domain can never receive them.
+            'email' => ['required', 'email', 'regex:/@[^@\s]+\.[^@\s.]{2,}$/', 'max:100'],
             'catatan' => ['nullable', 'string', 'max:500'],
             // Room for the participants is decided by the claim (FR-BOOKING-021)
             'peserta' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'voucher_code' => ['nullable', 'string', 'max:50'],
             'checkout_fingerprint' => ['nullable', 'string', 'max:128'],
         ] + QuoteBookingRequest::addOnRules();
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['email.regex' => 'Tulis email yang lengkap, misalnya nama@gmail.com.'];
     }
 
     /** @return list<callable(Validator): void> */

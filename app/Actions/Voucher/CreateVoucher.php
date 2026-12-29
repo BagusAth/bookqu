@@ -39,7 +39,7 @@ class CreateVoucher
      */
     public static function applicableServices(array $data): string
     {
-        return ! empty($data['applicable_services']) ? implode(',', $data['applicable_services']) : 'all';
+        return ($data['service_scope'] ?? null) !== 'all' && ! empty($data['applicable_services']) ? implode(',', $data['applicable_services']) : 'all';
     }
 
     /**

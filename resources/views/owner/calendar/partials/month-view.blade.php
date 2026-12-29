@@ -17,7 +17,7 @@
                 @endphp
                 <a href="{{ $dayUrl($dayKey) }}" title="{{ $about }}" aria-label="{{ $about }}" @if ($isToday) aria-current="date" @endif
                     @class([
-                        'relative min-w-0 overflow-clip rounded-bq-control p-1.5 text-bq-ink hover:outline-2 hover:-outline-offset-2 hover:outline-bq-primary md:p-2.5',
+                        '@container relative min-w-0 overflow-clip rounded-bq-control p-1.5 text-bq-ink hover:outline-2 hover:-outline-offset-2 hover:outline-bq-primary md:p-2.5',
                         'min-h-13' => $isPlain || $day['closed'] !== null,
                         'min-h-15 md:min-h-24' => ! $isPlain && $day['closed'] === null,
                         'bg-bq-ink text-white!' => $day['closed'] !== null,
@@ -29,17 +29,20 @@
                     <span aria-hidden="true" class="relative block">
                         <span class="flex items-center justify-between gap-1"><span @class(['font-bq-display text-bq-section tabular-nums md:text-xl', 'font-bold' => ! $isPlain, 'font-medium text-bq-text-muted' => $isPlain && ! $isToday, 'text-bq-primary' => $isToday && $day['closed'] === null])>{{ $day['number'] }}</span>@if ($isToday)<span class="bq-today-dot"></span>@endif</span>
                         @if ($day['closed'] !== null)
-                            <span class="block truncate text-bq-small max-md:hidden">Tutup</span>
-                            @if ($day['booked'])<b class="block truncate text-bq-small max-md:hidden">{{ $day['booked'] }} booking</b><b class="block text-bq-small md:hidden">{{ $day['booked'] }}</b>@endif
+                            <span class="-mx-1 block text-bq-small whitespace-nowrap md:mx-0">Tutup</span>
+                            @if ($day['booked'])<b class="block text-bq-small">{{ $day['booked'] }}<span class="hidden @min-[4.75rem]:inline"> booking</span></b>@endif
                         @elseif (! $isPlain)
-                            <b class="mt-2.5 block truncate text-bq-small max-md:hidden">{{ $day['booked'] }} booking</b>
-                            <span class="block truncate text-bq-small max-md:hidden">{{ $day['total'] ? $day['occupancy'].'% terisi' : 'Tanpa slot' }}</span>
-                            <b class="block text-bq-small md:hidden">{{ $day['booked'] ?: '' }}</b>
+                            <b class="block text-bq-small md:mt-2.5">{{ $day['booked'] ?: '' }}<span class="hidden @min-[4.75rem]:inline">{{ $day['booked'] ? '' : '0' }} booking</span></b>
+                            <span class="block text-bq-small whitespace-nowrap max-md:hidden">{{ $day['total'] ? $day['occupancy'].'%' : '' }}<span class="hidden @min-[4.75rem]:inline">{{ $day['total'] ? ' terisi' : 'Tanpa slot' }}</span></span>
                         @endif
                     </span>
                 </a>
             @endforeach
         </div>
+        <p class="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 pt-3 text-bq-small text-bq-text-muted">
+            <span><b class="text-bq-ink">Angka bawah</b>: jumlah booking</span>
+            <span class="inline-flex items-center gap-2"><span aria-hidden="true" class="size-3.5 rounded-[4px] bg-bq-data-bg outline outline-bq-border-strong"></span>Seberapa penuh</span>
+        </p>
     </section>
 
     <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @2xl/page:grid-cols-3 @5xl/page:grid-cols-[minmax(0,1fr)]">
@@ -47,16 +50,17 @@
             <h3 class="font-semibold text-bq-ink">Booking di {{ $monthSummary['month'] }}</h3>
             <p class="font-bq-display text-[2.75rem] leading-13 font-bold text-bq-ink tabular-nums">{{ number_format($monthSummary['bookings'], 0, ',', '.') }}</p>
             <p class="text-bq-ink">{{ $monthSummary['text'] }}</p>
+            @if ($activeFilters === [])<p class="mt-1 text-bq-small text-bq-text">Tidak termasuk yang dibatalkan atau waktu bayarnya habis.</p>@endif
         </section>
         @if ($monthSummary['busiest'] !== [])
-            <section class="bq-panel h-full p-4 sm:p-5" aria-label="Hari paling ramai">
-                <h3 class="text-bq-section text-bq-ink">Paling ramai</h3>
+            <section class="bq-panel h-full p-4 sm:p-5" aria-label="Hari paling penuh">
+                <h3 class="text-bq-section text-bq-ink">Paling penuh</h3>
                 <ol class="mt-1">
                     @foreach ($monthSummary['busiest'] as $busy)
-                        <li><a href="{{ $dayUrl($busy['date']) }}" class="group flex min-h-11 items-center gap-3 rounded-bq-small" aria-label="{{ $busy['label'] }}, {{ $busy['occupancy'] }}% terisi">
+                        <li><a href="{{ $dayUrl($busy['date']) }}" class="group flex min-h-11 items-center gap-3 rounded-bq-small" aria-label="{{ $busy['label'] }}, {{ $busy['occupancy'] }}% terisi, {{ $busy['booked'] }} booking">
                             <b class="w-7 font-bq-display text-xl text-bq-ink tabular-nums group-hover:text-bq-primary">{{ $busy['number'] }}</b>
                             <x-ui.fill-line :value="$busy['occupancy']" class="flex-1" />
-                            <b class="w-11 text-right text-bq-ink tabular-nums">{{ $busy['occupancy'] }}%</b>
+                            <span class="shrink-0 text-right text-bq-small leading-4 text-bq-text-muted tabular-nums"><b class="block text-bq-body text-bq-ink">{{ $busy['occupancy'] }}%</b>{{ $busy['booked'] }} booking</span>
                         </a></li>
                     @endforeach
                 </ol>

@@ -97,15 +97,14 @@ class OwnerBookingController extends Controller
             ]);
         }
 
-        $label = match ($statusBaru) {
-            'paid' => 'lunas / dikonfirmasi',
-            'completed' => 'selesai',
-            'cancelled' => 'dibatalkan',
-            'no_show' => 'tidak datang',
-            default => $statusBaru,
+        $outcome = match ($statusBaru) {
+            'paid' => 'ditandai lunas',
+            'completed' => 'ditandai selesai',
+            'no_show' => 'ditandai tidak datang',
+            default => 'dibatalkan',
         };
 
-        return back()->with('sukses', "Booking atas nama {$booking->namapelanggan} ditandai sebagai {$label}.");
+        return back()->with('sukses', "Booking atas nama {$booking->namapelanggan} {$outcome}.");
     }
 
     /**

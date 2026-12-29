@@ -177,7 +177,7 @@ class CapacityUnitsAndNoShowTest extends TestCase
         $tooMany = $this->book($service, $slot, 2);
         $this->assertStringContainsString('Sisa tempat', $tooMany['error']);
         $this->assertArrayNotHasKey('error', $this->book($service, $slot, 1));
-        $this->assertStringContainsString('sudah dibooking', $this->book($service, $slot, 1)['error']);
+        $this->assertStringContainsString('Jam 10.00 sudah terisi', $this->book($service, $slot, 1)['error']);
 
         $this->assertSame(3, (int) Booking::where('idschedule', $slot->id)->sum('peserta'));
         $this->assertSame([0, 1, 2], DB::table('booking_seats')->where('active_idschedule', $slot->id)->orderBy('seat_no')->pluck('seat_no')->map(fn ($s) => (int) $s)->all());
@@ -253,7 +253,7 @@ class CapacityUnitsAndNoShowTest extends TestCase
         $rentalSlot = $this->slot($rental, '10:30');
 
         // AC-UNT-01: checkout, walk-in and reschedule
-        $this->assertStringContainsString('Unit untuk jam 10:30', $this->book($rental, $rentalSlot)['error']);
+        $this->assertStringContainsString('Jam 10.30 sudah terisi', $this->book($rental, $rentalSlot)['error']);
         $this->assertNull(app(CreateWalkInBooking::class)->execute($this->tenant->fresh(), ['idschedule' => $rentalSlot->id, 'namapelanggan' => 'Budi', 'nomorhp' => '081234567890']));
 
         $moved = $this->paidBooking($this->slot($rental, '13:00'));
@@ -320,6 +320,14 @@ class CapacityUnitsAndNoShowTest extends TestCase
 
         $other = Unit::factory()->create();
         $this->actingAs($this->owner)->put(route('owner.units.update', $other), ['name' => 'X', 'type' => 'Y', 'kapasitas' => 1])->assertNotFound();
+    }
+
+    public function test_unit_messages_name_the_capacity_of_the_unit(): void
+    {
+        $this->asPro();
+
+        $this->actingAs($this->owner)->post(route('owner.units.store'), ['name' => 'Ruang A', 'type' => 'Ruang', 'kapasitas' => 0])
+            ->assertSessionHasErrors(['kapasitas' => 'Kapasitas unit minimal bernilai 1.']);
     }
 
     public function test_unit_image_must_be_from_the_business_gallery(): void
@@ -432,7 +440,7 @@ class CapacityUnitsAndNoShowTest extends TestCase
         TenantMember::create(['idtenant' => $this->tenant->id, 'iduser' => $kasir->id, 'role' => 'kasir', 'accepted_at' => now()]);
 
         $this->actingAs($kasir)->patch(route('owner.bookings.status', $booking), ['status' => 'no_show'])
-            ->assertSessionHasNoErrors()->assertSessionHas('sukses', fn (string $message) => str_contains($message, 'ditandai sebagai tidak datang.'));
+            ->assertSessionHasNoErrors()->assertSessionHas('sukses', fn (string $message) => str_contains($message, 'ditandai tidak datang.'));
         $this->assertSame('no_show', $booking->fresh()->status);
     }
 

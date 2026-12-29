@@ -1,119 +1,129 @@
-{{-- Minggu: seven days on one time scale, with the free hours beside the bookings. Where seven columns do not fit it is a list per day. --}}
+{{--
+    Minggu: a row per service, a cell per day with its hours as a strip, the number of bookings and the free hours.
+    A cell opens the names under its row. On a narrow page one day is chosen on top and its services stand below.
+--}}
 @php
     $dayUrl = fn (string $dayKey): string => route('owner.calendar', ['view' => 'day', 'date' => $dayKey] + $filters);
-    $dot = fn (string $time): string => str_replace(':', '.', $time);
-    // Short sessions need a taller hour to stay readable.
-    $hour = $weekGrid['shortest'] < 45 ? 76 : 46;
-    $at = fn (array $block): string => 'top:'.round($block['offset'] / 60 * $hour + 1).'px;height:'.max(22, round($block['length'] / 60 * $hour) - 3).'px;';
-    $lane = fn (array $block): string => ($block['beside'] ? '--bq-week-room:var(--bq-week-offer);' : '').'--bq-week-lane:'.$block['lane'].';--bq-week-lanes:'.$block['lanes'].';';
-    $tall = fn (array $block): float => $block['length'] / 60 * $hour;
+    $freeWord = ($filters['status'] ?? '') === 'blocked' ? 'ditutup' : 'kosong';
     $headNote = fn (string $dayKey, array $day): string => match (true) {
         $day['closed'] !== null => 'Tutup',
-        $day['total'] === 0 => 'Belum ada jam',
-        $dayKey < $today => $day['booked'].' booking',
-        default => $day['free'].' jam kosong',
+        // A filter on one state leaves nothing to say about the other hours of the day.
+        $freeWord === 'ditutup' => $day['total'].' slot ditutup',
+        ($filters['status'] ?? 'available') !== 'available' => '',
+        $day['total'] === 0 => $activeFilters === [] ? 'Belum ada jam' : 'Tidak ada',
+        $day['free'] > 0 => $day['free'].' slot kosong',
+        $day['occupancy'] === 100 => 'Penuh',
+        default => $dayKey < $today ? 'Sudah lewat' : 'Tidak ada slot kosong',
     };
+    $cellNote = fn (array $cell, array $day): string => match (true) {
+        $cell['count'] > 0 => $cell['count'].' booking',
+        $cell['bookings'] !== [] => implode(', ', array_filter([
+            ($cancelled = count(array_filter($cell['bookings'], fn (array $booking): bool => $booking['state'] === 'cancelled'))) ? $cancelled.' dibatalkan' : '',
+            ($unpaid = count($cell['bookings']) - $cancelled) ? $unpaid.' waktu bayar habis' : '',
+        ])),
+        $day['closed'] !== null => 'Tutup',
+        $activeFilters !== [] && ! $cell['open'] => 'Tidak ada',
+        $cell['open'] => 'Belum ada booking',
+        default => 'Tidak buka',
+    };
+    $cellLabel = fn (array $row, string $dayKey, array $cell): string => $row['name'].', '.$days[$dayKey]['label'].', '.$cellNote($cell, $days[$dayKey]).($cell['freeLabel'] ? ', '.$cell['freeLabel'].' '.$freeWord : '');
+    $openDay = isset($days[$date->toDateString()]) ? $date->toDateString() : array_key_first($days);
 @endphp
-<section class="bq-panel bq-week overflow-clip p-0 @max-2xl/page:hidden" aria-label="Minggu ini per jam" style="--bq-week-height: {{ $weekGrid['minutes'] / 60 * $hour }}px; --bq-week-hour: {{ $hour }}px">
-    <div class="bq-week-row sticky top-bq-topbar z-20 bg-bq-surface-2">
+<section class="bq-panel overflow-clip @max-2xl/page:hidden" aria-label="Minggu ini per layanan" x-data="{ open: '' }" x-on:keydown.escape="open = ''">
+    <div class="bq-week-row sticky top-bq-topbar z-20 border-b border-bq-border bg-bq-surface">
         <span></span>
         @foreach ($days as $dayKey => $day)
             @php $isToday = $dayKey === $today; @endphp
-            <a href="{{ $dayUrl($dayKey) }}" aria-label="{{ $day['label'] }}, {{ $headNote($dayKey, $day) }}, lihat harinya" title="{{ $day['label'] }}{{ $day['closed'] !== null ? ', tutup: '.$day['closed'] : ($day['total'] ? ', '.$day['occupancy'].'% terisi' : '') }}" @if ($isToday) aria-current="date" @endif
-                @class(['min-w-0 border-b border-l border-bq-border px-2.5 py-3 leading-tight hover:text-bq-primary', 'bg-bq-primary-light' => $isToday])>
+            <a href="{{ $dayUrl($dayKey) }}" aria-label="{{ $day['label'] }}, {{ $day['booked'] }} booking, {{ $headNote($dayKey, $day) ?: 'sesuai filter' }}, lihat harinya" title="{{ $day['label'] }}{{ $day['closed'] !== null ? ', tutup: '.$day['closed'] : ($day['total'] ? ', '.$day['occupancy'].'% terisi' : '') }}" @if ($isToday) aria-current="date" @endif
+                @class(['min-w-0 border-l border-bq-border px-2.5 py-3 leading-tight hover:text-bq-primary', 'bg-bq-primary-light' => $isToday])>
                 <span @class(['block truncate text-bq-ink', 'font-bold' => $isToday])>{{ $isToday ? 'Hari ini' : \Illuminate\Support\Str::substr($day['label'], 0, 3) }}</span>
                 <b @class(['block font-bq-display text-[1.625rem] leading-7.5', 'text-bq-primary' => $isToday, 'text-bq-ink' => ! $isToday])>{{ $day['number'] }}</b>
-                <span class="block truncate text-bq-small text-bq-text-muted">{{ $headNote($dayKey, $day) }}</span>
+                <span class="block text-bq-small text-bq-text-muted">{{ $day['booked'] }} booking</span>
+                <span @class(['block text-bq-small', 'font-semibold text-bq-primary' => $day['free'] > 0 && $day['closed'] === null, 'text-bq-text-muted' => $day['free'] === 0 || $day['closed'] !== null])>{{ $headNote($dayKey, $day) }}</span>
             </a>
         @endforeach
     </div>
-    <div class="bq-week-row">
-        <div aria-hidden="true" class="relative">
-            @foreach ($weekGrid['hours'] as $line)
-                @if ($line['offset'] > 0)<span class="absolute right-2 text-bq-small leading-4.5 text-bq-text-muted tabular-nums" style="top: {{ $line['offset'] / 60 * $hour - 9 }}px">{{ $line['label'] }}</span>@endif
-            @endforeach
-        </div>
-        @foreach ($weekGrid['days'] as $dayKey => $grid)
-            @php $day = $days[$dayKey]; $isToday = $dayKey === $today; @endphp
-            <div @class(['bq-week-day', 'bq-week-today' => $isToday]) role="group" aria-label="{{ $day['label'] }}">
-                @if ($day['closed'] !== null)
-                    <div class="absolute inset-1 grid content-start rounded-bq-control bg-bq-surface-2 px-3 py-3 text-bq-small text-bq-text-muted">@if ($grid['sessions'] === [])<b class="text-bq-ink">Tutup</b>@endif @if ($grid['sessions'] === [] && $day['closed'] !== 'Tutup')<span class="line-clamp-4 break-words">{{ $day['closed'] }}</span>@endif</div>
-                @endif
-                @if ($isToday && $weekGrid['nowOffset'] !== null)
-                    <span class="bq-week-now" style="top: {{ round($weekGrid['nowOffset'] / 60 * $hour) }}px"><span class="sr-only">Sekarang {{ $dot($todayTime) }}</span></span>
-                @endif
-                @foreach ($grid['sessions'] as $slot)
-                    @php
-                        $booking = $slot['bookings'][0];
-                        $many = count($slot['bookings']) > 1;
-                        $about = $dot($slot['time']).', '.collect($slot['bookings'])->pluck('customer')->take(5)->implode(', ').', '.$slot['service'].($booking['staff'] && ! $many ? ', '.$booking['staff'] : '').', '.($many ? $slot['capacity'].' peserta' : $booking['statusLabel']);
-                    @endphp
-                    <button type="button" class="bq-block bq-week-session {{ $blockTone($booking, $slot['running']) }}" @if ($slot['lanes'] > 1) data-shared @endif style="{{ $at($slot) }}{{ $lane($slot) }}" title="{{ $about }}" aria-label="{{ $day['label'] }}, {{ $about }}"
-                        @if ($many) data-calendar-slot-id="{{ $slot['id'] }}" data-calendar-slot="{{ \Illuminate\Support\Js::encode($slot) }}" x-on:click="$dispatch('open-calendar-slot', { slot: JSON.parse($el.dataset.calendarSlot), trigger: $el })"
-                        @else data-booking-panel-url="{{ $booking['url'] }}" x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })" @endif>
-                        <b class="tabular-nums">{{ $dot($slot['start']) }}</b>
-                        <span class="font-semibold text-bq-ink">{{ $many ? count($slot['bookings']).' booking' : $booking['customer'] }}</span>
-                        @if ($tall($slot) >= 60)<span>{{ $slot['service'] }}</span>@endif
-                        @if ($booking['staff'] && ! $many && $tall($slot) >= 78)<span>{{ $booking['staff'] }}</span>@endif
-                    </button>
-                @endforeach
-                @foreach ($grid['more'] as $more)
-                    <a href="{{ $dayUrl($dayKey) }}" class="bq-block bq-week-session bq-week-more" style="{{ $at($more) }}{{ $lane($more) }}" aria-label="{{ $more['count'] }} booking lagi, {{ $day['label'] }}, lihat harinya" title="{{ $more['count'] }} booking lagi, lihat harinya"><b>+{{ $more['count'] }}</b><span>booking</span></a>
-                @endforeach
-                @foreach ($grid['offers'] as $slot)
-                    @php $about = ($slot['closed'] ? 'Slot tertutup' : 'Slot kosong').', '.$slot['service'].', '.$day['label'].' '.$dot($slot['time']).($slot['also'] ? ', dan '.$slot['also'].' lainnya' : ''); @endphp
-                    @if ($slot['walkIn'] || $slot['edit'])
-                        <button type="button" class="bq-week-offer {{ $slot['closed'] ? 'bq-block-closed' : '' }}" @if ($slot['beside']) data-beside @endif style="{{ $at($slot) }}" title="{{ $about }}" aria-label="{{ $about }}"
-                            data-calendar-slot-id="{{ $slot['id'] }}" data-calendar-slot="{{ \Illuminate\Support\Js::encode($slot) }}"
-                            x-on:click="$dispatch('open-calendar-slot', { slot: JSON.parse($el.dataset.calendarSlot), trigger: $el })"><x-owner.icon :name="$slot['closed'] ? 'lock' : 'plus'" class="size-4" /></button>
-                    @else
-                        <span class="bq-week-offer cursor-default" @if ($slot['beside']) data-beside @endif style="{{ $at($slot) }}" title="{{ $about }}"><span class="sr-only">{{ $about }}</span></span>
-                    @endif
-                @endforeach
+    @foreach ($weekGrid['rows'] as $row)
+        <div @class(['bq-week-row', 'border-t border-bq-border' => ! $loop->first])>
+            <div class="flex min-w-0 items-center gap-2.5 py-2.5 pr-2 pl-4">
+                <x-ui.service-image :src="$row['picture']" class="size-9 rounded-bq-small @max-4xl/page:hidden" />
+                <span class="min-w-0"><b class="line-clamp-3 leading-4.25 break-words text-bq-ink" title="{{ $row['name'] }}">{{ $row['name'] }}</b><span class="block truncate text-bq-small text-bq-text-muted">{{ $row['note'] }}</span></span>
             </div>
-        @endforeach
-    </div>
-    @if ($weekGrid['hasOutside'])
-        {{-- Cancelled bookings gave their hour back, so they stand under the day. --}}
-        <div class="bq-week-row border-t border-bq-border bg-bq-background">
-            <span class="grid place-items-center text-bq-text-muted" title="Dibatalkan atau tanpa slot"><x-owner.icon name="undo" class="size-4" /><span class="sr-only">Dibatalkan atau tanpa slot</span></span>
-            @foreach ($weekGrid['days'] as $dayKey => $grid)
-                <div class="min-w-0 border-l border-bq-border p-1.25">
-                    <ul class="grid gap-1.25">
-                        @foreach ($grid['outside'] as $booking)
-                            <li><button type="button" class="bq-block relative h-auto! {{ $blockTone($booking) }}" title="{{ $booking['customer'] }}, {{ $booking['service'] }}, {{ $booking['statusLabel'] }}" data-booking-panel-url="{{ $booking['url'] }}"
-                                x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })"><b class="tabular-nums">{{ $dot($booking['time']) }}<span class="sr-only">, {{ $booking['statusLabel'] }}</span></b><span>{{ $booking['customer'] }}</span></button></li>
-                        @endforeach
-                        @if ($grid['outsideMore'])<li><a class="grid min-h-8 place-items-center rounded-bq-small text-bq-small font-semibold text-bq-primary hover:bg-bq-primary-light pointer-coarse:min-h-11" href="{{ $dayUrl($dayKey) }}">+{{ $grid['outsideMore'] }} lagi</a></li>@endif
-                    </ul>
-                </div>
+            @foreach ($row['cells'] as $dayKey => $cell)
+                @php $key = $row['id'].'-'.$dayKey; $isToday = $dayKey === $today; @endphp
+                @if ($cell['items'] === [])
+                    <div @class(['bq-week-cell', 'bq-week-today' => $isToday])>@include('owner.calendar.partials.week-strip')<span class="mt-1.5 block text-bq-small leading-4 text-bq-text-muted">{{ $cellNote($cell, $days[$dayKey]) }}</span></div>
+                @else
+                    <button type="button" @class(['bq-week-cell', 'bq-week-today' => $isToday]) data-week-cell="{{ $key }}" aria-label="{{ $cellLabel($row, $dayKey, $cell) }}" aria-expanded="false" x-bind:aria-expanded="open === '{{ $key }}'" aria-controls="week-{{ $row['id'] }}"
+                        x-on:click="open = open === '{{ $key }}' ? '' : '{{ $key }}'">
+                        @include('owner.calendar.partials.week-strip')
+                        <span class="mt-1.5 block text-bq-small leading-4 text-bq-text-muted">{{ $cellNote($cell, $days[$dayKey]) }}</span>
+                        @if ($cell['freeLabel'])<span class="block text-bq-small leading-4 font-semibold text-bq-primary">{{ $cell['freeLabel'] }} {{ $freeWord }}</span>@endif
+                    </button>
+                @endif
             @endforeach
         </div>
-    @endif
+        <div id="week-{{ $row['id'] }}">
+            @foreach ($row['cells'] as $dayKey => $cell)
+                @continue($cell['items'] === [])
+                <template x-if="open === '{{ $row['id'].'-'.$dayKey }}'">
+                    <div class="grid gap-3 border-t border-bq-border bg-bq-background px-4 pt-3 pb-4">
+                        <div class="flex items-center justify-between gap-4">
+                            <h3 class="font-bold text-bq-ink">{{ $row['name'] }}, {{ $days[$dayKey]['label'] }}</h3>
+                            <a class="bq-link shrink-0" href="{{ $dayUrl($dayKey) }}">Lihat harinya</a>
+                        </div>
+                        @include('owner.calendar.partials.week-cell')
+                    </div>
+                </template>
+            @endforeach
+        </div>
+    @endforeach
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-bq-border px-4 py-3 text-bq-small text-bq-ink">
+        @include('owner.calendar.partials.week-legend')
+        @if ($weekGrid['idle'] !== [] && array_diff_key($filters, ['kolom' => true]) === [])
+            <span class="text-bq-text-muted">Tanpa jam minggu ini: {{ implode(', ', $weekGrid['idle']) }}</span>
+        @endif
+    </div>
 </section>
 
-<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-3 @xl/page:grid-cols-2 @2xl/page:hidden">
+<div class="grid grid-cols-[minmax(0,1fr)] gap-3 @2xl/page:hidden" x-data="{ day: @js($openDay), open: '' }">
+    <div class="grid grid-cols-7 gap-1" role="group" aria-label="Pilih hari">
+        @foreach ($days as $dayKey => $day)
+            <button type="button" data-week-day="{{ $dayKey }}" aria-label="{{ $day['label'] }}, {{ $day['booked'] }} booking, {{ $headNote($dayKey, $day) ?: 'sesuai filter' }}" x-bind:aria-pressed="day === '{{ $dayKey }}'" x-on:click="day = '{{ $dayKey }}'; open = ''"
+                class="grid min-w-0 cursor-pointer justify-items-center rounded-bq-control py-2 text-bq-small shadow-bq-card" x-bind:class="day === '{{ $dayKey }}' ? 'bq-date-on' : 'bg-bq-surface text-bq-text-muted'">
+                <span class="inline-flex items-center gap-1">@if ($dayKey === $today)<span aria-hidden="true" class="bq-today-dot"></span>@endif{{ \Illuminate\Support\Str::substr($day['label'], 0, 3) }}</span>
+                <b class="font-bq-display text-bq-figure-medium text-bq-ink">{{ $day['number'] }}</b>
+                <span @class(['font-semibold text-bq-primary' => $day['free'] > 0 && $day['closed'] === null])>{{ $day['closed'] !== null ? 'Tutup' : ($day['free'] > 0 ? $day['free'].' slot' : ($day['total'] && $day['occupancy'] === 100 ? 'Penuh' : '–')) }}</span>
+            </button>
+        @endforeach
+    </div>
     @foreach ($days as $dayKey => $day)
-        @php $isToday = $dayKey === $today; @endphp
-        <section class="bq-panel overflow-clip p-0" aria-label="{{ $day['label'] }}">
-            <h3><a href="{{ $dayUrl($dayKey) }}" aria-label="{{ $day['label'] }}, {{ $headNote($dayKey, $day) }}, lihat harinya" @if ($isToday) aria-current="date" @endif @class(['flex min-h-14 items-center gap-3 px-4 py-2', 'bg-bq-primary-light' => $isToday, 'bg-bq-surface-2' => ! $isToday])>
-                <b @class(['w-8 font-bq-display text-[1.625rem] leading-7.5', 'text-bq-primary' => $isToday, 'text-bq-ink' => ! $isToday])>{{ $day['number'] }}</b>
-                <span class="min-w-0 flex-1 leading-tight"><b class="block text-bq-ink">{{ $isToday ? 'Hari ini' : strtok($day['label'], ',') }}</b><span class="block text-bq-small text-bq-text-muted">{{ $headNote($dayKey, $day) }}{{ $day['closed'] !== null && $day['closed'] !== 'Tutup' ? ', '.$day['closed'] : '' }}</span></span>
-                <x-owner.icon name="chevron-right" class="size-4.5 shrink-0" />
-            </a></h3>
-            @if ($day['weekBookings'] !== [])
-                <ul class="grid gap-1.5 p-2.5">
-                    @foreach ($day['weekBookings'] as $booking)
-                        <li><button type="button" class="bq-block relative h-auto! min-h-12 grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-2! {{ $blockTone($booking, $booking['running']) }}" title="{{ $booking['customer'] }}, {{ $booking['service'] }}{{ $booking['staff'] ? ', '.$booking['staff'] : '' }}, {{ $booking['statusLabel'] }}"
-                            data-booking-panel-url="{{ $booking['url'] }}" x-on:click="$dispatch('open-booking-panel', { url: $el.dataset.bookingPanelUrl, trigger: $el })">
-                            <b class="tabular-nums">{{ $dot($booking['time']) }}</b>
-                            <span class="grid min-w-0"><span class="font-semibold text-bq-ink">{{ $booking['customer'] }}</span><span>{{ $booking['service'] }}{{ $booking['staff'] ? ', '.$booking['staff'] : '' }}</span><span class="sr-only">{{ $booking['statusLabel'] }}</span></span>
-                        </button></li>
-                    @endforeach
-                </ul>
-            @elseif ($day['closed'] === null)
-                <p class="px-4 py-3 text-bq-text-muted">Belum ada booking.</p>
+        <section class="bq-panel overflow-clip" aria-label="{{ $day['label'] }}" x-show="day === '{{ $dayKey }}'" @if ($dayKey !== $openDay) x-cloak @endif>
+            <div class="flex items-center justify-between gap-3 border-b border-bq-border px-4 py-2.5">
+                <h3 class="min-w-0"><span class="flex flex-wrap items-center gap-x-2.5 gap-y-1"><b class="text-bq-section text-bq-ink">{{ $day['label'] }}</b>@if ($dayKey === $today)<span class="rounded-bq-small bg-bq-accent px-2 py-0.5 text-bq-small font-bold text-bq-ink tabular-nums">{{ now()->format('H.i') }} sekarang</span>@endif</span><span class="block text-bq-small text-bq-text-muted">{{ $day['booked'] }} booking{{ ($note = $headNote($dayKey, $day)) !== '' ? ', '.mb_strtolower($note) : '' }}{{ $day['closed'] !== null && $day['closed'] !== 'Tutup' ? ': '.$day['closed'] : '' }}</span></h3>
+                <a class="bq-link inline-flex min-h-11 shrink-0 items-center" href="{{ $dayUrl($dayKey) }}">Lihat harinya</a>
+            </div>
+            @php $dayRows = array_filter($weekGrid['rows'], fn (array $row): bool => $row['cells'][$dayKey]['items'] !== []); @endphp
+            @if ($dayRows !== [])
+                <div class="px-4 pt-3" aria-hidden="true"><div class="relative h-4.5 text-bq-small text-bq-text-muted tabular-nums">@foreach ($weekGrid['ticks'] as $tick)<span @class(['absolute', '-translate-x-1/2' => ! $loop->first]) style="left: {{ $tick['left'] }}%">{{ $tick['label'] }}</span>@endforeach</div></div>
             @endif
+            @forelse ($dayRows as $row)
+                @php $cell = $row['cells'][$dayKey]; $key = $row['id'].'-'.$dayKey; @endphp
+                <div @class(['border-t border-bq-border' => ! $loop->first])>
+                    <button type="button" class="grid w-full cursor-pointer gap-2 px-4 py-3 text-left" aria-label="{{ $cellLabel($row, $dayKey, $cell) }}" x-bind:aria-expanded="open === '{{ $key }}'" x-on:click="open = open === '{{ $key }}' ? '' : '{{ $key }}'">
+                        <span class="flex items-center gap-3">
+                            <x-ui.service-image :src="$row['picture']" class="size-9 rounded-bq-small" />
+                            <span class="min-w-0 flex-1"><b class="block break-words text-bq-ink">{{ $row['name'] }}</b><span class="flex flex-wrap justify-between gap-x-3 text-bq-small text-bq-text-muted"><span>{{ $cellNote($cell, $day) }}</span>@if ($cell['freeLabel'])<span class="font-semibold text-bq-primary">{{ $cell['freeLabel'] }} {{ $freeWord }}</span>@endif</span></span>
+                            <span class="shrink-0 transition-transform" x-bind:class="{ 'rotate-180': open === '{{ $key }}' }"><x-owner.icon name="chevron-down" class="size-4.5" /></span>
+                        </span>
+                        @include('owner.calendar.partials.week-line', ['isToday' => $dayKey === $today])
+                    </button>
+                    <template x-if="open === '{{ $key }}'"><div class="px-4 pb-4">@include('owner.calendar.partials.week-cell')</div></template>
+                </div>
+            @empty
+                <p class="px-4 py-3 text-bq-text-muted">Belum ada booking atau jam kosong.</p>
+            @endforelse
         </section>
     @endforeach
+    @include('owner.calendar.partials.week-legend')
 </div>

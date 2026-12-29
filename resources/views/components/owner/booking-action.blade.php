@@ -21,7 +21,7 @@
                     <textarea x-bind:id="'booking-panel-reason-' + action.index" x-bind:name="action.reason.name" :value="action.form_key === @js($bookingForm) ? @js(old('reason')) : ''" :disabled="!showReason" required maxlength="500" rows="2" class="bq-input w-full"></textarea>
                     <div class="flex flex-wrap gap-1.5" role="group" aria-label="Mulai dari kalimat ini">
                         <template x-for="start in (action.reason.starts || [])" x-bind:key="start">
-                            <button type="button" class="bq-chip min-h-9 border border-bq-border-strong px-3 text-bq-small whitespace-normal" x-text="start"
+                            <button type="button" class="bq-chip min-h-11 md:min-h-9 border border-bq-border-strong px-3 text-bq-small whitespace-normal" x-text="start"
                                 x-on:click="const field = $root.querySelector('textarea'); field.value = start; field.focus()"></button>
                         </template>
                     </div>

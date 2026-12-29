@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Mail\RefundUpdateMail;
 use App\Models\Booking;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -20,14 +21,7 @@ final class SendRefundCustomerUpdate implements ShouldQueue
         if ($booking === null || ! $booking->email) {
             return;
         }
-        $message = match ($this->event) {
-            'accepted_full' => 'Permintaan refund penuh disetujui. Transfer akan diproses oleh BookQu.',
-            'accepted_half' => 'Permintaan refund 50% disetujui. Transfer akan diproses oleh BookQu.',
-            'rejected' => 'Permintaan refund ditolak. Booking Anda masih berlaku.',
-            'processed' => 'Transfer refund Anda telah diproses.',
-            default => 'Transfer refund belum berhasil. Tim BookQu dapat mencoba kembali.',
-        };
 
-        Mail::raw($message, fn ($mail) => $mail->to($booking->email)->subject('Informasi refund BookQu'));
+        Mail::to($booking->email)->send(new RefundUpdateMail($booking, $this->event));
     }
 }

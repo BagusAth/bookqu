@@ -62,9 +62,9 @@ class WeeklySummaryTest extends TestCase
 
         $html = (string) (new WeeklySummaryNotification($tenant, $summary))->toMail($owner)->render();
 
-        $this->assertStringContainsString('Salam, Tim BookQu', $html);
-        $this->assertStringContainsString('tidak bisa diklik, salin dan buka URL berikut', $html);
-        $this->assertStringContainsString('Hak cipta dilindungi.', $html);
+        $this->assertStringContainsString('BookQu · Pesan otomatis untuk pemilik bisnis', $html);
+        $this->assertStringContainsString('Atur notifikasi email', $html);
+        $this->assertStringContainsString('Rp0', $html);
         $this->assertStringNotContainsString('Regards', $html);
         $this->assertStringNotContainsString('having trouble clicking', $html);
         $this->assertStringNotContainsString('All rights reserved', $html);

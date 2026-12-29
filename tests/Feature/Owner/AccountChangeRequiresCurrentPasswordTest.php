@@ -115,6 +115,19 @@ class AccountChangeRequiresCurrentPasswordTest extends TestCase
         $this->assertSame('Owner Lama', $fresh->namalengkap);
     }
 
+    public function test_a_repeated_password_that_differs_is_refused_at_the_repeated_field(): void
+    {
+        $this->actingAs($this->user)
+            ->post(route('owner.settings.account'), $this->accountPayload([
+                'current_password' => 'password', 'password' => 'new-secret-123', 'password_confirmation' => 'new-secret-124',
+            ]))
+            ->assertSessionHasErrors('password_confirmation')->assertSessionDoesntHaveErrors('password');
+        $this->post(route('owner.settings.account'), $this->accountPayload(['current_password' => 'password', 'password' => 'new-secret-123']))
+            ->assertSessionHasErrors('password_confirmation');
+
+        $this->assertTrue(Hash::check('password', $this->user->fresh()->password));
+    }
+
     public function test_password_change_with_a_wrong_current_password_is_refused(): void
     {
         $this->actingAs($this->user)

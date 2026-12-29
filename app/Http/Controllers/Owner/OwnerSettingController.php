@@ -17,9 +17,11 @@ use App\Http\Requests\Tenant\StoreInitialProfileRequest;
 use App\Http\Requests\Tenant\UpdateBusinessProfileRequest;
 use App\Models\Tenant;
 use App\Support\GoogleConfirmation;
+use App\Support\OneTimeCredential;
 use App\Traits\ResolvesOwnerTenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -30,13 +32,23 @@ class OwnerSettingController extends Controller
     /**
      * Halaman pengaturan bisnis.
      */
-    public function index(Request $request, GetOwnerSettings $settings): View
+    public function index(Request $request, GetOwnerSettings $settings, OneTimeCredential $once): View|Response
     {
-        return view('owner.settings', $settings->execute(
-            $this->resolveTenant() ?? new Tenant,
+        $tenant = $this->resolveTenant() ?? new Tenant;
+        $data = $settings->execute(
+            $tenant,
             $request->user(),
             is_string($request->query('tab')) ? $request->query('tab') : '',
-        ) + ['googleConfirmed' => GoogleConfirmation::isConfirmed($request)]);
+        ) + ['googleConfirmed' => GoogleConfirmation::isConfirmed($request)];
+        $credential = $data['tab'] === 'api' && $data['apiAllowed'] ? $once->take($request->session(), $tenant) : null;
+        if ($credential === null) {
+            return view('owner.settings', $data);
+        }
+
+        // A new API key or webhook secret, shown this once and never kept by the browser.
+        return response()->view('owner.settings', $data + $credential)
+            ->header('Cache-Control', 'private, no-store')
+            ->header('Referrer-Policy', 'no-referrer');
     }
 
     public function legacyBusiness(Request $request): RedirectResponse

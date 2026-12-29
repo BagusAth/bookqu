@@ -18,6 +18,7 @@ use App\Support\Rupiah;
 use App\Support\ServiceArtwork;
 use App\Support\StatusBadge;
 use Carbon\Carbon;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
@@ -26,12 +27,15 @@ use Illuminate\Support\Collection;
  */
 final class GetOwnerBookingPage
 {
+    private const PER_PAGE = 25;
+
     public function __construct(
         private ListOwnerBookings $list,
         private GetBookingTimeRanges $timeRanges,
         private CompleteBookings $completeBookings,
         private TenantHasFeature $hasFeature,
         private GetBookingReminderUrl $reminderUrl,
+        private GetBookingBadges $badges,
     ) {}
 
     /**
@@ -41,7 +45,7 @@ final class GetOwnerBookingPage
     public function execute(?Tenant $tenant, ?TenantMember $member, array $filters, int $panelId): array
     {
         $tab = $this->list->selectedTab($filters);
-        $filters['sort'] ??= $tab === 'upcoming' ? 'asc' : 'desc';
+        $filters['sort'] ??= ListOwnerBookings::defaultSort($tab);
         $can = fn (string $ability): bool => $member !== null && TenantPermission::allowsRole($member->role, $ability);
         $canReview = $can('bookings.cancel');
         $canComplete = $can('bookings.complete');
@@ -65,16 +69,16 @@ final class GetOwnerBookingPage
         if ($showUnits) {
             $selection->with('layanan.units');
         }
-        $bookings = $selection
-            ->orderBy('tanggalbooking', $filters['sort'])->orderBy('jam', $filters['sort'])
-            ->orderBy('bookings.id')->paginate(25)->withQueryString();
+        // Marking the last bookings of the last page empties it: the owner then sees the page before it.
+        $total = $selection->toBase()->getCountForPagination();
+        $pageNumber = min(LengthAwarePaginator::resolveCurrentPage(), max(1, (int) ceil($total / self::PER_PAGE)));
+        $bookings = $this->list->sort($selection, $filters['sort'])->paginate(self::PER_PAGE, page: $pageNumber, total: $total)->withQueryString();
 
         $resultLabel = $this->list->narrows($filters) ? $this->resultLabel($bookings->total(), $filters, $tab) : null;
 
         return [
             'tenant' => $tenant,
             'daftarbooking' => $bookings,
-            'filters' => $filters,
             'resultLabel' => $bookings->total() > 0 ? $resultLabel : null,
             'tab' => $tab,
             'tabs' => ListOwnerBookings::TABS,
@@ -83,7 +87,10 @@ final class GetOwnerBookingPage
             'refunds' => $tab === 'action' && $can('refunds.decide') ? $this->refunds($bookings->getCollection()) : collect(),
             'services' => $tenant ? Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->get() : collect(),
             'canWalkIn' => $canWalkIn,
-            'cancellationRequests' => $canReview && $tenant !== null && $tab === 'all'
+            'filters' => ['sort' => $filters['sort'] === ListOwnerBookings::defaultSort($tab) ? '' : $filters['sort']] + $filters,
+            'sortOptions' => self::sortOptions($tab),
+            'narrowed' => $this->list->narrows($filters),
+            'cancellationRequests' => $canReview && $tenant !== null && $tab === 'all' && ! $this->list->narrows($filters)
                 ? $this->list->cancellationRequests($tenant)
                 : null,
             'cancellationsByBooking' => $canReview && $tenant !== null && $tab === 'action'
@@ -98,7 +105,7 @@ final class GetOwnerBookingPage
             'emptyTitle' => $resultLabel ?? match ($tab) {
                 'action' => 'Tidak ada booking yang perlu ditangani',
                 'upcoming' => 'Tidak ada booking mendatang',
-                'pending' => 'Tidak ada booking menunggu pembayaran',
+                'pending' => 'Tidak ada booking yang menunggu bayar',
                 'completed' => 'Tidak ada booking selesai',
                 'cancelled' => 'Tidak ada booking dibatalkan',
                 default => 'Tidak ada booking yang cocok',
@@ -110,6 +117,20 @@ final class GetOwnerBookingPage
             'endedCount' => $endedCount,
             'canComplete' => $canComplete,
         ];
+    }
+
+    /**
+     * The orders of a tab in its own words; the empty key is its usual order.
+     *
+     * @return array<string, string>
+     */
+    private static function sortOptions(string $tab): array
+    {
+        return match (ListOwnerBookings::defaultSort($tab)) {
+            'near' => ['' => 'Hari ini dulu', 'desc' => 'Tanggal terjauh dulu', 'asc' => 'Tanggal terlama dulu'],
+            'asc' => ['' => 'Sesi terdekat dulu', 'desc' => 'Sesi terjauh dulu'],
+            default => ['' => 'Terbaru dulu', 'asc' => 'Terlama dulu'],
+        };
     }
 
     /** @param array<string, mixed> $filters */
@@ -129,17 +150,18 @@ final class GetOwnerBookingPage
     private function rows(Collection $bookings, string $tab, bool $showUnits, bool $canComplete, ?Tenant $tenant): Collection
     {
         $timeRanges = $this->timeRanges->execute($bookings->all())['sessionRanges'];
-        $pending = $bookings->where('status', BookingState::STATUS_PENDING)->map(fn (Booking $booking): int => (int) $booking->id)->values()->all();
-        $held = $tenant === null ? [] : BookingRules::heldPendingIds((int) $tenant->id, $pending);
+        $badges = $tenant === null ? [] : $this->badges->execute((int) $tenant->id, $bookings);
 
-        return $bookings->mapWithKeys(function (Booking $booking) use ($held, $timeRanges, $showUnits, $tab, $canComplete, $tenant): array {
+        return $bookings->mapWithKeys(function (Booking $booking) use ($badges, $timeRanges, $showUnits, $tab, $canComplete, $tenant): array {
             $payment = $booking->payment;
             $hold = $payment instanceof Payment ? BookingRules::onlinePaymentHoldEnd($booking, $payment) : null;
             $amount = $this->list->paidAmount($booking);
+            $badge = $badges[(int) $booking->id] ?? StatusBadge::for('booking', (string) $booking->status);
+            $due = $badge === StatusBadge::for('booking', BookingState::STATUS_PENDING) ? $this->list->dueAmount($booking) : null;
             $service = $booking->layanan;
 
             return [$booking->id => [
-                'status' => StatusBadge::forBooking($booking->status, in_array((int) $booking->id, $held, true), $payment instanceof Payment ? $payment->status : null),
+                'status' => $badge,
                 'time' => $timeRanges[$booking->id]->displayLabel(),
                 'picture' => $service instanceof Service ? $service->picture_url : ServiceArtwork::urlFor(null),
                 'staff' => $booking->staffName(),
@@ -153,7 +175,8 @@ final class GetOwnerBookingPage
                     (bool) $booking->getAttribute('needs_outcome') && $canComplete => 'complete',
                     default => null,
                 },
-                'amount' => $amount === null ? '—' : Rupiah::format($amount),
+                'amount' => $amount === null && $due === null ? null : Rupiah::format($amount ?? $due),
+                'due' => $due !== null,
                 'payment_status' => $payment instanceof Payment ? $payment->status : 'Belum tercatat',
                 'hold' => $tab === 'pending' && $hold !== null && $booking->created_at !== null ? [
                     'from' => $booking->created_at->getTimestampMs(), 'until' => $hold->getTimestampMs(), 'time' => $hold->copy()->setTimezone('Asia/Jakarta')->format('H.i'),

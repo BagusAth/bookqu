@@ -21,8 +21,8 @@ class RescheduleBookingRequest extends FormRequest
     {
         return [
             'schedule_id' => ['required', 'integer'],
-            'tanggal'     => ['nullable', 'date', 'after_or_equal:today'],
-            'alasan'      => ['nullable', 'string', 'max:255'],
+            'tanggal' => ['nullable', 'date', 'after_or_equal:today'],
+            'alasan' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

@@ -65,8 +65,9 @@ final class BookingPricing
         $subtotal = $baseSubtotal + array_sum(array_column($addOns, 'amount'));
         $promo = null;
         if ($voucher !== null) {
-            if (! $voucher->isValid($subtotal, (int) $service->id)) {
-                throw ValidationException::withMessages(['voucher_code' => 'Kode promo tidak berlaku untuk pesanan ini.']);
+            $refusal = $voucher->refusalFor($subtotal, (int) $service->id);
+            if ($refusal !== null) {
+                throw ValidationException::withMessages(['voucher_code' => $refusal]);
             }
             // FR-VOUCHER-006: a quiet-hour promo applies only when every slot starts inside its days and hours.
             foreach ($lines as $line) {

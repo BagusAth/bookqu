@@ -158,9 +158,9 @@ class CustomerFrontendSpecificationTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Data pemesan');
-        $response->assertSee('Bukti reservasi dan link kelola dikirim ke email ini.'); // Design A §7.3
+        $response->assertSee('Email untuk bukti dan link kelola'); // BQ-216
         $response->assertSee('Ringkasan reservasi');
-        $response->assertSee('Simpan nama, email dan nomor di perangkat ini untuk Studio Foto Bagus');
+        $response->assertSeeText('Ingat data saya di');
         $response->assertSee('Lanjut ke pembayaran');
         $response->assertSee('Kembali ke jadwal');
         $response->assertSee('2 sesi (120 menit)');

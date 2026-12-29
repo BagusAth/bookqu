@@ -64,12 +64,17 @@ final class StatusBadge
 
     /**
      * A booking as the owner reads it: pending is only "Menunggu bayar" while its slot is held
-     * (BookingRules::heldPendingIds), the same bookings the "Menunggu bayar" tab counts (BQ-191).
+     * (BookingRules::heldPendingIds), the same bookings the "Menunggu bayar" tab counts (BQ-191), and a
+     * confirmed session that is over stays "Belum ditutup" until the team marks it (BQ-214).
+     * App\Actions\Booking\GetBookingBadges fills in both facts for a list of bookings.
      *
      * @return array{0: string, 1: string} label and tone
      */
-    public static function forBooking(string $status, bool $held, ?string $paymentStatus): array
+    public static function forBooking(string $status, bool $held, ?string $paymentStatus, bool $ended = false): array
     {
+        if ($status === BookingState::STATUS_PAID && $ended) {
+            return ['Belum ditutup', 'warning'];
+        }
         if ($status !== BookingState::STATUS_PENDING || $held) {
             return self::for('booking', $status);
         }

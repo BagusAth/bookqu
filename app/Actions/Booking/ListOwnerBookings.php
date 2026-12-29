@@ -6,6 +6,7 @@ use App\Domain\Booking\BookingPricing;
 use App\Domain\Booking\BookingRules;
 use App\Domain\Booking\BookingState;
 use App\Domain\Booking\BookingTimeRange;
+use App\Domain\Booking\LapsedBooking;
 use App\Domain\Payment\PaymentState;
 use App\Models\Booking;
 use App\Models\Payment;
@@ -52,6 +53,35 @@ final class ListOwnerBookings
         return collect(['katakunci', 'from', 'to', 'service', 'source'])->contains(fn (string $key): bool => filled($filters[$key] ?? null));
     }
 
+    /** Mendatang and Menunggu bayar start with the nearest session, Semua with today; the others with the latest. */
+    public static function defaultSort(string $tab): string
+    {
+        return match ($tab) {
+            'upcoming', 'pending' => 'asc',
+            'all' => 'near',
+            default => 'desc',
+        };
+    }
+
+    /**
+     * `near`: today and what comes next, then the past from the latest day back.
+     *
+     * @param  Builder<Booking>  $query
+     * @return Builder<Booking>
+     */
+    public function sort(Builder $query, string $sort): Builder
+    {
+        if ($sort === 'near') {
+            $today = Carbon::now('Asia/Jakarta')->toDateString();
+            $query->orderByRaw('CASE WHEN bookings.tanggalbooking >= ? THEN 0 ELSE 1 END', [$today])
+                ->orderByRaw('CASE WHEN bookings.tanggalbooking >= ? THEN bookings.tanggalbooking END', [$today])
+                ->orderByRaw('CASE WHEN bookings.tanggalbooking >= ? THEN bookings.jam END', [$today]);
+        }
+        $direction = $sort === 'asc' ? 'asc' : 'desc';
+
+        return $query->orderBy('bookings.tanggalbooking', $direction)->orderBy('bookings.jam', $direction)->orderBy('bookings.id');
+    }
+
     /** @param array<string, mixed> $filters
      * @return Builder<Booking>
      */
@@ -89,21 +119,24 @@ final class ListOwnerBookings
      */
     public function tab(Builder $query, ?Tenant $tenant, string $tab, bool $canReview): Builder
     {
-        $now = Carbon::now('Asia/Jakarta');
-        $date = $now->toDateString();
-        $time = $now->format('H:i:s');
-
         return match ($tab) {
             'action' => $tenant === null ? $query->whereRaw('1 = 0') : $query->whereIn('bookings.id', self::idList(array_reduce($this->actionIds($tenant, $canReview),
                 fn (?QueryBuilder $all, QueryBuilder $ids): QueryBuilder => $all === null ? $ids : $all->unionAll($ids)))),
-            'upcoming' => $query->where('status', 'paid')->where(fn (Builder $rows) => $rows->where(DateIs::after('tanggalbooking', $date))
-                ->orWhere(fn (Builder $today) => $today->where(DateIs::on('tanggalbooking', $date))->where('jam', '>=', $time))),
+            // Every confirmed session that is not over, the one that runs now included: over means "Perlu tindakan".
+            'upcoming' => $tenant === null ? $query->whereRaw('1 = 0') : $query->where('bookings.status', BookingState::STATUS_PAID)
+                ->where(DateIs::from('bookings.tanggalbooking', Carbon::now('Asia/Jakarta')))
+                ->whereNotIn('bookings.id', self::idList($this->actionIds($tenant, false)['needs_outcome'])),
             'completed' => $query->whereIn('status', ['completed', 'no_show']),
-            'today' => $query->where(DateIs::on('tanggalbooking', $date)),
+            'today' => $query->where(DateIs::on('tanggalbooking', Carbon::now('Asia/Jakarta'))),
             // T-38: "Menunggu bayar" lists what can still be paid, the same pending bookings whose slot is
-            // held that Beranda counts; an expired hold waits for bookings:expire-payments under "Semua".
+            // held that Beranda counts; an expired hold waits for bookings:expire-payments under "Dibatalkan".
             'pending' => BookingRules::applyOccupiesSlotCondition($query->where('bookings.status', BookingState::STATUS_PENDING)),
-            'paid', 'cancelled' => $query->where('status', $tab),
+            'cancelled' => $query->where(fn (Builder $rows) => $rows->where('bookings.status', BookingState::STATUS_CANCELLED)
+                ->orWhere(fn (Builder $lapsed) => $lapsed->where('bookings.status', BookingState::STATUS_PENDING)
+                    // Paid after its hold ended: not cancelled, so it is not here.
+                    ->whereNotIn('bookings.id', LapsedBooking::exclude(DB::table('bookings')->select('bookings.id')
+                        ->where('bookings.idtenant', $tenant?->id)->where('bookings.status', BookingState::STATUS_PENDING))))),
+            'paid' => $query->where('status', $tab),
             default => $query,
         };
     }
@@ -174,12 +207,14 @@ final class ListOwnerBookings
     {
         return $this->pendingCancellationRequests($tenant)
             ->join('bookings', fn ($join) => $join->on('bookings.id', '=', 'requests.booking_id')->on('bookings.idtenant', '=', 'requests.idtenant'))
+            ->leftJoin('services', fn ($join) => $join->on('services.id', '=', 'bookings.idlayanan')->on('services.idtenant', '=', 'requests.idtenant'))
             ->leftJoin('schedules', fn ($join) => $join->on('schedules.id', '=', 'bookings.idschedule')->on('schedules.idtenant', '=', 'requests.idtenant'))
-            ->paginate(10, ['requests.id', 'requests.booking_id', 'requests.reason', 'bookings.booking_code', 'bookings.namapelanggan',
-                'bookings.tanggalbooking', 'bookings.jam', 'schedules.jam_mulai', 'schedules.jam_selesai', 'users.namalengkap as requester'],
+            ->paginate(10, ['requests.id', 'requests.booking_id', 'requests.reason', 'bookings.booking_code', 'bookings.namapelanggan', 'bookings.idpayment',
+                'bookings.tanggalbooking', 'bookings.jam', 'schedules.jam_mulai', 'schedules.jam_selesai', 'users.namalengkap as requester', 'services.namalayanan as service'],
                 pageName: 'permintaan')
             ->withQueryString()
-            ->through(function (stdClass $item): stdClass {
+            ->through(function (stdClass $item) use ($tenant): stdClass {
+                $item->consequence = $this->cancelConsequence($tenant, $item);
                 $date = Carbon::parse($item->tanggalbooking);
                 $range = $item->jam_mulai !== null && $item->jam_selesai !== null
                     ? BookingTimeRange::forSlot($date->toDateString(), $item->jam_mulai, $item->jam_selesai)
@@ -200,7 +235,16 @@ final class ListOwnerBookings
         }
 
         return $this->pendingCancellationRequests($tenant)->whereIn('requests.booking_id', $bookingIds)
-            ->get(['requests.id', 'requests.booking_id', 'requests.reason', 'users.namalengkap as requester'])->keyBy('booking_id');
+            ->join('bookings', fn ($join) => $join->on('bookings.id', '=', 'requests.booking_id')->on('bookings.idtenant', '=', 'requests.idtenant'))
+            ->get(['requests.id', 'requests.booking_id', 'requests.reason', 'bookings.namapelanggan', 'bookings.idpayment', 'users.namalengkap as requester'])
+            ->each(function (stdClass $item) use ($tenant): void {
+                $item->consequence = $this->cancelConsequence($tenant, $item);
+            })->keyBy('booking_id');
+    }
+
+    private function cancelConsequence(Tenant $tenant, stdClass $item): string
+    {
+        return GetOwnerBookingPanel::cancelConsequence($item->idpayment === null ? null : Payment::where('idtenant', $tenant->id)->find($item->idpayment));
     }
 
     private function pendingCancellationRequests(Tenant $tenant): QueryBuilder
@@ -211,6 +255,12 @@ final class ListOwnerBookings
             ->where('requests.idtenant', $tenant->id)->where('requests.status', 'pending')->orderBy('requests.id');
     }
 
+    /** Bookings the team records itself carry an order number that starts with `WLK-`. */
+    public static function sourceLabel(mixed $payment): string
+    {
+        return $payment instanceof Payment && str_starts_with((string) $payment->order_id, 'WLK-') ? 'Dicatat tim Anda' : 'Online';
+    }
+
     public function paidAmount(Booking $booking): ?int
     {
         $payment = $booking->payment;
@@ -218,6 +268,20 @@ final class ListOwnerBookings
             return null;
         }
 
+        return $this->slotAmount($booking, $payment);
+    }
+
+    /** What the customer still has to pay for this slot, or null when nothing is open. */
+    public function dueAmount(Booking $booking): ?int
+    {
+        $payment = $booking->payment;
+
+        return $booking->status === BookingState::STATUS_PENDING && $payment instanceof Payment && $payment->status === PaymentState::STATUS_PENDING
+            ? $this->slotAmount($booking, $payment) : null;
+    }
+
+    private function slotAmount(Booking $booking, Payment $payment): int
+    {
         // One slot: the payment itself, add-ons and promo included (AC-BKG-02). Several slots share one payment, so each row shows its share of it.
         $sharesPayment = count($payment->price_breakdown['lines'] ?? []) > 1;
 

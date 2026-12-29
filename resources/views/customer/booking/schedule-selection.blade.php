@@ -19,6 +19,7 @@
         'selectedTimes' => $selectedTimes,
         'basePriceLabel' => $servicePayload['price_label'],
         'selectedScheduleIds' => $selectedScheduleIds,
+        'takenTime' => $takenTime = is_string(session('taken_time')) ? substr(session('taken_time'), 0, 5) : null,
     ];
     $scheduleUrl = \App\Support\CustomerBookingRoutes::url('customer.booking.schedule', $tenant->slug);
     // D-032 point 5: with one person there is nothing to choose.
@@ -53,8 +54,30 @@
                 </template>
             </div>
 
+            @if ($takenTime)
+                    <section role="alert" aria-labelledby="judul-diambil" x-show="showsTaken" class="sf-card-raised min-w-0 p-[18px] md:col-span-2 md:p-6">
+                        <div class="flex items-start gap-3.5">
+                            <span class="grid size-12 shrink-0 place-items-center rounded-sf-chip bg-sf-warning-bg text-sf-warning"><x-customer.icon name="clock" :size="22" /></span>
+                            <div class="min-w-0">
+                                <h2 id="judul-diambil" class="sf-num text-lg font-bold leading-6">Jam {{ str_replace(':', '.', $takenTime) }} baru saja diambil</h2>
+                                <p class="mt-0.5 text-sm text-sf-muted">Pilih jam lain. Data Anda sudah tersimpan.</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 grid grid-cols-3 gap-2" role="group" aria-label="Jam terdekat yang masih kosong" x-show="nearestSlots.length">
+                            <template x-for="slot in nearestSlots" :key="slot.id">
+                                <button type="button" class="sf-tile sf-time" :aria-pressed="isSlotSelected(slot).toString()" x-on:click="pickNearest(slot)">
+                                    <span class="sf-num text-lg leading-6" x-text="startLabel(slot)"></span>
+                                    <span class="sf-tile-note sf-num" x-text="'sampai ' + slot.end_time.replace(':', '.')"></span>
+                                </button>
+                            </template>
+                        </div>
+                        <p class="mt-4 text-sm" x-show="!nearestSlots.length">Tidak ada jam lain yang kosong di tanggal ini.</p>
+                        <button type="button" class="mt-1.5 min-h-11 w-full text-sm font-bold text-sf-primary-text" x-on:click="showsTaken = false; centerSelectedDate()">Lihat semua jam dan tanggal</button>
+                    </section>
+            @endif
+
             {{-- Dates in a quiet card, times in the raised one: times are the main thing. --}}
-            <div class="sf-card min-w-0 px-4 pb-2 pt-2 md:hidden">
+            <div class="sf-card min-w-0 px-4 pb-2 pt-2 md:hidden" x-show="!showsTaken">
                 <div class="flex items-center justify-between gap-3">
                     <h2 class="text-base font-bold first-letter:uppercase" x-text="stripMonthLabel">Pilih tanggal</h2>
                     <button type="button" class="-mr-1.5 inline-flex min-h-11 items-center gap-2 px-1.5 text-sm font-bold text-sf-primary-text" x-on:click="$dispatch('open-dialog', { id: 'kalender-jadwal', trigger: $el })">
@@ -64,15 +87,15 @@
                 </div>
                 <x-customer.date-strip :dates="$dates" label="Pilih tanggal" class="-mx-4 px-4" />
             </div>
-            <x-customer.month-calendar class="sf-card hidden p-4 md:block" heading-id="kalender-panel">
+            <x-customer.month-calendar class="sf-card hidden p-4 md:block" heading-id="kalender-panel" x-show="!showsTaken">
                 <p class="mt-3 text-[13px] text-sf-muted" x-show="dates.some(day => day.filled_percent !== null)">Garis kecil menunjukkan seberapa penuh harinya.</p>
             </x-customer.month-calendar>
 
-            <section aria-labelledby="judul-jam" class="sf-card-raised min-w-0 p-[18px] md:p-6" x-bind:aria-busy="loadingSlots.toString()">
+            <section aria-labelledby="judul-jam" class="sf-card-raised min-w-0 p-[18px] md:p-6" x-show="!showsTaken" x-bind:aria-busy="loadingSlots.toString()">
                 <p class="text-[13px] font-semibold text-sf-muted">Pilih waktu (WIB)</p>
                 <div class="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                     <h2 id="judul-jam" class="text-xl font-bold tracking-[-0.3px] md:text-2xl" x-text="selectedDateFormatted">{{ $selectedDateLabel }}</h2>
-                    <span class="sf-pill" data-tone="success" x-show="!loadingSlots && availableCount" x-cloak><span class="sf-num" x-text="availableCount + ' jam tersedia'"></span></span>
+                    <span class="sf-pill" data-tone="success" x-show="!loadingSlots && availableCount" x-cloak><span class="sf-num" x-text="availableCount + ' sesi tersedia'"></span></span>
                 </div>
                 @if ($staffOptions)
                     {{-- Links, not buttons: the server reads the free times of the chosen person. --}}
@@ -94,7 +117,7 @@
                     <span>Bisa pilih beberapa sesi berurutan</span>
                 </p>
 
-                @if ($errors->any())
+                @if ($errors->any() && ! $takenTime)
                     <x-customer.status-note tone="danger" role="alert" class="mt-4">{{ $errors->first() }}</x-customer.status-note>
                 @endif
                 <div x-show="errorMessage" x-cloak class="mt-4">
@@ -172,10 +195,10 @@
 
             <x-customer.bottom-bar aria-label="Ringkasan pilihan">
                 <x-slot:summary>
-                    <p class="truncate text-[13px] text-sf-muted" x-text="selectedSlots.length ? selectedSlots.length + ' sesi · ' + selectedDayShort : 'Pilih jam untuk melihat total'">Pilih jam untuk melihat total</p>
+                    <p class="text-[13px] leading-[17px] text-sf-muted" x-text="selectedSlots.length ? selectedSlots.length + ' sesi · ' + selectedDayShort : 'Pilih jam untuk melihat total'">Pilih jam untuk melihat total</p>
                     <p class="sf-num text-xl font-bold" x-show="selectedSlots.length" x-cloak x-text="subtotalLabel"></p>
                 </x-slot:summary>
-                <button type="submit" class="sf-btn sf-btn-lg px-6" disabled
+                <button type="submit" class="sf-btn sf-btn-lg shrink-0 px-5 min-[380px]:px-6" disabled
                     :disabled="!selectedSlots.length || loadingSlots || isSubmitting" :aria-busy="isSubmitting.toString()">Lanjutkan</button>
             </x-customer.bottom-bar>
         </form>

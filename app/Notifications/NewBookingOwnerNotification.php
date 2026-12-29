@@ -6,6 +6,8 @@ use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Actions\Team\FilterRevenueFigures;
 use App\Actions\Team\TeamNotificationAccess;
 use App\Models\Booking;
+use App\Models\Service;
+use App\Support\Letter;
 use App\Support\Rupiah;
 use App\Traits\LoadsBookingInTenant;
 use Carbon\Carbon;
@@ -40,38 +42,24 @@ class NewBookingOwnerNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $booking = $this->bookingWithRecords();
-        $layanan = $booking->layanan;
-        $tenant = $booking->tenant;
-        $payment = $booking->payment;
+        $visit = $this->visit($booking);
+        $amount = (float) ($booking->payment->jumlah ?? $booking->layanan->harga ?? 0);
+        $money = match (true) {
+            ! app(TeamNotificationAccess::class)->maySeeRevenue($notifiable) => null,
+            $amount > 0 => Rupiah::format($amount),
+            default => 'Gratis',
+        };
 
-        $serviceName = $layanan?->namalayanan ?? 'Layanan';
-        $tanggal = $booking->tanggalbooking instanceof Carbon
-            ? $booking->tanggalbooking->translatedFormat('l, j F Y')
-            : ($booking->tanggalbooking ? Carbon::parse($booking->tanggalbooking)->translatedFormat('l, j F Y') : '-');
-        $jam = str_replace(':', '.', substr((string) $booking->jam, 0, 5));
-        $nominal = $payment?->jumlah ?? ($layanan?->harga ?? 0);
-        $harga = $nominal > 0 ? Rupiah::format($nominal) : 'Gratis';
-
-        if (! app(TeamNotificationAccess::class)->maySeeRevenue($notifiable)) {
-            $harga = 'Tidak ditampilkan';
-        }
-
-        $dashboardUrl = app(CustomerAccessLinks::class)->canonical('/owner/bookings?katakunci='.urlencode($booking->booking_code ?? $booking->namapelanggan));
-
-        $mail = (new MailMessage)
-            ->subject('Booking baru masuk: '.($tenant->namabisnis ?? 'BookQu'))
-            ->greeting('Halo '.($notifiable->namalengkap ?? 'Pemilik').',')
-            ->line('Ada booking baru yang telah **terkonfirmasi**. Berikut detail booking:')
-            ->line('**Kode booking:** '.($booking->booking_code ?? '-'))
-            ->line("**Pelanggan:** {$booking->namapelanggan}")
-            ->line("**Layanan:** {$serviceName}")
-            ->line("**Tanggal:** {$tanggal} pukul {$jam}")
-            ->line("**Total:** {$harga}")
-            ->action('Buka booking', $dashboardUrl)
-            ->line('Pastikan Anda siap menyambut pelanggan pada jadwal tersebut.')
-            ->salutation('Salam, Tim BookQu');
-
-        return $mail;
+        return Letter::fromBookQu('Booking baru: '.$booking->namapelanggan.', '.str_replace(',', '', $visit['date']).' '.$visit['start'])
+            ->preheader(implode(' · ', array_filter([$visit['service'], $money])))
+            ->servicePicture($booking->layanan instanceof Service ? $booking->layanan->cover_image_url : null, $visit['service'])
+            ->pill($money === null ? '✓ Terkonfirmasi' : ($amount > 0 ? '✓ Lunas '.$money : '✓ '.$money))
+            ->title((string) $booking->namapelanggan, $visit['service'])
+            ->when($visit['date'], $visit['year'], $visit['start'], $visit['end'])
+            ->cut()
+            ->facts(['WhatsApp' => $booking->nomorhp, 'Kode' => $booking->booking_code])
+            ->action('Buka booking', $this->ownerUrl($booking))
+            ->forOwners()->toMail();
     }
 
     /**

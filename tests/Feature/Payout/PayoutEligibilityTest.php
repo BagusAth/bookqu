@@ -125,7 +125,7 @@ class PayoutEligibilityTest extends TestCase
         $this->tenant->update(['saldo_platform' => 0]);
 
         $reasons = PayoutEligibility::reasons($this->tenant, $this->owner);
-        $this->assertContains('Saldo belum tersedia untuk ditarik.', $reasons);
+        $this->assertContains('Saldo belum tersedia untuk dicairkan.', $reasons);
 
         $response = $this->actingAs($this->owner)->post('/owner/payouts', [
             'request_key' => (string) Str::uuid(),
@@ -133,7 +133,7 @@ class PayoutEligibilityTest extends TestCase
             'payout_account_id' => $this->account->id,
         ]);
 
-        $response->assertSessionHasErrors(['jumlah' => 'Saldo belum tersedia untuk ditarik.']);
+        $response->assertSessionHasErrors(['jumlah' => 'Saldo belum tersedia untuk dicairkan.']);
     }
 
     public function test_open_in_flight_payout_blocks_subsequent_request(): void
@@ -170,7 +170,7 @@ class PayoutEligibilityTest extends TestCase
         $this->account->delete();
 
         $reasons = PayoutEligibility::reasons($this->tenant, $this->owner);
-        $this->assertContains('Tambahkan rekening penarikan terlebih dahulu.', $reasons);
+        $this->assertContains('Tambahkan rekening pencairan terlebih dahulu.', $reasons);
     }
 
     public function test_fully_eligible_tenant_returns_empty_reasons(): void
@@ -274,6 +274,6 @@ class PayoutEligibilityTest extends TestCase
         $response = $this->actingAs($this->owner)->get(route('owner.payments', ['tab' => 'saldo']));
         $response->assertOk();
         $response->assertSee('Belum dapat mengajukan pencairan');
-        $response->assertSee('Saldo belum tersedia untuk ditarik.');
+        $response->assertSee('Saldo belum tersedia untuk dicairkan.');
     }
 }

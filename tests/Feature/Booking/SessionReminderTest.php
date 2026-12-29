@@ -52,9 +52,9 @@ class SessionReminderTest extends TestCase
         Mail::assertSentCount(1);
         $mail = Mail::sent(BookingReminderMail::class)->sole();
         $this->assertTrue($mail->hasTo('pelanggan@example.com'));
-        $mail->assertHasSubject('Pengingat reservasi besok — Studio Rani');
+        $mail->assertHasSubject('Besok 10.00: Foto Keluarga');
         $html = $mail->render();
-        foreach (['Studio Rani', 'Foto Keluarga', 'Rabu, 30 Des 2026', '10.00 – 11.00 WIB', '11.00 – 12.00 WIB', 'Jalan Melati 5', '081200001111', 'halo@studio.example'] as $text) {
+        foreach (['Studio Rani', 'Foto Keluarga', 'Rabu, 30 Des 2026', '10.00 – 11.00 WIB', '11.00 – 12.00 WIB', 'Jalan Melati 5', 'https://wa.me/6281200001111'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         $this->assertStringNotContainsString('6 Jan 2027', $html);

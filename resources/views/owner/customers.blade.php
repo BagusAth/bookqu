@@ -85,7 +85,7 @@
             </ul>
             <x-ui.pager :paginator="$customers" noun="pelanggan" />
         @else
-            <section aria-label="Daftar pelanggan" @class(['bq-visitors-list bq-panel overflow-clip', 'bq-visitors-plain' => ! $canViewRevenue])>
+            <section aria-label="Daftar pelanggan" @class(['bq-visitors-list', 'bq-visitors-plain' => ! $canViewRevenue])>
                 <div aria-hidden="true" class="bq-visitors-head">
                     <span class="col-span-2">Pelanggan</span><span>Biasanya memesan</span><span>Datang, {{ $visitMonths[0] }} sampai {{ end($visitMonths) }}</span>
                     <span class="text-right">Booking{{ $sort === 'bookings' ? ' ↓' : '' }}</span>
@@ -98,15 +98,17 @@
                             $name = $customer->name ?: 'Tanpa nama';
                             $last = $customer->last_booking === '—' ? 'Belum pernah datang' : 'Terakhir '.$customer->last_booking;
                         @endphp
-                        <li class="border-t border-bq-border first:border-t-0 data-selected:bg-bq-primary-light data-selected:[&_.bg-bq-surface-2]:bg-bq-surface" data-dock-row="{{ $customer->panel_url }}" data-dock-event="open-customer-panel">
+                        <li class="bq-visitor-item data-selected:bg-bq-primary-light data-selected:[&_.bg-bq-surface-2]:bg-bq-surface" data-dock-row="{{ $customer->panel_url }}" data-dock-event="open-customer-panel">
                             <button type="button" class="bq-visitor" data-customer-panel-url="{{ $customer->panel_url }}"
                                 x-on:click="$dispatch('open-customer-panel', { url: $el.dataset.customerPanelUrl, trigger: $el })">
-                                <x-ui.avatar :name="$name" />
+                                @include('owner.customers.partials.visitor-card')
+                                <x-ui.avatar :name="$name" class="@max-[42rem]/page:hidden" />
                                 <span class="min-w-0">
                                     <span class="flex flex-wrap items-center gap-x-2 gap-y-1"><b class="break-words text-bq-ink">{{ $name }}</b>
                                         @if ($customer->segment)<x-ui.badge :tone="$customer->segment === 'Baru' ? 'brand' : 'warning'">{{ $customer->segment }}</x-ui.badge>@endif
                                     </span>
                                     <span class="bq-num block truncate text-bq-text-muted" title="{{ $customer->phone ?: $customer->email }}">{{ $customer->phone ?: $customer->email }}</span>
+                                    <span class="line-clamp-2 text-bq-small break-words text-bq-text-muted @4xl/page:hidden">{{ collect([$canViewRevenue ? $customer->total_bookings.' booking' : null, $customer->usual_service ? 'biasanya '.$customer->usual_service : null])->filter()->implode(', ') }}</span>
                                 </span>
                                 <span class="bq-visitor-usual">
                                     @if ($customer->usual_service)

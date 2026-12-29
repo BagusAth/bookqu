@@ -31,13 +31,13 @@
     {{-- Where seven columns do not fit: choose a day here, one day shows below. --}}
     <div class="bq-day-strip" role="group" aria-label="Pilih hari">
         @foreach ($board['days'] as $day)
-            @php $count = $day['open'] + $day['booked']; @endphp
+            @php $count = $day['open'] + $day['partial'] + $day['booked']; @endphp
             <button type="button" x-on:click="day = {{ $loop->index }}" x-bind:aria-pressed="day === {{ $loop->index }}" aria-pressed="{{ $loop->index === $board['firstDay'] ? 'true' : 'false' }}"
-                aria-label="{{ $day['full'] }}, {{ $day['closed'] !== null ? 'tutup' : ($day['slots'] === [] ? 'belum ada slot' : $day['open'].' kosong, '.$day['booked'].' terisi') }}"
+                aria-label="{{ $day['full'] }}, {{ $day['closed'] !== null ? 'tutup' : ($day['slots'] === [] ? 'belum ada slot' : $day['open'].' kosong, '.($day['partial'] ? $day['partial'].' terisi sebagian, ' : '').$day['booked'].' terisi') }}"
                 @class(['bq-day-strip-day', 'text-bq-text-muted' => $day['slots'] === []])>
                 <span class="text-[12px] leading-4 font-semibold">{{ $day['weekday'] }}</span>
                 <b class="font-bq-display text-xl leading-6">{{ $day['number'] }}</b>
-                <span aria-hidden="true" @class(['block h-1.5 w-7 overflow-clip rounded-full', 'bg-bq-data-bg' => $count > 0])>@if ($count > 0)<span class="block h-full bg-bq-data" style="width: {{ round($day['booked'] / $count * 100) }}%"></span>@endif</span>
+                <span aria-hidden="true" @class(['block h-1.5 w-7 overflow-clip rounded-full', 'bg-bq-data-bg' => $count > 0])>@if ($count > 0)<span class="block h-full bg-bq-data" style="width: {{ $day['filled'] }}%"></span>@endif</span>
             </button>
         @endforeach
     </div>
@@ -70,8 +70,8 @@
                                     x-on:click="$dispatch('open-calendar-slot', { slot: JSON.parse($el.dataset.calendarSlot), trigger: $el })"
                                 @endif>
                                 <b class="text-bq-ink tabular-nums">{{ $slot['start'] }}</b>
-                                <span class="bq-slot-label truncate text-bq-small" title="{{ $slot['label'] }}">{{ $slot['label'] }}</span>
-                                @if ($slot['capacity'])<span class="basis-full text-bq-small tabular-nums">{{ $slot['capacity'] }} peserta</span>@endif
+                                <span @class(['bq-slot-label truncate text-bq-small', 'sr-only' => $slot['capacity'] && $slot['label'] === 'Kosong']) title="{{ $slot['label'] }}">{{ $slot['label'] }}</span>
+                                @if ($slot['capacity'])<span class="text-bq-small tabular-nums" title="{{ $slot['capacity'] }} peserta">{{ $slot['capacity'] }}<span class="sr-only"> peserta</span></span>@endif
                                 @if ($slot['price'] !== $day['price'])
                                     <span class="basis-full text-bq-small font-bold text-bq-ink tabular-nums" @if ($slot['note']) title="{{ $slot['note'] }}" @endif>{{ $slot['price'] }}</span>
                                 @endif

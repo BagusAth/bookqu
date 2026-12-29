@@ -180,7 +180,7 @@ class OwnerDashboardPollingTest extends TestCase
             ->get(route('owner.dashboard'))
             ->assertStatus(200)
             ->assertSee('Booking hari ini')
-            ->assertSee('Menunggu pembayaran')
+            ->assertSee('Menunggu bayar')
             ->assertSee('Pendapatan hari ini')
             ->assertSee('Slot terisi hari ini')
             ->assertSee('Perlu Anda')

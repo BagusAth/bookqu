@@ -20,7 +20,7 @@ Built in BQ-129 for `docs/product/owner-portal.md` §9. Every owner page uses th
 | Dialog | `<x-owner.dialog id title icon tone>` | Only for irreversible or rare changes; forms use the in-place form. `role="dialog"`, focus trap, Escape, focus returns to the trigger (`resources/js/owner/ui.js`) |
 | Confirm dialog | `$dispatch('open-confirm', { title, message, formId, tone, icon, picture })` | Never native `confirm()`/`alert()` (guardrail `native-dialogs`) |
 | Unsaved changes | `data-guard` on the form (`"edited"` after a refused save), `x-bind:data-dirty` when the form keeps its own state, `data-discard` on its own "Batalkan" link | `resources/js/owner/unsaved.js` asks before the page is left; for long forms, never for search or filters |
-| Toast | session flashes, or `window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } }))` | The only place a flash message appears |
+| Toast | session flashes, or `window.dispatchEvent(new CustomEvent('toast', { detail: { type, message } }))` | The only place a flash message appears. A validation message that already stands at its field gives no toast; the page moves to the field |
 | Permission denied, not found | `resources/views/errors/403.blade.php`, `errors/owner.blade.php` | Inside the owner shell; never repeats the exception message |
 | Calendar legend | `<x-owner.block-legend>` | The states of a booking block; the same fills as `bq-block-*` |
 | Services in a form | `@include('owner.partials.service-choices')` | Even grid of services with their pictures |
@@ -54,7 +54,9 @@ Primitives live in `resources/views/components/ui/` and are styled by the `bq-*`
 | `<x-ui.mini-bar :value :total unit>`, `<x-ui.duration :minutes>` | A labelled proportion and a duration in Indonesian | — |
 | `<x-ui.service-image :src name>` | The picture of a service, wherever it is named | — |
 | `<x-ui.fill-line :value label now>` | The thin line that always means "how full" | — |
-| `<x-ui.bars :items label>`, `<x-ui.heatmap>` | One series as bars; busy and quiet hours | — |
+| `<x-ui.week-bars :items label total :short>` | Days of a longer period on a narrow page, seven at a time | — |
+| `<x-ui.seats :taken :capacity past small>` | The seats of a class; say the numbers in words beside it | — |
+| `<x-ui.bars :items label>`, `<x-ui.heatmap>` | One series as bars, touch or slide to read a value; busy and quiet hours | — |
 | `<x-ui.choice-chip label type>`, `<x-ui.stepper name label value>` | A choice as a filled chip; a number with minus and plus | `bq-choice` |
 | `<x-ui.rings icon tone>` | Icon in rings for empty, result and confirm screens | — |
 | `<x-ui.date-tile>`, `<x-ui.date-nav>`, `<x-ui.stars>` | A date, stepping through dates, a rating | — |
@@ -62,7 +64,7 @@ Primitives live in `resources/views/components/ui/` and are styled by the `bq-*`
 
 ### Daily schedule
 
-Use `x-ui.day-grid` for the desktop calendar. `ArrangeDayGrid` prepares the visible columns and time offsets.
+Use `x-ui.day-grid` for the desktop calendar. It has one row per service (or unit) and shows all of them, without a limit. `ArrangeDayGrid` prepares the rows, the lanes and the time offsets; `ArrangeWeekGrid` does the same for the week, one cell per service and day.
 
 Give each row a cell for every data column. In selectable tables, use the `selection` slot in each row. In tables with actions use the `action` slot in each row, even if it is empty. To show a phone subtitle, use either a `phone="subtitle"` cell or the main cell's `subtitle` slot. Give truncated text a full `title`. Use `two-lines` for the two-line desktop row height, and `data-density="compact"` on the owner body for compact rows.
 

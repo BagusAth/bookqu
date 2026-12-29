@@ -48,7 +48,7 @@ class GetServicesPage
      *     categoryOptions: list<array{id: int, name: string}>,
      *     filterNames: list<string>,
      *     categories: list<array<string, mixed>>,
-     *     usage: array{used: int, max: int, unlimited: bool, canCreate: bool, message: string|null},
+     *     usage: array{used: int, active: int, max: int, unlimited: bool, canCreate: bool, message: string|null},
      *     filters: array{katakunci: string, category: int|null, search: string, status: string, sort: string},
      *     colors: array<string, array{label: string, hex: string}>,
      * }
@@ -202,7 +202,7 @@ class GetServicesPage
     }
 
     /**
-     * @return array{used: int, max: int, unlimited: bool, canCreate: bool, message: string|null}
+     * @return array{used: int, active: int, max: int, unlimited: bool, canCreate: bool, message: string|null}
      */
     private function usage(Tenant $tenant): array
     {
@@ -212,6 +212,7 @@ class GetServicesPage
 
         return [
             'used' => $used,
+            'active' => Service::where('idtenant', $tenant->id)->where('is_active', true)->count(),
             'max' => (int) $quota['maxServices'],
             'unlimited' => (bool) $quota['isUnlimited'],
             'canCreate' => (bool) $quota['allowed'],

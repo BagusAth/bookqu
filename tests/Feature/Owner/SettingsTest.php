@@ -315,6 +315,21 @@ class SettingsTest extends TestCase
         $response->assertSessionHasErrors('namabisnis');
     }
 
+    public function test_a_refused_setting_is_named_like_its_label_with_unit_or_example(): void
+    {
+        $this->givePlan($this->tenant);
+        $this->actingAs($this->user)->patch(route('owner.settings.booking-policy'), [
+            'refunds_enabled' => 1, 'cancel_before_hours' => 9000, 'reschedule_before_hours' => 9000, 'booking_min_lead_hours' => 9000, 'booking_max_days_ahead' => 400, 'booking_buffer_minutes' => 2000,
+        ])->assertSessionHasErrors([
+            'reschedule_before_hours' => 'Batas pindah jadwal paling sedikit 0 jam, paling banyak 8.760 jam (365 hari).',
+            'booking_max_days_ahead' => 'Pesan paling jauh diisi 1 sampai 365 hari.',
+        ]);
+        $this->post(route('owner.settings.profile'), ['map_url' => 'maps saya'])
+            ->assertSessionHasErrors(['map_url' => 'Link Google Maps harus lengkap, misalnya https://maps.app.goo.gl/AbCd123.']);
+        $this->post(route('owner.api.webhooks.store'), ['name' => 'Kasir', 'url' => 'http://contoh.com'])
+            ->assertSessionHasErrors(['url' => 'Alamat HTTPS harus lengkap dan diawali https://, misalnya https://sistem-anda.com/kabar.']);
+    }
+
     public function test_a_refused_form_counts_as_unsaved_and_a_fresh_one_does_not(): void
     {
         $page = route('owner.settings', ['tab' => 'profile']);

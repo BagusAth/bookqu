@@ -13,7 +13,7 @@
 
         text.innerText = message;
         // Design A §2.3: status colours via the customer note (BQ-165).
-        banner.className = 'sf-note mt-4 items-center';
+        banner.className = 'sf-note items-center';
         banner.dataset.tone = type === 'error' ? 'danger' : 'info';
         if (type === 'error') {
             icon.innerHTML = '<svg class="size-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
@@ -71,7 +71,7 @@
         }
 
         if (!snapToken) {
-            showInlineFeedback('Token pembayaran tidak tersedia atau telah kadaluarsa.', 'error');
+            showInlineFeedback('Token pembayaran tidak tersedia atau telah kedaluwarsa.', 'error');
             return;
         }
 
@@ -106,6 +106,8 @@
     const MAX_POLL_FAILURES = 3;
     let pollAttempts = 0;
     let pollFailures = 0;
+    // Set when the server asks to slow down (429): no automatic check before this moment
+    let pollPausedUntil = 0;
 
     async function sendPaymentCallback(result) {
         if (isProcessingSuccess) return;
@@ -219,6 +221,16 @@
                 return;
             }
 
+            if (response.status === 429) {
+                // Too many checks, not a failure: wait as long as the server says, then go on.
+                const seconds = Math.min(120, Math.max(10, Number(response.headers.get('Retry-After')) || 30));
+                pollPausedUntil = Date.now() + seconds * 1000;
+                if (!isSilent) {
+                    showInlineFeedback('Terlalu sering diperiksa. Status dicek lagi otomatis dalam ' + seconds + ' detik.', 'info');
+                }
+                return;
+            }
+
             if (!response.ok) {
                 throw new Error('HTTP ' + response.status);
             }
@@ -254,7 +266,7 @@
             console.error('Status check error:', error);
             pollFailures++;
             if (pollFailures >= MAX_POLL_FAILURES) {
-                stopAutoPolling();
+                stopAutoPolling(true);
             }
             if (!isSilent) {
                 showInlineFeedback('Gagal memeriksa status pembayaran. Periksa koneksi internet Anda.', 'error');
@@ -269,7 +281,6 @@
 
     // Design A §7.4: checking state on the button and the status pill (BQ-165).
     function setCheckingState(checking) {
-        const pill = document.getElementById('payment-status-pill');
         const pillText = document.getElementById('payment-status-text');
         const monitor = document.getElementById('realtime-status-text');
         document.querySelectorAll('[data-check-status]').forEach(button => {
@@ -277,11 +288,12 @@
             button.disabled = checking;
             button.setAttribute('aria-busy', checking ? 'true' : 'false');
         });
-        if (pill) pill.dataset.tone = checking ? 'info' : 'warning';
         if (pillText) pillText.innerText = checking ? 'Memeriksa pembayaran…' : 'Menunggu pembayaran';
         if (monitor && checking) monitor.innerText = 'Menghubungi penyedia pembayaran, tunggu sebentar.';
-        if (monitor && !checking) monitor.innerText = 'Status dipantau otomatis.';
+        if (monitor && !checking) monitor.innerText = pollInterval ? 'Status dipantau otomatis.' : STOPPED_TEXT;
     }
+
+    const STOPPED_TEXT = 'Pemantauan otomatis berhenti. Tekan “Sudah bayar? Periksa status” untuk melihat status terbaru.';
 
     function startAutoPolling() {
         if (pollInterval) clearInterval(pollInterval);
@@ -289,16 +301,20 @@
         pollFailures = 0;
         pollInterval = setInterval(() => {
             if (++pollAttempts > MAX_POLL_ATTEMPTS) {
-                stopAutoPolling();
+                stopAutoPolling(true);
                 return;
             }
-            if (!document.hidden) {
+            if (!document.hidden && Date.now() >= pollPausedUntil) {
                 checkPaymentStatus(true);
             }
         }, 2500);
     }
 
-    function stopAutoPolling() {
+    // With `announce` the page still waits for the payment, so it says that it no longer looks by itself.
+    function stopAutoPolling(announce = false) {
+        const monitor = document.getElementById('realtime-status-text');
+        if (announce && monitor) monitor.innerText = STOPPED_TEXT;
+
         if (pollInterval) {
             clearInterval(pollInterval);
             pollInterval = null;
@@ -351,8 +367,8 @@
             if (countdownProgress) {
                 countdownProgress.setAttribute('aria-valuenow', String(remainingSeconds));
                 countdownProgress.setAttribute('aria-valuetext', minutes + ' menit ' + seconds + ' detik');
-                const bar = countdownProgress.querySelector('[data-countdown-bar]');
-                if (bar) bar.style.width = Math.max(0, Math.min(100, remainingSeconds / countdownTotal * 100)) + '%';
+                const ring = document.querySelector('[data-countdown-bar]');
+                if (ring) ring.style.strokeDashoffset = ring.getAttribute('stroke-dasharray') * (1 - Math.max(0, Math.min(1, remainingSeconds / countdownTotal)));
             }
 
             // S5.1: Urgency state change when <= 3 minutes (180 seconds)
@@ -374,7 +390,13 @@
         document.querySelectorAll('[data-check-status]').forEach(button => button.addEventListener('click', () => checkPaymentStatus(false)));
 
         document.addEventListener('visibilitychange', () => {
+            // Back from the payment app: look at once, and keep looking even if the watch had stopped.
             if (!document.hidden && !isProcessingSuccess) {
+                const waiting = !document.getElementById('state-pending-card').classList.contains('hidden');
+                if (waiting && !pollInterval) {
+                    startAutoPolling();
+                    document.getElementById('realtime-status-text').innerText = 'Status dipantau otomatis.';
+                }
                 checkPaymentStatus(true);
             }
         });

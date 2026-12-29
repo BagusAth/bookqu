@@ -240,7 +240,7 @@ class CreateBooking
                 ];
             });
         } catch (SlotClaimRefused $refused) {
-            return ['error' => $refused->getMessage()];
+            return ['error' => $refused->getMessage(), 'refusal' => $refused->refusal, 'slot_time' => str_replace(':', '.', $refused->slotTime)];
         }
 
         if (isset($result['error'])) {

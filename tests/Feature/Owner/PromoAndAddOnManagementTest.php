@@ -203,6 +203,43 @@ class PromoAndAddOnManagementTest extends TestCase
         $this->assertSame(['NANTI'], $found->viewData('vouchers')->pluck('code')->all());
     }
 
+    public function test_choosing_services_without_ticking_one_is_refused_and_never_means_all_services(): void
+    {
+        $empty = ['service_scope' => 'some', 'applicable_services' => ''];
+        $message = ['applicable_services' => 'Pilih minimal satu layanan, atau pilih "Semua layanan".'];
+        $promo = $this->promo(['code' => 'LAMA', 'applicable_services' => (string) $this->service->id]);
+
+        $this->post(route('owner.promos.store'), $this->promoForm($empty))->assertSessionHasErrors($message);
+        $this->put(route('owner.promos.update', $promo->id), $this->promoForm($empty + ['is_active' => 1]))->assertSessionHasErrors($message);
+        $this->assertSame([(string) $this->service->id], Voucher::withoutGlobalScopes()->pluck('applicable_services')->all());
+
+        $this->post(route('owner.promos.store'), $this->promoForm(['service_scope' => 'some', 'applicable_services' => [$this->service->id]]))->assertSessionHasNoErrors();
+        $this->put(route('owner.promos.update', $promo->id), $this->promoForm(['code' => 'LAMA', 'service_scope' => 'all', 'applicable_services' => '', 'is_active' => 1]))->assertSessionHasNoErrors();
+        $this->assertSame(['HEMAT' => (string) $this->service->id, 'LAMA' => 'all'], Voucher::withoutGlobalScopes()->orderBy('code')->pluck('applicable_services', 'code')->all());
+    }
+
+    public function test_a_refused_choice_of_services_stays_chosen_with_its_message(): void
+    {
+        $this->from(route('owner.promos.create'))->followingRedirects()
+            ->post(route('owner.promos.store'), $this->promoForm(['_form' => 'promo-create', 'service_scope' => 'some', 'applicable_services' => '']))
+            ->assertSee('data-field-error="applicable_services"', false)
+            ->assertSee('value="some" checked', false);
+    }
+
+    public function test_a_promo_without_quota_left_is_not_active_and_cannot_be_shared(): void
+    {
+        $this->promo(['code' => 'HABIS', 'usage_limit' => 10, 'used_count' => 10]);
+        $this->promo(['code' => 'SISA', 'usage_limit' => 1200, 'used_count' => 1100, 'start_date' => '2026-11-01', 'end_date' => '2027-01-31']);
+
+        $active = $this->get(route('owner.promos'))->assertOk()->assertSee('Bagikan SISA')->assertSee('1.100 dari 1.200');
+        $this->assertSame(['SISA'], $active->viewData('vouchers')->pluck('code')->all());
+        $this->assertSame('1 Nov 2026 – 31 Jan 2027', $active->viewData('cards')->first()['period']);
+
+        $ended = $this->get(route('owner.promos', ['tab' => 'expired']))->assertOk()->assertSee('Tambah kuota HABIS')->assertDontSee('Bagikan HABIS');
+        $this->assertSame(['Kuota habis'], $ended->viewData('cards')->pluck('state')->all());
+        $this->assertSame(['active' => 1, 'scheduled' => 0, 'expired' => 1, 'all' => 2], $ended->viewData('tabCounts'));
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>

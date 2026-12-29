@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\Route;
  * Global owner search (BQ-128, FR-SHELL-002): booking code, customer name or phone, within the
  * current business only (INV-TEN-01). Results open the booking or customer panel once their
  * endpoints exist (BQ-135, BQ-137); until then they link to the Booking and Pelanggan lists.
+ * Today and the nearest visits come first, then the latest past ones; `more` leads to the full list
+ * when there are more matches than fit here.
  */
 final class SearchOwnerRecords
 {
@@ -29,18 +31,19 @@ final class SearchOwnerRecords
     public const MIN_LENGTH = 2;
 
     /**
-     * @return array{bookings: list<array<string, mixed>>, customers: list<array<string, mixed>>}
+     * @return array{bookings: list<array<string, mixed>>, customers: list<array<string, mixed>>, more: list<array{label: string, url: string}>}
      */
     public function execute(Tenant $tenant, string $query): array
     {
         $query = trim($query);
         if (mb_strlen($query) < self::MIN_LENGTH) {
-            return ['bookings' => [], 'customers' => []];
+            return ['bookings' => [], 'customers' => [], 'more' => []];
         }
 
         $withCustomerPages = $this->hasFeature->execute($tenant, 'customers');
         $like = LikePattern::contains($query);
         $phone = PhoneNumber::searchKey($query);
+        $today = now()->toDateString();
 
         $matches = Booking::query()
             ->with(['layanan:id,namalayanan,image_url', 'payment:id,status'])
@@ -52,10 +55,19 @@ final class SearchOwnerRecords
                     $builder->orWhere('nomorhp', 'like', '%'.$phone.'%');
                 }
             })
+            ->orderByRaw('CASE WHEN tanggalbooking >= ? THEN 0 ELSE 1 END', [$today])
+            ->orderByRaw('CASE WHEN tanggalbooking >= ? THEN tanggalbooking END', [$today])
             ->orderByDesc('tanggalbooking')
-            ->orderByDesc('id')
-            ->limit(self::LIMIT)
+            ->orderBy('jam')
+            ->orderBy('id')
+            ->limit(self::LIMIT + 1)
             ->get(['id', 'idlayanan', 'booking_code', 'namapelanggan', 'email', 'nomorhp', 'tanggalbooking', 'jam', 'status', 'idpayment']);
+
+        $more = [];
+        if ($matches->count() > self::LIMIT) {
+            $more[] = ['label' => 'Lihat semua booking yang cocok', 'url' => route('owner.bookings', ['katakunci' => $query])];
+            $matches->pop();
+        }
 
         $badges = $this->badges->execute((int) $tenant->id, $matches->toBase());
         $bookings = $matches->map(fn (Booking $booking): array => [
@@ -80,7 +92,7 @@ final class SearchOwnerRecords
                 }
             })
             ->orderByDesc('updated_at')->orderByDesc('id')
-            ->limit(self::LIMIT)
+            ->limit(self::LIMIT + 1)
             ->get()
             ->map(fn (Customer $customer): array => [
                 'name' => $customer->name,
@@ -92,6 +104,14 @@ final class SearchOwnerRecords
                     : route('owner.bookings', ['katakunci' => $customer->name]),
             ])->values()->all();
 
-        return ['bookings' => $bookings, 'customers' => $customers];
+        if (count($customers) > self::LIMIT) {
+            $more[] = [
+                'label' => 'Lihat semua pelanggan yang cocok',
+                'url' => $withCustomerPages ? route('owner.customers', ['search' => $query]) : route('owner.bookings', ['katakunci' => $query]),
+            ];
+            array_pop($customers);
+        }
+
+        return ['bookings' => $bookings, 'customers' => $customers, 'more' => $more];
     }
 }

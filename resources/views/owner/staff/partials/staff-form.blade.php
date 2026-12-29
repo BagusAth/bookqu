@@ -5,6 +5,7 @@
     $value = fn ($key, $default = null) => $isOld ? old($key) : ($member[$key] ?? $default);
     $chosenServices = array_map('intval', (array) $value('service_ids', []));
     $hours = $isOld ? (array) old('hours', []) : array_map(fn ($day) => $day + ['on' => true], $member['working_hours'] ?? []);
+    $wrong = fn (string $field): bool => $isOld && $errors->has($field);
     $customHours = $isOld ? (bool) old('custom_hours') : ($member['working_hours'] ?? null) !== null;
 @endphp
 <x-owner.inline-form :id="$formKey" icon="user" :title="$member ? 'Ubah staf' : 'Tambah staf'" :description="$member ? $member['name'] : 'Orang yang melayani pelanggan.'" :reopen-for="$formKey" :class="$member ? 'bq-row-form' : ''">
@@ -36,25 +37,24 @@
                 <input type="hidden" name="custom_hours" value="0">
                 <x-ui.switch end name="custom_hours" value="1" label="Atur jam kerja sendiri" description="Bila mati, mengikuti semua jam buka." :checked="$customHours" x-model="custom" />
                 <div x-show="custom" @if (! $customHours) x-cloak @endif class="grid gap-2">
+                    <x-owner.field-error name="hours" :form="$formKey" />
                     @foreach ($days as $day => $label)
                         @php $works = (bool) ($hours[$day]['on'] ?? false); @endphp
                         <div class="flex min-h-11 items-center gap-2" x-data="{ on: @js($works) }">
                             <label class="bq-choice w-16 shrink-0 justify-center px-0" title="{{ $label }}">
-                                <input type="checkbox" class="sr-only" name="hours[{{ $day }}][on]" value="1" aria-label="{{ $label }}" @checked($works) x-model="on">{{ mb_substr($label, 0, 3) }}
+                                <input type="checkbox" class="sr-only" name="hours[{{ $day }}][on]" value="1" aria-label="{{ $label }}" @if ($wrong('hours')) aria-invalid="true" @endif @checked($works) x-model="on">{{ mb_substr($label, 0, 3) }}
                             </label>
                             <span x-show="!on" @if ($works) x-cloak @endif class="flex-1 rounded-bq-control bg-bq-background px-3.5 py-2.5 text-bq-text-muted">Tidak bekerja</span>
                             <span x-show="on" @unless ($works) x-cloak @endunless class="flex min-w-0 flex-1 items-center gap-2 max-sm:gap-1">
-                                <x-ui.input inputmode="numeric" maxlength="5" placeholder="09.00" :name="'hours['.$day.'][start]'" :value="str_replace(':', '.', (string) ($hours[$day]['start'] ?? '09.00'))" :aria-label="$label.' mulai'" class="min-w-0 flex-1 max-sm:px-2" />
+                                <x-ui.input inputmode="numeric" maxlength="5" placeholder="09.00" :name="'hours['.$day.'][start]'" :value="str_replace(':', '.', (string) ($hours[$day]['start'] ?? '09.00'))" :aria-label="$label.' mulai'" :aria-invalid="$wrong('hours.'.$day.'.start') ? 'true' : null" class="min-w-0 flex-1 max-sm:px-2" />
                                 <span aria-hidden="true" class="text-bq-text-muted max-sm:hidden">sampai</span>
-                                <x-ui.input inputmode="numeric" maxlength="5" placeholder="17.00" :name="'hours['.$day.'][end]'" :value="str_replace(':', '.', (string) ($hours[$day]['end'] ?? '17.00'))" :aria-label="$label.' selesai'" class="min-w-0 flex-1 max-sm:px-2" />
+                                <x-ui.input inputmode="numeric" maxlength="5" placeholder="17.00" :name="'hours['.$day.'][end]'" :value="str_replace(':', '.', (string) ($hours[$day]['end'] ?? '17.00'))" :aria-label="$label.' selesai'" :aria-invalid="$wrong('hours.'.$day.'.end') ? 'true' : null" class="min-w-0 flex-1 max-sm:px-2" />
                             </span>
                         </div>
+                        @foreach (['start', 'end'] as $side)<x-owner.field-error :name="'hours.'.$day.'.'.$side" :form="$formKey" />@endforeach
                     @endforeach
                     <p class="bq-hint">Isi 24.00 untuk tengah malam. Selesai lewat tengah malam, misalnya 02.00, dihitung hari berikutnya.</p>
                 </div>
-                @foreach (['hours', 'hours.*.start', 'hours.*.end'] as $field)
-                    <x-owner.field-error :name="$field" :form="$formKey" />
-                @endforeach
             </fieldset>
             <div class="border-t border-bq-border pt-1">
                 <input type="hidden" name="is_active" value="0">

@@ -13,6 +13,7 @@
     $percent = fn (float|int $value): string => str_replace(',0', '', number_format((float) $value, 1, ',', '.')).'%';
     // Short money for chart labels: 8,1 jt.
     $short = fn (float|int $value): string => match (true) {
+        abs($value) >= 1000000000 => str_replace(',0', '', number_format($value / 1000000000, 1, ',', '.')).' M',
         abs($value) >= 1000000 => str_replace(',0', '', number_format($value / 1000000, 1, ',', '.')).' jt',
         abs($value) >= 1000 => number_format($value / 1000, 0, ',', '.').' rb',
         default => (string) (int) $value,
@@ -35,6 +36,8 @@
             in_array($tab, ['ringkasan', 'pendapatan'], true) && $summary['revenue'] > 0 => $rupiah($summary['revenue']).' bersih di periode ini',
             in_array($tab, ['ringkasan', 'pendapatan'], true) && (float) $summary['revenue'] === 0.0 => 'Belum ada pemasukan di periode ini',
             // One cell of the map below: the day and hour with the highest share of seats taken.
+            // Many cells can be equally full: then the heading says so and names one of them.
+            $tab === 'okupansi' && ($report['occupancy']['busiestTies'] ?? 0) > 0 => ($report['occupancy']['busiestRate'] === 100 ? 'Banyak jam penuh' : 'Beberapa jam sama ramainya').', termasuk '.$dayNames[$report['occupancy']['busiestDay']].' pukul '.$report['occupancy']['busiestHour'],
             $tab === 'okupansi' && $report['occupancy']['busiestDay'] !== null => 'Paling ramai '.$dayNames[$report['occupancy']['busiestDay']].' pukul '.$report['occupancy']['busiestHour'].', '.$report['occupancy']['busiestRate'].'% terisi',
             $tab === 'layanan' && $summary['topService'] !== null => $summary['topService'].' paling banyak dipesan',
             $tab === 'pelanggan' => $number($report['customers']['new']).' pelanggan baru, '.$number($report['customers']['returning']).' datang lagi',

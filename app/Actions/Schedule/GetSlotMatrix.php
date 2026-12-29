@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Schedule;
 
+use App\Domain\Booking\BookingRules;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -52,12 +53,18 @@ final class GetSlotMatrix
         $view = $this->describe->execute($tenant, $visible, $closed, $states);
         $runway = array_column($runway, null, 'service_id');
         $counts = array_count_values(array_column($states, 'state'));
+        // Seats taken per day in the classes of this page, the people the owner expects that day.
+        $people = collect($view)->filter(fn (array $slot): bool => $slot['seats'] !== null)
+            ->groupBy('date')->map(fn (Collection $day): int => (int) $day->sum(fn (array $slot): int => $slot['seats'][0]))->all();
 
         return $period->navigation() + [
-            'days' => array_map(fn (array $day): array => $day + ['closed' => $closed[$day['date']] ?? null], $period->days()),
+            'days' => array_map(fn (array $day): array => $day + ['closed' => $closed[$day['date']] ?? null, 'people' => $people[$day['date']] ?? 0], $period->days()),
             'filled' => $counts['booked'] ?? 0,
+            'partial' => $counts['partial'] ?? 0,
             'free' => $counts['open'] ?? 0,
             'empty' => $shown->filter($empty)->count(),
+            // Which states are on screen, so the legend explains those and no others.
+            'states' => array_values(array_unique(array_column($view, 'state'))),
             'selectable' => array_any($view, fn (array $slot): bool => $slot['selectable']),
             'special' => array_any($view, fn (array $slot): bool => $slot['special']),
             'rows' => $rows->map(function (Service $service) use ($byService, $view, $empty, $runway, $period): array {
@@ -74,6 +81,7 @@ final class GetSlotMatrix
                     'empty' => $empty($service),
                     'runway' => self::runway($runway[(int) $service->id] ?? null, $period),
                     'cells' => $cells,
+                    'capacity' => BookingRules::capacityFrom($service->kapasitas),
                 ];
             })->values()->all(),
             'pages' => new LengthAwarePaginator([], $shown->count(), self::SERVICES_PER_PAGE, $page, ['pageName' => 'halaman']),

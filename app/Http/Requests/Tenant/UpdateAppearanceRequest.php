@@ -47,7 +47,7 @@ class UpdateAppearanceRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'theme_color.regex' => 'Warna tema harus kode heksadesimal, misalnya #5746D9.',
+            'theme_color.regex' => 'Kode warna ditulis dengan tanda # dan 6 angka atau huruf A sampai F, misalnya #5746D9.',
             'header_pattern.in' => 'Pilih salah satu pola header yang tersedia.',
             'logo_asset_id.exists' => 'Pilih logo dari galeri bisnis Anda.',
             'cover_asset_id.exists' => 'Pilih sampul dari galeri bisnis Anda.',

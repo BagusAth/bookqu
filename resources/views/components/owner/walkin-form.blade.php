@@ -58,6 +58,7 @@
                 </template>
             </div>
             <button type="button" x-show="services.length > shownServices.length" x-cloak x-on:click="allServices = true" class="bq-link mt-2 min-h-11" x-text="'Lihat ' + (services.length - shownServices.length) + ' layanan lain'"></button>
+            <p x-show="!loading && failed && !services.length" x-cloak role="alert" class="text-bq-danger">Layanan dan jam tidak dapat dimuat. <button type="button" x-on:click="load()" class="bq-link">Coba lagi</button></p>
             <p x-show="!loading && !failed && !services.length" x-cloak class="text-bq-text-muted">Belum ada layanan aktif. Tambah layanan dulu di menu Layanan.</p>
             </div>
         </fieldset>
@@ -81,7 +82,7 @@
                     <p id="{{ $idPrefix }}-hours-hint" class="text-bq-small text-bq-text-muted">Pilih jam mulai, lalu jam berikutnya bila lebih dari satu sesi.</p>
                     <p x-show="!loading && refusals && hasFree" x-cloak class="text-bq-small text-bq-text-muted" x-text="'Yang dicoret tidak bisa dipilih: ' + refusals + '.'"></p>
                     <p x-show="loading" role="status" class="mt-2 text-bq-text-muted">Memuat jam…</p>
-                    <p x-show="failed" x-cloak role="alert" class="mt-2 text-bq-danger">Jam tidak dapat dimuat. <button type="button" x-on:click="load()" class="bq-link">Coba lagi</button></p>
+                    <p x-show="failed && services.length" x-cloak role="alert" class="mt-2 text-bq-danger">Jam tidak dapat dimuat. <button type="button" x-on:click="load()" class="bq-link">Coba lagi</button></p>
                     <p x-show="!loading && !failed && services.length && !serviceSlots.length" x-cloak class="mt-2 rounded-bq-control bg-bq-background px-4 py-3 text-bq-text-muted">Tidak ada jam buka untuk layanan ini di tanggal tersebut. Pilih tanggal lain, atau buka jamnya di Jam Buka & Harga.</p>
                     <p x-show="!loading && !failed && serviceSlots.length && !hasFree" x-cloak role="status" class="mt-2 rounded-bq-control bg-bq-background px-4 py-3 text-bq-ink"><b>Tidak ada jam yang bisa dipesan di tanggal ini.</b> <span class="text-bq-text-muted" x-text="'Alasannya: ' + refusals + '.'"></span></p>
                     <button type="button" x-show="!loading && !failed && services.length && !hasFree && nextDay" x-cloak x-on:click="chooseDate(nextDay.date)" class="bq-btn bq-btn-soft mt-2"><x-owner.icon name="calendar" class="size-4.5" /><span x-text="'Pilih ' + nextDay?.label"></span></button>
@@ -108,13 +109,13 @@
                             <div>
                                 <label for="{{ $idPrefix }}-weeks" class="bq-label">Jumlah pertemuan</label>
                                 <x-ui.input id="{{ $idPrefix }}-weeks" type="number" name="weeks" min="2" max="12" value="4" x-model="weeks"
-                                    x-bind:disabled="!repeat" required class="mt-1 max-w-24" />
+                                    x-bind:disabled="!repeat" x-bind:aria-invalid="errors.weeks ? 'true' : null" required class="mt-1 max-w-24" />
                             </div>
                             <x-ui.button x-on:click="check()" x-bind:disabled="checking || saving || loading || !canPick" x-text="checking ? 'Memeriksa…' : 'Periksa jadwal'">Periksa jadwal</x-ui.button>
                         </div>
                         <p x-show="errors.weeks" x-text="errors.weeks?.[0]" class="text-bq-danger" role="alert"></p>
                         <p x-show="repeatError" x-text="repeatError" class="text-bq-danger" role="alert"></p>
-                        <p role="status" aria-live="polite" class="text-bq-small" x-text="previewSummary"></p>
+                        <p x-ref="preview" role="status" aria-live="polite" class="text-bq-small" x-text="previewSummary"></p>
                         <ul x-show="preview" aria-label="Jadwal pertemuan" class="divide-y divide-bq-border rounded-bq-panel border border-bq-border">
                             <template x-for="meeting in preview?.meetings || []" :key="meeting.date">
                                 <li class="flex items-start justify-between gap-3 px-3 py-2">
@@ -174,7 +175,7 @@
                         <label for="{{ $idPrefix }}-name" class="bq-label">Nama pelanggan</label>
                         <x-ui.input id="{{ $idPrefix }}-name" x-ref="name" name="namapelanggan" required maxlength="150"
                             :value="$formValue('namapelanggan', $prefill['namapelanggan'] ?? null)" autocomplete="off" placeholder="Ketik nama atau nomor, pelanggan lama muncul"
-                            x-on:input.debounce.250ms="suggest($el)" x-on:input="known = null" class="mt-1 w-full" />
+                            x-on:input.debounce.250ms="suggest($el)" x-on:input="known = null" x-bind:aria-invalid="errors.namapelanggan ? 'true' : null" class="mt-1 w-full" />
                         @if ($searchUrl)
                             <ul x-show="customers.length" x-cloak aria-label="Pelanggan lama" class="mt-2 rounded-bq-panel border border-bq-border p-1">
                                 <template x-for="customer in customers" :key="[customer.name, customer.phone, customer.email].join('|')">
@@ -191,13 +192,13 @@
                     </div>
                     <div>
                         <label for="{{ $idPrefix }}-phone" class="bq-label">Nomor WhatsApp</label>
-                        <x-ui.input id="{{ $idPrefix }}-phone" x-ref="phone" type="tel" inputmode="tel" name="nomorhp" required maxlength="20" placeholder="0812 3456 7890" :value="$formValue('nomorhp', $prefill['nomorhp'] ?? null)" class="mt-1 w-full" />
+                        <x-ui.input id="{{ $idPrefix }}-phone" x-ref="phone" type="tel" inputmode="tel" name="nomorhp" required maxlength="20" placeholder="0812 3456 7890" :value="$formValue('nomorhp', $prefill['nomorhp'] ?? null)" x-bind:aria-invalid="errors.nomorhp ? 'true' : null" class="mt-1 w-full" />
                         <p x-show="errors.nomorhp" x-text="errors.nomorhp?.[0]" class="mt-1 text-bq-danger" role="alert"></p>
                         <x-owner.field-error name="nomorhp" :form="$idPrefix" />
                     </div>
                     <div>
                         <label for="{{ $idPrefix }}-email" class="bq-label">Email (opsional)</label>
-                        <x-ui.input id="{{ $idPrefix }}-email" x-ref="email" type="email" name="email" maxlength="100" :value="$formValue('email', $prefill['email'] ?? null)" class="mt-1 w-full" />
+                        <x-ui.input id="{{ $idPrefix }}-email" x-ref="email" type="email" name="email" maxlength="100" :value="$formValue('email', $prefill['email'] ?? null)" x-bind:aria-invalid="errors.email ? 'true' : null" class="mt-1 w-full" />
                         <p x-show="errors.email" x-text="errors.email?.[0]" class="mt-1 text-bq-danger" role="alert"></p>
                         <x-owner.field-error name="email" :form="$idPrefix" />
                     </div>
@@ -205,7 +206,7 @@
                 <div x-show="capacity > 1" x-cloak>
                     <label for="{{ $idPrefix }}-participants" class="bq-label block">Peserta</label>
                     <x-ui.input id="{{ $idPrefix }}-participants" type="number" name="peserta" min="1" x-model.number="participants"
-                        x-bind:max="picked?.seats_left || 9999" x-bind:disabled="capacity <= 1" required class="mt-1 w-full sm:w-32" />
+                        x-bind:max="picked?.seats_left || 9999" x-bind:disabled="capacity <= 1" x-bind:aria-invalid="errors.peserta ? 'true' : null" required class="mt-1 w-full sm:w-32" />
                     <p x-show="picked" class="mt-1 text-bq-small text-bq-text-muted" x-text="'Sisa ' + picked?.seats_left + ' dari ' + capacity + ' kursi di jam ini.'"></p>
                     <p x-show="errors.peserta" x-text="errors.peserta?.[0]" class="mt-1 text-bq-danger" role="alert"></p>
                     <x-owner.field-error name="peserta" :form="$idPrefix" />

@@ -6,6 +6,7 @@ namespace App\Notifications;
 
 use App\Domain\Payout\PayoutState;
 use App\Models\OwnerPayout;
+use App\Support\Letter;
 use App\Support\Rupiah;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -70,34 +71,35 @@ class OwnerPayoutStatusChangedNotification extends Notification implements Shoul
     {
         $status = (string) $this->payout->status;
         $amount = Rupiah::format($this->payout->jumlah);
-        $ownerLabel = PayoutState::ownerLabel($status);
-
+        $label = PayoutState::ownerLabel($status);
         $number = (string) $this->payout->nomor_rekening;
-        $masked = '••••'.(strlen($number) > 4 ? substr($number, -4) : $number);
-        $bankAccount = "{$this->payout->bank_nama} ({$masked}) a.n. {$this->payout->nama_pemilik_rekening}";
+        $account = $this->payout->bank_nama.' ••••'.substr($number, -4);
+        $balance = route('owner.payments', ['tab' => 'saldo']);
 
-        $subject = "Pencairan {$ownerLabel} — {$amount}";
-
-        $mail = (new MailMessage)
-            ->subject($subject)
-            ->greeting('Halo!')
-            ->line("Status pengajuan pencairan saldo Anda sebesar **{$amount}** telah diperbarui menjadi **{$ownerLabel}**.")
-            ->line("**Rekening Tujuan:** {$bankAccount}");
-
-        if ($status === PayoutState::SUCCESS) {
-            if ($this->payout->transfer_reference) {
-                $mail->line("**Referensi Transfer:** {$this->payout->transfer_reference}");
-            }
-            $mail->line('Dana telah berhasil ditransfer ke rekening Anda.');
-        } elseif (in_array($status, [PayoutState::REJECTED, PayoutState::FAILED], true)) {
+        if (in_array($status, [PayoutState::REJECTED, PayoutState::FAILED], true)) {
+            $letter = Letter::fromBookQu("Pencairan {$amount} ".mb_strtolower($label))
+                ->preheader('Dana sudah kembali ke saldo Anda')
+                ->pill($label, 'danger')
+                ->title("{$amount} kembali ke saldo", "Pencairan ke {$account} tidak bisa diproses.");
             if ($this->payout->rejection_reason) {
-                $mail->line("**Alasan:** {$this->payout->rejection_reason}");
+                $letter->note('Alasan', (string) $this->payout->rejection_reason);
             }
-            $mail->line('Dana penarikan telah dikembalikan ke saldo BookQu Anda.');
+
+            return $letter->action('Perbaiki rekening', route('owner.payments', ['tab' => 'rekening']))
+                ->more('Lihat saldo', $balance)->forOwners()->toMail();
         }
 
-        return $mail
-            ->action('Lihat Saldo & Riwayat', route('owner.payments', ['tab' => 'saldo']))
-            ->line('Terima kasih telah menggunakan BookQu!');
+        $isPaid = $status === PayoutState::SUCCESS;
+
+        return Letter::fromBookQu("Pencairan {$amount} ".mb_strtolower($label))
+            ->preheader("Ke {$account}")
+            ->pill($label, $isPaid ? 'success' : 'brand')
+            ->title($isPaid ? "{$amount} sudah ditransfer" : "Pencairan {$amount}", $isPaid ? null : 'Status pencairan Anda: '.mb_strtolower($label).'.')
+            ->facts([
+                'Rekening' => $account,
+                'Atas nama' => $this->payout->nama_pemilik_rekening,
+                'Referensi transfer' => $isPaid ? $this->payout->transfer_reference : null,
+            ])
+            ->action('Lihat saldo', $balance)->forOwners()->toMail();
     }
 }

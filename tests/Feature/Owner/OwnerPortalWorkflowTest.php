@@ -83,23 +83,28 @@ class OwnerPortalWorkflowTest extends TestCase
             ->assertJsonPath('history.0.actor', 'Sistem')
             ->assertDontSee('1234567890');
         $actions = collect($response->json('actions'))->keyBy('label');
-        $this->assertSame('reason', $actions['Batalkan booking']['reason']['name']);
-        $this->assertSame('Pelanggan mendapat refund penuh Rp75.001.', $actions['Batalkan booking']['confirm']['message']);
+        $this->assertSame(['refund'], $actions->pluck('group')->unique()->all());
         $this->assertSame('accepted_half', $actions['Kembalikan Rp37.500 (separuh)']['fields']['decision']);
         $this->assertSame(route('owner.refunds.decide', $refund->id), $actions['Kembalikan Rp37.500 (separuh)']['url']);
         $this->assertStringContainsString('Rp37.500', $actions['Kembalikan Rp37.500 (separuh)']['confirm']['message']);
+        $refund->delete();
+        $cancel = collect($this->getJson($panel)->json('actions'))->firstWhere('label', 'Batalkan booking');
+        $this->assertSame('reason', $cancel['reason']['name']);
+        $this->assertSame('Pelanggan mendapat refund penuh Rp75.001.', $cancel['confirm']['message']);
         $this->actingAs(Tenant::factory()->create()->user)->getJson($panel)->assertNotFound();
     }
 
     public function test_csv_export_is_plan_gated_and_neutralizes_formula_cells(): void
     {
         $tenant = Tenant::factory()->create();
-        Booking::factory()->create(['idtenant' => $tenant->id, 'namapelanggan' => '=1+1']);
+        Booking::factory()->create(['idtenant' => $tenant->id, 'namapelanggan' => '=1+1', 'status' => 'cancelled', 'peserta' => 3]);
 
         $this->actingAs($tenant->user)->get(route('owner.bookings.export'))->assertForbidden();
         app(CreateTrialSubscription::class)->execute($tenant);
         $file = $this->get(route('owner.bookings.export'))->assertDownload('bookings.csv');
         $this->assertStringContainsString("'=1+1", $file->streamedContent());
+        $this->assertStringContainsString('Dibayar,Status,Peserta,Sumber', $file->streamedContent());
+        $this->assertStringContainsString(',Dibatalkan,3,Online', $file->streamedContent());
     }
 
     public function test_settings_render_saved_policy_and_notification_preferences(): void

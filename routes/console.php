@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Booking\AskForReviews;
 use App\Actions\Booking\CompleteBookings;
 use App\Actions\Booking\RemindTomorrowSessions;
 use App\Actions\Notifications\SendWeeklySummary;
@@ -8,6 +9,7 @@ use App\Actions\Schedule\OpenAutomaticSlots;
 use App\Actions\Subscription\MoveRetiredPlans;
 use App\Actions\Tenant\CheckCustomDomain;
 use App\Domain\Booking\BookingState;
+use App\Domain\Notifications\ReviewRequest;
 use App\Domain\Notifications\SessionReminder;
 use App\Domain\Subscription\EntitlementRules;
 use App\Models\Tenant;
@@ -155,6 +157,36 @@ Artisan::command('bookings:remind-tomorrow {--dry-run : Count the reminders with
 Schedule::call(fn () => Artisan::call('bookings:remind-tomorrow'))
     ->name('bookings:remind-tomorrow')
     ->cron('0 '.SessionReminder::FIRST_RUN_HOUR.'-16 * * *')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(50);
+
+// BQ-216 (D-047): the day after a visit its customer is asked for a review, once, while the plan has reviews.
+Artisan::command('bookings:ask-reviews {--dry-run : Count the requests without sending anything}', function (AskForReviews $ask): void {
+    $dryRun = (bool) $this->option('dry-run');
+    $deadline = $dryRun ? null : now()->addSeconds(45);
+    $total = 0;
+    Tenant::query()->whereExists(DB::table('bookings')->selectRaw('1')->whereColumn('bookings.idtenant', 'tenants.id')
+        ->where('bookings.status', BookingState::STATUS_COMPLETED)->where(DateIs::on('bookings.tanggalbooking', ReviewRequest::day())))
+        ->select(['id'])->chunkById(100, function ($tenants) use ($ask, $dryRun, $deadline, &$total): bool {
+            foreach ($tenants as $tenant) {
+                if ($deadline !== null && now() >= $deadline) {
+                    return false;
+                }
+                try {
+                    $total += $ask->execute($tenant, $dryRun, $deadline);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
+
+            return true;
+        });
+    $this->info(($dryRun ? 'Permintaan ulasan yang akan dikirim: ' : 'Permintaan ulasan masuk antrean: ').$total.'.');
+})->purpose('Ask customers to review the visit that ended yesterday');
+
+Schedule::call(fn () => Artisan::call('bookings:ask-reviews'))
+    ->name('bookings:ask-reviews')
+    ->cron('0 '.ReviewRequest::FIRST_RUN_HOUR.'-16 * * *')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping(50);
 

@@ -11,7 +11,7 @@
     @endif
     <div class="px-5 pt-[18px]">
         <p class="text-[13px] text-sf-muted">{{ $eyebrow }}</p>
-        <p class="mt-0.5 text-lg leading-6 font-bold">{{ $title }}</p>
+        <p class="mt-0.5 text-lg leading-6 font-bold [overflow-wrap:anywhere]">{{ $title }}</p>
     </div>
     <div class="px-5 py-[18px]">
         @if ($rows !== [] || $slot->hasActualContent())

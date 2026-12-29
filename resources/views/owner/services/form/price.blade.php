@@ -74,7 +74,7 @@
             <div class="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
                 @foreach ($ways as $way => [$label, $note, $people])
                     <label class="group relative block min-w-0 cursor-pointer rounded-bq-panel border border-bq-border-strong bg-bq-surface p-4 hover:bg-bq-background has-checked:border-transparent has-checked:bq-selected has-checked:hover:bg-bq-primary-light has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bq-primary">
-                        <input type="radio" name="booking_mode" value="{{ $way }}" x-model="mode" required class="sr-only" @checked($preview['mode'] === $way)>
+                        <input type="radio" name="booking_mode" value="{{ $way }}" x-model="mode" x-on:change="useUnitOf('{{ $way }}')" required class="sr-only" @checked($preview['mode'] === $way)>
                         <span class="flex items-center justify-between gap-3">
                             <span aria-hidden="true" class="flex h-8.5 items-center gap-1.5 rounded-bq-small bg-bq-surface-2 px-2.5 group-has-checked:bg-bq-surface">
                                 @for ($seat = 1; $seat <= 4; $seat++)<span @class(['size-4 rounded-full border-2', 'border-bq-primary bg-bq-primary' => $seat <= $people, 'border-bq-border-strong bg-bq-surface' => $seat > $people])></span>@endfor

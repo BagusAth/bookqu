@@ -2,6 +2,7 @@
 
 namespace App\Actions\Booking;
 
+use App\Actions\CustomerAccess\RequestManagementDelivery;
 use App\Actions\CustomerAccess\ResolveCustomerAccess;
 use App\Actions\Payment\PaymentLifecycle;
 use App\Actions\Schedule\ClaimSlots;
@@ -17,6 +18,7 @@ use App\Mail\BookingCancelledMail;
 use App\Models\Booking;
 use App\Models\BookingLog;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\RefundRequest;
 use App\Support\TenantActor;
 use App\Support\TenantContext;
@@ -52,8 +54,12 @@ class CancelBooking
 
                 if ($actor === 'owner') {
                     $booking->refresh();
+                    // A second try from an old tab changes nothing, so it says so and writes to nobody.
+                    if ($booking->status === BookingState::STATUS_CANCELLED) {
+                        return 'Booking ini sudah dibatalkan sebelumnya.';
+                    }
                     if (! BookingState::canTransition($booking->status, BookingState::STATUS_CANCELLED)) {
-                        return 'Status booking sudah berubah.';
+                        return 'Booking ini sudah ditandai '.mb_strtolower(BookingState::formatLabel($booking->status)).', jadi tidak bisa dibatalkan.';
                     }
                     $payment = $booking->payment;
                     if ($booking->idpayment && (! $payment instanceof Payment || (int) $payment->idtenant !== (int) $booking->idtenant)) {
@@ -107,10 +113,17 @@ class CancelBooking
                             [
                                 'actor' => $actor,
                                 'cancelled_at' => now()->toIso8601String(),
+                                // Written by the owner for the customer (D-047); a team request or refund decision is not.
+                                ...($actor === 'owner' && ! $teamDecision && $refundRequest === null ? [GetCancellationReason::SHARED => true] : []),
                             ]
                         );
                     }
                 }
+
+                // A request of the Kasir for this booking is answered by the cancellation itself.
+                DB::table('booking_cancellation_requests')->where('idtenant', $booking->idtenant)
+                    ->whereIn('booking_id', $targetBookings->pluck('id'))->where('status', 'pending')
+                    ->update(['status' => 'approved', 'decided_by' => app(TenantActor::class)->bookingMetadata('system')['actor_iduser'], 'decided_at' => now()]);
 
                 // An unpaid manual payment closes with its booking, so it does not stay "Menunggu pembayaran" until its deadline
                 $openPayment = $booking->idpayment ? $booking->payment()->first() : null;
@@ -141,21 +154,25 @@ class CancelBooking
             }
 
             $announce = function () use ($booking): void {
-                // 5. Send cancellation email to customer
                 if ($booking->email) {
                     try {
-                        $booking->refresh()->load(['tenant.user', 'layanan', 'payment', 'refund']);
-                        Mail::to($booking->email)->send(new BookingCancelledMail($booking));
+                        // With money to return, the mail carries the link where the customer follows it (D-047).
+                        $refunds = app(TenantContext::class)->run((int) $booking->idtenant, fn (): bool => $booking->idpayment !== null
+                            && Refund::where('payment_id', $booking->idpayment)->exists());
+                        if ($refunds) {
+                            app(RequestManagementDelivery::class)->execute($booking, RequestManagementDelivery::CANCELLED);
+                        } else {
+                            Mail::to($booking->email)->queue(new BookingCancelledMail($booking));
+                        }
                     } catch (\Throwable $e) {
                         Log::warning('CancelBooking: Failed to send cancellation email', ['exception_type' => $e::class, 'booking_id' => $booking->id]);
                     }
                 }
 
             };
-            if ($teamDecision || $refundRequest !== null) {
+            // The answer to a refund request already tells the customer that the reservation is cancelled.
+            if ($refundRequest === null) {
                 DB::afterCommit($announce);
-            } else {
-                $announce();
             }
 
             return ['success' => true, 'booking' => $booking];

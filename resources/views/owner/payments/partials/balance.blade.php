@@ -16,7 +16,7 @@
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 bg-bq-success-bg p-5 sm:p-6">
                 <div class="min-w-0">
                     <h2 id="balance-title" class="text-bq-body font-semibold text-bq-text">{{ $blocked ? 'Saldo Anda' : 'Bisa dicairkan sekarang' }}</h2>
-                    <p class="bq-num mt-1 text-4xl font-bold break-words text-bq-ink sm:text-5xl">{{ $rupiah($summary['available']) }}</p>
+                    <p class="bq-num mt-1 text-3xl font-bold break-words text-bq-ink sm:text-5xl">{{ $rupiah($summary['available']) }}</p>
                     <p class="mt-1 text-bq-text">Sudah dipotong biaya</p>
                 </div>
                 @if (! $blocked)
@@ -36,6 +36,7 @@
                         @foreach ($payoutSteps['other'] as $reason)<li class="flex items-start gap-2.5"><x-owner.icon name="lock" class="mt-0.5 size-4.5 shrink-0 text-bq-warning" />{{ $reason }}</li>@endforeach
                     </ul>
                 @endif
+                @if ($payoutSteps['steps'] !== [])
                 <ol class="grid @xl/page:grid-cols-3" aria-label="Langkah pencairan">
                     @foreach ($payoutSteps['steps'] as $index => $step)
                         <li class="flex min-w-0 items-start gap-3 px-5 py-4 not-first:border-t not-first:border-bq-border @xl/page:not-first:border-t-0 @xl/page:not-first:border-l">
@@ -44,6 +45,7 @@
                         </li>
                     @endforeach
                 </ol>
+                @endif
             @endif
         </section>
 
@@ -96,14 +98,18 @@
                                 @else
                                     <p class="truncate font-semibold text-bq-ink" title="{{ $name }}">{{ $name }}</p>
                                 @endif
-                                <p class="truncate text-bq-small text-bq-text-muted" title="{{ $who['service'] ?? '' }}">@if ($row->kind === 'refund')Refund, @endif{{ $who ? $who['service'].', ' : ($row->booking_code ? $row->booking_code.', ' : '') }}<span class="bq-num">{{ $when->translatedFormat($when->isCurrentYear() ? 'j M H.i' : 'j M Y H.i') }}</span></p>
+                                {{-- A long service name is cut; the date has its own line and is never cut. --}}
+                                <p class="text-bq-small text-bq-text-muted">
+                                    @if ($about = implode(', ', array_filter([$row->kind === 'refund' ? 'Refund' : null, $who ? $who['service'] : $row->booking_code])))<span class="block truncate" title="{{ $about }}">{{ $about }}</span>@endif
+                                    <span class="bq-num block">{{ $when->translatedFormat($when->isCurrentYear() ? 'j M H.i' : 'j M Y H.i') }}</span>
+                                </p>
                                 @if ($row->kind === 'payment' && $fees > 0)
                                     <p class="text-bq-small text-bq-text-muted">Dibayar pelanggan <span class="bq-num">{{ $rupiah($amount + $fees) }}</span>, dipotong biaya <span class="bq-num">{{ $rupiah($fees) }}</span></p>
                                 @elseif ($row->kind === 'refund' && $fees > 0)
                                     <p class="text-bq-small text-bq-text-muted">Refund <span class="bq-num">{{ $rupiah($fees - $amount) }}</span>, biaya <span class="bq-num">{{ $rupiah($fees) }}</span> dikembalikan ke saldo</p>
                                 @endif
                             </div>
-                            <p @class(['bq-num shrink-0 text-bq-form font-bold', 'text-bq-success' => $amount >= 0, 'text-bq-ink' => $amount < 0])>{{ $amount >= 0 ? '+' : '−' }}{{ $rupiah(abs($amount)) }}</p>
+                            <p @class(['bq-num shrink-0 text-bq-body font-bold sm:text-bq-form', 'text-bq-success' => $amount >= 0, 'text-bq-ink' => $amount < 0])>{{ $amount >= 0 ? '+' : '−' }}{{ $rupiah(abs($amount)) }}</p>
                         </li>
                     @endforeach
                 </ul>
@@ -129,7 +135,7 @@
         <section class="bq-rows p-4 sm:p-5" aria-labelledby="counts-title">
             <h2 id="counts-title" class="text-bq-section text-bq-ink">Pembayaran pelanggan</h2>
             <ul class="mt-1.5 -mb-1.5">
-                @foreach ([['Berhasil', 'sukses', 'success'], ['Menunggu', 'pending', 'warning'], ['Tidak jadi dibayar', 'gagal', 'neutral'], ['Dikembalikan', 'refund', 'brand']] as [$text, $key, $tone])
+                @foreach ([['Berhasil', 'sukses', 'success'], ['Menunggu bayar', 'pending', 'warning'], ['Tidak jadi dibayar', 'gagal', 'neutral'], ['Dikembalikan', 'refund', 'brand']] as [$text, $key, $tone])
                     <li>
                         @if ($key === 'refund')
                             <span class="flex min-h-11 items-center justify-between gap-3"><x-ui.status-dot :$tone class="text-bq-body!">{{ $text }}</x-ui.status-dot><b class="bq-num text-bq-ink">{{ $counts[$key] }}</b></span>

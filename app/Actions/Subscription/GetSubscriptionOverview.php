@@ -21,10 +21,12 @@ use App\Support\StatusBadge;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class GetSubscriptionOverview
 {
+    private const BILLS_PER_PAGE = 10;
+
     /** Features an owner would notice when moving down, with the name used on the page. */
     private const COMPARED = [
         'customers' => 'Riwayat pelanggan', 'analytics' => 'Laporan dan ekspor', 'staff-reports' => 'Laporan per staf', 'promos' => 'Promo',
@@ -37,7 +39,7 @@ class GetSubscriptionOverview
      *
      * @return array{
      *     matrix: list<array{label: string, cells: array<string, string|bool>}>,
-     *     timeline: list<string>,
+     *     timeline: list<array{label: string, at: float}>,
      *     langgananaktif: ?Subscription,
      *     comparison: list<array<string, mixed>>,
      *     planLabel: string,
@@ -50,7 +52,8 @@ class GetSubscriptionOverview
      *     persenbooking: int,
      *     statustrial: bool,
      *     sisahari: int,
-     *     riwayatpembayaran: Collection<int, Payment>
+     *     history: LengthAwarePaginator<int, mixed>|list<array<string, mixed>>,
+     *     openBill: array<string, mixed>|null
      * }
      */
     public function execute(?Tenant $tenant): array
@@ -71,7 +74,6 @@ class GetSubscriptionOverview
                 'persenbooking' => 0,
                 'statustrial' => false,
                 'sisahari' => 0,
-                'riwayatpembayaran' => collect(),
                 'canRedeemCode' => false,
                 'earlyAccessOffer' => false,
                 'statusLabel' => 'Gratis',
@@ -80,6 +82,7 @@ class GetSubscriptionOverview
                 'isFree' => true,
                 'usage' => ['services' => ['used' => 0, 'limit' => 0], 'staff' => ['used' => 0, 'limit' => 0], 'bookings' => ['used' => 0, 'limit' => 0], 'team' => ['used' => 0, 'limit' => 0]],
                 'history' => [],
+                'openBill' => null,
             ];
         }
 
@@ -117,13 +120,13 @@ class GetSubscriptionOverview
         $sisahari = SubscriptionState::getRemainingTrialDays($langgananaktif);
         $statustrial = $isTrial && $langgananaktif?->trial_berakhir !== null;
 
-        $riwayatpembayaran = Payment::query()
+        $bills = Payment::query()
             ->where('idtenant', $idtenant)
             ->where('tipe', 'subscription')
             ->with('plan')
             ->orderByDesc('created_at')
-            ->limit(10)
-            ->get();
+            ->orderByDesc('id');
+        $newestBill = (clone $bills)->first();
 
         // BQ-145 (owner-portal.md §8.15): status, end date, the three usage figures and billing rows.
         $activeStaff = Staff::where('idtenant', $idtenant)->where('is_active', true)->count();
@@ -146,7 +149,9 @@ class GetSubscriptionOverview
                 'bookings' => ['used' => $jumlahbookingbulanini, 'limit' => $bookingQuota['isUnlimited'] ? null : $maxbooking],
                 'team' => ['used' => $teamUsed, 'limit' => EntitlementRules::teamLimit($langgananaktif)],
             ],
-            'history' => $riwayatpembayaran->map(fn (Payment $payment): array => $this->historyRow($payment))->values()->all(),
+            'history' => $bills->paginate(self::BILLS_PER_PAGE, ['*'], 'tagihan')->withQueryString()->fragment('tagihan')->through(fn (Payment $payment): array => $this->historyRow($payment)),
+            // The newest bill, while it waits for its payment.
+            'openBill' => $newestBill?->status === PaymentState::STATUS_PENDING && (string) $newestBill->order_id !== '' ? $this->historyRow($newestBill) : null,
             'comparison' => $this->comparison($tenant, $langgananaktif, ['staff' => $activeStaff, 'services' => $jumlahlayanan]),
             'planLabel' => EntitlementRules::planLabel($langgananaktif),
             'canRedeemCode' => ! EntitlementRules::hasPaidPlan($langgananaktif) && $tenant->user?->trial_used_at === null,
@@ -160,15 +165,14 @@ class GetSubscriptionOverview
             'persenbooking' => $persenbooking,
             'statustrial' => $statustrial,
             'sisahari' => $sisahari,
-            'riwayatpembayaran' => $riwayatpembayaran,
         ];
     }
 
     /**
      * The stops from today to the end of the plan: days in the last week, weeks in the last month, otherwise the first of a month.
-     * At most five stops between the two ends, so the line fits a phone.
+     * Each stands at its share of the days (`at`, percent); a stop whose name would touch the next one is left out.
      *
-     * @return list<string>
+     * @return list<array{label: string, at: float}>
      */
     private static function timeline(CarbonInterface $end): array
     {
@@ -177,7 +181,7 @@ class GetSubscriptionOverview
         $days = (int) $today->diffInDays($last);
         $write = fn (CarbonImmutable $day, string $format): string => $day->locale('id')->translatedFormat($format);
         if ($days <= 0) {
-            return ['Hari ini'];
+            return [['label' => 'Hari ini', 'at' => 0.0]];
         }
 
         [$first, $step, $format] = match (true) {
@@ -189,12 +193,19 @@ class GetSubscriptionOverview
         for ($day = $first; $day->lt($last); $day = $step($day)) {
             // The month the plan ends in is named by the last stop itself.
             if ($format !== 'M' || ! $day->isSameMonth($last)) {
-                $stops[] = $write($day, $format);
+                $stops[] = ['label' => $write($day, $format), 'at' => round($today->diffInDays($day) / $days * 100, 1)];
             }
         }
         $every = (int) ceil(count($stops) / 5);
 
-        return ['Hari ini', ...array_values(array_filter($stops, fn (int $index): bool => ($index + 1) % max(1, $every) === 0, ARRAY_FILTER_USE_KEY)), $write($last, 'j M')];
+        $line = [['label' => 'Hari ini', 'at' => 0.0]];
+        foreach ($stops as $index => $stop) {
+            if (($index + 1) % $every === 0 && $stop['at'] - end($line)['at'] >= 14 && $stop['at'] <= 80) {
+                $line[] = $stop;
+            }
+        }
+
+        return [...$line, ['label' => $write($last, 'j M'), 'at' => 100.0]];
     }
 
     /**
@@ -265,7 +276,7 @@ class GetSubscriptionOverview
                     $plan === null => null,
                     $key === $currentKey && $isTrial => 'Lanjutkan dengan '.PlanCapability::label($key),
                     $key === $currentKey, $key === $successor => 'Perpanjang',
-                    $isUpgrade => 'Upgrade ke '.PlanCapability::label($key),
+                    $isUpgrade => 'Naik ke '.PlanCapability::label($key),
                     default => 'Pindah ke '.PlanCapability::label($key),
                 },
             ];
@@ -297,7 +308,11 @@ class GetSubscriptionOverview
             'plan' => $payment->plan !== null ? PlanCapability::label((string) $payment->plan->getAttribute('namapaket')) : 'Paket',
             'date' => $date?->locale('id')->translatedFormat($date->isCurrentYear() ? 'j M' : 'j M Y'),
             'amount' => Rupiah::format($payment->jumlah),
-            'status' => array_combine(['label', 'tone'], StatusBadge::for('payment', (string) $payment->status)),
+            'status' => match ((string) $payment->status) {
+                PaymentState::STATUS_PENDING => ['label' => 'Menunggu bayar', 'tone' => 'warning'],
+                PaymentState::STATUS_GAGAL => ['label' => 'Tidak jadi dibayar', 'tone' => 'neutral'],
+                default => array_combine(['label', 'tone'], StatusBadge::for('payment', (string) $payment->status)),
+            },
             'invoiceUrl' => $payment->status === PaymentState::STATUS_SUKSES && $orderId !== '' ? route('owner.checkout.invoice', $orderId) : null,
             'payUrl' => $payment->status === PaymentState::STATUS_PENDING && $orderId !== '' ? route('owner.checkout.payment', $orderId) : null,
         ];

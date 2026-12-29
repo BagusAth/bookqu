@@ -7,7 +7,7 @@
         <div class="grid items-start gap-4 sm:grid-cols-2">
             @foreach ([
                 ['Di semua halaman', 'dashboard', ['C' => 'Catat booking', '/' => 'Cari booking atau pelanggan', '1 – 4' => 'Buka Beranda, Kalender, Booking, Pelanggan', '?' => 'Buka daftar ini', 'Esc' => 'Tutup yang sedang terbuka']],
-                ['Di Kalender', 'calendar', ['← →' => 'Hari, minggu, atau bulan sebelum dan sesudahnya', 'T' => 'Hari ini', 'H M B' => 'Tampilan hari, minggu, bulan', 'L U' => 'Kolom per layanan, per unit', 'F' => 'Filter']],
+                ['Di Kalender', 'calendar', ['← →' => 'Hari, minggu, atau bulan sebelum dan sesudahnya', 'T' => 'Hari ini', 'H M B' => 'Tampilan hari, minggu, bulan', 'L U' => 'Per layanan, per unit', 'F' => 'Filter']],
             ] as [$group, $icon, $keys])
                 <section class="overflow-clip rounded-bq-control ring-1 ring-bq-border">
                     <h3 class="flex items-center gap-2 bg-bq-surface-2 px-3.5 py-2.5 font-bold text-bq-ink"><x-owner.icon :name="$icon" class="size-4.5" />{{ $group }}</h3>

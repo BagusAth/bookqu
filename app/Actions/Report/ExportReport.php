@@ -77,6 +77,7 @@ class ExportReport
         $put(['Metrik', 'Nilai']);
         $put(['Pendapatan bersih', $summary['revenue']]);
         $put(['Booking', $summary['bookings']]);
+        $put(['Booking batal atau tidak dibayar', $summary['droppedBookings']]);
         $put(['Pelanggan baru', $summary['newCustomers']]);
         $put(['Tingkat pembatalan (%)', $summary['cancellationRate']]);
         $put(['Tingkat selesai (%)', $summary['completionRate']]);

@@ -12,9 +12,11 @@ use App\Support\TenantContext;
 
 class PayoutEligibility
 {
-    public const REASON_NO_BALANCE = 'Saldo belum tersedia untuk ditarik.';
+    public const REASON_NO_BALANCE = 'Saldo belum tersedia untuk dicairkan.';
 
-    public const REASON_NO_ACCOUNT = 'Tambahkan rekening penarikan terlebih dahulu.';
+    public const REASON_NO_ACCOUNT = 'Tambahkan rekening pencairan terlebih dahulu.';
+
+    public const REASON_IN_PROGRESS = 'Masih ada pengajuan pencairan yang sedang diproses. Tunggu sampai selesai sebelum mengajukan lagi.';
 
     /**
      * Compute all eligibility rejection reasons in strict priority order.
@@ -60,7 +62,7 @@ class PayoutEligibility
                 ->whereIn('status', ['pending', 'approved'])
                 ->count());
             if ($openCount >= (int) $maxOpen) {
-                $reasons[] = 'Masih ada pengajuan pencairan yang sedang diproses. Tunggu sampai selesai sebelum mengajukan lagi.';
+                $reasons[] = self::REASON_IN_PROGRESS;
             }
         }
 

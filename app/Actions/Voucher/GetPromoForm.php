@@ -17,7 +17,7 @@ class GetPromoForm
 
     /**
      * @param  bool  $quiet  start from the quietest day and hour of the last 30 days (D-026)
-     * @return array{promo: ?Voucher, values: array<string, mixed>, services: list<array{id: int, name: string, price: int}>, quiet: ?array{day: string, dayName: string, hour: string}}
+     * @return array{promo: ?Voucher, values: array<string, mixed>, scope: string, services: list<array{id: int, name: string, price: int}>, quiet: ?array{day: string, dayName: string, hour: string}}
      */
     public function execute(Tenant $tenant, ?Voucher $promo = null, bool $quiet = false): array
     {
@@ -54,6 +54,8 @@ class GetPromoForm
         return [
             'promo' => $promo,
             'values' => $values,
+            // A promo for services that are all gone stays one for chosen services, so saving asks for a choice.
+            'scope' => $values['applicable_services'] === [] ? 'all' : 'some',
             'services' => Service::where('idtenant', $tenant->id)->orderBy('namalayanan')->get(['id', 'namalayanan', 'harga'])
                 ->map(fn (Service $service): array => ['id' => (int) $service->id, 'name' => (string) $service->namalayanan, 'price' => (int) $service->harga])->values()->all(),
             'quiet' => $suggestion,

@@ -4,22 +4,16 @@
 
 {{--
     Kalender (owner-portal.md §8.3), Variation 4: how full each day is, then the day by service or unit, the week
-    or the month. A booking opens in the dock beside the grid; a slot does too. Filters open in their place.
+    by service or the month. A booking opens in the dock beside the grid; a slot does too. Filters open in their place.
 --}}
 
 @php
     $topbarPrimary = $hasEntries;
     $activeCalendarFilters = count(array_diff_key($filters, ['kolom' => true]));
+    $clearFiltersUrl = route('owner.calendar', ['view' => $view, 'date' => $date->toDateString()] + array_intersect_key($filters, ['kolom' => true]));
     $viewOptions = collect($views)->mapWithKeys(fn ($label, $key) => [$key => ['label' => $label, 'key' => ['day' => 'h', 'week' => 'm', 'month' => 'b'][$key], 'href' => route('owner.calendar', ['view' => $key, 'date' => $date->toDateString()] + $filters)]])->all();
     // One fill per state, the same in the grid, the week and on a phone.
-    $blockTone = fn (array $booking, bool $running = false): string => match (true) {
-        $booking['status'] === 'pending' => 'bq-block-pending',
-        in_array($booking['status'], ['cancelled', 'no_show'], true) => 'bq-block-off',
-        $running => 'bq-block-now',
-        $booking['toClose'] => 'bq-block-due',
-        $booking['status'] === 'completed' => 'bq-block-done',
-        default => '',
-    };
+    $blockTone = fn (string $state): string => $state === 'paid' ? '' : 'bq-block-'.$state;
 @endphp
 
 @section('content')
@@ -32,7 +26,7 @@
     </x-owner.page-header>
     <div class="flex items-center justify-between gap-2 md:hidden">
         <x-ui.segmented label="Tampilan" :selected="$view" :options="$viewOptions" />
-        <x-ui.button icon="filter" icon-only class="border-transparent shadow-bq-card" :aria-label="'Filter'.($activeCalendarFilters ? ', '.$activeCalendarFilters.' aktif' : '')" x-on:click="$dispatch('open-dialog', { id: 'calendar-filter', trigger: $el })" />
+        <x-ui.button icon="filter" :icon-only="$activeCalendarFilters === 0" class="border-transparent shadow-bq-card" :aria-label="'Filter'.($activeCalendarFilters ? ', '.$activeCalendarFilters.' aktif' : '')" x-on:click="$dispatch('open-dialog', { id: 'calendar-filter', trigger: $el })">{{ $activeCalendarFilters ?: '' }}</x-ui.button>
     </div>
     <h2 class="sr-only">{{ $view === 'day' ? 'Jadwal Harian · ' : '' }}{{ $dateLabel }}</h2>
 
@@ -44,6 +38,9 @@
         <div @class(['flex flex-wrap items-center gap-2', 'md:hidden' => $view === 'day' && $hasEntries]) role="toolbar" aria-label="Tanggal">
             @include('owner.calendar.partials.date-nav')
         </div>
+        @if ($activeFilters !== [])
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-bq-control bg-bq-primary-light px-4 py-1 text-bq-ink" data-calendar-filters><span class="min-w-0 break-words">Hanya tampil: <b>{{ implode(', ', $activeFilters) }}</b></span><a class="bq-link inline-flex min-h-11 items-center" href="{{ $clearFiltersUrl }}">Hapus filter</a></p>
+        @endif
         @if ($errors->any())
             <p data-calendar-error class="rounded-bq-control bg-bq-danger-bg px-4 py-3 text-bq-danger" role="alert">{{ $errors->first() }}</p>
         @endif
@@ -66,7 +63,14 @@
                 @endforeach
             </nav>
         @endif
-        @if (! $hasEntries)
+        @if (! $hasEntries && ! $emptyPeriod['invite'])
+            <div class="bq-panel"><x-ui.empty :title="$emptyPeriod['title']" :description="$emptyPeriod['text']" icon="calendar">
+                <x-slot:action>
+                    @if ($activeFilters !== [])<x-ui.button :href="$clearFiltersUrl">Hapus filter</x-ui.button>
+                    @elseif ($scheduleUrl && $emptyPeriod['action'])<x-ui.button :href="$scheduleUrl">{{ $emptyPeriod['action'] }}</x-ui.button>@endif
+                </x-slot:action>
+            </x-ui.empty></div>
+        @elseif (! $hasEntries)
             <x-owner.first-time scene="ruang" :title="$emptyPeriod['title']" :description="$emptyPeriod['text']"
                 :hints="[['calendar', 'Siapa datang jam berapa', 'Per layanan, per unit atau per minggu'], ['chart', 'Hari yang paling ramai', 'Garis di tiap tanggal berarti seberapa penuh'], ['plus', 'Jam yang masih kosong', 'Klik untuk mencatat booking']]">
                 @if ($scheduleUrl)
@@ -77,11 +81,6 @@
             @include('owner.calendar.partials.day-view', ['day' => reset($days)])
         @else
             @include('owner.calendar.partials.'.$view.'-view')
-        @endif
-        @if ($hasEntries && $view !== 'month')
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-bq-small text-bq-ink">
-                <x-owner.block-legend :states="['now' => 'Berlangsung', 'paid' => 'Terkonfirmasi', 'due' => 'Belum ditutup', 'pending' => 'Menunggu bayar', 'done' => 'Selesai', 'off' => 'Dibatalkan atau tidak datang'] + ($view === 'day' ? ['blocked' => 'Tidak bisa dipesan'] : [])" />
-            </div>
         @endif
     </div>
 </div>

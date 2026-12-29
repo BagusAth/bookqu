@@ -35,7 +35,7 @@ final class PrepareGreetings
         $open = $this->nextOpenHours($tenant, array_values(array_unique(array_map(fn (Service $service): int => (int) $service->id, $usualServices))));
 
         return function (int $customerId, string $name) use ($tenant, $usualServices, $link, $voucher, $open): array {
-            $hello = 'Halo Kak '.explode(' ', trim($name), 2)[0].', sudah lama tidak mampir ke '.$tenant->namabisnis.'.';
+            $hello = 'Halo '.self::addressed($name).', sudah lama tidak mampir ke '.$tenant->namabisnis.'.';
             $greetings = [['label' => 'Apa kabar', 'text' => $hello.' Mau kami bantu pilih jadwal?'.$link]];
             if ($voucher !== null) {
                 $value = $voucher->discount_type === 'percentage' ? (float) $voucher->discount_value.'%' : Rupiah::format((float) $voucher->discount_value);
@@ -48,6 +48,15 @@ final class PrepareGreetings
 
             return $greetings;
         };
+    }
+
+    /** "Kak Sari" for a person; a company, school or shop is named in full. */
+    private static function addressed(string $name): string
+    {
+        $words = explode(' ', trim($name));
+
+        return in_array(mb_strtoupper(rtrim($words[0], '.')), ['PT', 'CV', 'UD', 'PD', 'TK', 'SD', 'SMP', 'SMA', 'SMK', 'RS', 'TOKO', 'YAYASAN', 'KOMUNITAS', 'SEKOLAH', 'KANTOR'], true)
+            ? trim($name) : 'Kak '.$words[0];
     }
 
     /**

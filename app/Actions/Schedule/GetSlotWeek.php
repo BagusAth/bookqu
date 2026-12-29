@@ -35,7 +35,10 @@ class GetSlotWeek
                 // The price most slots of the day have; a slot only names its own price when it is another one.
                 'price' => $slots->countBy('price')->sortDesc()->keys()->first(),
                 'open' => (int) $states->get('open', 0),
+                'partial' => (int) $states->get('partial', 0),
                 'booked' => (int) $states->get('booked', 0),
+                'filled' => (int) round((float) $slots->whereIn('state', ['open', 'partial', 'booked'])->avg('filled') * 100),
+                'bookable' => $slots->contains(fn (array $slot): bool => $slot['dock']['walkIn']),
                 'slots' => $slots->keys()->all(),
                 'free' => $slots->where('selectable', true)->keys()->all(),
             ];
@@ -44,8 +47,8 @@ class GetSlotWeek
         return $period->navigation() + [
             'serviceId' => (int) $service->id,
             'total' => count($view),
-            // The day a phone shows first: the first one with a free slot, or the first one.
-            'firstDay' => collect($days)->search(fn (array $day): bool => $day['open'] > 0) ?: 0,
+            // The day a phone shows first: the first one that can still be booked, or the first one.
+            'firstDay' => collect($days)->search(fn (array $day): bool => $day['bookable']) ?: 0,
             'days' => $days,
             'slots' => $view,
         ];

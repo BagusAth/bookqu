@@ -73,6 +73,7 @@ class OwnerScheduleController extends Controller
             $shown = $daftarlayanan->firstWhere('id', $request->integer('layanan')) ?? $daftarlayanan->firstWhere('is_active', true) ?? $daftarlayanan->first();
             $data['priceWeek'] = $shown ? $getPriceWeek->execute($tenant, $shown) : null;
             $data['weekendLabel'] = GetPriceWeek::weekendLabel($tenant);
+            $data['weekendRule'] = GetPriceWeek::weekendRule($tenant);
             $data['peakRules'] = PeakHourRule::where('idtenant', $tenant->id)->with('services')->orderBy('name')->get();
             $data['peakHours'] = GetPriceWeek::peakHours($data['peakRules']);
             $data['specialDates'] = SpecialDatePrice::where('idtenant', $tenant->id)->with('service')->where(DateIs::from('tanggal', Carbon::today('Asia/Jakarta')->toDateString()))->orderBy('tanggal')->get();

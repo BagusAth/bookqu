@@ -35,6 +35,9 @@ class ListCustomers
     /** The visit heat of a row covers this many months, the current one included. */
     public const VISIT_MONTHS = 6;
 
+    /** The stamp card of a row on a phone draws this many visits and bookings; more are counted. */
+    public const STAMPS = 8;
+
     public function __construct(private SumCustomerPayments $sumCustomerPayments, private PrepareGreetings $prepareGreetings, private GetCustomerHighlights $getHighlights) {}
 
     /**
@@ -114,7 +117,9 @@ class ListCustomers
             $customer->total_spent = $canViewRevenue ? ($spent[$id] ?? 0.0) : null;
             $customer->formatted_spent = $canViewRevenue ? Rupiah::format($spent[$id] ?? 0) : null;
             $customer->last_booking = $customer->last_visit_date ? self::shortDate((string) $customer->last_visit_date) : '—';
-            $customer->upcoming_booking = $upcoming[$id] ?? null;
+            $customer->upcoming_booking = $upcoming[$id]['label'] ?? null;
+            $customer->next_visit = $upcoming[$id] ?? null;
+            $customer->stamps = self::stamps((int) $customer->visits_total, $upcoming[$id]['count'] ?? 0);
             $customer->days_away = $customer->last_visit_date ? (int) Carbon::parse((string) $customer->last_visit_date)->startOfDay()->diffInDays(Carbon::today()) : null;
             $customer->usual_service = $usual[$id]->namalayanan ?? null;
             $customer->picture = $usual[$id]->picture_url ?? ServiceArtwork::urlFor(null, $tenant->jenisbisnis);
@@ -123,7 +128,7 @@ class ListCustomers
             $customer->whatsapp_url = GetCustomerPanel::whatsAppUrl((string) $customer->phone);
             $customer->segment = match (true) {
                 $customer->last_visit_date && $customer->last_visit_date < $dormantBefore && ! (int) $customer->has_upcoming => 'Lama tidak datang',
-                $customer->first_seen >= $monthStart => 'Baru',
+                $customer->first_seen >= $monthStart && $customer->total_bookings < self::REGULAR_MIN_BOOKINGS => 'Baru',
                 default => null,
             };
             $customer->greetings = $customer->whatsapp_url === null || $greetings === null ? [] : $greetings($id, (string) $customer->name);
@@ -152,7 +157,7 @@ class ListCustomers
     /**
      * One row per customer with a booking. `last_booking_date` is the latest booking of any status (second sort
      * key); `last_visit_date` is the latest session that took place: completed up to today, or paid with a past
-     * date ("Terakhir datang" and the dormant segment). `has_upcoming` flags a pending or paid booking from
+     * date ("Terakhir datang" and the dormant segment), and `visits_total` counts those sessions. `has_upcoming` flags a pending or paid booking from
      * today on, so a customer who already booked again is not dormant.
      */
     private function grouped(int $tenantId, string $search): Builder
@@ -165,6 +170,10 @@ class ListCustomers
             ->selectRaw('COUNT(*) AS total_bookings, MAX(tanggalbooking) AS last_booking_date, MIN(created_at) AS first_seen')
             ->selectRaw(
                 'MAX(CASE WHEN (status = ? AND tanggalbooking < ?) OR (status = ? AND tanggalbooking < ?) THEN tanggalbooking END) AS last_visit_date',
+                [BookingState::STATUS_COMPLETED, Carbon::tomorrow()->toDateString(), BookingState::STATUS_PAID, $today],
+            )
+            ->selectRaw(
+                'SUM(CASE WHEN (status = ? AND tanggalbooking < ?) OR (status = ? AND tanggalbooking < ?) THEN 1 ELSE 0 END) AS visits_total',
                 [BookingState::STATUS_COMPLETED, Carbon::tomorrow()->toDateString(), BookingState::STATUS_PAID, $today],
             )
             ->selectRaw(
@@ -187,7 +196,7 @@ class ListCustomers
                     ->when($phone !== null, fn (Builder $number) => $number->orWhere('customers.phone', 'like', '%'.$phone.'%')));
             })
             ->select(['customers.id', 'customers.identity AS identifier', 'customers.name', 'customers.email', 'customers.phone',
-                'figures.total_bookings', 'figures.last_booking_date', 'figures.first_seen', 'figures.last_visit_date', 'figures.has_upcoming']);
+                'figures.total_bookings', 'figures.last_booking_date', 'figures.first_seen', 'figures.last_visit_date', 'figures.visits_total', 'figures.has_upcoming']);
     }
 
     /**
@@ -239,10 +248,11 @@ class ListCustomers
     }
 
     /**
-     * The next pending or paid booking of each customer, as "d M Y H:i".
+     * The next pending or paid booking of each customer that has not started, and how many there are.
+     * `label` is "29 Des · 12.00"; `when` names the day from here: "Besok, 12.00".
      *
      * @param  list<int>  $customerIds
-     * @return array<int, string>
+     * @return array<int, array{label: string, when: string, date: ?string, today: bool, count: int}>
      */
     private function upcoming(int $tenantId, array $customerIds): array
     {
@@ -254,6 +264,8 @@ class ListCustomers
             ->select(['idcustomer', 'tanggalbooking', 'jam'])
             ->where('idtenant', $tenantId)
             ->where('tanggalbooking', '>=', Carbon::today()->toDateString())
+            // A session that began earlier today is not the next visit.
+            ->where(fn (Builder $query) => $query->where('tanggalbooking', '>=', Carbon::tomorrow()->toDateString())->orWhere('jam', '>=', Carbon::now()->format('H:i:s')))
             ->whereIn('status', [BookingState::STATUS_PENDING, BookingState::STATUS_PAID])
             ->whereIn('idcustomer', $customerIds)
             ->orderBy('tanggalbooking')
@@ -262,10 +274,35 @@ class ListCustomers
 
         $upcoming = [];
         foreach ($rows as $row) {
-            $upcoming[(int) $row->idcustomer] ??= self::shortDate((string) $row->tanggalbooking).' · '.str_replace(':', '.', substr((string) $row->jam, 0, 5));
+            $id = (int) $row->idcustomer;
+            if (! isset($upcoming[$id])) {
+                $date = self::shortDate((string) $row->tanggalbooking);
+                $time = str_replace(':', '.', substr((string) $row->jam, 0, 5));
+                $day = Carbon::parse((string) $row->tanggalbooking)->startOfDay();
+                $ahead = (int) Carbon::today()->diffInDays($day);
+                $word = match (true) {
+                    $ahead === 0 => 'Hari ini', $ahead === 1 => 'Besok', $ahead < 7 => $day->locale('id')->translatedFormat('l'), default => null,
+                };
+                $upcoming[$id] = ['label' => $date.' · '.$time, 'when' => ($word ?? $date).', '.$time, 'date' => $word !== null && $ahead > 0 ? $date : null, 'today' => $ahead === 0, 'count' => 0];
+            }
+            $upcoming[$id]['count']++;
         }
 
         return $upcoming;
+    }
+
+    /**
+     * The stamp card of a phone row: visits first, then what is booked. Of a longer history the last visits and the next
+     * bookings are drawn and the rest is counted.
+     *
+     * @return array{came: int, ahead: int, came_shown: int, ahead_shown: int, more: int}
+     */
+    private static function stamps(int $came, int $ahead): array
+    {
+        $cameShown = min($came, self::STAMPS - min($ahead, 3));
+        $aheadShown = min($ahead, self::STAMPS - $cameShown);
+
+        return ['came' => $came, 'ahead' => $ahead, 'came_shown' => $cameShown, 'ahead_shown' => $aheadShown, 'more' => $came + $ahead - $cameShown - $aheadShown];
     }
 
     /** "16 Nov" this year, "16 Nov 2025" otherwise (BQ-162, prototype dates). */

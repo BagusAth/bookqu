@@ -54,7 +54,7 @@ class QuietHourPromoTest extends TestCase
     {
         return Voucher::create($limits + [
             'idtenant' => $tenant->id, 'code' => $code, 'discount_type' => 'percentage', 'discount_value' => 20,
-            'min_order_amount' => 0, 'usage_limit' => 0, 'applicable_services' => 'all', 'is_active' => true,
+            'min_order_amount' => 0, 'usage_limit' => null, 'applicable_services' => 'all', 'is_active' => true,
         ]);
     }
 }

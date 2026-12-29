@@ -120,6 +120,18 @@ class BlockedDateActiveBookingConflictTest extends TestCase
             ->assertDontSee('<b>Citra</b>', false);
     }
 
+    public function test_refused_closing_names_five_bookings_and_counts_the_rest(): void
+    {
+        $bookings = array_map(fn (int $hour): Booking => $this->bookingOnDate($this->date, ['status' => 'paid'], sprintf('%02d:00:00', $hour)), range(9, 15));
+
+        $this->followingRedirects()->actingAs($this->owner)
+            ->post(route('owner.schedule.availability', ['tab' => 'closed']), ['tanggal_block' => $this->date])
+            ->assertOk()
+            ->assertSee($bookings[4]->booking_code)
+            ->assertDontSee($bookings[5]->booking_code)
+            ->assertSee('Dan 2 booking lainnya.');
+    }
+
     public function test_closing_a_date_with_a_pending_booking_inside_its_payment_window_is_refused(): void
     {
         $payment = Payment::factory()->create([

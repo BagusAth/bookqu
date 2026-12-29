@@ -1,28 +1,20 @@
 {{-- Libur & tutup: three months to tap a date in, the form in its place, then the closed dates ahead beside the fixed days off. --}}
-@if ($conflicts = session('blocked_date_conflicts'))
-    <section id="blocked-date-conflicts" role="alert" class="grid gap-3 rounded-bq-panel bg-bq-danger-bg p-4 sm:p-5">
-        <div>
-            <h2 class="text-bq-section text-bq-ink">{{ \Carbon\Carbon::parse($conflicts['tanggal'])->locale('id')->translatedFormat('l, j F') }} belum bisa ditutup</h2>
-            <p>Masih ada {{ count($conflicts['bookings']) }} booking aktif. Pindahkan atau batalkan dulu, lalu tutup lagi tanggalnya.</p>
-        </div>
-        <ul class="bq-rows">
-            @foreach ($conflicts['bookings'] as $conflict)
-                <li class="bq-row">
-                    <x-ui.service-image :name="$conflict['layanan']" />
-                    <span class="min-w-0 flex-1"><b class="block truncate text-bq-ink" title="{{ $conflict['namapelanggan'] }}">{{ $conflict['namapelanggan'] }}</b><span class="block truncate text-bq-small text-bq-text-muted">{{ str_replace(':', '.', $conflict['jam']) }}, {{ $conflict['layanan'] }}, {{ $conflict['booking_code'] }}</span></span>
-                    <x-ui.button :href="route('owner.bookings', ['katakunci' => $conflict['booking_code']])" :aria-label="'Buka booking '.$conflict['namapelanggan']">Buka booking</x-ui.button>
-                </li>
-            @endforeach
-        </ul>
-    </section>
-@endif
-
 @php
-    $legend = ['size-4 rounded-[5px] bg-bq-ink' => 'Tutup', 'size-4 rounded-[5px] bg-bq-surface-2 outline outline-bq-border-strong' => 'Libur mingguan', 'h-1 w-4 rounded-full bg-bq-data' => 'Ada booking'];
+    $legend = [
+        'size-4 rounded-[5px] bg-bq-ink' => 'Tutup',
+        'bq-day-off size-4 rounded-[5px] outline -outline-offset-1 outline-bq-border-strong' => 'Libur mingguan',
+        'h-1 w-4 rounded-full bg-bq-data' => 'Ada booking',
+        'bq-today-dot size-2!' => 'Hari ini',
+        'size-4 rounded-[5px] bq-selected' => 'Dipilih',
+    ];
+    // A date the server refused: its first bookings are named in the form, the rest is one link away.
+    $conflicts = session('blocked_date_conflicts');
+    $named = array_slice($conflicts['bookings'] ?? [], 0, 5);
+    $rest = count($conflicts['bookings'] ?? []) - count($named);
 @endphp
 
 {{-- One date for the calendar and the form: a tap fills the form, and the form marks its day. --}}
-<div class="grid grid-cols-[minmax(0,1fr)] gap-4" x-data="{ date: @js(old('tanggal_block', '')), booked: @js((object) $bookedDates), closing: false }"
+<div class="grid grid-cols-[minmax(0,1fr)] gap-4" x-data="{ date: @js(old('tanggal_block', '')), booked: @js((object) $bookedDates), closing: false, refused: @js($conflicts['tanggal'] ?? null) }"
     x-on:open-dialog.window="if ($event.detail.id === 'close-date' && $event.detail.date) date = $event.detail.date">
     <section class="bq-rows overflow-clip" aria-labelledby="months-title" x-data="{ all: false }">
         <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 bg-bq-primary-light px-4 py-4 sm:px-5">
@@ -53,7 +45,7 @@
                             @else
                                 <button type="button" title="{{ $about }}" aria-label="Tutup {{ $about }}" x-on:click="$dispatch('open-dialog', { id: 'close-date', date: '{{ $day['date'] }}', trigger: $el })"
                                     x-bind:class="closing && date === '{{ $day['date'] }}' && 'bq-selected text-bq-primary! font-bold outline-0!'" x-bind:aria-pressed="closing && date === '{{ $day['date'] }}'"
-                                    @class([$cell, 'cursor-pointer text-bq-ink outline -outline-offset-1 hover:bg-bq-primary-light hover:text-bq-primary hover:outline-bq-primary', 'bg-bq-surface-2 outline-bq-border-strong' => $day['state'] === 'off', 'outline-bq-border' => $day['state'] === 'open'])>
+                                    @class([$cell, 'cursor-pointer text-bq-ink outline -outline-offset-1 hover:bg-bq-primary-light hover:text-bq-primary hover:outline-bq-primary', 'bq-day-off outline-bq-border-strong' => $day['state'] === 'off', 'outline-bq-border' => $day['state'] === 'open'])>
                                     {{ $day['number'] }}
                                     @if ($day['today'])<span aria-hidden="true" class="bq-today-dot absolute top-1 right-1 size-1.75!"></span>@endif
                                     @if ($day['booked'])<span aria-hidden="true" class="absolute bottom-1.25 h-1 w-3.5 rounded-full bg-bq-data"></span>@endif
@@ -67,13 +59,13 @@
         </div>
     </section>
 
-    <x-owner.inline-form id="close-date" icon="calendar" title="Tutup tanggal" description="Seharian penuh, untuk semua layanan." reopen-for="close-date">
+    <x-owner.inline-form id="close-date" icon="calendar" title="Tutup tanggal" description="Seharian penuh, untuk semua layanan." reopen-for="close-date" :initially-open="$conflicts !== null">
         <form id="close-date-form" method="POST" action="{{ route('owner.schedule.availability', ['tab' => 'closed']) }}" class="grid items-start gap-x-8 gap-y-5 @3xl/page:grid-cols-2"
             x-effect="closing = open" x-data="{ reason: @js((string) old('alasan', '')), part(options) { return this.date ? new Date(this.date + 'T00:00:00').toLocaleDateString('id-ID', options) : '' } }">
             @csrf
             <input type="hidden" name="_form" value="close-date">
             <div class="grid gap-5">
-                <x-ui.field label="Tanggal" for="close-date-day" name="tanggal_block" form="close-date">
+                <x-ui.field label="Tanggal" for="close-date-day" :name="$conflicts ? null : 'tanggal_block'" form="close-date">
                     <x-ui.input id="close-date-day" type="date" name="tanggal_block" required :min="now('Asia/Jakarta')->toDateString()" x-model="date" />
                 </x-ui.field>
                 <x-ui.field label="Alasan (opsional)" for="close-reason" name="alasan" form="close-date" hint="Pelanggan membaca alasan ini di halaman booking.">
@@ -93,12 +85,28 @@
                     </div>
                 </div>
                 <p x-show="date && !booked[date]" x-cloak role="status" class="flex items-center gap-2.5 rounded-bq-control bg-bq-success-bg px-4 py-3 font-semibold text-bq-success"><x-owner.icon name="check" class="size-4.5 shrink-0" />Belum ada booking di tanggal ini. Aman untuk ditutup.</p>
-                <p x-show="date && booked[date]" x-cloak role="status" class="flex items-center gap-2.5 rounded-bq-control bg-bq-warning-bg px-4 py-3 text-bq-warning"><x-owner.icon name="alert" class="size-4.5 shrink-0" /><span><span x-text="booked[date]"></span> booking aktif di tanggal ini. Pindahkan atau batalkan dulu.</span></p>
+                <div x-show="date && booked[date]" x-cloak class="grid gap-3 rounded-bq-control bg-bq-warning-bg px-4 py-3">
+                    <p x-bind:role="refused === date ? 'alert' : 'status'" class="flex items-start gap-2.5 text-bq-warning"><x-owner.icon name="alert" class="mt-0.5 size-4.5 shrink-0" />
+                        <span x-text="refused === date ? @js($errors->first('tanggal_block')) : booked[date] + ' booking aktif di tanggal ini. Pindahkan atau batalkan dulu, baru tanggalnya bisa ditutup.'"></span></p>
+                    @if ($named !== [])
+                        <ul id="blocked-date-conflicts" x-show="refused === date" class="divide-y divide-bq-border rounded-bq-control bg-bq-surface">
+                            @foreach ($named as $conflict)
+                                <li><a href="{{ route('owner.bookings', ['katakunci' => $conflict['booking_code']]) }}" class="flex min-h-12 items-center gap-3 px-3.5 py-2 hover:bg-bq-background" aria-label="Buka booking {{ $conflict['namapelanggan'] }}">
+                                    <b class="shrink-0 text-bq-ink tabular-nums">{{ str_replace(':', '.', $conflict['jam']) }}</b>
+                                    <span class="min-w-0 flex-1 break-words"><b class="line-clamp-2 text-bq-ink" title="{{ $conflict['namapelanggan'] }}">{{ $conflict['namapelanggan'] }}</b><span class="line-clamp-2 text-bq-small text-bq-text-muted" title="{{ $conflict['layanan'] }}, {{ $conflict['booking_code'] }}">{{ $conflict['layanan'] }}, {{ $conflict['booking_code'] }}</span></span>
+                                    <x-owner.icon name="chevron-right" class="size-4.5 shrink-0" />
+                                </a></li>
+                            @endforeach
+                        </ul>
+                        @if ($rest > 0)<p x-show="refused === date" class="text-bq-text">Dan {{ $rest }} booking lainnya.</p>@endif
+                    @endif
+                    <a class="bq-btn bq-btn-secondary justify-self-start" x-bind:href="@js(route('owner.bookings')) + '?from=' + date + '&to=' + date" x-text="'Lihat ' + booked[date] + ' booking'">Lihat booking</a>
+                </div>
             </div>
         </form>
         <x-slot:footer>
             <x-ui.button x-on:click="hide()">Batal</x-ui.button>
-            <x-ui.button type="submit" form="close-date-form" variant="primary">Tutup tanggal</x-ui.button>
+            <x-ui.button type="submit" form="close-date-form" variant="primary" x-bind:disabled="Boolean(date && booked[date])">Tutup tanggal</x-ui.button>
         </x-slot:footer>
     </x-owner.inline-form>
 </div>

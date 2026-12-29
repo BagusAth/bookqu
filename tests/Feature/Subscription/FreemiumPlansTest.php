@@ -144,6 +144,22 @@ class FreemiumPlansTest extends TestCase
         $this->assertDatabaseHas('trial_codes', ['code' => 'LAGI', 'used_count' => 0]);
     }
 
+    public function test_the_answer_to_a_refused_trial_code_does_not_tell_which_codes_exist(): void
+    {
+        TrialCode::create(['code' => 'HABIS', 'trial_days' => 30, 'max_uses' => 1, 'expires_at' => now()->addWeek()])->increment('used_count');
+        TrialCode::create(['code' => 'ADA', 'trial_days' => 30, 'max_uses' => 5, 'expires_at' => now()->addWeek()]);
+        $this->actingAs($this->tenant->user);
+        $refuses = fn (string $code, string $message) => $this->post(route('owner.subscription.trial-code'), ['kode' => $code])->assertSessionHasErrors(['kode' => $message]);
+
+        $refuses('HABIS', 'Kode ini salah atau sudah tidak berlaku.');
+        $refuses('TIDAKADA', 'Kode ini salah atau sudah tidak berlaku.');
+
+        // An account that had its trial gets one answer, whether or not the code exists.
+        $this->tenant->user->forceFill(['trial_used_at' => now()])->save();
+        $refuses('ADA', 'Akun ini sudah pernah memakai uji coba.');
+        $refuses('TIDAKADA', 'Akun ini sudah pernah memakai uji coba.');
+    }
+
     public function test_only_an_admin_manages_trial_codes_and_invitations(): void
     {
         $input = ['code' => 'jan-30', 'trial_days' => 30, 'max_uses' => 10, 'expires_on' => '2027-01-31'];

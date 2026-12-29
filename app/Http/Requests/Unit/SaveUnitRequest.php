@@ -30,4 +30,10 @@ class SaveUnitRequest extends FormRequest
             'service_ids.*' => ['integer'],
         ];
     }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return ['name' => 'nama unit', 'type' => 'jenis unit', 'kapasitas' => 'kapasitas unit'];
+    }
 }

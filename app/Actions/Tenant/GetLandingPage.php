@@ -19,6 +19,7 @@ use App\Models\Tenant;
 use App\Models\TenantLandingPage;
 use App\Models\Voucher;
 use App\Support\CustomerBookingRoutes;
+use App\Support\Initials;
 use App\Support\LandingArtwork;
 use App\Support\LandingCopy;
 use App\Support\LandingPalette;
@@ -329,7 +330,7 @@ class GetLandingPage
     {
         $items = array_map(fn ($staff): array => [
             'name' => (string) $staff->name,
-            'initials' => mb_strtoupper(implode('', array_map(fn (string $part): string => mb_substr($part, 0, 1), array_slice(preg_split('/\s+/u', trim((string) $staff->name)) ?: [], 0, 2)))),
+            'initials' => Initials::of((string) $staff->name),
             'photo' => $staff->image_path ? Storage::url($staff->image_path) : null,
         ], StaffRoster::bookable((int) $tenant->id));
 

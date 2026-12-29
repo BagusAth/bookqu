@@ -1,12 +1,21 @@
 /* Layanan, Kategori, Tambahan, Unit, Pelanggan and Ulasan: only what utilities in the view cannot say (pseudo elements, states, repeated cells). */
 @layer components {
-    /* Pelanggan: one row per customer. A table where its columns fit; beside the dock without the service; on a phone two lines. */
+    /* Pelanggan: one row per customer. A table where its columns fit; beside the dock without the service; on a phone a card with the next visit and a stamp per visit (D-046). */
+    .bq-visitors-list > ul {
+        @apply grid grid-cols-[minmax(0,1fr)] gap-3;
+    }
+    .bq-visitor-item {
+        @apply overflow-clip rounded-bq-panel bg-bq-surface shadow-bq-card;
+    }
     .bq-visitors-head,
     .bq-visitor {
         @apply gap-x-3 px-4 text-bq-body sm:px-5;
     }
     .bq-visitor {
-        @apply grid w-full cursor-pointer grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-y-2 py-3 text-left hover:bg-bq-background;
+        @apply block w-full cursor-pointer items-center gap-y-2 py-4 text-left hover:bg-bq-background;
+    }
+    .bq-visitor > :not(.bq-visitor-card) {
+        @apply @max-[42rem]/page:hidden;
     }
     [data-selected] > .bq-visitor {
         @apply hover:bg-transparent;
@@ -14,26 +23,36 @@
     .bq-visitors-head {
         @apply hidden border-b border-bq-border bg-bq-surface-2 py-3 text-bq-small font-semibold text-bq-text-muted;
     }
-    .bq-visitor-heat {
-        @apply col-span-2 col-start-1 row-start-2;
-    }
     .bq-visitor-total,
     .bq-visitors-plain .bq-visitor-count {
-        @apply col-start-3 row-start-1 self-start text-right;
+        @apply text-right whitespace-nowrap;
     }
     .bq-visitor-next {
-        @apply col-start-3 row-start-2 text-right whitespace-nowrap;
+        @apply whitespace-nowrap;
+    }
+    .bq-stamp {
+        @apply grid size-6.5 shrink-0 place-items-center rounded-full border-2 border-dashed border-bq-border-strong;
     }
     .bq-visitor-usual,
     .bq-visitors-list:not(.bq-visitors-plain) .bq-visitor-count {
         @apply hidden;
     }
     @container page (width >= 42rem) {
-        .bq-visitor {
-            grid-template-columns: 2.5rem minmax(0, 1fr) 10.5rem 7rem 9.5rem;
+        .bq-visitors-list {
+            @apply overflow-clip rounded-bq-panel bg-bq-surface shadow-bq-card;
         }
-        .bq-visitor > :is(.bq-visitor-heat, .bq-visitor-total, .bq-visitor-count, .bq-visitor-next) {
-            @apply col-auto row-auto self-center;
+        .bq-visitors-list > ul {
+            @apply block;
+        }
+        .bq-visitor-item {
+            @apply overflow-visible rounded-none border-t border-bq-border bg-transparent shadow-none first:border-t-0;
+        }
+        .bq-visitor-card {
+            @apply hidden;
+        }
+        .bq-visitor {
+            @apply grid py-3;
+            grid-template-columns: 2.5rem minmax(0, 1fr) 10.5rem 8.25rem 9.5rem;
         }
         .bq-visitor-next {
             @apply pl-3 text-left;
@@ -43,7 +62,7 @@
         .bq-visitors-head,
         .bq-visitor {
             display: grid;
-            grid-template-columns: 2.5rem minmax(0, 1.15fr) minmax(0, 1.25fr) 10.5rem 4rem 7rem minmax(9.5rem, 0.9fr);
+            grid-template-columns: 2.5rem minmax(0, 1.15fr) minmax(0, 1.25fr) 10.5rem 4rem 8.25rem minmax(9.5rem, 0.9fr);
         }
         .bq-visitors-plain :is(.bq-visitors-head, .bq-visitor) {
             grid-template-columns: 2.5rem minmax(0, 1.15fr) minmax(0, 1.25fr) 10.5rem 4rem minmax(9.5rem, 0.9fr);
@@ -68,6 +87,10 @@
     .bq-filter-pill.bg-bq-ink {
         @apply bg-bq-ink text-white;
     }
+    /* A choice of a group that was refused, for example no working day. */
+    .bq-choice:has([aria-invalid='true']) {
+        @apply border-bq-danger;
+    }
     .bq-category {
         @apply relative grid grid-cols-[minmax(0,1fr)];
     }
@@ -90,12 +113,8 @@
             @apply rounded-l-bq-panel rounded-tr-none pr-4;
         }
         .bq-category-services {
-            @apply grid-cols-2;
-        }
-    }
-    @container page (width >= 60rem) {
-        .bq-category-services {
-            @apply grid-cols-3;
+            /* One or two services take the room a third would have. */
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
         }
     }
 }

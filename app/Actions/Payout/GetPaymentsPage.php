@@ -87,7 +87,8 @@ class GetPaymentsPage
     }
 
     /**
-     * The way to a first payout as three steps, read from the reasons that block it; `other` are the reasons that are no step.
+     * The way to a payout as three steps, read from the reasons that block it; `other` are the reasons that are no step.
+     * While a payout is on its way there is no next step: its own block shows how far it is.
      *
      * @param  list<string>  $reasons
      * @return array{steps: list<array{label: string, text: string, done: bool}>, other: list<string>}
@@ -98,7 +99,7 @@ class GetPaymentsPage
         $hasBalance = ! in_array(PayoutEligibility::REASON_NO_BALANCE, $reasons, true);
 
         return [
-            'steps' => [
+            'steps' => in_array(PayoutEligibility::REASON_IN_PROGRESS, $reasons, true) && $hasAccount ? [] : [
                 ['label' => 'Tambah rekening', 'text' => $hasAccount ? 'Sudah ada' : PayoutEligibility::REASON_NO_ACCOUNT, 'done' => $hasAccount],
                 ['label' => 'Saldo masuk', 'text' => $hasBalance ? 'Siap dicairkan' : PayoutEligibility::REASON_NO_BALANCE, 'done' => $hasBalance],
                 ['label' => 'Cairkan', 'text' => 'Ditransfer ke rekening Anda', 'done' => false],

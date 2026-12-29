@@ -78,10 +78,14 @@ final class GetReportOccupancy
                 'top' => $busiest !== null ? $this->percent($busiest) : 0,
                 'quietest' => $quietest !== null && [$quietest['day'], $quietest['hour']] !== [$busiest['day'] ?? null, $busiest['hour'] ?? null]
                     ? [$quietest['day'], $quietest['hour']] : null,
+                // Every cell as quiet as that one, so the map marks them all.
+                'quietCells' => $rated['quietCells'],
+                'quietHours' => self::hoursPerDay($rated['quietCells']),
             ],
             'busiestDay' => $busiest !== null ? self::DAYS[$busiest['day']] : null,
             'busiestHour' => $busiest !== null ? sprintf('%02d.00', $busiest['hour']) : null,
             'busiestRate' => $busiest !== null ? $this->percent($busiest) : null,
+            'busiestTies' => $rated['busiestTies'],
             'quietestDay' => $quietest !== null ? self::DAYS[$quietest['day']] : null,
             'quietestHour' => $quietest !== null ? sprintf('%02d.00', $quietest['hour']) : null,
             'quietestRate' => $quietest !== null ? $this->percent($quietest) : null,
@@ -96,11 +100,11 @@ final class GetReportOccupancy
      * the owner closed without a booking was never on offer and is left out.
      *
      * Busiest and quietest are one cell each. Equal cells: the one with more seats on offer, then the earlier
-     * day and hour. The quietest needs an open slot. `ties` counts the other cells as quiet as that one,
+     * day and hour. The quietest needs an open slot. `ties` and `busiestTies` count the other cells equal to that one,
      * `upcoming` holds the cells whose slots are all still to come.
      *
      * @param  Collection<int, Schedule>  $slots
-     * @return array{cells: array<int, array<int, array{day: int, hour: int, taken: int, capacity: int, open: bool}>>, busiest: array{day: int, hour: int, taken: int, capacity: int, open: bool}|null, quietest: array{day: int, hour: int, taken: int, capacity: int, open: bool}|null, ties: int, upcoming: array<int, array<int, true>>, untilNow: bool}
+     * @return array{cells: array<int, array<int, array{day: int, hour: int, taken: int, capacity: int, open: bool}>>, busiest: array{day: int, hour: int, taken: int, capacity: int, open: bool}|null, quietest: array{day: int, hour: int, taken: int, capacity: int, open: bool}|null, ties: int, busiestTies: int, quietCells: list<array{int, int}>, upcoming: array<int, array<int, true>>, untilNow: bool}
      */
     private function rateCells(Collection $slots): array
     {
@@ -149,9 +153,47 @@ final class GetReportOccupancy
         $quiet = $untilNow ? array_values(array_filter($ranked, fn (array $cell): bool => $cell['open'])) : [];
         usort($quiet, fn (array $a, array $b): int => [$fill($a), $b['capacity'], $a['day'], $a['hour']] <=> [$fill($b), $a['capacity'], $b['day'], $b['hour']]);
         $quietest = $quiet[0] ?? null;
-        $ties = $quietest === null ? 0 : count(array_filter($quiet, fn (array $cell): bool => $fill($cell) === $fill($quietest))) - 1;
+        $quietCells = $quietest === null ? [] : array_values(array_filter($quiet, fn (array $cell): bool => $fill($cell) === $fill($quietest)));
+        $ties = max(0, count($quietCells) - 1);
+        $busiestTies = $busiest === null ? 0 : count(array_filter($ranked, fn (array $cell): bool => $fill($cell) === $fill($busiest))) - 1;
 
-        return ['cells' => $cells, 'busiest' => $busiest, 'quietest' => $quietest, 'ties' => $ties, 'upcoming' => $upcoming, 'untilNow' => $untilNow];
+        return ['cells' => $cells, 'busiest' => $busiest, 'quietest' => $quietest, 'ties' => $ties, 'busiestTies' => $busiestTies,
+            'quietCells' => array_map(fn (array $cell): array => [$cell['day'], $cell['hour']], $quietCells), 'upcoming' => $upcoming, 'untilNow' => $untilNow];
+    }
+
+    /**
+     * The quiet hours in words, a line per day: "Kam 09, 18", and "Min 08 sampai 11" for three or more in a row.
+     *
+     * @param  list<array{int, int}>  $cells
+     * @return list<string>
+     */
+    private static function hoursPerDay(array $cells): array
+    {
+        $days = [];
+        foreach ($cells as [$day, $hour]) {
+            $days[$day][] = $hour;
+        }
+        ksort($days);
+        $lines = [];
+        foreach ($days as $day => $hours) {
+            sort($hours);
+            $runs = [];
+            foreach ($hours as $hour) {
+                $last = array_key_last($runs);
+                if ($last !== null && $runs[$last][1] === $hour - 1) {
+                    $runs[$last][1] = $hour;
+                } else {
+                    $runs[] = [$hour, $hour];
+                }
+            }
+            $lines[] = self::DAYS[$day].' '.implode(', ', array_map(fn (array $run): string => match ($run[1] - $run[0]) {
+                0 => sprintf('%02d', $run[0]),
+                1 => sprintf('%02d, %02d', $run[0], $run[1]),
+                default => sprintf('%02d sampai %02d', $run[0], $run[1]),
+            }, $runs));
+        }
+
+        return $lines;
     }
 
     /**

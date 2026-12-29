@@ -5,7 +5,7 @@
     $hoursUnset = collect($openingHours)->flatten(1)->isEmpty();
 @endphp
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl/page:grid-cols-[minmax(0,1fr)_19rem]">
-    <form class="bq-rows" x-data="scheduleOpeningHours(@js($openingHours))" data-guard x-bind:data-dirty="(changed || other).toString()"
+    <form class="bq-rows" x-data="scheduleOpeningHours(@js($openingHours), @js($hoursUnset))" data-guard x-bind:data-dirty="(changed || other).toString()"
         action="{{ route('owner.schedule.opening-hours') }}" method="POST" @submit.prevent="save($event.currentTarget)">
         @csrf
         @method('PUT')
@@ -31,6 +31,7 @@
                         <b class="text-bq-ink" :class="closed[{{ $day }}] && 'text-bq-text-muted'">{{ $label }}</b>
                         <span class="min-w-0">
                             <span class="block text-bq-text-muted" :class="(!closed[{{ $day }}] || allClosed) && '@2xl/page:sr-only'" x-text="summary({{ $day }})"></span>
+                            <span x-show="problems[{{ $day }}]" x-cloak class="block font-semibold text-bq-danger">Jamnya perlu diperbaiki</span>
                             <span x-show="allClosed" x-cloak aria-hidden="true" class="relative hidden h-9 rounded-bq-small bg-bq-background @2xl/page:block">
                                 <span class="absolute inset-y-0 flex items-center justify-between rounded-bq-small border-[1.5px] border-dashed border-bq-selected-border px-2.5 text-bq-small font-semibold text-bq-text-muted tabular-nums" x-bind:style="suggested"><span>09.00</span><span>17.00</span></span>
                             </span>
@@ -49,17 +50,18 @@
                         <span aria-hidden="true" class="relative h-7 w-12 rounded-full bg-bq-disabled transition-colors duration-150 after:absolute after:top-[3px] after:left-[3px] after:size-5.5 after:rounded-full after:bg-bq-surface after:transition-transform after:duration-150 peer-checked:bg-bq-data peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bq-primary"></span>
                     </label>
                 </div>
-                <div id="hours-{{ $day }}" x-show="edit === {{ $day }}" x-cloak class="grid gap-3 bg-bq-surface-2 px-4 py-4 sm:px-5">
-                    <p x-show="closed[{{ $day }}]" class="text-bq-text-muted">Tutup setiap {{ $label }}. Nyalakan tombol di kanan untuk membuka.</p>
+                <div id="hours-{{ $day }}" x-on:input="delete problems[{{ $day }}]" x-on:click="if ($event.target.closest('button')) delete problems[{{ $day }}]" x-show="edit === {{ $day }}" x-cloak class="grid gap-3 bg-bq-surface-2 px-4 py-4 sm:px-5">
+                    <p x-show="closed[{{ $day }}]" class="text-bq-text-muted">{{ $label }} tidak buka. Nyalakan tombol di kanan untuk membuka.</p>
                     <template x-for="(interval, index) in days[{{ $day }}]" :key="interval.key">
                         <div x-show="!closed[{{ $day }}]" class="flex items-end gap-2">
                             <label class="grid min-w-0 flex-1 gap-1.5 sm:max-w-40"><span class="bq-label" x-text="index ? 'Buka lagi' : 'Buka'"></span>
-                                <input class="bq-input w-full tabular-nums" x-model="interval.opens_at" inputmode="numeric" maxlength="5" placeholder="08.00" :disabled="closed[{{ $day }}]"></label>
+                                <input class="bq-input w-full tabular-nums" x-model="interval.opens_at" x-bind:aria-invalid="wrong({{ $day }}, index, 'opens_at')" inputmode="numeric" maxlength="5" placeholder="08.00" :disabled="closed[{{ $day }}]"></label>
                             <label class="grid min-w-0 flex-1 gap-1.5 sm:max-w-40"><span class="bq-label" x-text="index < days[{{ $day }}].length - 1 ? 'Istirahat' : 'Tutup'"></span>
-                                <input class="bq-input w-full tabular-nums" x-model="interval.closes_at" inputmode="numeric" maxlength="5" placeholder="17.00" :disabled="closed[{{ $day }}]"></label>
+                                <input class="bq-input w-full tabular-nums" x-model="interval.closes_at" x-bind:aria-invalid="wrong({{ $day }}, index, 'closes_at')" inputmode="numeric" maxlength="5" placeholder="17.00" :disabled="closed[{{ $day }}]"></label>
                             <button type="button" x-show="days[{{ $day }}].length > 1" class="bq-btn bq-btn-ghost bq-btn-icon" @click="days[{{ $day }}].splice(index, 1)" aria-label="Hapus rentang jam ini"><x-owner.icon name="x" class="size-4.5" /></button>
                         </div>
                     </template>
+                    <template x-for="message in problems[{{ $day }}]?.messages ?? []" :key="message"><p data-field-error class="text-bq-body text-bq-danger" x-text="message"></p></template>
                     <p x-show="!closed[{{ $day }}]" class="bq-hint">Isi 24.00 untuk tengah malam. Tutup lewat tengah malam, misalnya 02.00, dihitung hari berikutnya.</p>
                     <div x-show="!closed[{{ $day }}]" class="flex flex-wrap gap-2">
                         <x-ui.button icon="plus" x-bind:disabled="days[{{ $day }}].length >= 6" @click="add({{ $day }})">Tambah istirahat</x-ui.button>
@@ -79,6 +81,7 @@
                     @endif
                     <x-ui.choice-chip type="radio" name="auto_open_slots" value="0" label="Mati" :checked="$overview['auto_open'] === 0 && ! $suggestAutoOpen" />
                 </div>
+                @if ($suggestAutoOpen)<p class="rounded-bq-control bg-bq-primary-light px-3.5 py-2.5 text-bq-ink">Belum menyala. Pilihan ini kami sarankan, dan baru berlaku setelah Anda menekan Simpan jam.</p>@endif
                 <p class="bq-hint">Slot mulai besok langsung dibuka saat Anda menyimpan, lalu ditambah setiap malam mengikuti jam buka di atas. <a class="bq-link" href="{{ route('owner.services') }}">Atur per layanan</a></p>
             </fieldset>
             <x-ui.field label="Pelanggan bisa memesan sampai" for="slot-open-days-ahead" hint="Kosongkan untuk mengikuti batas paket, {{ $maxDaysAhead }} hari.">

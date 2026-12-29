@@ -27,7 +27,7 @@
     <div class="mx-auto flex w-full max-w-[1240px] flex-col px-4 py-5 md:px-8 lg:px-14">
         <a href="{{ $storefrontUrl ?? url('/') }}" class="inline-flex min-h-11 max-w-full items-center gap-3 self-start rounded-sf-card-small font-bold">
             @if ($isBranded)
-                <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-tile bg-sf-primary text-sm text-sf-on-primary">{{ mb_strtoupper(mb_substr($businessName, 0, 2)) }}</span>
+                <span aria-hidden="true" class="grid size-10 shrink-0 place-items-center rounded-sf-tile bg-sf-primary text-sm text-sf-on-primary">{{ \App\Support\Initials::of($businessName) }}</span>
             @else
                 <img src="{{ asset('images/logo-icon.png') }}" alt="" class="size-9 shrink-0 object-contain">
             @endif

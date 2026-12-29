@@ -18,7 +18,9 @@
     @endphp
 
     @if (! $domain['configured'])
-        <x-ui.banner tone="warning" title="Domain belum bisa dihubungkan" description="Tujuan DNS BookQu belum diatur. Hubungi tim BookQu dulu." />
+        <x-ui.banner tone="warning" title="Domain belum bisa dihubungkan" description="Ada yang perlu kami siapkan dulu di pihak BookQu. Tanyakan ke kami lewat Bantuan. Link BookQu Anda tetap berfungsi.">
+            <x-slot:action><x-ui.button :href="route('owner.help')">Buka Bantuan</x-ui.button></x-slot:action>
+        </x-ui.banner>
     @endif
 
     <section @class(['rounded-bq-panel p-4 sm:p-6', 'bg-bq-success-bg' => $connected, 'bg-bq-primary-light' => ! $connected]) aria-label="Domain Anda" x-data="{ domain: @js((string) old('custom_domain', $domain['name'])) }">
@@ -30,7 +32,7 @@
                         <div class="flex items-center gap-1.5 bg-bq-surface-2 px-3 py-2.5">
                             <i class="size-2.5 shrink-0 rounded-full bg-bq-disabled"></i><i class="size-2.5 shrink-0 rounded-full bg-bq-disabled"></i>
                             <span @class(['ml-1 flex min-w-0 flex-1 items-center gap-1.5 rounded-bq-small bg-bq-surface px-2.5 py-1 text-bq-ink', 'font-bold' => $own])>
-                                @if ($own)<x-owner.icon name="lock" class="size-3.5 shrink-0" /><span class="truncate" x-text="domain.trim().replace(/^https?:\/\//i, '').split('/')[0].toLowerCase() || 'booking.namabisnis.com'">{{ $domain['name'] ?: 'booking.namabisnis.com' }}</span>
+                                @if ($own)<x-owner.icon name="lock" class="size-3.5 shrink-0" /><span class="truncate" @unless ($connected) x-text="domain.trim().replace(/^https?:\/\//i, '').split('/')[0].toLowerCase() || 'booking.namabisnis.com'" @endunless>{{ $domain['name'] ?: 'booking.namabisnis.com' }}</span>
                                 @else<span class="truncate">{{ $platform }}</span>@endif
                             </span>
                         </div>
@@ -47,11 +49,13 @@
         <form method="POST" action="{{ route('owner.booking-page.domain') }}" class="mt-5 grid gap-1.5" x-data="{ sending: false }" x-on:submit="sending = true">
             @csrf
             <label for="custom-domain" class="bq-label">Domain Anda</label>
-            <div class="flex flex-wrap gap-2">
-                <x-ui.input id="custom-domain" name="custom_domain" x-model="domain" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" :value="old('custom_domain', $domain['name'])" placeholder="booking.namabisnis.com" class="min-w-0 flex-1 basis-60 bg-bq-surface" :aria-invalid="$errors->has('custom_domain') ? 'true' : 'false'" />
+            <div class="flex flex-wrap items-start gap-2">
+                <div class="min-w-0 flex-1 basis-60">
+                <x-ui.input id="custom-domain" name="custom_domain" x-model="domain" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" :value="old('custom_domain', $domain['name'])" placeholder="booking.namabisnis.com" class="bg-bq-surface" :aria-invalid="$errors->has('custom_domain') ? 'true' : 'false'" />
+                <x-owner.field-error name="custom_domain" />
+                </div>
                 <x-ui.button type="submit" :variant="$saved ? 'secondary' : 'primary'" x-bind:disabled="sending" class="max-sm:flex-1">Simpan domain</x-ui.button>
             </div>
-            <x-owner.field-error name="custom_domain" />
         </form>
         @if ($saved)
             <div class="mt-3 flex flex-wrap gap-2">
@@ -71,12 +75,12 @@
             @foreach ([
                 ['Simpan alamatnya', 'Tulis domain yang sudah Anda beli, misalnya dengan awalan booking.', [['booking', '.namabisnis.com']]],
                 ['Tambahkan dua catatan DNS', 'Di tempat Anda membeli domain. Isinya muncul di sini setelah disimpan'.($domain['cnameTarget'] !== '' ? ', mengarah ke '.$domain['cnameTarget'] : '').'.', [['CNAME', 'mengarahkan'], ['TXT', 'bukti milik Anda']]],
-                ['Tunggu tersambung', 'BookQu mengecek otomatis setiap jam. Link lama tetap berfungsi.', [['Terhubung', null]]],
+                ['Tunggu tersambung', 'BookQu mengecek otomatis setiap jam. Link lama tetap berfungsi.', [['Cek otomatis', 'tiap jam']]],
             ] as [$step, $text, $facts])
                 <li class="bq-rows flex flex-col gap-3 p-4 sm:p-5">
                     <div class="flex items-center gap-3"><span aria-hidden="true" class="bq-num grid size-7.5 shrink-0 place-items-center rounded-bq-small bg-bq-ink font-bq-display font-bold text-white">{{ $loop->iteration }}</span><h2 class="text-bq-form font-bold text-bq-ink">{{ $step }}</h2></div>
                     <p class="flex-1 wrap-anywhere">{{ $text }}</p>
-                    <div class="grid gap-2" aria-hidden="true">@foreach ($facts as [$name, $note])<p class="flex items-center justify-between gap-3 rounded-bq-small bg-bq-background px-3 py-2"><b class="text-bq-ink">{{ $name }}</b>@if ($note)<span class="text-bq-small text-bq-text-muted">{{ $note }}</span>@else<x-owner.icon name="check" class="size-4.5 text-bq-success" />@endif</p>@endforeach</div>
+                    <div class="grid gap-2" aria-hidden="true">@foreach ($facts as [$name, $note])<p class="flex items-center justify-between gap-3 rounded-bq-small bg-bq-background px-3 py-2"><b class="text-bq-ink">{{ $name }}</b><span class="text-bq-small text-bq-text-muted">{{ $note }}</span></p>@endforeach</div>
                 </li>
             @endforeach
         </ol>
@@ -87,10 +91,10 @@
                 <span aria-hidden="true" @class(['grid size-11 shrink-0 place-items-center rounded-bq-control', 'bg-bq-success-bg text-bq-success' => $connected, 'bg-bq-surface text-bq-warning' => ! $connected])><x-owner.icon :name="$connected ? 'check' : ($domain['status'] === 'not_connected' ? 'alert' : 'clock')" class="size-5" /></span>
                 <div class="min-w-0 flex-1 basis-52" role="status">
                     <h2 id="check-title" class="text-bq-section text-bq-ink">{{ $domain['statusLabel'] }}</h2>
-                    <p class="text-bq-ink">{{ $domain['checkedAt'] ? 'Dicek '.$domain['checkedAt'].'. ' : '' }}BookQu mengecek otomatis setiap jam.</p>
+                    <p class="text-bq-ink">{{ $domain['checkedAt'] ? 'Dicek '.$domain['checkedAt'].'. ' : '' }}{{ $domain['configured'] ? 'BookQu mengecek otomatis setiap jam.' : ($connected ? 'Pelanggan bisa memakai alamat ini.' : 'Pengecekan mulai setelah BookQu siap menerimanya.') }}</p>
                     @if (session()->has('domain_dns'))<p class="mt-1 wrap-anywhere text-bq-ink">DNS {{ $domain['name'] }} saat ini: <b>{{ session('domain_dns') !== [] ? implode(', ', session('domain_dns')) : 'tidak ada catatan CNAME atau A' }}</b>.</p>@endif
                 </div>
-                <form method="POST" action="{{ route('owner.booking-page.domain.check') }}" x-data="{ sending: false }" x-on:submit="sending = true">@csrf<x-ui.button type="submit" icon="redo" x-bind:disabled="sending"><span x-text="sending ? 'Mengecek…' : 'Cek sekarang'">Cek sekarang</span></x-ui.button></form>
+                @if ($domain['configured'])<form method="POST" action="{{ route('owner.booking-page.domain.check') }}" x-data="{ sending: false }" x-on:submit="sending = true">@csrf<x-ui.button type="submit" icon="redo" x-bind:disabled="sending"><span x-text="sending ? 'Mengecek…' : 'Cek sekarang'">Cek sekarang</span></x-ui.button></form>@endif
             </div>
         </section>
 

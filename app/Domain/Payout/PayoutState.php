@@ -52,7 +52,8 @@ final class PayoutState
         return match ($status) {
             self::PENDING, self::APPROVED => 'Diproses',
             self::SUCCESS => 'Berhasil',
-            self::FAILED, self::REJECTED => 'Gagal',
+            self::FAILED => 'Transfer gagal',
+            self::REJECTED => 'Ditolak',
             default => ucfirst($status),
         };
     }

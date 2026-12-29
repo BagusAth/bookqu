@@ -18,7 +18,11 @@ Owns owner in-app notifications, dashboard polling, and e-mails to customers and
 | `BookingStatusChangedOwnerNotification` | database + mail | `CancelBooking`, `UpdateBookingStatus`, `RescheduleBooking` |
 | `TrialExpiringNotification` | mail | `CheckExpiredSubscriptions` |
 | `BookingGroupInvoiceMail` | mail inside ID-only job | `DeliverManagementAccess`, requested after free booking or provider success |
-| `BookingCancelledMail` | queued mail | `CancelBooking` |
+| `BookingCancelledMail` | queued mail, or inside ID-only job when a refund is owed | `CancelBooking`; not sent when the cancellation answers a refund request |
+| `LatePaymentMail` | mail inside ID-only job | `DeliverManagementAccess`, requested by `PaymentConsequences::refundOwed` |
+| `RefundRequestedMail` | mail inside ID-only job | `DeliverManagementAccess`, requested by `RequestBookingRefund` |
+| `RefundUpdateMail` | mail | `SendRefundCustomerUpdate` (approved, rejected, transferred, transfer failed) |
+| `ReviewRequestMail` | mail inside ID-only job | `DeliverManagementAccess`, requested by `AskForReviews` from `bookings:ask-reviews` (BQ-216) |
 | `BookingRescheduledMail` | mail inside ID-only job | `DeliverManagementAccess`, requested after reschedule |
 | `BookingConfirmedMail` | mail | `DeliverManagementAccess` (management link for a booking without payment) |
 | `BookingReminderMail` | mail inside ID-only job | `DeliverManagementAccess`, requested by `RemindTomorrowSessions` from `bookings:remind-tomorrow` (BQ-207, below) |
@@ -41,9 +45,17 @@ Customer confirmation/invoice/reschedule flows persist delivery intent, then que
 
 Evidence: `Booking/SessionReminderTest`.
 
-## Customer email layout (BQ-164)
+## Review request (BQ-216, D-047)
 
-The five customer booking mails share a responsive table layout with inline styling. The mail presenter supplies the business identity, absolute logo when present, contrast-safe button text, booked session ranges, an Indonesian date, total and address with directions when present. Mail views use those prepared fields. The confirmation, payment receipt and reschedule emails receive the existing send-time management link. The cancellation email links to the business service list. The reminder shows the contact of the business and no total.
+`Domain/Notifications/ReviewRequest` decides which visit waits for a review: a session was completed yesterday, none of the same payment is still to come, and none has a review. The rest works like the reminder: receipts are `sent_notices` kind `review-request`, claimed under the tenant lock and given back when the job cannot be queued.
+
+`DeliverManagementAccess` checks again before sending and drops a mail that was overtaken: a refund request that is already decided, a refund that already has its account, a visit that already has a review.
+
+Evidence: `Booking/ReviewRequestTest`, `Customer/CustomerRefundAccountTest`.
+
+## One form for every email (BQ-216, D-047)
+
+`Support/Letter` builds every mail from blocks (picture, status, title, date and time, facts, note, one main action) and renders `emails/letter` and its plain-text twin `emails/letter-text`. `Letter::fromBusiness()` takes the name, logo and colour of the business; `Letter::fromBookQu()` is for owners, team members and accounts. Customer mails extend `Mail/CustomerMail`, with "<bisnis> lewat BookQu" as sender and the data of `GetCustomerEmailData`; notifications return `Letter::toMail()`. Mail pictures are PNG files in `public/images/email`, because mail programs do not show SVG. A new mail adds blocks to a letter, never its own HTML.
 
 ## Evidence
 

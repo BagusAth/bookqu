@@ -223,6 +223,8 @@ class PaymentLifecycle
         // This money normally never entered the balance, so nothing moves; if it did, its fees come back too.
         app(TenantBalanceLedger::class)->debitRefund($payment, $refund);
 
+        $consequences->refundOwed($payment);
+
         DB::afterCommit(function () use ($payment, $refund, $reason) {
             Log::critical('PaymentLifecycle: provider payment needs a refund', [
                 'payment_id' => $payment->id,

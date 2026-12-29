@@ -107,13 +107,17 @@ class GetDashboard
             ->map(fn (Collection $group): array => $group->values()->all())->all();
         $ranges = $todayBookings->isEmpty() ? [] : $this->getBookingTimeRanges->execute($todayBookings)['sessionRanges'];
 
-        $emptySlots = $this->agenda->emptySlots($tenant, $role, $todayBookings, $today);
+        $rows = $this->agenda->todayRows($todayBookings, $ranges, $paymentGroups, $role, $now);
+        // A booking whose payment time ran out does not hold its hour and is not a booking of today (P-8).
+        $lapsed = array_column(array_filter($rows, fn (array $row): bool => $row['lapsed']), 'id');
+        $kept = $todayBookings->whereNotIn('id', $lapsed);
+        $emptySlots = $this->agenda->emptySlots($tenant, $role, $kept, $today);
 
         return [
             'empty_slots' => $emptySlots,
-            'figures' => $this->figures->execute($tenant, $todayBookings->count(), $canViewRevenue, EntitlementRules::canAccessFeature($tenant->subscription()->with('plan')->first(), 'full-dashboard')['allowed']),
+            'figures' => $this->figures->execute($tenant, $kept->count(), $canViewRevenue, EntitlementRules::canAccessFeature($tenant->subscription()->with('plan')->first(), 'full-dashboard')['allowed']),
             'actions' => $this->actions->execute($tenant, $user, $role, $todayBookings, $ranges, $now),
-            'today' => $this->agenda->todayRows($todayBookings, $ranges, $paymentGroups, $role, $now),
+            'today' => $rows,
             'board' => $this->agenda->board($tenant, $todayBookings, $ranges, $today),
             'tomorrow' => $this->agenda->tomorrow($tenant),
             'ahead' => $todayBookings->isEmpty() ? $this->agenda->ahead($tenant) : [],

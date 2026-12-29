@@ -36,12 +36,15 @@ class GetVouchersPage
         $promoTabs = ['active' => 'Aktif', 'scheduled' => 'Terjadwal', 'expired' => 'Berakhir', 'all' => 'Semua'];
         $tab = isset($promoTabs[$requestedTab]) ? $requestedTab : 'active';
         $allVouchers = Voucher::where('idtenant', $tenant->id);
-        $active = (clone $allVouchers)->where('is_active', true)
+        // A promo without quota left is refused at checkout, so it is not active: it stands with the ended ones.
+        $hasQuota = fn ($query) => $query->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit');
+        $active = (clone $allVouchers)->where('is_active', true)->where($hasQuota)
             ->where(fn ($query) => $query->whereNull('start_date')->orWhere(DateIs::until('start_date', $today)))
             ->where(fn ($query) => $query->whereNull('end_date')->orWhere(DateIs::from('end_date', $today)));
         $promoFigures = $this->promoFigures->execute($tenant) + ['active' => $active->count()];
-        $scheduled = (clone $allVouchers)->where('is_active', true)->where(DateIs::after('start_date', $today));
-        $expired = (clone $allVouchers)->where(DateIs::before('end_date', $today));
+        $scheduled = (clone $allVouchers)->where('is_active', true)->where($hasQuota)->where(DateIs::after('start_date', $today));
+        $expired = (clone $allVouchers)->where(fn ($query) => $query->where(DateIs::before('end_date', $today))
+            ->orWhere(fn ($usedUp) => $usedUp->where('is_active', true)->whereNotNull('usage_limit')->whereColumn('used_count', '>=', 'usage_limit')));
         $tabCounts = ['active' => (clone $active)->count(), 'scheduled' => (clone $scheduled)->count(), 'expired' => (clone $expired)->count(), 'all' => (clone $allVouchers)->count()];
         $vouchers = match ($tab) {
             'active' => $active,
@@ -69,6 +72,7 @@ class GetVouchersPage
                 'state' => match (true) {
                     $promo->end_date !== null && Carbon::parse($promo->end_date)->toDateString() < $today => 'Berakhir',
                     ! $promo->is_active => 'Nonaktif',
+                    $promo->isUsedUp() => 'Kuota habis',
                     $promo->start_date !== null && Carbon::parse($promo->start_date)->toDateString() > $today => 'Terjadwal',
                     default => 'Aktif',
                 },
@@ -78,10 +82,12 @@ class GetVouchersPage
                     ? rtrim(rtrim(number_format((float) $promo->discount_value, 2, ',', '.'), '0'), ',').'%'
                     : Rupiah::format($promo->discount_value),
                 'period' => match (true) {
-                    $promo->start_date !== null && $promo->end_date !== null => Carbon::parse($promo->start_date)->locale('id')->translatedFormat('j M').' – '.Carbon::parse($promo->end_date)->locale('id')->translatedFormat('j M Y'),
+                    $promo->start_date !== null && $promo->end_date !== null => self::dates(Carbon::parse($promo->start_date), Carbon::parse($promo->end_date)),
                     $promo->end_date !== null => 'Sampai '.Carbon::parse($promo->end_date)->locale('id')->translatedFormat('j M Y'),
                     default => 'Tanpa batas waktu',
                 },
+                'used' => number_format((int) $promo->used_count, 0, ',', '.'),
+                'quota' => $promo->usage_limit > 0 ? number_format((int) $promo->usage_limit, 0, ',', '.') : null,
                 'almostOut' => $promo->usage_limit > 0 && $promo->used_count >= $promo->usage_limit * 0.9,
                 'limits' => $promo->quietHoursLabel(),
                 'terms' => self::terms($promo),
@@ -94,6 +100,12 @@ class GetVouchersPage
         $quiet = $tab === 'active' ? $this->quietest($tenant) : null;
 
         return compact('vouchers', 'services', 'search', 'promoRoute', 'promoTabs', 'tab', 'tabCounts', 'promoFigures', 'cards', 'quiet');
+    }
+
+    /** The first and last day, with both years when they differ. */
+    private static function dates(Carbon $start, Carbon $end): string
+    {
+        return $start->locale('id')->translatedFormat($start->isSameYear($end) ? 'j M' : 'j M Y').' – '.$end->locale('id')->translatedFormat('j M Y');
     }
 
     /** The minimum spending and the largest cut in words, or null when the promo has neither. */

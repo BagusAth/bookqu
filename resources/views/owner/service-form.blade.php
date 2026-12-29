@@ -40,7 +40,12 @@
 @section('content')
 <div class="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-5">
     <x-owner.page-header lift :title="$service ? 'Ubah layanan' : 'Tambah layanan'" :back="route('owner.services')" back-label="Layanan"
-        :purpose="$service ? 'Perubahan harga dan durasi hanya berlaku untuk booking baru.' : 'Pratinjau berubah selagi Anda mengisi.'" />
+        :purpose="$service ? 'Perubahan harga dan durasi hanya berlaku untuk booking baru.' : 'Pratinjau berubah selagi Anda mengisi.'">
+        @unless ($locked)
+            {{-- Where the card does not fit beside the form it stands under it, far below the first field. --}}
+            <x-slot:action><x-ui.button href="#pratinjau-layanan" class="@4xl/page:hidden">Lihat pratinjau</x-ui.button></x-slot:action>
+        @endunless
+    </x-owner.page-header>
 
     @if ($locked)
         <x-owner.upgrade-prompt feature="Layanan tambahan" plan="Basic+" :description="$usage['message']" />

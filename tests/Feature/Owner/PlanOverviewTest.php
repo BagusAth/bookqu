@@ -34,8 +34,8 @@ class PlanOverviewTest extends TestCase
         return [
             'last day' => [0, ['Hari ini']],
             'days in the last week' => [3, ['Hari ini', 'Sel', 'Rab', '31 Des']],
-            'weeks in the last month' => [23, ['Hari ini', '4 Jan', '11 Jan', '18 Jan', '20 Jan']],
-            'months after that' => [181, ['Hari ini', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', '27 Jun']],
+            'weeks in the last month' => [23, ['Hari ini', '4 Jan', '11 Jan', '20 Jan']],
+            'months after that' => [181, ['Hari ini', 'Feb', 'Mar', 'Apr', 'Mei', '27 Jun']],
             'a year keeps at most five stops between the ends' => [365, ['Hari ini', 'Mar', 'Jun', 'Sep', '28 Des']],
         ];
     }
@@ -48,7 +48,13 @@ class PlanOverviewTest extends TestCase
 
         $page = $this->actingAs($this->tenant->user)->get(route('owner.subscription'))->assertOk();
 
-        $this->assertSame($expected, $page->viewData('timeline'));
+        $line = $page->viewData('timeline');
+        $this->assertSame($expected, array_column($line, 'label'));
+        // Each stop stands at its share of the days, today at the start and the end of the plan at the edge.
+        $this->assertSame($days === 0 ? [0.0] : [0.0, 100.0], $days === 0 ? array_column($line, 'at') : [$line[0]['at'], end($line)['at']]);
+        if ($days === 23) {
+            $this->assertSame([30.4, 60.9], [$line[1]['at'], $line[2]['at']]);
+        }
     }
 
     public function test_the_matrix_follows_the_plan_list_and_hides_features_that_are_switched_off(): void

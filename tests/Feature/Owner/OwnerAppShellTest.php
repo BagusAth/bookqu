@@ -189,6 +189,20 @@ class OwnerAppShellTest extends TestCase
         $this->assertNotNull($own->id);
     }
 
+    public function test_search_shows_the_nearest_visits_first_and_says_when_there_are_more(): void
+    {
+        foreach ([-9, -2, 0, 1, 40, 90] as $days) {
+            $this->booking($this->tenant, 'BKQ-D'.$days, 'Rani Puspita', '081234500001')
+                ->forceFill(['tanggalbooking' => Carbon::today('Asia/Jakarta')->addDays($days)->toDateString()])->save();
+        }
+
+        $results = $this->actingAs($this->owner)->getJson(route('owner.search', ['q' => 'Rani']))->assertOk();
+
+        $this->assertSame(['BKQ-D0', 'BKQ-D1', 'BKQ-D40', 'BKQ-D90', 'BKQ-D-2'], array_column($results->json('bookings'), 'code'));
+        $this->assertSame([route('owner.bookings', ['katakunci' => 'Rani']), route('owner.customers', ['search' => 'Rani'])], array_column($results->json('more'), 'url'));
+        $this->getJson(route('owner.search', ['q' => 'BKQ-D40']))->assertOk()->assertJsonPath('more', []);
+    }
+
     public function test_walk_in_slots_list_only_free_slots_of_the_current_business(): void
     {
         $service = Service::factory()->create(['idtenant' => $this->tenant->id, 'namalayanan' => 'Foto Keluarga', 'is_active' => true]);
@@ -265,6 +279,16 @@ class OwnerAppShellTest extends TestCase
         $this->assertSame('Uji coba, sisa 5 hari', $this->shellOf($this->owner)['plan']['line']);
         $this->assertTrue($this->shellOf($this->owner)['plan']['urgent']);
         $this->assertNull($this->shellOf($this->member('kasir'))['plan']);
+    }
+
+    public function test_a_mistyped_address_keeps_a_member_in_the_portal_and_tells_others_nothing(): void
+    {
+        $this->get('/owner/bookingz')->assertNotFound()->assertDontSee('data-nav-id', false);
+        $this->actingAs($this->owner)->get('/owner/bookingz/lagi')->assertNotFound()->assertSee('data-nav-id="bookings"', false)->assertSee('Halaman tidak tersedia');
+        $this->getJson('/owner/bookingz')->assertNotFound();
+        $this->actingAs($this->member('kasir'))->get('/owner/bookingz')->assertNotFound()->assertSee('data-nav-id="bookings"', false)->assertDontSee('data-nav-id="payments"', false);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/owner/bookingz')->assertNotFound()->assertDontSee('data-nav-id', false);
+        $this->actingAs(User::factory()->unverified()->create(['role' => 'owner']))->get('/owner/bookingz')->assertNotFound()->assertDontSee('data-nav-id', false);
     }
 
     /** @return array<string, mixed> */

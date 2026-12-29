@@ -54,11 +54,17 @@ class UpdateBookingStatus
         }));
     }
 
+    /** The line in the booking history. */
+    public static function logText(string $status): string
+    {
+        return $status === BookingState::STATUS_COMPLETED ? 'Ditandai selesai.' : 'Booking dikonfirmasi.';
+    }
+
     /** @return array{success: bool, error?: string, booking?: Booking} */
     private function updateLocked(Booking $booking, string $newStatus, string $actor, bool $notify, string $settlementMethod, bool $wholeRun): array
     {
         if (! BookingState::canTransition($booking->status, $newStatus)) {
-            return ['success' => false, 'error' => "Status tidak dapat diubah dari '{$booking->status}' ke '{$newStatus}'."];
+            return ['success' => false, 'error' => 'Status booking ini “'.BookingState::formatLabel($booking->status).'”, jadi tidak bisa diubah menjadi “'.BookingState::formatLabel($newStatus).'”.'];
         }
         $changes = $booking->status !== $newStatus;
         $payment = $booking->payment;
@@ -111,7 +117,7 @@ class UpdateBookingStatus
 
         if ($booking->status !== $newStatus) {
             $booking->update(['status' => $newStatus]);
-            BookingLog::record($booking->id, $newStatus, 'Status booking diperbarui.');
+            BookingLog::record($booking->id, $newStatus, self::logText($newStatus));
         }
 
         if (in_array($newStatus, [BookingState::STATUS_PAID, BookingState::STATUS_COMPLETED], true) && ! $booking->booking_code) {
@@ -122,7 +128,7 @@ class UpdateBookingStatus
         if ($wholeRun && $changes && $newStatus === BookingState::STATUS_COMPLETED) {
             foreach (BookingRules::outcomeFollowers($booking, $booking->paymentGroup(), $newStatus) as $follower) {
                 $follower->update(['status' => $newStatus]);
-                BookingLog::record($follower->id, $newStatus, 'Status booking diperbarui.', ['follows_group' => true]);
+                BookingLog::record($follower->id, $newStatus, self::logText($newStatus), ['follows_group' => true]);
                 $follower->assignBookingCode();
             }
         }

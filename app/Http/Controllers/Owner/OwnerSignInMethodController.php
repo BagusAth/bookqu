@@ -44,7 +44,14 @@ class OwnerSignInMethodController extends Controller
         if (! GoogleConfirmation::isConfirmed($request)) {
             return redirect()->to(self::settingsUrl())->with('error', 'Waktu konfirmasi habis. Tekan Lanjut dengan Google sekali lagi.');
         }
-        $data = $request->validate(['new_password' => ['required', 'string', 'confirmed', Password::defaults()]]);
+        $data = $request->validate([
+            'new_password' => ['required', 'string', Password::defaults()],
+            'new_password_confirmation' => ['required', 'same:new_password'],
+        ], [
+            'new_password.required' => 'Isi kata sandi baru.',
+            'new_password_confirmation.required' => 'Ulangi kata sandi baru di sini.',
+            'new_password_confirmation.same' => 'Belum sama dengan kata sandi baru. Ketik lagi.',
+        ]);
 
         $setFirstPassword->execute($user, $data['new_password'], $request->session()->getId());
         GoogleConfirmation::forget($request);

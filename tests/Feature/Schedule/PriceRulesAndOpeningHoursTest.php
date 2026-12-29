@@ -248,6 +248,30 @@ class PriceRulesAndOpeningHoursTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_bulk_preview_names_the_closed_dates_it_skips(): void
+    {
+        OwnerBlockedDate::create(['idtenant' => $this->tenant->id, 'tanggal' => '2026-11-04']);
+        $payload = ['jenisslot' => 'rentang', 'idlayanan' => $this->service->id, 'tanggalmulai' => '2026-11-04', 'jammulai' => '09:00', 'jamselesai' => '11:00', 'intervalslot' => 60];
+
+        $this->actingAs($this->owner)->postJson(route('owner.schedule.bulk-preview'), $payload + ['tanggalselesai' => '2026-11-04'])
+            ->assertOk()->assertJson(['to_create' => 0, 'days_count' => 0, 'closed_count' => 1]);
+        $this->postJson(route('owner.schedule.bulk-preview'), $payload + ['tanggalselesai' => '2026-11-05'])
+            ->assertOk()->assertJson(['to_create' => 2, 'days_count' => 1, 'closed_count' => 1]);
+        $this->postJson(route('owner.schedule.bulk-preview'), ['tanggalmulai' => '2026-11-03', 'tanggalselesai' => '2026-11-03'] + $payload)
+            ->assertOk()->assertJson(['to_create' => 2, 'closed_count' => 0]);
+    }
+
+    public function test_peak_hours_may_be_typed_with_a_dot(): void
+    {
+        $rule = ['name' => 'Malam', 'days' => [2], 'starts_at' => '17.00', 'ends_at' => '21.30', 'extra_amount' => 10000];
+
+        $this->actingAs($this->owner)->post(route('owner.schedule.peak-rules.store'), $rule)->assertSessionHasNoErrors();
+        $this->post(route('owner.schedule.peak-rules.store'), ['ends_at' => '16.00'] + $rule)->assertSessionHasErrors('ends_at');
+
+        $saved = PeakHourRule::withoutGlobalScopes()->sole();
+        $this->assertSame(['17:00', '21:30'], [substr((string) $saved->starts_at, 0, 5), substr((string) $saved->ends_at, 0, 5)]);
+    }
+
     public function test_bulk_preview_counts_new_and_existing_slots_without_saving(): void
     {
         $this->slot('2026-11-04', '10:00');
@@ -335,7 +359,10 @@ class PriceRulesAndOpeningHoursTest extends TestCase
 
         $this->putJson(route('owner.schedule.opening-hours'), [
             'days' => [1 => [['opens_at' => '09:00', 'closes_at' => '12:00'], ['opens_at' => '11:00', 'closes_at' => '17:00']]],
-        ])->assertUnprocessable()->assertJsonValidationErrors('days.1');
+        ])->assertUnprocessable()->assertJsonValidationErrors(['days.1' => 'Jam buka Senin tidak boleh tumpang tindih.']);
+        $this->putJson(route('owner.schedule.opening-hours'), [
+            'days' => [3 => [['opens_at' => '09:00', 'closes_at' => '09:00']]],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['days.3' => 'Jam buka dan jam tutup Rabu tidak boleh sama.']);
         $this->assertSame(2, OpeningHour::withoutGlobalScopes()->where('idtenant', $this->tenant->id)->count());
     }
 

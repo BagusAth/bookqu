@@ -65,7 +65,7 @@ class RunOutcomeTest extends TestCase
         }
         Event::assertDispatchedTimes(BookingIntegrationEvent::class, 3);
         $this->assertSame('sukses', $this->payment->fresh()->status);
-        $text = $status === 'completed' ? 'Status booking diperbarui.' : 'Pelanggan tidak datang.';
+        $text = $status === 'completed' ? 'Ditandai selesai.' : 'Pelanggan tidak datang.';
         $history = $this->actingAs($this->owner)->getJson(route('owner.bookings.panel', $run[0]->id))->assertOk()->collect('history');
         $this->assertCount(1, $history->where('text', $text), $history->toJson());
     }

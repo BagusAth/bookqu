@@ -4,148 +4,109 @@ declare(strict_types=1);
 
 namespace App\Actions\Calendar;
 
+use Carbon\CarbonImmutable;
+
 /**
- * Seven days on one time scale (owner-portal §8.3): sessions with a booking side by side in at most two lanes, and the
- * free hours beside them. What does not fit is counted in one block that leads to the day, so a busy week stays readable.
+ * Seven days, one row per service (owner-portal §8.2): in every cell the hours of that day as a thin strip, the number
+ * of bookings and the hours still free. Names stand in the cell that is opened, so a busy week stays readable.
  */
 final class ArrangeWeekGrid
 {
-    /** A session shorter than this still takes this much room, so it can be read and pressed. */
-    private const MIN_MINUTES = 30;
+    /** A cell names this many free hours; more are counted. */
+    private const NAMED_HOURS = 2;
 
-    private const OUTSIDE_PER_DAY = 2;
+    /** A session this long has room for its start hour in the strip of a phone. */
+    private const NAMED_MINUTES = 90;
 
     /**
      * @param  array<string, array<string, mixed>>  $days  from GetOwnerCalendarData, by date
+     * @param  list<array{id: int, name: string, picture: string, note: string, active: bool}>  $services
      * @param  string  $offer  which slots without a booking are shown: 'Tersedia' or 'Ditutup'
-     * @return array{hours: list<array{label: string, offset: int}>, minutes: int, shortest: int, nowOffset: ?int, hasOutside: bool, days: array<string, array<string, mixed>>}
+     * @return array{rows: list<array<string, mixed>>, idle: list<string>, states: list<string>, hours: string, ticks: list<array{label: string, left: float}>, now: ?float} `states` are the marks in use, `hours` the span of every strip, `ticks` its hours and `now` the present time in it, both in percent
      */
-    public function execute(array $days, string $today, string $now, string $offer = 'Tersedia'): array
+    public function execute(array $days, array $services, string $offer = 'Tersedia'): array
     {
         $shown = array_map(fn (array $day): array => array_values(array_filter($day['slots'],
             fn (array $slot): bool => $slot['bookings'] !== [] || $slot['state'] === $offer)), $days);
         $all = array_merge(...array_values($shown));
-        // A session past midnight is cut at the end of its day.
         $start = $all === [] ? 8 * 60 : intdiv(min(array_column($all, 'startMinute')), 60) * 60;
+        // A session past midnight is cut at the end of its day.
         $end = $all === [] ? 17 * 60 : min(24 * 60, max($start + 60, (int) ceil(max(array_column($all, 'endMinute')) / 60) * 60));
-        $nowMinute = (int) substr($now, 0, 2) * 60 + (int) substr($now, 3, 2);
 
-        $grid = [];
-        foreach ($days as $date => $day) {
-            $grid[$date] = $this->day($shown[$date], $start, $end) + [
-                'outside' => array_slice($day['bookings'], 0, self::OUTSIDE_PER_DAY),
-                'outsideMore' => max(0, count($day['bookings']) - self::OUTSIDE_PER_DAY),
-            ];
+        $slots = array_map(fn (array $list): array => collect($list)->groupBy('service_id')->all(), $shown);
+        $bookings = array_map(fn (array $day): array => collect($day['weekBookings'])->groupBy('service_id')->all(), $days);
+        $offered = array_map(fn (array $day): array => array_fill_keys(array_column($day['slots'], 'service_id'), true), $days);
+
+        $rows = [];
+        $idle = [];
+        foreach ($services as $service) {
+            $cells = [];
+            foreach ($days as $date => $day) {
+                $cells[$date] = $this->cell(
+                    collect($slots[$date][$service['id']] ?? [])->all(),
+                    collect($bookings[$date][$service['id']] ?? [])->all(),
+                    isset($offered[$date][$service['id']]), $start, $end);
+            }
+            if (array_any($cells, fn (array $cell): bool => $cell['open'] || $cell['bookings'] !== [])) {
+                $rows[] = $service + ['cells' => $cells];
+            } elseif ($service['active']) {
+                $idle[] = $service['name'];
+            }
         }
+
+        $marks = collect($rows)->flatMap(fn (array $row): array => array_merge(...array_column(array_values($row['cells']), 'bars')))->pluck('state')->unique()->all();
+        $clock = fn (int $minute): string => sprintf('%02d.00', intdiv($minute, 60));
+
+        $scale = 100 / ($end - $start);
+        $ticks = [['label' => $clock($start), 'left' => 0.0]];
+        for ($minute = (intdiv($start, 240) + 1) * 240; $minute < $end; $minute += 240) {
+            // Too near the first or the last hour the words would lie over each other.
+            if (($minute - $start) * $scale >= 14 && ($end - $minute) * $scale >= 6) {
+                $ticks[] = ['label' => $clock($minute), 'left' => round(($minute - $start) * $scale, 2)];
+            }
+        }
+        $time = CarbonImmutable::now();
+        $now = $time->hour * 60 + $time->minute;
+
+        return ['rows' => $rows, 'idle' => $idle, 'states' => array_values($marks), 'hours' => $clock($start).' sampai '.$clock($end),
+            'ticks' => $ticks, 'now' => $now >= $start && $now <= $end ? round(($now - $start) * $scale, 2) : null];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $slots  with a booking, or without one and to be shown
+     * @param  array<int, array<string, mixed>>  $bookings  every booking of the service on the day, cancelled ones too
+     * @return array{open: bool, count: int, bars: list<array{state: string, left: float, width: float, hour: ?string}>, free: list<array<string, mixed>>, freeLabel: ?string, bookings: array<int, array<string, mixed>>, items: list<array<string, mixed>>}
+     */
+    private function cell(array $slots, array $bookings, bool $open, int $start, int $end): array
+    {
+        $free = array_values(array_filter($slots, fn (array $slot): bool => $slot['bookings'] === []));
+        $taken = array_filter($slots, fn (array $slot): bool => $slot['bookings'] !== []);
+        $scale = 100 / ($end - $start);
+        $starts = array_map(fn (array $slot): string => str_replace(':', '.', $slot['start']), $free);
+        $items = [
+            ...array_map(fn (array $booking): array => ['at' => $booking['time'], 'booking' => $booking, 'slot' => null], $bookings),
+            ...array_map(fn (array $slot): array => ['at' => $slot['start'], 'booking' => null, 'slot' => $slot], $free),
+        ];
+        usort($items, fn (array $a, array $b): int => $a['at'] <=> $b['at']);
 
         return [
-            'hours' => array_map(fn (int $minute): array => ['label' => sprintf('%02d.00', intdiv($minute, 60)), 'offset' => $minute - $start], range($start, $end - 60, 60)),
-            'minutes' => $end - $start,
-            'shortest' => $all === [] ? 60 : (int) min(array_map(fn (array $slot): int => $slot['endMinute'] - $slot['startMinute'], $all)),
-            'nowOffset' => isset($days[$today]) && $nowMinute >= $start && $nowMinute < $end ? $nowMinute - $start : null,
-            'hasOutside' => array_any($grid, fn (array $day): bool => $day['outside'] !== []),
-            'days' => $grid,
+            'open' => $open,
+            'count' => count(array_filter($bookings, fn (array $booking): bool => $booking['counts'])),
+            // Free hours first, so a booking that overlaps one lies over it.
+            'bars' => array_map(fn (array $slot): array => [
+                'state' => $slot['blockState'] ?? ($slot['closed'] ? 'closed' : 'free'),
+                'left' => round(($slot['startMinute'] - $start) * $scale, 2),
+                'width' => round((min($end, $slot['endMinute']) - $slot['startMinute']) * $scale, 2),
+                'hour' => $slot['startMinute'] % 60 === 0 && $slot['endMinute'] - $slot['startMinute'] >= self::NAMED_MINUTES ? sprintf('%02d', intdiv($slot['startMinute'], 60)) : null,
+            ], [...$free, ...$taken]),
+            'free' => $free,
+            'freeLabel' => match (true) {
+                $free === [] => null,
+                count($free) <= self::NAMED_HOURS => implode(', ', $starts),
+                default => count($free).' slot',
+            },
+            'bookings' => $bookings,
+            'items' => $items,
         ];
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $slots
-     * @return array{sessions: list<array<string, mixed>>, more: list<array<string, mixed>>, offers: list<array<string, mixed>>}
-     */
-    private function day(array $slots, int $start, int $end): array
-    {
-        usort($slots, fn (array $a, array $b): int => [$a['startMinute'], $a['endMinute']] <=> [$b['startMinute'], $b['endMinute']]);
-        $place = fn (array $slot): array => $slot + [
-            'from' => $slot['startMinute'],
-            'to' => min($end, max($slot['endMinute'], $slot['startMinute'] + self::MIN_MINUTES)),
-        ];
-        $booked = array_map($place, array_values(array_filter($slots, fn (array $slot): bool => $slot['bookings'] !== [])));
-        $offers = $this->offers(array_map($place, array_values(array_filter($slots, fn (array $slot): bool => $slot['bookings'] === []))));
-        $overlap = fn (array $a, array $b): bool => $a['from'] < $b['to'] && $b['from'] < $a['to'];
-
-        [$sessions, $more] = [[], []];
-        foreach ($this->clusters($booked) as $cluster) {
-            $beside = array_any($cluster, fn (array $slot): bool => array_any($offers, fn (array $offer): bool => $overlap($slot, $offer)));
-            $freeAt = [0, 0];
-            $crowded = [];
-            $placed = [];
-            foreach ($cluster as $slot) {
-                $lane = match (true) {
-                    $freeAt[0] <= $slot['from'] => 0,
-                    $freeAt[1] <= $slot['from'] => 1,
-                    default => null,
-                };
-                if ($lane === null) {
-                    $crowded[] = $slot;
-
-                    continue;
-                }
-                $freeAt[$lane] = $slot['to'];
-                $placed[] = ['lane' => $lane] + $slot;
-            }
-            // With more than two at once, the second lane becomes one block that counts the rest.
-            if ($crowded !== []) {
-                $rest = [...array_filter($placed, fn (array $slot): bool => $slot['lane'] === 1), ...$crowded];
-                $placed = array_filter($placed, fn (array $slot): bool => $slot['lane'] === 0);
-                usort($rest, fn (array $a, array $b): int => $a['from'] <=> $b['from']);
-                foreach ($this->clusters($rest) as $group) {
-                    $more[] = ['from' => $group[0]['from'], 'to' => max(array_column($group, 'to')), 'count' => count($group), 'lane' => 1, 'lanes' => 2, 'beside' => $beside];
-                }
-            }
-            $lanes = $crowded !== [] || array_any($placed, fn (array $slot): bool => $slot['lane'] === 1) ? 2 : 1;
-            foreach ($placed as $slot) {
-                $sessions[] = ['lanes' => $lanes, 'beside' => $beside] + $slot;
-            }
-        }
-        $offers = array_map(fn (array $offer): array => ['beside' => array_any($booked, fn (array $slot): bool => $overlap($slot, $offer))] + $offer, $offers);
-        $offset = fn (array $block): array => ['offset' => $block['from'] - $start, 'length' => $block['to'] - $block['from']] + $block;
-
-        return ['sessions' => array_map($offset, $sessions), 'more' => array_map($offset, $more), 'offers' => array_map($offset, $offers)];
-    }
-
-    /**
-     * One free block at a time: the other services that are free in the same hours are named in its panel.
-     *
-     * @param  list<array<string, mixed>>  $slots  in order of start
-     * @return list<array<string, mixed>>
-     */
-    private function offers(array $slots): array
-    {
-        $offers = [];
-        foreach ($slots as $slot) {
-            $last = array_key_last($offers);
-            if ($last === null || $slot['from'] >= $offers[$last]['to']) {
-                $offers[] = $slot + ['others' => [], 'othersLabel' => 'Layanan lain yang juga kosong', 'also' => 0];
-
-                continue;
-            }
-            $offers[$last]['also']++;
-            if ($slot['walkIn']) {
-                $offers[$last]['others'][] = ['service' => $slot['service'], 'time' => $slot['time'], 'picture' => $slot['picture'], 'url' => $slot['walkInUrl']];
-            }
-        }
-
-        return $offers;
-    }
-
-    /**
-     * Blocks that overlap directly or through one another belong together.
-     *
-     * @param  list<array<string, mixed>>  $slots  in order of start
-     * @return list<non-empty-list<array<string, mixed>>>
-     */
-    private function clusters(array $slots): array
-    {
-        $clusters = [];
-        $until = -1;
-        foreach ($slots as $slot) {
-            if ($slot['from'] >= $until) {
-                $clusters[] = [];
-            }
-            $clusters[count($clusters) - 1][] = $slot;
-            $until = max($until, $slot['to']);
-        }
-
-        return $clusters;
     }
 }

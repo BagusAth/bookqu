@@ -109,7 +109,7 @@ class SettleAndRemindTest extends TestCase
 
         app(PaymentLifecycle::class)->transition($payment, PaymentTransition::Expired);
         $this->patch(route('owner.bookings.status', $booking->id), ['status' => 'paid', 'metode' => 'cash'])->assertSessionHasErrors('error');
-        $this->assertStringContainsString('Catat lewat tombol + Booking', $this->panel($booking)['action_hint']);
+        $this->assertStringContainsString('Pakai tombol Catat booking', $this->panel($booking)['action_hint']);
 
         app(PaymentLifecycle::class)->transition($payment, PaymentTransition::ProviderSucceeded, 'qris');
         $this->assertSame('late_success', Refund::sole()->cause);
@@ -188,6 +188,72 @@ class SettleAndRemindTest extends TestCase
         $this->as('pemilik');
 
         $this->get(route('owner.payments', ['tab' => 'cara']))->assertOk()->assertSee('Rp1.000 per pembayaran online');
+    }
+
+    public function test_the_panel_links_to_the_customer_of_the_booking(): void
+    {
+        [$booking] = $this->booking(['status' => 'sukses'], ['status' => 'paid', 'email' => 'rani@example.com']);
+        $this->as('pemilik');
+
+        $url = $this->panel($booking)['customer']['panel_url'];
+
+        $this->getJson($url)->assertOk()->assertJsonPath('name', 'Rani');
+    }
+
+    public function test_an_unpaid_booking_shows_what_is_due_until_its_time_is_over(): void
+    {
+        $this->as('pemilik');
+        [$waiting] = $this->booking(['provider' => 'manual', 'metode' => 'cash', 'expired_at' => now()->addDay()]);
+        $payment = $this->panel($waiting)['payment'];
+        $this->assertSame(['Harus dibayar', 'Rp100.000'], [$payment['amount_label'], $payment['amount']]);
+
+        [$lapsed] = $this->booking(['provider' => 'singapay', 'payment_url' => 'https://pay.example/1', 'expired_at' => now()->subHour()], ['namapelanggan' => 'Tidak Jadi']);
+        $panel = $this->panel($lapsed);
+        $this->assertSame('Waktu bayar habis', $panel['status']['label']);
+        $this->assertSame(['Tidak dibayar', '—', null], [$panel['payment']['status']['label'], $panel['payment']['amount'], $panel['payment']['deadline']]);
+
+        $this->get(route('owner.bookings', ['tab' => 'pending']))->assertOk()->assertSee('Harus dibayar')->assertDontSee('Tidak Jadi');
+        $this->get(route('owner.bookings', ['tab' => 'cancelled']))->assertOk()->assertSee('Tidak Jadi')->assertSee('Waktu bayar habis');
+    }
+
+    public function test_an_open_cancellation_request_leaves_only_its_decision(): void
+    {
+        [$booking] = $this->booking(['provider' => 'singapay', 'status' => 'sukses'], ['status' => 'paid']);
+        $this->as('kasir');
+        $this->assertContains('Ajukan pembatalan', array_column($this->panel($booking)['actions'], 'label'));
+        $this->post(route('owner.bookings.cancellation-requests.store', $booking->id), ['reason' => 'Diminta pelanggan'])->assertSessionHas('sukses');
+
+        $panel = $this->panel($booking);
+        $this->assertSame('Diminta pelanggan', $panel['cancellation']['reason']);
+        $this->assertSame('Menunggu keputusan pemilik atau manajer.', $panel['action_hint']);
+        $this->assertNull($panel['customer']['reminder_url']);
+        $this->assertSame([], array_values(array_filter(array_column($panel['actions'], 'group'), fn (string $group): bool => $group !== 'link')));
+        $this->assertNotContains('Ajukan pembatalan', array_column($panel['actions'], 'label'));
+
+        $this->as('manajer');
+        $actions = $this->panel($booking)['actions'];
+        $this->assertSame(['Setujui pembatalan', 'Tolak permintaan'], array_column($actions, 'label'));
+        $this->assertStringContainsString('refund penuh Rp100.000', $actions[0]['confirm']['message']);
+        $this->get(route('owner.bookings'))->assertOk()->assertSee('refund penuh Rp100.000');
+
+        $this->patch($actions[1]['url'], $actions[1]['fields'])->assertSessionHas('sukses');
+        $this->assertNull($this->panel($booking)['cancellation']);
+        $this->assertContains('Batalkan booking', array_column($this->panel($booking)['actions'], 'label'));
+    }
+
+    public function test_cancelling_again_from_an_old_tab_sends_nothing_and_says_so(): void
+    {
+        [$booking] = $this->booking(['provider' => 'manual', 'metode' => 'cash', 'status' => 'sukses'], ['status' => 'paid', 'email' => 'rani@example.com']);
+        $this->as('pemilik');
+        $cancel = fn () => $this->patch(route('owner.bookings.status', $booking->id), ['status' => 'cancelled', 'reason' => 'Studio tutup']);
+        $cancel()->assertSessionHas('sukses');
+        Mail::fake();
+        $this->flushSession();
+
+        $cancel()->assertSessionHasErrors(['error' => 'Booking ini sudah dibatalkan sebelumnya.'])->assertSessionMissing('sukses');
+
+        Mail::assertNothingOutgoing();
+        $this->assertContains('Dibatalkan: Studio tutup', array_column($this->panel($booking)['history'], 'text'));
     }
 
     private function as(string $role): User

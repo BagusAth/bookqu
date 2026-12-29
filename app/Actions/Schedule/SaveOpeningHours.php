@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
  */
 class SaveOpeningHours
 {
+    private const array DAYS = [1 => 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
     public function __construct(private OpenAutomaticSlots $openAutomaticSlots) {}
 
     /**
@@ -38,7 +40,7 @@ class SaveOpeningHours
                 $minutes = ShiftHours::minutes($opens, $closes);
                 if ($minutes === null) {
                     throw ValidationException::withMessages([
-                        "days.$day" => 'Jam buka dan jam tutup tidak boleh sama.',
+                        "days.$day" => 'Jam buka dan jam tutup '.self::DAYS[(int) $day].' tidak boleh sama.',
                     ]);
                 }
                 $offset = ((int) $day - 1) * ShiftHours::DAY_MINUTES;
@@ -79,8 +81,8 @@ class SaveOpeningHours
         foreach (collect([...$week, ...$nextWeek])->sortBy('start') as $interval) {
             if ($previous !== null && $interval['start'] < $previous['end']) {
                 throw ValidationException::withMessages(['days.'.$interval['day'] => $previous['day'] === $interval['day']
-                    ? 'Jam buka pada hari yang sama tidak boleh tumpang tindih.'
-                    : 'Jam buka tumpang tindih dengan jam tutup lewat tengah malam dari hari sebelumnya.']);
+                    ? 'Jam buka '.self::DAYS[$interval['day']].' tidak boleh tumpang tindih.'
+                    : 'Jam buka '.self::DAYS[$interval['day']].' tumpang tindih dengan '.self::DAYS[$previous['day']].', yang tutup lewat tengah malam.']);
             }
             $previous = $interval;
         }

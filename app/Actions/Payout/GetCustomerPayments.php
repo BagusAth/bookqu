@@ -32,8 +32,8 @@ class GetCustomerPayments
 {
     public const STATUSES = [
         PaymentState::STATUS_SUKSES => 'Berhasil',
-        PaymentState::STATUS_PENDING => 'Menunggu',
-        PaymentState::STATUS_GAGAL => 'Tidak jadi',
+        PaymentState::STATUS_PENDING => 'Menunggu bayar',
+        PaymentState::STATUS_GAGAL => 'Tidak jadi dibayar',
     ];
 
     private const DAYS_PER_PAGE = 7;
@@ -58,6 +58,12 @@ class GetCustomerPayments
             'from' => self::validDate($filters['from'] ?? null),
             'to' => self::validDate($filters['to'] ?? null),
         ];
+        // Dates the wrong way round choose nothing: the page says so and keeps them in the fields.
+        $typed = ['from' => $filters['from'], 'to' => $filters['to']];
+        $reversed = $filters['from'] !== null && $filters['to'] !== null && $filters['from'] > $filters['to'];
+        if ($reversed) {
+            [$filters['from'], $filters['to']] = [null, null];
+        }
         $oneDay = $filters['from'] !== null && $filters['from'] === $filters['to'];
         $listed = $this->payments($tenant, $filters)->when($filters['status'], fn (Builder $query, string $status) => $query->where('status', $status));
 
@@ -68,6 +74,7 @@ class GetCustomerPayments
 
         return [
             'transactionFilters' => $filters,
+            'transactionDates' => $typed + ['reversed' => $reversed],
             'transactionTotals' => $this->totals($tenant, $filters),
             'transactionPeriods' => self::periods($filters),
             'transactionPeriodLabel' => self::periodLabel($filters['from'], $filters['to']),
@@ -212,6 +219,7 @@ class GetCustomerPayments
             $first = $bookings->first();
             $refund = (float) ($refunded[$payment->id] ?? 0);
             [$label, $tone] = StatusBadge::for('payment', (string) $payment->status);
+            $label = self::STATUSES[(string) $payment->status];
 
             return [
                 'orderId' => (string) ($payment->order_id ?: 'PAY-'.$payment->id),

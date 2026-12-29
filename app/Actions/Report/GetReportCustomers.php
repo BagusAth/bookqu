@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class GetReportCustomers
 {
+    private const UNPAID_REASONS = ['Pembayaran ditutup.', 'Waktu pembayaran berakhir.'];
+
     public const TOP_CUSTOMERS = 6;
 
     /**
@@ -104,8 +106,9 @@ final class GetReportCustomers
             ->whereBetween('unpaid.tanggalbooking', $period->dateTimeBounds())
             ->where('payments.tipe', PaymentState::TIPE_BOOKING)
             ->where('payments.status', PaymentState::STATUS_GAGAL)
+            // Both ways a booking ends for want of payment: with its payment (BookingGroupConsequences) or after it (EvictStalePendingBookings).
             ->whereExists(fn (Builder $logs) => $logs->from('booking_logs')
-                ->whereColumn('booking_id', 'unpaid.id')->where('event', 'cancelled')->where('description', 'Pembayaran ditutup.'))
+                ->whereColumn('booking_id', 'unpaid.id')->where('event', 'cancelled')->whereIn('description', self::UNPAID_REASONS))
             ->whereNotExists(fn (Builder $logs) => $logs->from('booking_logs')
                 ->whereColumn('booking_id', 'unpaid.id')->where('event', 'cancelled')->where('metadata->actor', 'owner'))
             ->whereNotExists(fn (Builder $later) => $later->from('bookings as later')

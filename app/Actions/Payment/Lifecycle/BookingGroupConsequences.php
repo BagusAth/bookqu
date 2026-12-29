@@ -91,18 +91,13 @@ class BookingGroupConsequences implements PaymentConsequences
     public function withdraw(Payment $payment, PaymentTransition $transition): void
     {
         app(BookingPricingReservations::class)->finish($payment, paid: false);
-        $cancelledBookings = [];
-
         foreach ($this->lockGroup($payment) as $booking) {
             if ($booking->status === BookingState::STATUS_PENDING) {
                 $booking->update(['status' => BookingState::STATUS_CANCELLED]);
                 BookingLog::record($booking->id, 'cancelled', 'Pembayaran ditutup.');
-                $cancelledBookings[] = $booking;
             }
         }
 
-        if ($cancelledBookings !== []) {
-        }
     }
 
     public function refundBookingId(Payment $payment): ?int
@@ -110,6 +105,14 @@ class BookingGroupConsequences implements PaymentConsequences
         $bookingId = $this->lockGroup($payment)->first()?->id;
 
         return $bookingId === null ? null : (int) $bookingId;
+    }
+
+    public function refundOwed(Payment $payment): void
+    {
+        // The mail holds the link where the customer writes the account for the transfer (D-047).
+        if ($this->refundBookingId($payment) !== null) {
+            app(RequestManagementDelivery::class)->execute($payment, RequestManagementDelivery::REFUND_OWED);
+        }
     }
 
     /**

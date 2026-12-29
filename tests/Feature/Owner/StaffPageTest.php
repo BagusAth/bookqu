@@ -136,6 +136,20 @@ class StaffPageTest extends TestCase
         $this->get(route('owner.services', ['tab' => 'staf']))->assertSee('Tidak bisa dibooking: Potong Rambut');
     }
 
+    public function test_many_services_with_the_same_notice_are_counted_in_its_title_and_all_named_below(): void
+    {
+        $this->givePlan($this->tenant, PlanCapability::BASIC_PLUS);
+        $services = Service::factory()->count(4)->sequence(fn ($sequence): array => ['namalayanan' => 'Paket '.($sequence->index + 1)])
+            ->create(['idtenant' => $this->tenant->id, 'is_active' => true]);
+        foreach (['Budi', 'Sari'] as $name) {
+            $this->staff($name)->services()->sync($services->modelKeys());
+        }
+
+        $this->get(route('owner.services', ['tab' => 'staf']))
+            ->assertSee('4 layanan belum memakai semua staf')->assertDontSee('Stafnya belum terpakai semua')
+            ->assertSeeInOrder(['Lihat 4 layanan', 'Paket 1', 'Paket 4']);
+    }
+
     public function test_other_businesses_and_kasir_cannot_manage_staff(): void
     {
         $foreign = Staff::factory()->create(['idtenant' => Tenant::factory()->create()->id, 'name' => 'Orang lain']);

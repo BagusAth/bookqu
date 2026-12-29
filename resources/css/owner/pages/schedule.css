@@ -8,6 +8,19 @@
         @apply shadow-[inset_3px_0_0_var(--color-bq-data)] outline-0 hover:brightness-95;
         background: var(--color-bq-data-bg);
     }
+    /* Some seats are taken and others are not: white like a free slot, with the edge of a taken one. */
+    .bq-slot-partial,
+    .bq-slot-chip[data-state='partial'],
+    .bq-slot[data-state='partial'] {
+        @apply bg-bq-surface shadow-[inset_4px_0_0_var(--color-bq-data)] outline -outline-offset-1 outline-bq-data;
+    }
+    .bq-slot[data-state='partial'] .bq-slot-label {
+        @apply basis-full font-semibold text-bq-ink;
+    }
+    /* A day without opening hours in the months, and what the owner closed in a legend. */
+    .bq-day-off {
+        background: repeating-linear-gradient(135deg, var(--color-bq-border) 0 3px, var(--color-bq-background) 3px 7px);
+    }
     .bq-slot-chip[data-state='past'] {
         @apply bg-bq-surface-2 font-semibold text-bq-text-muted outline-0;
     }
@@ -25,6 +38,16 @@
     }
     [data-choosing] .bq-slot-tick {
         @apply absolute inset-0 flex cursor-pointer items-center justify-center gap-1.5 rounded-bq-small bg-bq-surface text-bq-body font-bold text-bq-ink tabular-nums outline -outline-offset-1 outline-bq-selected-border hover:outline-bq-primary has-checked:bg-bq-primary-light has-checked:text-bq-primary has-checked:outline-2 has-checked:-outline-offset-2 has-checked:outline-bq-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-bq-primary;
+    }
+    /* A class in the matrix: its time, what is left and its seats. Its empty hours appear only to be ticked. */
+    .bq-class-slot {
+        @apply block w-full min-w-0 cursor-pointer rounded-bq-small px-2 pt-1.5 pb-2 text-left text-bq-ink hover:ring-1 hover:ring-bq-primary hover:ring-inset;
+    }
+    .bq-class-ticks {
+        @apply hidden;
+    }
+    [data-choosing] .bq-class-ticks {
+        @apply mt-1.25 grid gap-1.25;
     }
     [data-choosing] .bq-slot-add {
         @apply invisible;
@@ -45,44 +68,54 @@
         background: repeating-linear-gradient(135deg, var(--color-bq-surface-2) 0 6px, var(--color-bq-background) 6px 12px);
     }
 
-    /* Kalender, week: an hour gutter and seven days on one time scale. */
-    .bq-week {
-        --bq-week-offer: 36px;
-        @apply @max-4xl/page:[--bq-week-offer:24px];
-    }
+    /* Kalender, week: a row per service, a cell per day. */
     .bq-week-row {
-        @apply grid grid-cols-[3.25rem_repeat(7,minmax(0,1fr))];
+        @apply grid grid-cols-[12.5rem_repeat(7,minmax(0,1fr))] @max-4xl/page:grid-cols-[9rem_repeat(7,minmax(0,1fr))];
     }
-    .bq-week-day {
-        @apply relative min-w-0 border-l border-bq-border;
-        height: var(--bq-week-height);
-        background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--bq-week-hour) - 1px), var(--color-bq-border) calc(var(--bq-week-hour) - 1px) var(--bq-week-hour));
+    .bq-week-cell {
+        @apply flex min-w-0 flex-col justify-start border-l border-bq-border px-2 py-2.5 text-left;
+    }
+    button.bq-week-cell {
+        @apply cursor-pointer hover:bg-bq-primary-light aria-expanded:bg-bq-primary-light aria-expanded:ring-2 aria-expanded:ring-bq-primary aria-expanded:ring-inset;
     }
     .bq-week-today {
         background-color: color-mix(in oklab, var(--color-bq-primary-light) 45%, var(--color-bq-surface));
     }
-    /* A session takes its lane, and leaves room for the free hours beside it (--bq-week-room). */
-    .bq-week-session {
-        @apply absolute z-1 flex flex-col justify-start gap-0 py-1 leading-4.25 *:w-full *:shrink-0 @max-4xl/page:pr-0.5 @max-4xl/page:pl-2 focus-visible:z-10;
-        --bq-week-lane-width: calc((100% - 6px - var(--bq-week-room, 0px)) / var(--bq-week-lanes));
-        left: calc(3px + var(--bq-week-lane-width) * var(--bq-week-lane));
-        width: calc(var(--bq-week-lane-width) - 1px);
+    .bq-week-strip {
+        @apply relative block h-5 w-full shrink-0 rounded-bq-tiny bg-bq-surface-2/60;
     }
-    /* Side by side there is only room for the whole time when nothing is spent on the sides. */
-    .bq-week-session[data-shared] {
-        @apply pr-0 pl-1.5;
+    /* The same strip on a phone: taller, with its hours as thin lines and the start of a longer session in words. */
+    .bq-week-line {
+        @apply h-9 overflow-hidden rounded-bq-small;
     }
-    .bq-week-session[data-shared] b {
-        @apply tracking-tight text-clip;
+    .bq-week-line .bq-week-mark {
+        @apply rounded-bq-tiny;
     }
-    .bq-week-more {
-        @apply text-bq-primary;
-        background: var(--color-bq-primary-light);
-    }
-    .bq-week-offer {
-        @apply absolute right-0.75 left-0.75 grid cursor-pointer place-items-center rounded-[10px] border border-dashed border-bq-border-strong text-bq-primary hover:border-solid hover:border-bq-primary hover:bg-bq-primary-light focus-visible:z-10 data-beside:left-auto data-beside:w-[calc(var(--bq-week-offer)-2px)];
+    .bq-week-mark {
+        @apply absolute inset-y-0 min-w-1 rounded-[4px] bg-bq-heat-2;
     }
     .bq-week-now {
-        @apply pointer-events-none absolute inset-x-0 z-2 border-t-2 border-bq-warning-dot before:absolute before:-top-1.5 before:-left-1.25 before:size-2.5 before:rounded-full before:bg-bq-accent before:ring-[1.5px] before:ring-bq-warning-dot;
+        @apply bg-bq-accent;
+    }
+    .bq-week-due {
+        @apply bg-bq-accent-bg ring-1 ring-bq-warning-dot ring-inset;
+    }
+    .bq-week-pending {
+        @apply border border-dashed border-bq-warning-dot bg-bq-surface;
+    }
+    .bq-week-done {
+        @apply bg-bq-border-strong;
+    }
+    .bq-week-off {
+        @apply bg-bq-danger-border;
+    }
+    .bq-week-cancelled, .bq-week-lapsed {
+        @apply border border-bq-border-strong bg-bq-surface;
+    }
+    .bq-week-closed {
+        background: repeating-linear-gradient(135deg, var(--color-bq-border-strong) 0 3px, var(--color-bq-background) 3px 6px);
+    }
+    .bq-week-free {
+        @apply border border-dashed border-bq-primary bg-bq-surface;
     }
 }
