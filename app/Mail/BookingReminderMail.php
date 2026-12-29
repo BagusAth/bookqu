@@ -7,19 +7,12 @@ namespace App\Mail;
 use App\Actions\Customer\GetCustomerEmailData;
 use App\Models\Booking;
 use App\Models\Payment;
-use App\Models\Tenant;
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
+use App\Support\Letter;
 use Illuminate\Support\Collection;
 
-/** The day before (BQ-207). It holds an access link, so it is sent inside the ID-only job and is never queued itself. */
-class BookingReminderMail extends Mailable
+/** The day before (BQ-207). */
+class BookingReminderMail extends CustomerMail
 {
-    use Queueable, SerializesModels;
-
     /**
      * @param  Collection<int, Booking>  $bookings  the customer's sessions of tomorrow
      */
@@ -29,18 +22,21 @@ class BookingReminderMail extends Mailable
         public ?Payment $payment = null,
     ) {}
 
-    public function envelope(): Envelope
+    protected function letter(): Letter
     {
-        $tenant = $this->bookings->firstOrFail()->tenant;
+        $data = app(GetCustomerEmailData::class)->execute($this->bookings, $this->manageUrl, $this->payment);
+        $ticket = $data['ticket'];
 
-        return new Envelope(subject: 'Pengingat reservasi besok'.($tenant instanceof Tenant ? ' — '.$tenant->namabisnis : ''));
-    }
-
-    public function content(): Content
-    {
-        return new Content(
-            view: 'emails.booking-reminder',
-            with: app(GetCustomerEmailData::class)->execute($this->bookings, $this->manageUrl, $this->payment),
-        );
+        return Letter::fromBusiness('Besok '.$ticket['start'].': '.$ticket['service'], $data['tenant'])
+            ->preheader($data['address'] !== '' ? $data['address'] : $ticket['fullDate'])
+            ->servicePicture($data['photoUrl'], $ticket['service'])
+            ->pill('Besok', 'warning')
+            ->title('Besok, '.$ticket['start'].' WIB', $ticket['service'].($ticket['end'] === null ? '' : ', sampai '.$ticket['end']))
+            ->facts(['Tanggal' => $ticket['fullDate']] + $data['sessions'] + [
+                'Staf' => $data['staff'], 'Lokasi' => $data['address'], $data['referenceLabel'] => $data['reference'],
+            ])
+            ->action('Petunjuk arah', $data['mapUrl'])
+            ->more('Lihat reservasi', $data['manageUrl'])
+            ->more('Tanya bisnis', $data['askUrl']);
     }
 }

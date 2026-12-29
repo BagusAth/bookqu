@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Support\Letter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -27,12 +28,18 @@ class BookingQuotaNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject($this->title())
-            ->greeting('Halo '.$notifiable->namalengkap.',')
-            ->line($this->message())
-            ->line('Booking yang sudah terjadwal tetap berlaku, dan booking yang Anda catat sendiri tidak dibatasi. Kuota kembali penuh setiap tanggal 1.')
-            ->line('Dengan Basic+, booking online tidak dibatasi.')
-            ->action('Naik ke Basic+', route('owner.subscription'));
+        $left = max(0, $this->limit - $this->used);
+        $letter = Letter::fromBookQu($left === 0 ? 'Kuota booking online bulan ini habis' : 'Sisa '.$left.' booking online bulan ini')
+            ->preheader($this->used.' dari '.$this->limit.' sudah terpakai')
+            ->figure($left === 0 ? 'Habis' : 'Sisa '.$left, 'Kuota '.now('Asia/Jakarta')->locale('id')->translatedFormat('F'), $this->used.' dari '.$this->limit.' booking online terpakai')
+            ->meter($this->limit > 0 ? $this->used / $this->limit * 100 : 100);
+        if ($left === 0) {
+            $letter->paragraph('Halaman booking sekarang mengarahkan pelanggan ke WhatsApp Anda.');
+        }
+
+        return $letter->paragraph('Kuota penuh lagi tanggal 1. Booking yang Anda catat sendiri tidak dihitung.')
+            ->action('Lihat Basic+ tanpa batas', route('owner.subscription'))
+            ->forOwners()->toMail();
     }
 
     /** @return array<string, mixed> */

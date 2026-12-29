@@ -6,6 +6,7 @@ namespace App\Notifications;
 
 use App\Actions\Subscription\CreateTrialSubscription;
 use App\Domain\EarlyAccess\EarlyAccessWindow;
+use App\Support\Letter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -29,12 +30,13 @@ class EarlyAccessSignupNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Satu langkah lagi: buat akun BookQu')
-            ->line('Pendaftaran early access Anda sudah kami terima. Buat akun dengan email ini supaya Premium aktif '.CreateTrialSubscription::DAYS.' hari, tanpa kartu kredit.')
+        return Letter::fromBookQu('Satu langkah lagi: buat akun BookQu')
+            ->preheader('Premium '.CreateTrialSubscription::DAYS.' hari, tanpa kartu kredit')
+            ->accountPicture('dokumen')
+            ->title('Satu langkah lagi', 'Pendaftaran early access Anda sudah kami terima. Buat akun dengan email ini supaya Premium aktif '.CreateTrialSubscription::DAYS.' hari, tanpa kartu kredit.')
+            ->paragraph('Buat akun paling lambat '.EarlyAccessWindow::label(EarlyAccessWindow::closesAt()).'. Setelah masa Premium selesai, bisnis Anda lanjut di Basic yang gratis.')
             ->action('Buat akun', route('register'))
-            ->line('Buat akun paling lambat '.EarlyAccessWindow::label(EarlyAccessWindow::closesAt()).'. Setelah masa Premium selesai, bisnis Anda lanjut di Basic yang gratis.')
-            ->line('Tidak merasa mendaftar? Abaikan email ini, tidak ada akun yang dibuat.')
-            ->salutation('Salam, tim BookQu');
+            ->small('Tidak merasa mendaftar? Abaikan email ini, tidak ada akun yang dibuat.')
+            ->toMail();
     }
 }

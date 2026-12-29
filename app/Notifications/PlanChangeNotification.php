@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Domain\Subscription\PlanCapability;
+use App\Support\Letter;
 use App\Support\Rupiah;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -30,13 +31,16 @@ class PlanChangeNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject('Paket BookQu Anda berganti nama mulai '.$this->date())
-            ->greeting('Halo '.$notifiable->namalengkap.',')
-            ->line($this->message())
-            ->line('Harga Anda '.Rupiah::format($this->price).' per bulan'.($this->laterPrice > $this->price
+        $isLater = $this->laterPrice > $this->price;
+
+        return Letter::fromBookQu('Paket BookQu Anda berganti nama mulai '.$this->date())
+            ->preheader('Fitur, data, dan masa aktif Anda tetap')
+            ->title('Paket Anda berganti nama', $this->message())
+            ->paragraph('Harga Anda '.Rupiah::format($this->price).' per bulan'.($isLater
                 ? ' selama 12 bulan pertama, lalu '.Rupiah::format($this->laterPrice).' per bulan.' : '.'))
-            ->line('Semua fitur, data, dan masa aktif Anda tetap. Anda tidak perlu melakukan apa pun.')
-            ->action('Lihat Paket & Tagihan', route('owner.subscription'));
+            ->good('Fitur, data, dan masa aktif tetap. Anda tidak perlu melakukan apa pun.')
+            ->action('Lihat Paket & Tagihan', route('owner.subscription'))
+            ->toMail();
     }
 
     /** @return array<string, mixed> */

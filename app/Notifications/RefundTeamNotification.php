@@ -2,9 +2,13 @@
 
 namespace App\Notifications;
 
+use App\Actions\Team\TeamNotificationAccess;
 use App\Models\Booking;
+use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\RefundRequest;
+use App\Support\Letter;
+use App\Support\Rupiah;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -28,8 +32,36 @@ final class RefundTeamNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject($this->title())->line($this->title().' #'.$this->subjectId)
-            ->action('Buka booking', $this->url($this->booking()));
+        $booking = $this->booking();
+        $isRequest = in_array($this->event, ['refund_request', 'refund_reminder'], true);
+        $request = $isRequest ? app(TenantContext::class)->run($this->idtenant, fn (): ?RefundRequest => RefundRequest::find($this->subjectId)) : null;
+        $amount = app(TenantContext::class)->run($this->idtenant, fn (): mixed => $isRequest
+            ? Payment::whereKey($request?->idpayment)->value('jumlah') : Refund::whereKey($this->subjectId)->value('jumlah'));
+        $money = $amount === null || ! app(TeamNotificationAccess::class)->maySeeRevenue($notifiable) ? null : Rupiah::format($amount);
+        $name = $booking === null ? 'Pelanggan' : $booking->namapelanggan;
+        $visit = $booking === null ? null : $name.' · '.($booking->layanan->namalayanan ?? 'Layanan').', '
+            .Carbon::parse($booking->tanggalbooking)->locale('id')->translatedFormat('D j M').' '.str_replace(':', '.', substr((string) $booking->jam, 0, 5));
+        [$subject, $pill, $tone, $title] = match ($this->event) {
+            'refund_request' => [$name.' meminta pengembalian dana', 'Menunggu jawaban Anda', 'warning', 'Permintaan pengembalian dana'],
+            'refund_reminder' => [$name.' masih menunggu jawaban pengembalian dana', 'Masih menunggu jawaban Anda', 'warning', 'Permintaan pengembalian dana'],
+            'refund_processed' => ['Pengembalian dana '.$name.' sudah ditransfer', 'Sudah ditransfer', 'success', 'Dana sampai ke pelanggan'],
+            default => ['Transfer pengembalian dana '.$name.' gagal', 'Transfer gagal', 'danger', 'Dana belum sampai ke pelanggan'],
+        };
+        $letter = Letter::fromBookQu($subject.($isRequest && $money !== null ? ' '.$money : ''))
+            ->pill($pill, $tone)->title($title, $visit);
+        if ($request?->reason) {
+            $letter->preheader('Alasan: '.$request->reason)->note('Alasan pelanggan', '“'.$request->reason.'”');
+        }
+        $letter->facts([
+            $isRequest ? 'Sudah dibayar' : 'Jumlah' => $money,
+            'Diajukan' => $request?->created_at?->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M, H.i').($request?->created_at ? ' WIB' : ''),
+        ])->action($isRequest ? 'Periksa dan jawab' : 'Buka booking', $this->url($booking))->forOwners();
+
+        if ($this->event !== 'refund_processed') {
+            $letter->small($isRequest ? 'Booking tetap berlaku sampai Anda menjawab.' : 'BookQu akan mencoba mentransfer lagi.');
+        }
+
+        return $letter->toMail();
     }
 
     public function toArray(object $notifiable): array

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Subscription;
+use App\Support\Letter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -33,17 +34,16 @@ class TrialExpiringNotification extends Notification implements ShouldQueue
      */
     public function toMail(object $notifiable): MailMessage
     {
-        $namaBisnis = $this->subscription->tenant->namabisnis ?? 'bisnis Anda';
-        $tanggalBerakhir = $this->subscription->trial_berakhir?->translatedFormat('l, j F Y') ?? '-';
+        $name = $this->subscription->tenant->namabisnis ?? 'bisnis Anda';
+        $ends = $this->subscription->trial_berakhir?->locale('id')->translatedFormat('l, j F Y');
 
-        return (new MailMessage)
-            ->subject('Masa Trial BookQu Anda Akan Berakhir Besok!')
-            ->greeting('Halo '.($notifiable->namalengkap ?? 'Owner').',')
-            ->line("Masa **Free Trial 7 Hari** untuk **{$namaBisnis}** akan berakhir pada **{$tanggalBerakhir}**.")
-            ->line('Setelah masa trial habis, akses ke fitur premium akan dinonaktifkan secara otomatis.')
-            ->action('Upgrade Sekarang', url('/owner/subscription'))
-            ->line('Jangan lewatkan! Upgrade ke paket berbayar agar bisnis Anda terus berjalan tanpa gangguan.')
-            ->salutation('Salam, Tim BookQu');
+        return Letter::fromBookQu('Masa coba BookQu berakhir besok')
+            ->preheader('Setelah itu '.$name.' lanjut di paket Basic')
+            ->pill('Berakhir besok', 'warning')
+            ->title('Masa coba hampir selesai', 'Setelah itu '.$name.' lanjut di paket Basic. Semua data tetap tersimpan.')
+            ->facts(['Berakhir' => $ends])
+            ->action('Lihat paket', route('owner.subscription'))
+            ->toMail();
     }
 
     /**

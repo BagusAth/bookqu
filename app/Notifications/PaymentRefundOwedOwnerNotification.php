@@ -2,8 +2,10 @@
 
 namespace App\Notifications;
 
+use App\Actions\CustomerAccess\CustomerAccessLinks;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Support\Letter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -34,15 +36,15 @@ class PaymentRefundOwedOwnerNotification extends Notification implements ShouldQ
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Pembayaran diterima setelah dibatalkan — refund diperlukan')
-            ->greeting('Halo '.($notifiable->namalengkap ?? 'Owner').',')
-            ->line('Pembayaran untuk pesanan yang sudah dibatalkan atau kedaluwarsa ternyata berhasil diterima.')
-            ->line('**Order ID:** '.$this->payment->order_id)
-            ->line('**Pembayar :** '.($this->payment->nama_pembayar ?? '-'))
-            ->line('**Jumlah   :** '.$this->refund->jumlah_formatted)
-            ->line('Booking tetap dibatalkan. Kembalikan dana kepada pembayar, lalu tandai refund sebagai diproses.')
-            ->salutation('Salam, Tim BookQu');
+        $amount = (string) $this->refund->jumlah_formatted;
+
+        return Letter::fromBookQu("Pembayaran terlambat {$amount} dikembalikan")
+            ->preheader('Tidak ada yang perlu Anda lakukan')
+            ->pill('Untuk diketahui', 'warning')
+            ->title("BookQu mengembalikan {$amount}", ($this->payment->nama_pembayar ?? 'Pelanggan').' membayar pesanan yang sudah ditutup atau sudah lunas. Bookingnya tidak berubah dan uangnya tidak masuk saldo Anda.')
+            ->facts(['Pesanan' => $this->payment->order_id, 'Yang mentransfer' => 'BookQu'])
+            ->action('Lihat booking', app(CustomerAccessLinks::class)->canonical('/owner/bookings'.($this->refund->booking_id ? '?panel='.$this->refund->booking_id : '')))
+            ->forOwners()->toMail();
     }
 
     /**
@@ -52,8 +54,8 @@ class PaymentRefundOwedOwnerNotification extends Notification implements ShouldQ
     {
         return [
             'type' => 'payment_refund_owed',
-            'title' => 'Refund diperlukan',
-            'message' => 'Pembayaran '.$this->payment->order_id.' diterima setelah pesanan dibatalkan. Kembalikan dana kepada pembayar.',
+            'title' => 'Pembayaran terlambat dikembalikan',
+            'message' => 'Pembayaran '.$this->payment->order_id.' masuk setelah pesanan ditutup. BookQu mengembalikan uangnya ke pembayar.',
             'payment_id' => $this->payment->id,
             'refund_id' => $this->refund->id,
             'jumlah' => (float) $this->refund->jumlah,

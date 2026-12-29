@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Subscription;
+use App\Support\Letter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -27,10 +28,14 @@ class SubscriptionReminderNotification extends Notification implements ShouldQue
     {
         $when = $this->daysBefore === 0 ? 'hari ini' : 'dalam '.$this->daysBefore.' hari';
 
-        return (new MailMessage)->subject('Paket BookQu berakhir '.$when)
-            ->greeting('Halo '.$notifiable->namalengkap.',')->line('Paket bisnis Anda berakhir '.$when.' ('.$this->endsAt.' WIB).')
-            ->line('Setelah itu bisnis Anda memakai paket Basic: 50 booking online per bulan dan 1 staf. Semua data dan pengaturan tetap tersimpan, dan kembali aktif saat Anda memperpanjang.')
-            ->action('Kelola Paket & Tagihan', route('owner.subscription'));
+        return Letter::fromBookQu('Paket BookQu berakhir '.$when)
+            ->preheader('Berlaku sampai '.$this->endsAt.' WIB')
+            ->pill('Berakhir '.$when, 'warning')
+            ->title('Perpanjang paket Anda', 'Setelah itu bisnis Anda memakai paket Basic: 50 booking online per bulan dan 1 staf.')
+            ->facts(['Berlaku sampai' => $this->endsAt.' WIB'])
+            ->paragraph('Semua data dan pengaturan tetap tersimpan, dan aktif lagi saat Anda memperpanjang.')
+            ->action('Kelola Paket & Tagihan', route('owner.subscription'))
+            ->toMail();
     }
 
     /** @return array<string, mixed> */

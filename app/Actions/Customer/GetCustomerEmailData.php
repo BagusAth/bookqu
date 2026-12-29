@@ -3,26 +3,30 @@
 namespace App\Actions\Customer;
 
 use App\Actions\Booking\GetBookingTimeRanges;
+use App\Actions\Booking\GetCancellationReason;
 use App\Domain\Booking\BookingPricing;
+use App\Domain\Booking\BookingRules;
+use App\Domain\Booking\BookingState;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Models\RefundRequest;
 use App\Models\Schedule;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\CustomerBookingRoutes;
-use App\Support\PaymentMethodLabel;
 use App\Support\Rupiah;
-use App\Support\StatusBadge;
-use App\Support\StorefrontBranding;
 use App\Support\TenantContext;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Storage;
 use LogicException;
 
 final class GetCustomerEmailData
 {
-    public function __construct(private GetBookingTimeRanges $ranges) {}
+    public function __construct(
+        private GetBookingTimeRanges $ranges,
+        private GetCustomerTicket $ticket,
+        private GetCancellationReason $cancellationReason,
+    ) {}
 
     /**
      * @param  iterable<Booking>  $bookings  Reservation records resolved by the mail delivery action.
@@ -54,18 +58,13 @@ final class GetCustomerEmailData
         }
 
         $ranges = $this->ranges->execute($bookings);
-        $sessions = $bookings->sortBy(fn (Booking $row) => $ranges['sessionRanges'][$row->id]->start)
-            ->values()->map(function (Booking $row) use ($ranges): array {
-                $range = $ranges['sessionRanges'][$row->id];
-                $service = $row->layanan;
+        $sorted = $bookings->sortBy(fn (Booking $row) => $ranges['sessionRanges'][$row->id]->start)->values();
+        $sameDay = $sorted->map(fn (Booking $row): string => $ranges['sessionRanges'][$row->id]->start->toDateString())->unique()->count() === 1;
+        $sessions = $bookings->count() === 1 ? [] : $sorted->mapWithKeys(function (Booking $row, int $index) use ($ranges, $sameDay): array {
+            $range = $ranges['sessionRanges'][$row->id];
 
-                return [
-                    'service' => $service instanceof Service ? $service->namalayanan : 'Layanan',
-                    'staff' => $row->staffName(),
-                    'date' => $range->start->locale('id')->translatedFormat('l, j M Y'),
-                    'time' => $range->displayLabel().' WIB',
-                ];
-            })->all();
+            return [($index + 1).'. '.($row->layanan instanceof Service ? $row->layanan->namalayanan : 'Layanan') => ($sameDay ? '' : $range->start->locale('id')->translatedFormat('D, j M Y').', ').$range->displayLabel().' WIB'];
+        })->all();
         $previous = null;
         if ($bookings->every(fn (Booking $row): bool => $row->rescheduled_from_date && $row->rescheduled_from_time)) {
             $range = $this->ranges->execute($bookings->map(fn (Booking $row): Booking => (clone $row)->forceFill([
@@ -73,11 +72,11 @@ final class GetCustomerEmailData
                 'jam' => $row->rescheduled_from_time,
                 'idschedule' => $row->rescheduled_from_schedule,
             ])))['timeRange'];
-            $previous = $range->start->locale('id')->translatedFormat('l, j M Y').' · '.$range->displayLabel().' WIB';
+            $previous = $range->start->locale('id')->translatedFormat('D, j M Y').' · '.$range->displayLabel().' WIB';
         }
-        $refund = $booking->refund;
+        $refund = $booking->idpayment === null ? $booking->refund : Refund::where('payment_id', $booking->idpayment)->first();
+        $request = $booking->idpayment === null ? null : RefundRequest::where('idpayment', $booking->idpayment)->latest('id')->first();
         $address = trim((string) $tenant->alamat);
-        $brand = StorefrontBranding::for($tenant);
         $payment = $booking->payment;
         $schedule = $booking->schedule;
         $service = $booking->layanan;
@@ -87,29 +86,37 @@ final class GetCustomerEmailData
             ?? ($schedule instanceof Schedule ? $schedule->harga_override : null)
             ?? ($service instanceof Service ? $service->harga : 0);
 
+        $reference = $groupPayment->order_id ?? $booking->booking_code;
+        $deadline = $booking->status === BookingState::STATUS_PAID && $booking->canBeRescheduled()
+            ? BookingRules::rescheduleDeadline($booking, $bookings->count() > 1 || $booking->isMultiSlot() ? null : $ranges['timeRange']) : null;
+        $email = trim((string) $tenant->business_email);
+        $photo = $service instanceof Service ? $service->cover_image_url : null;
+
         return [
-            'businessName' => $tenant->namabisnis,
-            'logoUrl' => $tenant->logo_path ? url(Storage::url($tenant->logo_path)) : null,
-            'brandColor' => $brand['cover'],
-            'buttonColor' => $brand['action'],
-            'buttonText' => $brand['onAction'],
-            'brandText' => $brand['onPrimary'],
-            'customerName' => $booking->namapelanggan,
-            'reference' => $groupPayment->order_id ?? $booking->booking_code,
-            'referenceLabel' => $groupPayment ? 'Nomor pesanan' : 'Kode reservasi',
+            'tenant' => $tenant,
+            'customerName' => (string) $booking->namapelanggan,
+            'reference' => (string) $reference,
+            'referenceLabel' => $groupPayment ? 'Nomor pesanan' : 'Kode',
+            'ticket' => $this->ticket->execute($bookings, $ranges),
+            'sameDay' => $sameDay,
             'sessions' => $sessions,
+            'staff' => $booking->staffName(),
             'previousSession' => $previous,
             'address' => $address,
             'mapUrl' => $address !== '' ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($address) : null,
-            'businessPhone' => trim((string) $tenant->nomorhp),
-            'businessEmail' => trim((string) $tenant->business_email),
-            'totalLabel' => Rupiah::format($amount),
-            'paymentMethod' => PaymentMethodLabel::for($groupPayment?->metode),
+            'askUrl' => GetCustomerPanel::whatsAppUrl((string) $tenant->nomorhp, "Halo {$tenant->namabisnis}, saya ingin bertanya mengenai reservasi saya ({$reference}).")
+                ?? ($email !== '' ? 'mailto:'.$email : null),
+            'isFree' => (float) $amount <= 0,
+            'totalLabel' => (float) $amount <= 0 ? 'Gratis' : Rupiah::format($amount),
+            'refund' => $refund instanceof Refund ? $refund : null,
             'refundLabel' => $refund instanceof Refund ? Rupiah::format($refund->jumlah) : null,
-            'refundStatus' => $refund instanceof Refund ? StatusBadge::for('refund', $refund->status)[0] : null,
-            'actionUrl' => $manageUrl ?? ($tenant->slug
-                ? CustomerBookingRoutes::canonical('customer.booking.program', ['slug_usaha' => $tenant->slug]) : null),
-            'actionLabel' => $manageUrl ? 'Lihat reservasi' : 'Lihat layanan',
+            'refundRequest' => $request,
+            'account' => $request === null ? null : $request->bank_nama.' '.$request->maskedAccount(),
+            'cancellationReason' => $booking->status === BookingState::STATUS_CANCELLED ? $this->cancellationReason->execute($booking) : null,
+            'rescheduleDeadline' => $deadline?->locale('id')->translatedFormat('j M, H.i'),
+            'photoUrl' => $photo,
+            'manageUrl' => $manageUrl,
+            'storefrontUrl' => $tenant->slug ? CustomerBookingRoutes::canonical('customer.booking.program', ['slug_usaha' => $tenant->slug]) : null,
         ];
     }
 }

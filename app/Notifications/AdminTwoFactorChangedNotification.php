@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Support\Letter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -41,16 +42,19 @@ class AdminTwoFactorChangedNotification extends Notification implements ShouldQu
 
     public function toMail(object $notifiable): MailMessage
     {
-        [$subject, $line] = match ($this->event) {
-            self::ENABLED => ['Verifikasi Dua Langkah Admin Diaktifkan', 'Verifikasi dua langkah untuk akun admin BookQu Anda baru saja diaktifkan.'],
-            self::DISABLED => ['Verifikasi Dua Langkah Admin Dinonaktifkan', 'Verifikasi dua langkah untuk akun admin BookQu Anda baru saja dinonaktifkan. Akun ini sekarang hanya dilindungi kata sandi.'],
-            self::RESET => ['Verifikasi Dua Langkah Admin Direset', 'Verifikasi dua langkah untuk akun admin BookQu Anda baru saja direset. Akun ini sekarang hanya dilindungi kata sandi. Anda bisa mengaktifkannya lagi di menu Keamanan.'],
-            default => ['Kode Cadangan Admin Diganti', 'Kode cadangan verifikasi dua langkah untuk akun admin BookQu Anda baru saja diganti. Kode cadangan lama tidak berlaku lagi.'],
+        [$subject, $title, $text] = match ($this->event) {
+            self::ENABLED => ['Verifikasi dua langkah admin diaktifkan', 'Verifikasi dua langkah aktif', 'Akun admin BookQu Anda sekarang meminta kode saat masuk.'],
+            self::DISABLED => ['Verifikasi dua langkah admin dinonaktifkan', 'Verifikasi dua langkah nonaktif', 'Akun admin BookQu Anda sekarang hanya dilindungi kata sandi.'],
+            self::RESET => ['Verifikasi dua langkah admin direset', 'Verifikasi dua langkah direset', 'Akun admin BookQu Anda sekarang hanya dilindungi kata sandi. Aktifkan lagi di menu Keamanan.'],
+            default => ['Kode cadangan admin diganti', 'Kode cadangan diganti', 'Kode cadangan lama tidak berlaku lagi.'],
         };
 
-        return (new MailMessage)
-            ->subject($subject)
-            ->line($line)
-            ->line('Jika ini bukan Anda, segera hubungi Tech Lead BookQu agar akun admin dapat diamankan.');
+        return Letter::fromBookQu($subject)
+            ->preheader($text)
+            ->accountPicture('perisai')
+            ->title($title, $text)
+            ->good('Ini Anda? Tidak perlu melakukan apa pun.')
+            ->paragraph('Bukan Anda? Segera hubungi Tech Lead BookQu supaya akun admin bisa diamankan.')
+            ->footer('BookQu tidak pernah meminta kata sandi lewat email.')->toMail();
     }
 }

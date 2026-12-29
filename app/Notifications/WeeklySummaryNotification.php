@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Tenant;
+use App\Support\Letter;
 use App\Support\Rupiah;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,25 +29,21 @@ class WeeklySummaryNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $s = $this->summary;
-        $mail = (new MailMessage)
-            ->subject('Ringkasan minggu '.$s['from'].' – '.$s['to'].' · '.$this->tenant->namabisnis)
-            ->greeting('Halo '.$notifiable->namalengkap.',')
-            ->line('Ringkasan '.$this->tenant->namabisnis.' untuk '.$s['from'].' – '.$s['to'].':')
-            ->line('Pendapatan bersih: '.Rupiah::format($s['revenue']))
-            ->line('Booking: '.$s['bookings'])
-            ->line('Slot terisi: '.number_format($s['occupancy'], 1, ',', '.').'%')
-            ->line($s['openUntil'] !== null ? 'Slot terbuka sampai: '.$s['openUntil'] : 'Belum ada slot terbuka ke depan.');
+        $revenue = Rupiah::format($s['revenue']);
 
-        $waiting = array_filter([
-            $s['endedNotClosed'] > 0 ? $s['endedNotClosed'].' sesi lewat belum ditutup' : null,
-            $s['openRefunds'] > 0 ? $s['openRefunds'].' permintaan refund menunggu keputusan' : null,
-        ]);
-        if ($waiting !== []) {
-            $mail->line('Menunggu Anda: '.implode(', ', $waiting).'.');
-        }
-
-        return $mail->action('Buka Beranda', route('owner.dashboard'))
-            ->line('Ringkasan ini bisa dimatikan di Pengaturan → Notifikasi.')
-            ->salutation('Salam, Tim BookQu');
+        return Letter::fromBookQu("Minggu lalu: {$revenue} dari {$s['bookings']} booking")
+            ->preheader($this->tenant->namabisnis.' · '.$s['from'].' – '.$s['to'])
+            ->figure($revenue, $s['from'].' – '.$s['to'], 'pendapatan bersih '.$this->tenant->namabisnis)
+            ->tiles([
+                ['value' => (string) $s['bookings'], 'label' => 'booking'],
+                ['value' => number_format($s['occupancy'], 1, ',', '.').'%', 'label' => 'slot terisi', 'percent' => (float) $s['occupancy']],
+            ])
+            ->facts([
+                'Sesi lewat belum ditutup' => $s['endedNotClosed'] ?: null,
+                'Permintaan pengembalian dana' => $s['openRefunds'] ?: null,
+                'Slot terbuka sampai' => $s['openUntil'] ?? 'Belum ada',
+            ], $s['endedNotClosed'] + $s['openRefunds'] > 0 ? 'Menunggu Anda' : null)
+            ->action('Buka Beranda', route('owner.dashboard'))
+            ->forOwners()->toMail();
     }
 }

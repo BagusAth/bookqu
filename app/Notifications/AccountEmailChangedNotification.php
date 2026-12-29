@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Actions\CustomerAccess\CustomerAccessLinks;
+use App\Support\Letter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -38,17 +40,24 @@ class AccountEmailChangedNotification extends Notification implements ShouldQueu
 
     public function toMail(object $notifiable): MailMessage
     {
+        $forgot = app(CustomerAccessLinks::class)->canonical(route('password.request', [], false));
         if ($this->requested) {
-            return (new MailMessage)
-                ->subject('Permintaan Ganti Email Akun BookQu')
-                ->line("Ada permintaan untuk mengganti email masuk akun BookQu Anda menjadi {$this->maskedNewEmail}.")
-                ->line('Email ini tetap berlaku sampai email yang baru dikonfirmasi.')
-                ->line('Jika ini bukan Anda, segera ganti kata sandi lewat halaman masuk, lalu hubungi admin BookQu.');
+            return Letter::fromBookQu('Permintaan ganti email akun BookQu')
+                ->preheader('Email yang diminta: '.$this->maskedNewEmail)
+                ->accountPicture('surat')
+                ->title('Ada permintaan ganti email', 'Email ini tetap berlaku sampai email yang baru dikonfirmasi.')
+                ->facts(['Email yang diminta' => $this->maskedNewEmail])
+                ->paragraph('Bukan Anda? Segera buat kata sandi baru, lalu hubungi admin BookQu.')
+                ->action('Amankan akun', $forgot)
+                ->footer('BookQu tidak pernah meminta kata sandi lewat email.')->toMail();
         }
 
-        return (new MailMessage)
-            ->subject('Email Akun BookQu Anda Diubah')
-            ->line("Email masuk akun BookQu Anda baru saja diubah menjadi {$this->maskedNewEmail}.")
-            ->line('Jika ini bukan Anda, segera hubungi admin BookQu agar akun Anda dapat diamankan.');
+        return Letter::fromBookQu('Email akun BookQu Anda diubah')
+            ->preheader('Email masuk sekarang: '.$this->maskedNewEmail)
+            ->accountPicture('surat')
+            ->title('Email masuk diubah', 'Mulai sekarang akun BookQu Anda memakai email lain.')
+            ->facts(['Email baru' => $this->maskedNewEmail])
+            ->paragraph('Bukan Anda? Segera hubungi admin BookQu supaya akun Anda bisa diamankan.')
+            ->footer('BookQu tidak pernah meminta kata sandi lewat email.')->toMail();
     }
 }

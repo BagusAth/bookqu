@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Support\Letter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -32,11 +33,12 @@ class ConfirmNewEmailNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject('Konfirmasi Email Baru Akun BookQu')
-            ->line('Email ini akan dipakai untuk masuk ke akun BookQu. Tekan tombol di bawah untuk mengonfirmasi.')
-            ->action('Pakai Email Ini', $this->url)
-            ->line('Kalau diminta, masuk dulu dengan email yang lama.')
-            ->line('Jika Anda tidak meminta ini, abaikan email ini.');
+        return Letter::fromBookQu('Konfirmasi email baru akun BookQu')
+            ->preheader('Satu langkah lagi, email ini siap dipakai untuk masuk')
+            ->accountPicture('surat')
+            ->title('Pakai email ini untuk masuk?', 'Tekan tombol ini untuk mengonfirmasi. Kalau diminta, masuk dulu dengan email yang lama.')
+            ->action('Pakai email ini', $this->url)
+            ->small('Tidak meminta ini? Abaikan email ini.')
+            ->withFallbackLink()->toMail();
     }
 }

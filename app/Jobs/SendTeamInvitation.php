@@ -3,9 +3,14 @@
 namespace App\Jobs;
 
 use App\Actions\Team\ManageTeam;
+use App\Domain\Team\TenantPermission;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Support\Letter;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -32,8 +37,20 @@ final class SendTeamInvitation implements ShouldBeEncrypted, ShouldQueue
         }
 
         $link = rtrim((string) config('app.url'), '/').route('team-invitation.show', absolute: false).'#'.$this->credential;
-        Mail::raw("Anda diundang bergabung dengan tim BookQu. Buka link ini dalam 24 jam:\n".$link, function ($message) use ($invite): void {
-            $message->to((string) $invite->email)->subject('Undangan tim BookQu');
+        $business = (string) Tenant::whereKey($invite->idtenant)->value('namabisnis');
+        $letter = Letter::fromBookQu('Bergabung dengan tim '.$business)
+            ->preheader(User::whereKey($invite->invited_by)->value('namalengkap').' mengundang Anda sebagai '.TenantPermission::label((string) $invite->role))
+            ->badge($business)
+            ->title('Anda diundang ke '.$business, User::whereKey($invite->invited_by)->value('namalengkap').' mengundang Anda membantu di BookQu.')
+            ->facts([
+                'Peran' => TenantPermission::label((string) $invite->role),
+                'Berlaku sampai' => Carbon::parse($invite->expires_at)->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M, H.i').' WIB',
+            ])
+            ->action('Terima undangan', $link)
+            ->footer('Tidak mengenal bisnis ini? Abaikan email ini.')
+            ->withFallbackLink();
+        Mail::send(Letter::VIEWS, $letter->viewData(), function ($message) use ($invite, $letter): void {
+            $message->to((string) $invite->email)->subject($letter->subject);
         });
     }
 }
